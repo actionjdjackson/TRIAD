@@ -1,0 +1,7 @@
+// Valid IR with no return; use --max-steps 100 to observe a bounded trap.
+func @infinite() -> trit {
+entry:
+    br loop
+loop:
+    br loop
+}

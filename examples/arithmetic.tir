@@ -1,0 +1,16 @@
+// Demonstrate every arithmetic instruction and explicit conversions.
+func @arithmetic() -> trit {
+entry:
+    %a: ti<12> = const -7
+    %b: ti<12> = const 3
+    %sum: ti<12> = tadd.checked %a, %b
+    %difference: ti<12> = tsub.checked %a, %b
+    %product: ti<12> = tmul.checked %a, %b
+    %negative: ti<12> = tneg.checked %a
+    %quotient: ti<12> = tdiv.checked %a, %b
+    %remainder: ti<12> = trem %a, %b
+    %wide: ti<64> = tconvert.checked %remainder
+    %digit: trit = tconvert.checked %wide
+    %comparison: trit = tcmp3 %quotient, %remainder
+    ret %digit
+}

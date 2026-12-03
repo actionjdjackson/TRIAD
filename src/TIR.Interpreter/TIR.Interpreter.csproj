@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup><ProjectReference Include="../TIR.Core/TIR.Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../TIR.Text/TIR.Text.csproj" /></ItemGroup>
 </Project>

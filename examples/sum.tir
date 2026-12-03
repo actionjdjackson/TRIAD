@@ -1,0 +1,16 @@
+func @sum() -> ti<12> {
+entry:
+    %zero: ti<12> = const 0
+    %one: ti<12> = const 1
+    %n: ti<12> = const 10
+    br loop(%one, %zero)
+loop(%i: ti<12>, %acc: ti<12>):
+    %cmp: trit = tcmp3 %i, %n
+    switch3 %cmp, body, body, exit(%acc)
+body:
+    %nextAcc: ti<12> = tadd.checked %acc, %i
+    %nextI: ti<12> = tadd.checked %i, %one
+    br loop(%nextI, %nextAcc)
+exit(%answer: ti<12>):
+    ret %answer
+}

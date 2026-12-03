@@ -1,7 +1,60 @@
+using System.Globalization;
 using Triad.Tir;
+using Triad.Tir.Text;
 
-var interpreter = new TirInterpreter();
-foreach (int a in new[] { 2, 5, 9 })
-    Console.WriteLine($"a={a}, result={interpreter.Run(Examples.Diamond(a)).Number}");
-Console.WriteLine($"sum(1..10)={interpreter.Run(Examples.Sum(10)).Number}");
-Console.WriteLine($"factorial(10)={interpreter.Run(Examples.Factorial(10)).Number}");
+const string usage = "Usage: TIR.Interpreter [file.tir [--check] [--max-steps N]]\nWithout arguments, runs the built-in demos.";
+if (args.Length == 0)
+{
+    var demo = new TirInterpreter();
+    foreach (int a in new[] { 2, 5, 9 })
+        Console.WriteLine($"a={a}, result={demo.Run(Examples.Diamond(a)).Number}");
+    Console.WriteLine($"sum(1..10)={demo.Run(Examples.Sum(10)).Number}");
+    Console.WriteLine($"factorial(10)={demo.Run(Examples.Factorial(10)).Number}");
+    return 0;
+}
+if (args.Length == 1 && args[0] is "--help" or "-h")
+{
+    Console.WriteLine(usage); return 0;
+}
+bool checkOnly = false;
+long maxSteps = 100_000;
+string? path = null;
+for (int i = 0; i < args.Length; i++)
+{
+    if (args[i] == "--check") checkOnly = true;
+    else if (args[i] == "--max-steps" && i + 1 < args.Length &&
+        long.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var limit) && limit > 0)
+    {
+        maxSteps = limit; i++;
+    }
+    else if (!args[i].StartsWith('-') && path is null) path = args[i];
+    else { Console.Error.WriteLine(usage); return 2; }
+}
+if (path is null) { Console.Error.WriteLine(usage); return 2; }
+try
+{
+    var program = TirParser.ParseAndValidate(File.ReadAllText(path), path);
+    if (checkOnly) Console.WriteLine($"Valid TIR: {path}");
+    else
+    {
+        var result = new TirInterpreter().Run(program, maxSteps);
+        Console.WriteLine($"{result.Number.ToString(CultureInfo.InvariantCulture)} : {result.Type}");
+    }
+    return 0;
+}
+catch (TirParseException error)
+{
+    Console.Error.WriteLine(error.Message); return 2;
+}
+catch (TirValidationException error)
+{
+    Console.Error.WriteLine($"{path}: {error.Message}"); return 2;
+}
+catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+{
+    Console.Error.WriteLine($"{path}: {error.Message}"); return 2;
+}
+catch (Exception error) when (error is OverflowException or DivideByZeroException or ExecutionLimitExceededException)
+{
+    Console.Error.WriteLine($"{path}: runtime trap: {error.Message}"); return 1;
+}

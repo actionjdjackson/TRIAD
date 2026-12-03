@@ -1,0 +1,205 @@
+using System.Globalization;
+using System.Numerics;
+using Triad.Tir;
+
+namespace Triad.Tir.Text;
+
+public sealed record SourceLocation(string Source, int Line, int Column)
+{
+    public override string ToString() => $"{Source}({Line},{Column})";
+}
+
+public sealed class TirParseException(SourceLocation location, string message)
+    : Exception($"{location}: {message}")
+{
+    public SourceLocation Location { get; } = location;
+}
+
+/// <summary>Parses one parameterless function. The first block is its entry.</summary>
+public static class TirParser
+{
+    public static TirProgram Parse(string text, string sourceName = "<input>")
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(sourceName);
+        return new Parser(text, sourceName).Parse();
+    }
+
+    public static ValidatedProgram ParseAndValidate(string text, string sourceName = "<input>") =>
+        TirValidator.Validate(Parse(text, sourceName));
+
+    private sealed record Token(string Text, SourceLocation Location);
+
+    // An iterative lexer/parser: no recursion proportional to program size.
+    private sealed class Parser
+    {
+        private readonly List<Token> tokens;
+        private int index;
+        private Token Current => tokens[index];
+        public Parser(string text, string source) => tokens = Lex(text, source);
+        private TirParseException Error(string message) => new(Current.Location, message);
+        private bool At(string text) => Current.Text == text;
+        private Token Take()
+        {
+            var token = Current;
+            if (!At("<eof>")) index++;
+            return token;
+        }
+        private bool Match(string text)
+        {
+            if (!At(text)) return false;
+            Take(); return true;
+        }
+        private void Expect(string text)
+        {
+            if (!Match(text)) throw Error($"Expected '{text}', found '{Current.Text}'.");
+        }
+        private string Identifier()
+        {
+            if (Current.Text.Length == 0 || !IsStart(Current.Text[0]))
+                throw Error($"Expected an identifier, found '{Current.Text}'.");
+            return Take().Text;
+        }
+        private string ValueName() { Expect("%"); return "%" + Identifier(); }
+        private TirType Type()
+        {
+            if (Match("trit")) return TirType.Trit;
+            Expect("ti"); Expect("<");
+            var width = Current;
+            if (!width.Text.All(char.IsAsciiDigit) ||
+                !int.TryParse(width.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n is < 1 or > 256)
+                throw Error("Expected a ti width from 1 through 256.");
+            Take(); Expect(">"); return TirType.Ti(n);
+        }
+        public TirProgram Parse()
+        {
+            Expect("func"); Expect("@"); Identifier(); Expect("("); Expect(")"); Expect("->");
+            var returnType = Type(); Expect("{");
+            var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
+            string? entry = null;
+            while (!At("}"))
+            {
+                var label = Current;
+                string name = Identifier();
+                if (blocks.ContainsKey(name)) throw new TirParseException(label.Location, $"Duplicate block '{name}'.");
+                entry ??= name;
+                List<BlockParameter> parameters = [];
+                if (Match("("))
+                {
+                    if (!At(")"))
+                    {
+                        do
+                        {
+                            var parameter = ValueName(); Expect(":");
+                            parameters.Add(new(parameter, Type()));
+                        } while (Match(","));
+                    }
+                    Expect(")");
+                }
+                Expect(":");
+                List<TirInstruction> instructions = [];
+                while (At("%")) instructions.Add(Instruction());
+                var terminator = Terminator();
+                blocks.Add(name, new(parameters, instructions, terminator));
+            }
+            Expect("}"); Expect("<eof>");
+            if (entry is null) throw Error("A function must contain at least one block.");
+            return new(entry, returnType, blocks);
+        }
+        private TirInstruction Instruction()
+        {
+            string dest = ValueName(); Expect(":"); var type = Type(); Expect("=");
+            var op = Take();
+            if (op.Text == "const")
+            {
+                if (!BigInteger.TryParse(Current.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number))
+                    throw Error("Expected a signed decimal integer constant.");
+                Take();
+                // The common validator, not the parser, checks numeric range.
+                return new ConstOp(dest, new TirValue(type, number));
+            }
+            if (op.Text is "tneg.checked" or "tconvert.checked")
+            {
+                var operand = ValueName();
+                return op.Text == "tneg.checked" ? new NegOp(dest, type, operand) : new ConvertOp(dest, type, operand);
+            }
+            if (op.Text is not ("tadd.checked" or "tsub.checked" or "tmul.checked" or "tdiv.checked" or "trem" or "tcmp3"))
+                throw new TirParseException(op.Location, $"Unknown instruction '{op.Text}'.");
+            var left = ValueName(); Expect(","); var right = ValueName();
+            return op.Text switch
+            {
+                "tadd.checked" => new AddOp(dest, type, left, right),
+                "tsub.checked" => new SubOp(dest, type, left, right),
+                "tmul.checked" => new MulOp(dest, type, left, right),
+                "tdiv.checked" => new DivOp(dest, type, left, right),
+                "trem" => new RemOp(dest, type, left, right),
+                "tcmp3" when type == TirType.Trit => new Cmp3Op(dest, left, right),
+                _ => throw new TirParseException(op.Location, "tcmp3 must declare a trit result.")
+            };
+        }
+        private BranchTarget Target()
+        {
+            var name = Identifier();
+            List<string> args = [];
+            if (Match("("))
+            {
+                if (!At(")")) do { args.Add(ValueName()); } while (Match(","));
+                Expect(")");
+            }
+            return new(name, args);
+        }
+        private TirTerminator Terminator()
+        {
+            if (Match("ret")) return new Return(ValueName());
+            if (Match("br")) return new Branch(Target());
+            if (Match("switch3"))
+            {
+                var condition = ValueName(); Expect(",");
+                var less = Target(); Expect(",");
+                var equal = Target(); Expect(",");
+                return new Switch3(condition, less, equal, Target());
+            }
+            throw Error("Expected a block terminator: ret, br, or switch3.");
+        }
+    }
+
+    private static bool IsStart(char c) => char.IsAsciiLetter(c) || c == '_';
+    private static bool IsPart(char c) => IsStart(c) || char.IsAsciiDigit(c) || c == '.';
+    private static List<Token> Lex(string text, string source)
+    {
+        List<Token> tokens = [];
+        int offset = 0, line = 1, column = 1;
+        while (offset < text.Length)
+        {
+            char c = text[offset];
+            if (c is '\r' or '\n')
+            {
+                if (c == '\r' && offset + 1 < text.Length && text[offset + 1] == '\n') offset++;
+                offset++; line++; column = 1; continue;
+            }
+            if (char.IsWhiteSpace(c) || (offset == 0 && c == '\uFEFF')) { offset++; column++; continue; }
+            if (c == '/' && offset + 1 < text.Length && text[offset + 1] == '/')
+            {
+                while (offset < text.Length && text[offset] is not ('\r' or '\n')) { offset++; column++; }
+                continue;
+            }
+            var location = new SourceLocation(source, line, column);
+            int start = offset;
+            if (c == '-' && offset + 1 < text.Length && text[offset + 1] == '>') offset += 2;
+            else if (IsStart(c)) { do { offset++; } while (offset < text.Length && IsPart(text[offset])); }
+            else if (char.IsAsciiDigit(c) || c is '+' or '-')
+            {
+                if (c is '+' or '-') offset++;
+                int digits = offset;
+                while (offset < text.Length && char.IsAsciiDigit(text[offset])) offset++;
+                if (offset == digits) throw new TirParseException(location, "A sign must be followed by decimal digits.");
+            }
+            else if ("%@(){}:,=<>".Contains(c)) offset++;
+            else throw new TirParseException(location, $"Unexpected character '{c}'.");
+            tokens.Add(new(text[start..offset], location));
+            column += offset - start;
+        }
+        tokens.Add(new("<eof>", new(source, line, column)));
+        return tokens;
+    }
+}

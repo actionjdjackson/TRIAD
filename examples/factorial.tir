@@ -1,0 +1,15 @@
+func @factorial() -> ti<64> {
+entry:
+    %n: ti<64> = const 10
+    %one: ti<64> = const 1
+    br loop(%n, %one)
+loop(%i: ti<64>, %acc: ti<64>):
+    %cmp: trit = tcmp3 %i, %one
+    switch3 %cmp, exit(%acc), exit(%acc), body
+body:
+    %product: ti<64> = tmul.checked %acc, %i
+    %next: ti<64> = tsub.checked %i, %one
+    br loop(%next, %product)
+exit(%answer: ti<64>):
+    ret %answer
+}

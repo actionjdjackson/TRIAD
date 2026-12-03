@@ -1,6 +1,6 @@
-# TRIAD / TIR — Steps 1–2
+# TRIAD / TIR — Steps 1–3
 
-A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches, block parameters, and Step 2 checked arithmetic and explicit numeric conversions.
+A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches, block parameters, Step 2 checked arithmetic and explicit numeric conversions, and a Step 3 textual parser and file runner.
 
 ## Build and run
 
@@ -8,11 +8,11 @@ Requires a .NET 10 SDK. From this directory:
 
 ```sh
 dotnet build TRIAD.slnx -c Release
-dotnet test TRIAD.slnx -c Release
+dotnet test TRIAD.slnx -c Release --logger "trx;LogFileName=triad-tests.trx" --logger "html;LogFileName=triad-tests.html"
 dotnet run --project src/TIR.Interpreter -c Release
 ```
 
-The core and demo have no external package dependencies. The test project uses MSTest 4.0.2 and Microsoft.NET.Test.Sdk 18.0.1; restore requires NuGet access or cached packages.
+The core, parser, and demo have no external package dependencies. The test project uses MSTest 4.0.2 and Microsoft.NET.Test.Sdk 18.0.1; restore requires NuGet access or cached packages.
 
 Expected demo output:
 
@@ -24,13 +24,24 @@ sum(1..10)=55
 factorial(10)=3628800
 ```
 
+You can now run `.tir` files directly:
+
+```sh
+dotnet run --project src/TIR.Interpreter -c Release -- examples/factorial.tir
+dotnet run --project src/TIR.Interpreter -c Release -- examples/sum.tir --check
+```
+
+See [TIR-SYNTAX.md](TIR-SYNTAX.md) for the grammar, examples, diagnostics, CLI options, and exit codes. HTML test reports are written to `tests/TIR.Tests/TestResults/triad-tests.html`.
+
 ## Source map
 
 - `src/TIR.Core/Ir.cs`: typed IR records, numeric values, exceptions, validated-program handle.
 - `src/TIR.Core/Validator.cs`: structural/type/CFG/SSA validation and defensive snapshot.
 - `src/TIR.Core/Interpreter.cs`: execution of validated programs, checked addition, execution budget.
 - `src/TIR.Core/Examples.cs`: three-way diamond merge, summation loop, and factorial loop.
-- `src/TIR.Interpreter/Program.cs`: console demonstration.
+- `src/TIR.Text/TirParser.cs`: lexer, parser, and source-located syntax errors.
+- `src/TIR.Interpreter/Program.cs`: file runner, validation-only mode, and console demonstration.
+- `examples/*.tir`: runnable text programs.
 - `tests/TIR.Tests/`: MSTest validation and runtime unit tests.
 
 ## Type and operation semantics
@@ -66,7 +77,7 @@ new ConvertOp("%wide", TirType.Ti(64), "%a");
 new ConvertOp("%digit", TirType.Trit, "%a"); // traps unless a is -1, 0, or +1
 ```
 
-Instruction names in this table describe semantics; a textual parser is still future work. Overflow, narrowing failures, and zero divisors are runtime traps on executed paths, not static type errors. All paths still receive full static type/SSA validation before execution.
+Instruction names in this table are accepted by the textual parser. Overflow, narrowing failures, and zero divisors are runtime traps on executed paths, not static type errors. All paths still receive full static type/SSA validation before execution.
 
 ## Static validation
 
@@ -115,7 +126,7 @@ Validation errors are `TirValidationException`; arithmetic or conversion overflo
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
 - Release solution build: zero warnings and errors.
-- MSTest: 47 passing cases, zero failed or skipped.
+- MSTest: 109 passing cases, zero failed or skipped.
 - Demo output matched all five lines above.
 - Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
 - Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
@@ -124,14 +135,16 @@ In the restricted build environment, validation used a writable temporary `DOTNE
 
 Step 2 tests additionally enumerate all 729 pairs of three-trit operands for each new binary operation, check quotient/remainder identities, test bounds through 256 trits, exercise all supported conversion directions, reject invalid signatures and SSA uses, check execution budgets, and compare factorial loops with an independent reference.
 
+Step 3 adds parser tests covering every operation, examples, self-loop argument binding, signed/large constants, comments and line endings, exact diagnostic locations, malformed syntax, and validation/runtime failures after parsing.
+
 ## Remaining roadmap
 
 1. **Static validator and block parameters — complete.** Typed SSA, CFG validation, merges, loops, and bounded execution.
 2. **More ternary operations — complete.** Checked subtraction, multiplication, negation, division, remainder, and explicit numeric conversions; numerical `trit` stays separate from future logical `tlogic`.
-3. **Textual TIR parser — next.** Read `.tir` files instead of constructing C# objects; add source locations and useful parse diagnostics, then route parsed programs through the existing validator.
+3. **Textual TIR parser — complete.** `.tir` files, line/column syntax diagnostics, CLI execution and validation-only mode, and shared SSA/type validation. Precise source spans for semantic/runtime errors remain a future improvement.
 4. **Automated correctness tests — started, broader work remains.** Current unit tests include independent arithmetic references and small exhaustive domains. Expand randomized/property and differential coverage and compare against `stdTernary` with explicitly matched semantics.
 5. **REBEL-6 backend experiments — pending.** Translate a restricted subset to direct REBEL-6 assembly or R6CC-supported C/C++; compare results and execution measurements with the interpreter and conventional RISC-V where available.
 
 ## Deliberate scope limits
 
-One program/function, no external function arguments or calls, memory, I/O, textual parser, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a REBEL-6/stdTernary equivalence claim.
+One program/function, no external function arguments or calls, memory, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a REBEL-6/stdTernary equivalence claim.

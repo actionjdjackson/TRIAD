@@ -1,0 +1,21 @@
+// Compare (2 + 5) with 10, then merge three possible results.
+func @diamond() -> ti<12> {
+entry:
+    %a: ti<12> = const 2
+    %five: ti<12> = const 5
+    %ten: ti<12> = const 10
+    %sum: ti<12> = tadd.checked %a, %five
+    %cmp: trit = tcmp3 %sum, %ten
+    switch3 %cmp, less, equal, greater
+less:
+    %low: ti<12> = const -1
+    br merge(%low)
+equal:
+    %same: ti<12> = const 0
+    br merge(%same)
+greater:
+    %high: ti<12> = const +1
+    br merge(%high)
+merge(%result: ti<12>):
+    ret %result
+}

@@ -9,4 +9,6 @@
     <PackageReference Include="MSTest.TestAdapter" Version="4.0.2" />
     <PackageReference Include="MSTest.TestFramework" Version="4.0.2" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/TIR.Text/TIR.Text.csproj" /></ItemGroup>
+  <ItemGroup><None Include="../../examples/*.tir" Link="examples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>
