@@ -37,6 +37,12 @@ public sealed class TirInterpreter
                 {
                     ConstOp c => c.Value,
                     AddOp a => TirValue.Create(a.ResultType, values[a.Left].Number + values[a.Right].Number),
+                    SubOp a => TirValue.Create(a.ResultType, values[a.Left].Number - values[a.Right].Number),
+                    MulOp a => TirValue.Create(a.ResultType, values[a.Left].Number * values[a.Right].Number),
+                    DivOp a => TirValue.Create(a.ResultType, values[a.Left].Number / values[a.Right].Number),
+                    RemOp a => TirValue.Create(a.ResultType, values[a.Left].Number % values[a.Right].Number),
+                    NegOp a => TirValue.Create(a.ResultType, -values[a.Operand].Number),
+                    ConvertOp a => TirValue.Create(a.ResultType, values[a.Operand].Number),
                     Cmp3Op c => TirValue.Create(TirType.Trit, values[c.Left].Number.CompareTo(values[c.Right].Number)),
                     _ => throw new InvalidOperationException("Validated program contains an unknown instruction.")
                 };

@@ -1,6 +1,6 @@
-# TRIAD / TIR — Step 1
+# TRIAD / TIR — Steps 1–2
 
-A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches and block parameters.
+A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches, block parameters, and Step 2 checked arithmetic and explicit numeric conversions.
 
 ## Build and run
 
@@ -21,6 +21,7 @@ a=2, result=-1
 a=5, result=0
 a=9, result=1
 sum(1..10)=55
+factorial(10)=3628800
 ```
 
 ## Source map
@@ -28,7 +29,7 @@ sum(1..10)=55
 - `src/TIR.Core/Ir.cs`: typed IR records, numeric values, exceptions, validated-program handle.
 - `src/TIR.Core/Validator.cs`: structural/type/CFG/SSA validation and defensive snapshot.
 - `src/TIR.Core/Interpreter.cs`: execution of validated programs, checked addition, execution budget.
-- `src/TIR.Core/Examples.cs`: three-way diamond merge and summation loop.
+- `src/TIR.Core/Examples.cs`: three-way diamond merge, summation loop, and factorial loop.
 - `src/TIR.Interpreter/Program.cs`: console demonstration.
 - `tests/TIR.Tests/`: MSTest validation and runtime unit tests.
 
@@ -40,12 +41,32 @@ sum(1..10)=55
 | `ti<N>` | Balanced-ternary integer with 1 ≤ N ≤ 256; range −(3^N−1)/2 through +(3^N−1)/2. |
 | `const` | One typed, in-range `BigInteger` value. Raw constructors are rechecked by validation. |
 | `tadd.checked` | Two operands of exactly the declared `ti<N>` result type. Exact addition, then range check. Overflow throws `OverflowException`; no wrapping, saturation, or implicit widening. |
+| `tsub.checked` / `SubOp` | Matching `ti<N>` operands and result; exact subtraction followed by a range check. |
+| `tmul.checked` / `MulOp` | Matching `ti<N>` operands and result; exact multiplication followed by a range check. |
+| `tneg.checked` / `NegOp` | Operand and result have the same `ti<N>` type. Exact negation. The symmetric range means negating the minimum is representable. |
+| `tdiv.checked` / `DivOp` | Matching `ti<N>` operands and result. Integer quotient truncates toward zero. Zero divisor throws `DivideByZeroException`. Minimum divided by −1 is representable. |
+| `trem` / `RemOp` | Matching `ti<N>` operands and result. Remainder satisfies `a = (a / b) * b + r`, has the dividend's sign unless zero, and has magnitude less than the divisor. Zero divisor throws `DivideByZeroException`. This is remainder, not nonnegative modulo. |
+| `tconvert.checked` / `ConvertOp` | Explicit value-preserving conversion among `ti<N>` widths and numerical `trit`, including identity conversions. Checks destination bounds; no rounding or wrapping. |
 | `tcmp3` | Two matching `ti<N>` operands; produces numerical `trit` −1, 0, or +1 for less, equal, greater. |
 | `br` | One target block and positional SSA arguments. |
 | `switch3` | Numerical `trit` condition and three target/argument pairs. All three edges are validated. |
 | `ret` | One SSA operand of exactly the declared program return type. |
 
-All numbers use `System.Numerics.BigInteger`. C# checked arithmetic is enabled project-wide; explicit ternary range checks define numerical overflow. Type equality includes kind and width, so neither `trit` ↔ `ti<1>` nor width changes are implicit conversions.
+All numbers use `System.Numerics.BigInteger`. C# checked arithmetic is enabled project-wide; explicit ternary range checks define numerical overflow. Type equality includes kind and width, so neither `trit` ↔ `ti<1>` nor width changes are implicit conversions. `ConvertOp` is required for either. Arithmetic and comparison require `ti<N>`; convert a numerical `trit` explicitly before using it in arithmetic. Logical `tlogic` remains a separate future type and is rejected, including by conversions.
+
+For example, after defining `%a` and `%b` as `ti<12>` values:
+
+```csharp
+new SubOp("%difference", TirType.Ti(12), "%a", "%b");
+new MulOp("%product", TirType.Ti(12), "%a", "%b");
+new NegOp("%negative", TirType.Ti(12), "%a");
+new DivOp("%quotient", TirType.Ti(12), "%a", "%b");
+new RemOp("%remainder", TirType.Ti(12), "%a", "%b");
+new ConvertOp("%wide", TirType.Ti(64), "%a");
+new ConvertOp("%digit", TirType.Trit, "%a"); // traps unless a is -1, 0, or +1
+```
+
+Instruction names in this table describe semantics; a textual parser is still future work. Overflow, narrowing failures, and zero divisors are runtime traps on executed paths, not static type errors. All paths still receive full static type/SSA validation before execution.
 
 ## Static validation
 
@@ -87,20 +108,30 @@ Each run uses fresh execution state. A validated program can be reused, includin
 
 `maxInstructions` is a positive `long`, defaulting to 100,000. Every instruction and every terminator consumes one unit. Parameter binding consumes no additional units. A return can finish using the last unit; attempting the next operation throws `ExecutionLimitExceededException`. Empty-block loops therefore cannot evade the limit. A remaining-budget counter avoids counter overflow even for `long.MaxValue`.
 
-Validation errors are `TirValidationException`; arithmetic overflow is `OverflowException`; nonpositive budgets are `ArgumentOutOfRangeException`. The execution limit bounds dynamic operations, not validation time, wall-clock duration, input graph size, or total allocation. The simple set-based dominator solver favors clarity over large-graph performance.
+Validation errors are `TirValidationException`; arithmetic or conversion overflow is `OverflowException`; division/remainder by zero is `DivideByZeroException`; nonpositive budgets are `ArgumentOutOfRangeException`. The execution limit bounds dynamic operations, not validation time, wall-clock duration, input graph size, or total allocation. The simple set-based dominator solver favors clarity over large-graph performance.
 
 ## Verification
 
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
 - Release solution build: zero warnings and errors.
-- MSTest: 27 passing cases, zero failed or skipped.
-- Demo output matched all four lines above.
+- MSTest: 47 passing cases, zero failed or skipped.
+- Demo output matched all five lines above.
 - Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
 - Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
 
 In the restricted build environment, validation used a writable temporary `DOTNET_CLI_HOME`, the existing NuGet cache, `-m:1 -p:UseSharedCompilation=false`, and cached restore with NuGet audit disabled. The test runner required permission for its local communication port. Normal desktop execution uses the commands above.
 
+Step 2 tests additionally enumerate all 729 pairs of three-trit operands for each new binary operation, check quotient/remainder identities, test bounds through 256 trits, exercise all supported conversion directions, reject invalid signatures and SSA uses, check execution budgets, and compare factorial loops with an independent reference.
+
+## Remaining roadmap
+
+1. **Static validator and block parameters — complete.** Typed SSA, CFG validation, merges, loops, and bounded execution.
+2. **More ternary operations — complete.** Checked subtraction, multiplication, negation, division, remainder, and explicit numeric conversions; numerical `trit` stays separate from future logical `tlogic`.
+3. **Textual TIR parser — next.** Read `.tir` files instead of constructing C# objects; add source locations and useful parse diagnostics, then route parsed programs through the existing validator.
+4. **Automated correctness tests — started, broader work remains.** Current unit tests include independent arithmetic references and small exhaustive domains. Expand randomized/property and differential coverage and compare against `stdTernary` with explicitly matched semantics.
+5. **REBEL-6 backend experiments — pending.** Translate a restricted subset to direct REBEL-6 assembly or R6CC-supported C/C++; compare results and execution measurements with the interpreter and conventional RISC-V where available.
+
 ## Deliberate scope limits
 
-One program/function, no external function arguments or calls, memory, I/O, textual parser, logical `tlogic`, conversions, further arithmetic operations, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a REBEL-6/stdTernary equivalence claim.
+One program/function, no external function arguments or calls, memory, I/O, textual parser, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a REBEL-6/stdTernary equivalence claim.

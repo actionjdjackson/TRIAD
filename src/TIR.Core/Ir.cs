@@ -31,6 +31,13 @@ public sealed record BlockParameter(string Name, TirType Type);
 public abstract record TirInstruction(string Dest);
 public sealed record ConstOp(string Dest, TirValue Value) : TirInstruction(Dest);
 public sealed record AddOp(string Dest, TirType ResultType, string Left, string Right) : TirInstruction(Dest);
+public sealed record SubOp(string Dest, TirType ResultType, string Left, string Right) : TirInstruction(Dest);
+public sealed record MulOp(string Dest, TirType ResultType, string Left, string Right) : TirInstruction(Dest);
+public sealed record DivOp(string Dest, TirType ResultType, string Left, string Right) : TirInstruction(Dest);
+public sealed record RemOp(string Dest, TirType ResultType, string Left, string Right) : TirInstruction(Dest);
+public sealed record NegOp(string Dest, TirType ResultType, string Operand) : TirInstruction(Dest);
+// Explicit, value-preserving numeric conversion; narrowing is checked at runtime.
+public sealed record ConvertOp(string Dest, TirType ResultType, string Operand) : TirInstruction(Dest);
 public sealed record Cmp3Op(string Dest, string Left, string Right) : TirInstruction(Dest);
 
 public sealed record BranchTarget(string Block, IReadOnlyList<string> Arguments)

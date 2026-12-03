@@ -39,4 +39,21 @@ public static class Examples
             ["exit"] = new([new("%answer", ti)], [], new Return("%answer"))
         });
     }
+
+    // Factorial exercises multiplication and subtraction on repeated loop visits.
+    public static TirProgram Factorial(int n)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(n);
+        var ti = TirType.Ti(64);
+        return new("entry", ti, new Dictionary<string, TirBlock>
+        {
+            ["entry"] = new([], [new ConstOp("%n", TirValue.Create(ti, n)),
+                new ConstOp("%one", TirValue.Create(ti, 1))], new Branch(new("loop", "%n", "%one"))),
+            ["loop"] = new([new("%i", ti), new("%acc", ti)], [new Cmp3Op("%cmp", "%i", "%one")],
+                new Switch3("%cmp", new("exit", "%acc"), new("exit", "%acc"), new("body"))),
+            ["body"] = new([], [new MulOp("%product", ti, "%acc", "%i"), new SubOp("%next", ti, "%i", "%one")],
+                new Branch(new("loop", "%next", "%product"))),
+            ["exit"] = new([new("%answer", ti)], [], new Return("%answer"))
+        });
+    }
 }

@@ -38,6 +38,12 @@ public static class TirValidator
                 {
                     ConstOp c => c.Value.Type,
                     AddOp a => a.ResultType,
+                    SubOp a => a.ResultType,
+                    MulOp a => a.ResultType,
+                    DivOp a => a.ResultType,
+                    RemOp a => a.ResultType,
+                    NegOp a => a.ResultType,
+                    ConvertOp a => a.ResultType,
                     Cmp3Op => TirType.Trit,
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
                 };
@@ -95,15 +101,40 @@ public static class TirValidator
                     Fail("DominanceViolation", $"Definition of '{name}' in '{definition.Block}' does not dominate '{label}'.");
                 return definition.Type;
             }
+            void Binary(TirType result, string leftName, string rightName, string op, string dest, int position)
+            {
+                var left = Use(leftName, position);
+                var right = Use(rightName, position);
+                if (result.Kind != "ti" || left != result || right != result)
+                    Fail("TypeMismatch", $"{op} '{dest}' requires two operands of its exact ti<N> result type.");
+            }
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 switch (block.Instructions[i])
                 {
                     case AddOp a:
-                        var left = Use(a.Left, i);
-                        var right = Use(a.Right, i);
-                        if (a.ResultType.Kind != "ti" || left != a.ResultType || right != a.ResultType)
-                            Fail("TypeMismatch", $"tadd.checked '{a.Dest}' requires two operands of its exact ti<N> result type.");
+                        Binary(a.ResultType, a.Left, a.Right, "tadd.checked", a.Dest, i);
+                        break;
+                    case SubOp a:
+                        Binary(a.ResultType, a.Left, a.Right, "tsub.checked", a.Dest, i);
+                        break;
+                    case MulOp a:
+                        Binary(a.ResultType, a.Left, a.Right, "tmul.checked", a.Dest, i);
+                        break;
+                    case DivOp a:
+                        Binary(a.ResultType, a.Left, a.Right, "tdiv.checked", a.Dest, i);
+                        break;
+                    case RemOp a:
+                        Binary(a.ResultType, a.Left, a.Right, "trem", a.Dest, i);
+                        break;
+                    case NegOp a:
+                        if (Use(a.Operand, i) != a.ResultType || a.ResultType.Kind != "ti")
+                            Fail("TypeMismatch", $"tneg.checked '{a.Dest}' requires its exact ti<N> result type.");
+                        break;
+                    case ConvertOp a:
+                        // Every valid current type is numeric. Type validity was
+                        // checked in the definition pass; no implicit conversions.
+                        Use(a.Operand, i);
                         break;
                     case Cmp3Op c:
                         var l = Use(c.Left, i);
