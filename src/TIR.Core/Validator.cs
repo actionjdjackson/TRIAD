@@ -1,0 +1,183 @@
+namespace Triad.Tir;
+
+public static class TirValidator
+{
+    private sealed record Definition(TirType Type, string Block, int Position);
+    private static void Fail(string code, string message) => throw new TirValidationException(code, message);
+    private static void Name(string? name, string context)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Any(char.IsWhiteSpace))
+            Fail("InvalidName", $"Missing or whitespace-containing name in {context}.");
+    }
+    private static void Type(TirType? type, string context)
+    {
+        if (type is null || !type.IsValid) Fail("InvalidType", $"Invalid type in {context}.");
+    }
+
+    public static ValidatedProgram Validate(TirProgram program)
+    {
+        // Copy all caller-owned collections before checking them. Concurrent
+        // mutation during this call is unsupported; later mutation is harmless.
+        var p = Snapshot(program);
+        var definitions = new Dictionary<string, Definition>(StringComparer.Ordinal);
+        var predecessors = p.Blocks.Keys.ToDictionary(k => k, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
+        foreach (var (label, block) in p.Blocks)
+        {
+            void Define(string name, TirType type, int position)
+            {
+                Name(name, label);
+                Type(type, name);
+                if (!definitions.TryAdd(name, new(type, label, position)))
+                    Fail("DuplicateDefinition", $"SSA name '{name}' is defined more than once.");
+            }
+            foreach (var parameter in block.Parameters) Define(parameter.Name, parameter.Type, -1);
+            for (int i = 0; i < block.Instructions.Count; i++)
+            {
+                var op = block.Instructions[i];
+                TirType type = op switch
+                {
+                    ConstOp c => c.Value.Type,
+                    AddOp a => a.ResultType,
+                    Cmp3Op => TirType.Trit,
+                    _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
+                };
+                Define(op.Dest, type, i);
+                if (op is ConstOp constant && System.Numerics.BigInteger.Abs(constant.Value.Number) > type.MaxValue)
+                    Fail("ConstantOutOfRange", $"Constant '{op.Dest}' does not fit {type}.");
+            }
+            foreach (var edge in Edges(block.Terminator))
+            {
+                if (!p.Blocks.ContainsKey(edge.Block)) Fail("UnknownTarget", $"Block '{label}' targets missing block '{edge.Block}'.");
+                if (edge.Block == p.Entry) Fail("EntryPredecessor", "Entry cannot have incoming control-flow edges.");
+                predecessors[edge.Block].Add(label);
+            }
+        }
+
+        var reachable = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        pending.Push(p.Entry);
+        while (pending.TryPop(out var label))
+            if (reachable.Add(label))
+                foreach (var edge in Edges(p.Blocks[label].Terminator)) pending.Push(edge.Block);
+        foreach (var label in p.Blocks.Keys)
+            if (!reachable.Contains(label)) Fail("UnreachableBlock", $"Block '{label}' is unreachable from entry.");
+
+        // Standard fixed-point dominators, including cyclic and irreducible CFGs.
+        var dominators = p.Blocks.Keys.ToDictionary(k => k,
+            k => k == p.Entry ? new HashSet<string>([k], StringComparer.Ordinal)
+                : new HashSet<string>(reachable, StringComparer.Ordinal), StringComparer.Ordinal);
+        bool changed;
+        do
+        {
+            changed = false;
+            foreach (var label in p.Blocks.Keys.Where(k => k != p.Entry))
+            {
+                var next = new HashSet<string>(reachable, StringComparer.Ordinal);
+                foreach (var pred in predecessors[label]) next.IntersectWith(dominators[pred]);
+                next.Add(label);
+                if (!next.SetEquals(dominators[label])) { dominators[label] = next; changed = true; }
+            }
+        } while (changed);
+
+        foreach (var (label, block) in p.Blocks)
+        {
+            TirType Use(string name, int position)
+            {
+                Name(name, label);
+                if (!definitions.TryGetValue(name, out var definition))
+                    throw new TirValidationException("UndefinedValue", $"Unknown SSA name '{name}' in '{label}'.");
+                if (definition.Block == label)
+                {
+                    if (definition.Position >= position)
+                        Fail("UseBeforeDefinition", $"'{name}' is used before its definition in '{label}'.");
+                }
+                else if (!dominators[label].Contains(definition.Block))
+                    Fail("DominanceViolation", $"Definition of '{name}' in '{definition.Block}' does not dominate '{label}'.");
+                return definition.Type;
+            }
+            for (int i = 0; i < block.Instructions.Count; i++)
+            {
+                switch (block.Instructions[i])
+                {
+                    case AddOp a:
+                        var left = Use(a.Left, i);
+                        var right = Use(a.Right, i);
+                        if (a.ResultType.Kind != "ti" || left != a.ResultType || right != a.ResultType)
+                            Fail("TypeMismatch", $"tadd.checked '{a.Dest}' requires two operands of its exact ti<N> result type.");
+                        break;
+                    case Cmp3Op c:
+                        var l = Use(c.Left, i);
+                        var r = Use(c.Right, i);
+                        if (l.Kind != "ti" || l != r)
+                            Fail("TypeMismatch", $"tcmp3 '{c.Dest}' requires matching ti<N> operands.");
+                        break;
+                }
+            }
+            int end = block.Instructions.Count;
+            if (block.Terminator is Return ret && Use(ret.Value, end) != p.ReturnType)
+                Fail("ReturnTypeMismatch", $"Return in '{label}' must have type {p.ReturnType}.");
+            if (block.Terminator is Switch3 sw && Use(sw.Condition, end) != TirType.Trit)
+                Fail("TypeMismatch", $"switch3 in '{label}' requires numerical trit, not ti<1>.");
+            foreach (var edge in Edges(block.Terminator))
+            {
+                var parameters = p.Blocks[edge.Block].Parameters;
+                if (edge.Arguments.Count != parameters.Count)
+                    Fail("BranchArgumentCount", $"Edge '{label}' -> '{edge.Block}' expects {parameters.Count} arguments, got {edge.Arguments.Count}.");
+                for (int i = 0; i < parameters.Count; i++)
+                    if (Use(edge.Arguments[i], end) != parameters[i].Type)
+                        Fail("BranchArgumentType", $"Argument {i} on edge '{label}' -> '{edge.Block}' must be {parameters[i].Type}.");
+            }
+        }
+        return new ValidatedProgram(p);
+    }
+
+    internal static IEnumerable<BranchTarget> Edges(TirTerminator terminator) => terminator switch
+    {
+        Branch b => [b.Target],
+        Switch3 s => [s.Less, s.Equal, s.Greater],
+        Return => [],
+        _ => throw new TirValidationException("InvalidTerminator", "Missing or unknown terminator.")
+    };
+
+    private static TirProgram Snapshot(TirProgram program)
+    {
+        if (program is null) throw new TirValidationException("MalformedProgram", "Program is null.");
+        Name(program.Entry, "entry");
+        Type(program.ReturnType, "return signature");
+        if (program.Blocks is null || program.Blocks.Count == 0)
+            throw new TirValidationException("InvalidEntry", "Program must contain its entry block.");
+        var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
+        BranchTarget CopyEdge(BranchTarget edge)
+        {
+            if (edge is null || edge.Arguments is null)
+                throw new TirValidationException("MalformedProgram", "Null branch target or argument list.");
+            Name(edge.Block, "branch target");
+            var args = edge.Arguments.ToArray();
+            foreach (var arg in args) Name(arg, "branch argument");
+            return new(edge.Block, args);
+        }
+        foreach (var (label, block) in program.Blocks)
+        {
+            Name(label, "block label");
+            if (block is null || block.Parameters is null || block.Instructions is null)
+                throw new TirValidationException("MalformedProgram", $"Null block or list in '{label}'.");
+            var parameters = block.Parameters.ToArray();
+            var instructions = block.Instructions.ToArray();
+            if (parameters.Any(x => x is null) || instructions.Any(x => x is null))
+                Fail("MalformedProgram", $"Null parameter or instruction in '{label}'.");
+            TirTerminator terminator = block.Terminator switch
+            {
+                Return r => new Return(r.Value),
+                Branch b => new Branch(CopyEdge(b.Target)),
+                Switch3 s => new Switch3(s.Condition, CopyEdge(s.Less), CopyEdge(s.Equal), CopyEdge(s.Greater)),
+                _ => throw new TirValidationException("InvalidTerminator", $"Missing or unknown terminator in '{label}'.")
+            };
+            if (!blocks.TryAdd(label, new(parameters, instructions, terminator)))
+                Fail("DuplicateBlock", $"Duplicate block '{label}'.");
+        }
+        if (!blocks.TryGetValue(program.Entry, out var entry))
+            throw new TirValidationException("InvalidEntry", $"Missing entry block '{program.Entry}'.");
+        if (entry.Parameters.Count != 0) Fail("EntryParameters", "Entry must be parameterless; function arguments are not yet supported.");
+        return new(program.Entry, program.ReturnType, blocks);
+    }
+}

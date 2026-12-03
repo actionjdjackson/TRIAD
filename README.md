@@ -1,0 +1,106 @@
+# TRIAD / TIR — Step 1
+
+A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches and block parameters.
+
+## Build and run
+
+Requires a .NET 10 SDK. From this directory:
+
+```sh
+dotnet build TRIAD.slnx -c Release
+dotnet test TRIAD.slnx -c Release
+dotnet run --project src/TIR.Interpreter -c Release
+```
+
+The core and demo have no external package dependencies. The test project uses MSTest 4.0.2 and Microsoft.NET.Test.Sdk 18.0.1; restore requires NuGet access or cached packages.
+
+Expected demo output:
+
+```text
+a=2, result=-1
+a=5, result=0
+a=9, result=1
+sum(1..10)=55
+```
+
+## Source map
+
+- `src/TIR.Core/Ir.cs`: typed IR records, numeric values, exceptions, validated-program handle.
+- `src/TIR.Core/Validator.cs`: structural/type/CFG/SSA validation and defensive snapshot.
+- `src/TIR.Core/Interpreter.cs`: execution of validated programs, checked addition, execution budget.
+- `src/TIR.Core/Examples.cs`: three-way diamond merge and summation loop.
+- `src/TIR.Interpreter/Program.cs`: console demonstration.
+- `tests/TIR.Tests/`: MSTest validation and runtime unit tests.
+
+## Type and operation semantics
+
+| Construct | Signature / behavior |
+| --- | --- |
+| `trit` | Numerical digit in {-1, 0, +1}; distinct from `ti<1>`. Not a logical type. |
+| `ti<N>` | Balanced-ternary integer with 1 ≤ N ≤ 256; range −(3^N−1)/2 through +(3^N−1)/2. |
+| `const` | One typed, in-range `BigInteger` value. Raw constructors are rechecked by validation. |
+| `tadd.checked` | Two operands of exactly the declared `ti<N>` result type. Exact addition, then range check. Overflow throws `OverflowException`; no wrapping, saturation, or implicit widening. |
+| `tcmp3` | Two matching `ti<N>` operands; produces numerical `trit` −1, 0, or +1 for less, equal, greater. |
+| `br` | One target block and positional SSA arguments. |
+| `switch3` | Numerical `trit` condition and three target/argument pairs. All three edges are validated. |
+| `ret` | One SSA operand of exactly the declared program return type. |
+
+All numbers use `System.Numerics.BigInteger`. C# checked arithmetic is enabled project-wide; explicit ternary range checks define numerical overflow. Type equality includes kind and width, so neither `trit` ↔ `ti<1>` nor width changes are implicit conversions.
+
+## Static validation
+
+`TirValidator.Validate(program)` returns an opaque `ValidatedProgram` or throws `TirValidationException`, with a diagnostic `Code` and context-bearing message. Validation fails on the first detected error. `TirInterpreter.Run(TirProgram)` always validates before executing any instruction. `Run(ValidatedProgram)` permits repeated execution without revalidation.
+
+Validation checks:
+
+1. Non-null program/blocks/lists/nodes, recognized instruction and terminator kinds, valid type widths/kinds, and in-range constants. Names must be nonempty and contain no whitespace; `%` is conventional, not required. Names and labels are case-sensitive, ordinal strings in separate namespaces.
+2. A present, parameterless entry block with no incoming edges. All blocks must be reachable from entry. Each block has exactly one terminator, represented separately from its instruction list. Invalid or missing terminators are rejected.
+3. One global static definition for each SSA name, including block parameters. The prototype’s repeated `%result` names in separate arms must therefore be renamed and passed into a merge parameter.
+4. Existing CFG targets; exact argument counts and types for every branch edge, including untaken switch arms and backedges.
+5. Known operand names; definition before use inside a block; dominance across blocks. Parameters are available from the start of their block. Branch arguments are uses at the predecessor’s terminator, not uses inside the destination. Dominators are computed by fixed point over all reachable edges, including cycles.
+6. Exact instruction signatures, `trit` switch conditions, and return types at every return.
+
+The validator does not constant-fold branch conditions: both possible and statically untaken paths must be valid. It does not prove termination or require a reachable return, so a well-typed infinite loop is valid IR and traps at the runtime budget.
+
+Input records deliberately permit malformed IR to be constructed for validation and future parsers. `TirValue.Create` is a convenient checked constructor, but validation also checks raw `TirValue` records. The validator snapshots all caller-owned collections. Mutations after validation cannot change the validated program. Callers must not mutate input collections concurrently with validation; arbitrary hostile implementations of .NET collection interfaces are outside this trust model.
+
+## Block parameters and loops
+
+`TirBlock` has parameters, instructions, and a terminator. Each `BranchTarget` has a block label and positional SSA argument names. For example:
+
+```csharp
+var ti = TirType.Ti(12);
+var merge = new TirBlock(
+    [new BlockParameter("%merged", ti)],
+    [],
+    new Return("%merged"));
+var edge = new Branch(new BranchTarget("merge", "%armResult"));
+```
+
+See `Examples.Diamond` for a complete buildable merge program and `Examples.Sum` for a loop with an index and accumulator.
+
+SSA means one *static definition site*, not one execution. Every block visit rebinds its parameters and recomputes its instructions. The runtime captures all outgoing arguments before rebinding any incoming parameters, so self-loop swaps such as `loop(%y, %x)` behave as simultaneous assignment. It discards the revisited block’s old instruction values. Other registers retain their latest dynamic values; dominance and use-order validation ensure only the correct dominating definitions can be observed. Loop-carried values must cross edges explicitly through parameters when needed.
+
+Each run uses fresh execution state. A validated program can be reused, including after an overflow or budget trap. Stored register state is bounded by the number of static SSA names, rather than growing with loop iterations.
+
+## Execution bounds and errors
+
+`maxInstructions` is a positive `long`, defaulting to 100,000. Every instruction and every terminator consumes one unit. Parameter binding consumes no additional units. A return can finish using the last unit; attempting the next operation throws `ExecutionLimitExceededException`. Empty-block loops therefore cannot evade the limit. A remaining-budget counter avoids counter overflow even for `long.MaxValue`.
+
+Validation errors are `TirValidationException`; arithmetic overflow is `OverflowException`; nonpositive budgets are `ArgumentOutOfRangeException`. The execution limit bounds dynamic operations, not validation time, wall-clock duration, input graph size, or total allocation. The simple set-based dominator solver favors clarity over large-graph performance.
+
+## Verification
+
+Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
+
+- Release solution build: zero warnings and errors.
+- MSTest: 27 passing cases, zero failed or skipped.
+- Demo output matched all four lines above.
+- Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
+- Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
+
+In the restricted build environment, validation used a writable temporary `DOTNET_CLI_HOME`, the existing NuGet cache, `-m:1 -p:UseSharedCompilation=false`, and cached restore with NuGet audit disabled. The test runner required permission for its local communication port. Normal desktop execution uses the commands above.
+
+## Deliberate scope limits
+
+One program/function, no external function arguments or calls, memory, I/O, textual parser, logical `tlogic`, conversions, further arithmetic operations, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a REBEL-6/stdTernary equivalence claim.

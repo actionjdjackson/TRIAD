@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TIR.Core/TIR.Core.csproj" />
+    <Project Path="src/TIR.Interpreter/TIR.Interpreter.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TIR.Tests/TIR.Tests.csproj" />
+  </Folder>
+</Solution>
