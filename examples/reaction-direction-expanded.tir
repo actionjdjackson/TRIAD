@@ -1,0 +1,31 @@
+// Integer version of stdTernary.ClassifyReactionDirection.
+// All inputs share one scale, e.g. one tick = 3^-6 = 1/729 units.
+// Precondition: tolerance >= 0. The current validator checks types, not this condition.
+func @reaction_direction() -> trit {
+entry:
+    %forward: ti<12> = const 103
+    %reverse: ti<12> = const 100
+    %tolerance: ti<12> = const 2
+
+    // One extra trit makes subtraction safe for all ti<12> input pairs.
+    %f: ti<13> = tconvert.checked %forward
+    %r: ti<13> = tconvert.checked %reverse
+    %upper: ti<13> = tconvert.checked %tolerance
+    %lower: ti<13> = tneg.checked %upper
+    %net: ti<13> = tsub.checked %f, %r
+
+    %below: trit = tcmp3 %net, %lower
+    switch3 %below, reverse_direction, stable, check_upper
+check_upper:
+    %above: trit = tcmp3 %net, %upper
+    switch3 %above, stable, stable, forward_direction
+reverse_direction:
+    %negative: trit = const -1
+    ret %negative
+stable:
+    %zero: trit = const 0
+    ret %zero
+forward_direction:
+    %positive: trit = const 1
+    ret %positive
+}

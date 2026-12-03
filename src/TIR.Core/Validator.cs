@@ -45,6 +45,7 @@ public static class TirValidator
                     NegOp a => a.ResultType,
                     ConvertOp a => a.ResultType,
                     Cmp3Op => TirType.Trit,
+                    CmpBandOp => TirType.Trit,
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
                 };
                 Define(op.Dest, type, i);
@@ -135,6 +136,13 @@ public static class TirValidator
                         // Every valid current type is numeric. Type validity was
                         // checked in the definition pass; no implicit conversions.
                         Use(a.Operand, i);
+                        break;
+                    case CmpBandOp c:
+                        var bandLeft = Use(c.Left, i);
+                        var bandRight = Use(c.Right, i);
+                        var tolerance = Use(c.Tolerance, i);
+                        if (bandLeft.Kind != "ti" || bandLeft != bandRight || bandLeft != tolerance)
+                            Fail("TypeMismatch", $"tcmp.band '{c.Dest}' requires three matching ti<N> operands.");
                         break;
                     case Cmp3Op c:
                         var l = Use(c.Left, i);

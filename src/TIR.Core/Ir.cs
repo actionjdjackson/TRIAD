@@ -38,6 +38,8 @@ public sealed record RemOp(string Dest, TirType ResultType, string Left, string 
 public sealed record NegOp(string Dest, TirType ResultType, string Operand) : TirInstruction(Dest);
 // Explicit, value-preserving numeric conversion; narrowing is checked at runtime.
 public sealed record ConvertOp(string Dest, TirType ResultType, string Operand) : TirInstruction(Dest);
+// Exact comparison against an inclusive, nonnegative absolute tolerance band.
+public sealed record CmpBandOp(string Dest, string Left, string Right, string Tolerance) : TirInstruction(Dest);
 public sealed record Cmp3Op(string Dest, string Left, string Right) : TirInstruction(Dest);
 
 public sealed record BranchTarget(string Block, IReadOnlyList<string> Arguments)

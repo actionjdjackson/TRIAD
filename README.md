@@ -58,6 +58,7 @@ See [TIR-SYNTAX.md](TIR-SYNTAX.md) for the grammar, examples, diagnostics, CLI o
 | `tdiv.checked` / `DivOp` | Matching `ti<N>` operands and result. Integer quotient truncates toward zero. Zero divisor throws `DivideByZeroException`. Minimum divided by −1 is representable. |
 | `trem` / `RemOp` | Matching `ti<N>` operands and result. Remainder satisfies `a = (a / b) * b + r`, has the dividend's sign unless zero, and has magnitude less than the divisor. Zero divisor throws `DivideByZeroException`. This is remainder, not nonnegative modulo. |
 | `tconvert.checked` / `ConvertOp` | Explicit value-preserving conversion among `ti<N>` widths and numerical `trit`, including identity conversions. Checks destination bounds; no rounding or wrapping. |
+| `tcmp.band` / `CmpBandOp` | Three matching `ti<N>` operands: left, right, tolerance. Produces numerical `trit`; inclusive band and exact difference. Negative tolerance throws `InvalidToleranceException` when executed. |
 | `tcmp3` | Two matching `ti<N>` operands; produces numerical `trit` −1, 0, or +1 for less, equal, greater. |
 | `br` | One target block and positional SSA arguments. |
 | `switch3` | Numerical `trit` condition and three target/argument pairs. All three edges are validated. |
@@ -126,7 +127,7 @@ Validation errors are `TirValidationException`; arithmetic or conversion overflo
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
 - Release solution build: zero warnings and errors.
-- MSTest: 119 passing cases, zero failed or skipped.
+- MSTest: 142 passing cases, zero failed or skipped.
 - Demo output matched all five lines above.
 - Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
 - Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
@@ -148,3 +149,50 @@ Step 3 adds parser tests covering every operation, examples, self-loop argument 
 ## Deliberate scope limits
 
 One program/function, no external function arguments or calls, memory, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a proof of equivalence. The bounded `stdTernary.IntT` comparisons are described in [CORRECTNESS.md](CORRECTNESS.md); no REBEL-6 comparison has been implemented.
+
+## Reaction-direction example
+
+Run `dotnet run --project src/TIR.Interpreter -c Release -- examples/reaction-direction.tir`.
+The default inputs (forward 103, reverse 100, tolerance 2) produce `1 : trit`.
+
+This expresses the decision rule from `stdTernary.TernaryAlgorithms.ClassifyReactionDirection`
+with the general-purpose instruction:
+
+```text
+%direction: trit = tcmp.band %forward, %reverse, %tolerance
+```
+
+For mathematical `d = left - right` and nonnegative `e = tolerance`:
+
+- Return -1 when `d < -e`.
+- Return 0 when `-e <= d <= e` (both endpoints included).
+- Return +1 when `d > e`.
+
+All three operands must have exactly the same `ti<N>` type. The result is numerical
+`trit`, never logical `tlogic`. Negative tolerance is a runtime `InvalidToleranceException`,
+including when it is a constant: validation checks types and SSA, not value-dependent
+preconditions. Untaken operations do not trap. With zero tolerance this agrees with `tcmp3`.
+The instruction consumes one execution-budget unit.
+
+The internal difference is exact `BigInteger` arithmetic, not a stored `ti<N>` result,
+so comparing opposite extremes cannot overflow. A future lowering must use sufficiently
+wide intermediates or an overflow-safe algorithm; lowering to same-width checked
+subtraction would change semantics. At width 256 an exact widened subtraction needs
+257 trits, outside the current public type limit, so that lowering cannot be expressed
+as ordinary current TIR operations at every width.
+
+The original two-comparison implementation is preserved in
+`examples/reaction-direction-expanded.tir`, with explicit widening from 12 to 13 trits.
+It is an equivalence reference for nonnegative tolerance; unlike the new instruction,
+it assumes that precondition instead of trapping on negative values.
+
+Inputs are integer ticks in one shared scale (for example, 1 tick = 1/729 units).
+This is an exact scaled-integer variant, not a bit-for-bit port of `FloatT` or its default
+1e-9 tolerance. The zero result means “inside the configured no-change band” under this
+model; it does not itself establish chemical equilibrium. This is an interpreter-level
+instruction, not yet a hardware opcode.
+
+Tests enumerate all 10,206 combinations of three-trit operands and nonnegative
+three-trit tolerances, compare compact/expanded examples on 726 input combinations,
+check extremes at every width through 256, and cover negative tolerances, signatures,
+SSA names, parsing, branching, and instruction budgets.

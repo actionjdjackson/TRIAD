@@ -14,7 +14,7 @@ dotnet run --project src/TIR.Interpreter -c Release -- examples/infinite-loop.ti
 
 The first command prints `3628800 : ti<64>`. `--check` parses and statically validates without executing arithmetic or entering loops. `--max-steps N` requires a positive 64-bit integer and defaults to 100,000. Each instruction and terminator counts as one step. No arguments runs the original built-in demos; `--help` prints usage.
 
-Exit codes: **0** success; **1** runtime trap (overflow, zero divisor, execution budget); **2** invalid command line, unreadable file, parse error, or validation error. Errors go to standard error; successful results go to standard output.
+Exit codes: **0** success; **1** runtime trap (overflow, zero divisor, negative tolerance, execution budget); **2** invalid command line, unreadable file, parse error, or validation error. Errors go to standard error; successful results go to standard output.
 
 ## Example
 
@@ -48,6 +48,7 @@ instruction := value ":" type "=" operation
 operation   := "const" integer
              | binary-op value "," value
              | unary-op value
+             | "tcmp.band" value "," value "," value
 binary-op   := "tadd.checked" | "tsub.checked" | "tmul.checked"
              | "tdiv.checked" | "trem" | "tcmp3"
 unary-op    := "tneg.checked" | "tconvert.checked"
@@ -67,7 +68,7 @@ Identifiers and operation names are case-sensitive. `%` and `@` are separate tok
 
 Whitespace (including newlines) separates tokens but does not terminate statements. Fixed operand counts and required punctuation delimit instructions. `//` starts a comment through the end of the line. LF, CRLF, and CR line endings are supported, as is a leading UTF-8 BOM. `name` and `name()` both denote a zero-argument target; likewise `entry:` and `entry():` have no block parameters. Trailing commas are rejected.
 
-Each instruction has an explicit result type. `tcmp3` must declare `trit`; all other types and signatures are checked against the shared validator. `trit` is numerical, distinct from `ti<1>` and from the unsupported logical type `tlogic`. Arithmetic and conversion semantics are documented in [README.md](README.md).
+Each instruction has an explicit result type. `tcmp3` and `tcmp.band` must declare `trit`; all other types and signatures are checked against the shared validator. `trit` is numerical, distinct from `ti<1>` and from the unsupported logical type `tlogic`. Arithmetic and conversion semantics are documented in [README.md](README.md).
 
 ## Diagnostics and API
 
@@ -101,3 +102,16 @@ Semantic errors use existing `TirValidationException` diagnostic codes and SSA/b
 - `examples/infinite-loop.tir`: valid IR that reaches the execution limit.
 
 No function arguments, multiple functions, calls, strings, memory, expressions inside operands, formatter, or serializer are included. The parser tokenizes the entire input and has no separate input-size quota; the execution budget limits execution, not parsing or validation.
+
+## Tolerance-band comparison
+
+```text
+%direction: trit = tcmp.band %left, %right, %tolerance
+```
+
+The three inputs have one matching `ti<N>` type. Returns -1 if `left-right` is below
+`-tolerance`, +1 if above `tolerance`, or 0 inside the inclusive band. The difference
+is exact and cannot overflow. Negative tolerance traps at runtime (including constant
+negative values), while `--check` only validates types and SSA. The result can directly
+drive `switch3`. See `examples/reaction-direction.tir` and the expanded reference in
+`examples/reaction-direction-expanded.tir`.

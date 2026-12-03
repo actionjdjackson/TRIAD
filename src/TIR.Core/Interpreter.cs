@@ -3,6 +3,9 @@ namespace Triad.Tir;
 public sealed class ExecutionLimitExceededException(long limit)
     : Exception($"Execution limit of {limit} instructions/terminators exceeded.");
 
+public sealed class InvalidToleranceException()
+    : Exception("tcmp.band requires a nonnegative tolerance.");
+
 public sealed class TirInterpreter
 {
     public TirValue Run(TirProgram program, long maxInstructions = 100_000) =>
@@ -43,6 +46,7 @@ public sealed class TirInterpreter
                     RemOp a => TirValue.Create(a.ResultType, values[a.Left].Number % values[a.Right].Number),
                     NegOp a => TirValue.Create(a.ResultType, -values[a.Operand].Number),
                     ConvertOp a => TirValue.Create(a.ResultType, values[a.Operand].Number),
+                    CmpBandOp c => CompareBand(values[c.Left], values[c.Right], values[c.Tolerance]),
                     Cmp3Op c => TirValue.Create(TirType.Trit, values[c.Left].Number.CompareTo(values[c.Right].Number)),
                     _ => throw new InvalidOperationException("Validated program contains an unknown instruction.")
                 };
@@ -66,5 +70,13 @@ public sealed class TirInterpreter
             incoming = target.Arguments.Select(name => values[name]).ToArray();
             current = target.Block;
         }
+    }
+    private static TirValue CompareBand(TirValue left, TirValue right, TirValue tolerance)
+    {
+        if (tolerance.Number.Sign < 0) throw new InvalidToleranceException();
+        // This difference is mathematical, not a ti<N> intermediate value.
+        var difference = left.Number - right.Number;
+        int result = System.Numerics.BigInteger.Abs(difference) <= tolerance.Number ? 0 : difference.Sign;
+        return TirValue.Create(TirType.Trit, result);
     }
 }

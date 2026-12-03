@@ -1,0 +1,10 @@
+// Integer ticks in one shared scale, e.g. one tick = 1/729 units.
+// Negative tolerance traps when tcmp.band executes.
+func @reaction_direction() -> trit {
+entry:
+    %forward: ti<12> = const 103
+    %reverse: ti<12> = const 100
+    %tolerance: ti<12> = const 2
+    %direction: trit = tcmp.band %forward, %reverse, %tolerance
+    ret %direction
+}

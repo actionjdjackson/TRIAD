@@ -118,6 +118,14 @@ public static class TirParser
                 // The common validator, not the parser, checks numeric range.
                 return new ConstOp(dest, new TirValue(type, number));
             }
+            if (op.Text == "tcmp.band")
+            {
+                if (type != TirType.Trit)
+                    throw new TirParseException(op.Location, "tcmp.band must declare a trit result.");
+                var bandLeft = ValueName(); Expect(",");
+                var bandRight = ValueName(); Expect(",");
+                return new CmpBandOp(dest, bandLeft, bandRight, ValueName());
+            }
             if (op.Text is "tneg.checked" or "tconvert.checked")
             {
                 var operand = ValueName();
