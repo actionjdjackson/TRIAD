@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/TIR.Core/TIR.Core.csproj" />
+    <ProjectReference Include="../../src/TIR.Text/TIR.Text.csproj" />
+  </ItemGroup>
+</Project>

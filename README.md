@@ -238,3 +238,13 @@ shifting, and width-bounded rotations. `trit.extract` and `trit.insert` use zero
 least-significant-digit indexing. `trit.imp` uses stdTernary's `max(-a,b)` digit table.
 See [DIGIT-OPERATIONS.md](DIGIT-OPERATIONS.md) for full semantics, error rules, and
 verification, and run `examples/digit-motion.tir` for a complete example.
+
+## Step 5: compiled backend baseline
+
+A restricted TIR backend now emits RV32I input for the pinned thesis R2R toolchain, which assembles and simulates both RV32I and mixed binary/ternary REBEL-6. It supports scalar constants, checked add/subtract/negate/conversion, comparison, selection, joins, and loops, preserving overflow and step-limit outcomes. Unsupported operations are rejected explicitly.
+
+See [BACKEND.md](BACKEND.md) for the supported subset, reproduction commands, measurements, and distinction from a future direct native ternary backend. Run `python3 tools/backend/run_experiment.py` after building and installing the pinned optional simulator checkout as documented there.
+
+## Direct native REBEL-6 assembly
+
+Use `tools/BackendExperiment --native` to emit the supported scalar subset directly as native `.T` instructions. The pinned Workbench assembler checks all 98 corpus programs, including encoding round trips. **Native runtime execution remains unverified** pending access to the matching simulator. See [NATIVE-BACKEND.md](NATIVE-BACKEND.md) for commands, output conventions, and limitations.

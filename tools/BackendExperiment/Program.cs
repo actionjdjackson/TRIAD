@@ -1,0 +1,32 @@
+using System.Text.Json;
+using Triad.Tir;
+using Triad.Tir.Text;
+
+bool native = args.Length > 0 && args[0] == "--native";
+if (native) args = args[1..];
+
+if (args.Length is < 2 or > 3)
+{
+    Console.Error.WriteLine("Usage: BackendExperiment [--native] input.tir output.s [max-steps]");
+    return 2;
+}
+try
+{
+    int limit = args.Length == 3 ? int.Parse(args[2]) : 100_000;
+    var program = TirParser.ParseAndValidate(File.ReadAllText(args[0]));
+    // Reject unsupported programs before creating or replacing the output file.
+    string assembly = native ? NativeRebel6Backend.Emit(program, limit) : R2RBackend.Emit(program, limit);
+    int status = 0;
+    string value = "0";
+    try { value = new TirInterpreter().Run(program, limit).Number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+    catch (OverflowException) { status = 1; }
+    catch (ExecutionLimitExceededException) { status = 2; }
+    File.WriteAllText(args[1], assembly);
+    Console.WriteLine(JsonSerializer.Serialize(new { status, value, maxSteps = limit }));
+    return 0;
+}
+catch (Exception e) when (e is TirParseException or TirValidationException or NotSupportedException or ArgumentException or FormatException or OverflowException or IOException)
+{
+    Console.Error.WriteLine(e.Message);
+    return 2;
+}

@@ -1,0 +1,1479 @@
+{
+  "workbenchRevision": "4ed77bb8f2123a1556ae6f321a1f7e7c41286a62",
+  "nativeExecuted": false,
+  "validation": "assembly and 32-trit encoding only; interpreter results are expectations",
+  "dotnetSdk": "10.0.404",
+  "backendSha256": "0b483f2ad252f71bb92fee44ee436a728ddc7f3935546aeaa618e0762cb78ddf",
+  "cases": [
+    {
+      "name": "diamond",
+      "sourceSha256": "578594e606420d5596b1d5f8de3236f5a43da73e152f5088afe51f29db1d2fca",
+      "assemblySha256": "65d43070ec90fe981be274d45298d15931e3e1acaf31c3edb037217d1d75c907",
+      "machineSha256": "bf45612094b52f4de4108eeacc3c8309bbb025a89e19834437e68b714e3076ce",
+      "instructionWords": 66,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 1000
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "sum",
+      "sourceSha256": "02b39fb95d82a4ead5f964add29af4b266e1eae7ed3b6d0ae0db6997c13f841d",
+      "assemblySha256": "c0898ef03679c5d4ebd7365aca34eda3cf21c2f389765dca6095dbbea65bf26a",
+      "machineSha256": "ee2f9bdb6c70dbaaff9cec984270911e1027dcd1dc21bcbf184eaec3864a6065",
+      "instructionWords": 65,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "55",
+        "maxSteps": 1000
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "infinite-loop",
+      "sourceSha256": "8d5c074a434bb2d491538304a8044978460f4558dc665fa62c68893c2c747ede",
+      "assemblySha256": "b2568672a5bd68253742bde696c122607e9a378abec5b5baa54d4a642060aeae",
+      "machineSha256": "9903b73179a7adf0e3aae30e901d292759ff8c6860a016a4c391eafb1cfdf453",
+      "instructionWords": 18,
+      "referenceInterpreter": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 1000
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select3",
+      "sourceSha256": "4ebac69103203c751a802e40afb555c9429bec587315e596589fde08b0ee4d55",
+      "assemblySha256": "af001c39b1cdeb403c720fc244f4137f176c56ddf8f20936acb28845a9f3a622",
+      "machineSha256": "f67e307b593ae78f8b3ce64120625262514382ebd864d92c32079fa1223a27d2",
+      "instructionWords": 43,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-20",
+        "maxSteps": 1000
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "diamond-5",
+      "sourceSha256": "cd39104037935e9e17616a862722d4cd0bb9ad0bf549d12da8a63fdef8764c7b",
+      "assemblySha256": "a513ffa3b762c002d934600013a322a0ac0f0c16d91828b678aa81f6f7511561",
+      "machineSha256": "b86d3df6c1b91c7a18a0fcc53ed08fe8f2f77aba47bb2c960bf6f1d6449ad7cc",
+      "instructionWords": 66,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 1000
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "diamond-9",
+      "sourceSha256": "8a8ae6e4eefc8ebfb3c8591b6f06ff743371e6d83938ed7bf18238bf0a27251c",
+      "assemblySha256": "224fb08942c1bc963a7148fe2cae321d0741e6cc1e3f6605beeb3fb7b0c5dc7f",
+      "machineSha256": "496d10a8e9599dfc4970d50c727bf4ffc6e953af9f82ee27d7f42c587bcc88c0",
+      "instructionWords": 66,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 1000
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1--1-tadd.checked",
+      "sourceSha256": "816749d7106bfe1310c35a214e5f82b7f6994c7611a86b69604551f786e488ed",
+      "assemblySha256": "f34fc6cf556ad8bcd77dd4f938c8d9571f26a37d0bf38749a1b723ba2c5f23ec",
+      "machineSha256": "74d4c6d6985120bf3479dc77ddf8b8fb9c799f33237865f27e5d8031ebd0ca27",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1--1-tsub.checked",
+      "sourceSha256": "57d5129686ce48309caaecefb55a10a7f37740b5fb7b383e589405000a1337eb",
+      "assemblySha256": "bc5b0d7912c4ff7172ee0b9f20c1a2142f7b127db9ba9c658068e32ea8f38829",
+      "machineSha256": "2c9c2295e4020931a350d7bd0291f2c003f2116d9d0636b07ab38b635fc982ec",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1--1-tcmp3",
+      "sourceSha256": "fc0bdfad1a9347b832408f9baa5fef182528d0cb2e90083e9449850e5dd800b8",
+      "assemblySha256": "9e6efc708a90d6e37b82c662ceef7b9633df1f3fac8623293885aa5c07452424",
+      "machineSha256": "f919f0014efe6c7e8def28d2d2cbd3c2e05a49e29f57c1ac35667454be1c6924",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1-1-tadd.checked",
+      "sourceSha256": "41424e34e453297c5a0362ff92b9db26e48dfb06937b8db237fe40862fbd1c4c",
+      "assemblySha256": "f37bca55e00e75cb9be929c9bf6d6d3fac4392f946288e5dd285de16c4727b07",
+      "machineSha256": "286398db8a72979b31798f447428ebb4319a79c3f49dcfc93def4ce4151819ea",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1-1-tsub.checked",
+      "sourceSha256": "7a06e75ddd94fd57a1014f5a4e35bce2bf0ba2a608f489fe34c616bea5c9e5b6",
+      "assemblySha256": "eb29b4325a13bd911e99bccf2468d6131a906b3d9d4b89ad6abf3038647ade71",
+      "machineSha256": "3167958b7d1f34a2e456425a1645ca7f01fe146d99beea91c70d1ff348030db2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1-1-tcmp3",
+      "sourceSha256": "015eae332cb44416ddd821dbfbbec199eb1cdd5c143a7cbfc8af9ff06c7c4dd5",
+      "assemblySha256": "83d0bd0d0328bf2e5ffa08e14315b28e068ac59e67da2d0fe7a2b84e60951188",
+      "machineSha256": "6894a36892dc6ac7f48899b1d166876a4986b575f88937e8ca3e962b918da02c",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-1-1-tadd.checked",
+      "sourceSha256": "a7a7c57b3984eaf2fc6a6f4df524261e741341ec661404b7984466e584810c39",
+      "assemblySha256": "9c4477fc6d8d995fbb0875fcaa61f2dbaf99a4e9609beb0cadeab066eab3b09e",
+      "machineSha256": "0fc7fadb39cceebed27fd3f9492eb9db4b1937f7d76533e1781a88e77e9bdf9b",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-1-1-tsub.checked",
+      "sourceSha256": "037d7459e73c71019fd1c7094462e575647c5150fec47799178806f6d80f4cdb",
+      "assemblySha256": "26ad35b342e9cd034740591145f229cd114573fe4ac4b99901e65ef00767b3df",
+      "machineSha256": "e13ae275225d760755e3a56e5e8f54cb0e9b52bcfe25d049a38d933243dc56d2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-1-1-tcmp3",
+      "sourceSha256": "e776c84c05f8139b93c1de39534aca5c0b027f12423a3e80e4ca0b29489da731",
+      "assemblySha256": "812c0e3256d457ac126c9e9245a214e9e5d9362641d5db3d70c99f1422d8b8c0",
+      "machineSha256": "b7d68a8cbd953ca86d7e93a25d58d993d9316b37d2688f43de688990cf2fea28",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-1--1-tadd.checked",
+      "sourceSha256": "6b6d07c717582aeea1fcf6ea58b51f000a236cccbb97b52ded1f0d7441cd925a",
+      "assemblySha256": "58d613b7651f83868bff5e5e7c6e5b65a0adc3964ee18c2d9582aac35b0f0b37",
+      "machineSha256": "3fef2ce183ab5d3ad8e29632d5552aad65d215ceabad0d3da824fcffe7806d26",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-1--1-tsub.checked",
+      "sourceSha256": "0caf4883139f2aa924a9cb2388817a793e7c77f9eed306a81b333e67a98bab61",
+      "assemblySha256": "0ea713054c4111696d95abd46a6dd2450f691a76c46926971a1f447a6be3b68e",
+      "machineSha256": "c11dcd6f765be0c5556323611b79dc3a17962e71831f42c0833ba18e32dc5795",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-1--1-tcmp3",
+      "sourceSha256": "20ff5a2c39d3689546ed01f5db9bc240fd017f88c3aa376421786459dec0b926",
+      "assemblySha256": "2d19b5f208657a9989e71de163fb06e39f13a0898893d6e2d6934561b0788be8",
+      "machineSha256": "1313ad793dd43ebfa892abe1ef66957b2f8e00548f949c1875d72ab6e7b39128",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-0-0-tadd.checked",
+      "sourceSha256": "9a18530fd1343fe64aa47934f6dabf25cd201646a52c080b3787e703ce31e9ef",
+      "assemblySha256": "3e3aab01584df96e8d28d3354d5de3c665624eff4ea1efbac9bd11219f02c12c",
+      "machineSha256": "c06d4b0c3c8bcb5e005e75fdfdb3eb0ffd802fa09a084a137de1fc9cab5b51a8",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-0-0-tsub.checked",
+      "sourceSha256": "b6f64b7c023d1dde01e5997cc59557923494e080e8126a78cc38b92979859d8f",
+      "assemblySha256": "a60013f1a3cbfbc2ac5fdc7213bf0c417b02b159cf4d4dc1fabf4c848e621f42",
+      "machineSha256": "ce92ebebd62e59123e0b453c0bf74d052f34eefe6a4d0a6d3ae6e4393173814e",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1-0-0-tcmp3",
+      "sourceSha256": "39548e2392788b8a40fbca3b618d53d56b9baa44a132883c4530084168e418ba",
+      "assemblySha256": "be888091edd57227580b8bc6587a6824a9fc8a19d8b4f612bc3f1d8bda68b17b",
+      "machineSha256": "1410df4a5ad3e15db962747b2fbbca1894da15573a4ae900170dae66e3adec09",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1-1-tadd.checked",
+      "sourceSha256": "41424e34e453297c5a0362ff92b9db26e48dfb06937b8db237fe40862fbd1c4c",
+      "assemblySha256": "f37bca55e00e75cb9be929c9bf6d6d3fac4392f946288e5dd285de16c4727b07",
+      "machineSha256": "286398db8a72979b31798f447428ebb4319a79c3f49dcfc93def4ce4151819ea",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1-1-tsub.checked",
+      "sourceSha256": "7a06e75ddd94fd57a1014f5a4e35bce2bf0ba2a608f489fe34c616bea5c9e5b6",
+      "assemblySha256": "eb29b4325a13bd911e99bccf2468d6131a906b3d9d4b89ad6abf3038647ade71",
+      "machineSha256": "3167958b7d1f34a2e456425a1645ca7f01fe146d99beea91c70d1ff348030db2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w1--1-1-tcmp3",
+      "sourceSha256": "015eae332cb44416ddd821dbfbbec199eb1cdd5c143a7cbfc8af9ff06c7c4dd5",
+      "assemblySha256": "83d0bd0d0328bf2e5ffa08e14315b28e068ac59e67da2d0fe7a2b84e60951188",
+      "machineSha256": "6894a36892dc6ac7f48899b1d166876a4986b575f88937e8ca3e962b918da02c",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4--1-tadd.checked",
+      "sourceSha256": "9924c160f4ea234c766359f5e9e37224b70e5cd33eeae58cc777bbdff1bbcd42",
+      "assemblySha256": "a356ffa5364322d96b9a015686d887aaa7abcbb835d29fcc150cc08575a08b82",
+      "machineSha256": "dee8c5de9a2486bb61b5d033f5a175684a11a7f7f3ffdbbd2899f12009d5dbc9",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4--1-tsub.checked",
+      "sourceSha256": "4842c3256c994803b37c676d64dc51be4eca6ec689038cd630a4b195060e5137",
+      "assemblySha256": "e36e0a9a202dcd708a5f781197d09a177e347b4591f7243d0135d6bf94178166",
+      "machineSha256": "4d98d40b058c6d233adb78fe9227540b96947fec681c552986d954c6431817c3",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-3",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4--1-tcmp3",
+      "sourceSha256": "e4e50526268f5a054152c73bc002f71f7bb8118fd19d5373e849353dc05012c1",
+      "assemblySha256": "7de08864fa0700de23935adc93ab21a633f9799926e4cf288b44016b1dcdbed0",
+      "machineSha256": "8089a52b30fab527054ebff4c07647576a5ebe879afcb6d86f4865e5dd3a5320",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4-1-tadd.checked",
+      "sourceSha256": "0f5defe0ae3b48069a328c89de0b473ec68ca0e8dd10e92b63129719aaf1448f",
+      "assemblySha256": "79c5ce502b08fb8adeea69aa72d70de6440b31fb40b26932c878844dcaa47c6c",
+      "machineSha256": "136fc00e4549002e5bb0e316dad970b1aae9f907b199e0aa440aaa3b358766b9",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-3",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4-1-tsub.checked",
+      "sourceSha256": "bce9cdb6f538627fb56b37acbf68713cec7ad9afab1c6035d1e247a8f1c5a0d9",
+      "assemblySha256": "9c31e293a26b1de03f329e641cf632af545a1f8807106348ba2085beadaf1f74",
+      "machineSha256": "a889c4bd45226b09ec9f9b87f618769083711ef1055e2e3373afbc70c047b2e0",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4-1-tcmp3",
+      "sourceSha256": "456bb6975532032b120084ea1e0e733b09732f2a3b8ebb8bb4bcebc91257f7f7",
+      "assemblySha256": "5581f4c5a3b51985a916e41513a651c7ea9dcd9ad39e11d7b80a7c877a9a558a",
+      "machineSha256": "eea6f168c1d6fe7fbb9a39e0788ab2c03a70218bf986c742c316c8f07b47d4e3",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-4-1-tadd.checked",
+      "sourceSha256": "3418a7911740119afc330154e822936d5681fa1b71c8e53566d22d8ed4c922ea",
+      "assemblySha256": "695cceeaeddd78ea95f299893536d50048109db21c55d55bd625131512430360",
+      "machineSha256": "a89d38c0b3829211a3ba434c3ff3a1d2d98b6f2b0f29fc7c94a683d56864b9d7",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-4-1-tsub.checked",
+      "sourceSha256": "b677c1d66170c68276af9e284d15cb97563b514be1d9239246589112dcf13a67",
+      "assemblySha256": "684aa8ed256a3085441a92240bb8f8bce04a353feb01eee9ac385bd6933e19a7",
+      "machineSha256": "dd855e9bd02f31d9830a7b02cb905e8382ded456a7e0ea3b44ae334796b84c5b",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "3",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-4-1-tcmp3",
+      "sourceSha256": "4936df47c348c8ecb480d95272a4d402ff067f887b289353342bfcd8afac45dc",
+      "assemblySha256": "74b767c182f753b5dd15b46ddd2a5ab0ae020830618fa66035a5585a53da48b4",
+      "machineSha256": "393003e0ac3e8617502254690bdb10787506526f1c039922d5f35e632d6e5fdf",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-4--1-tadd.checked",
+      "sourceSha256": "528be973e02e0a9f4d67ce3d9ddc1f4ed026f58c2927abbf42620e79206f6170",
+      "assemblySha256": "74b4e8c11f62df4d794bc086ca634c06e921914de013f175918e8ff946ffe2d0",
+      "machineSha256": "259f55a817bddc49eb7f4ac851b00e4c063e3d1b05628d3de585159170167be3",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "3",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-4--1-tsub.checked",
+      "sourceSha256": "4089c810da472e768eb296244ad9babd933c29a30ab238cc8e55727671c34f58",
+      "assemblySha256": "b646c7e305d12bb1a36e6566f509a45a28c03311af77b222cacb881b559757d6",
+      "machineSha256": "a77b1727ec44a0aadd90b02c4efa75d8df6167d8559fd3d7c0e5d2ac3b40aa38",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-4--1-tcmp3",
+      "sourceSha256": "302a2bd3c716fe5fc1a5c18f628b37205ba49f9c9f29296fc75551146e27cafd",
+      "assemblySha256": "437a38d80c7d3aaa6e24ad89269c61b152130732cd7cd38ffaf70a25ed606eab",
+      "machineSha256": "dc78f67b1e44d7da99e1d114b8544bfc0a83c3db6b7e4fa23092b3733fd9544b",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-0-0-tadd.checked",
+      "sourceSha256": "e7d8c3b2478659866877e1a132d08bbdcae98bdd69ad86f43923ab396740c6c5",
+      "assemblySha256": "2b12707a318036830cdb11e45d20e6cf5fa07412132935133b2cc72eaa91f642",
+      "machineSha256": "9fe00864d74c841764e693913b51e8d4a991091885d82c223a0ef95b5431ba6d",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-0-0-tsub.checked",
+      "sourceSha256": "0551077ead96238810ad2ea89e22ac630c5cb5dae5553ecd5d80725388c17889",
+      "assemblySha256": "78ba7d4c8db0ad42339baacd3b851a778bf1fd4bd73dbd12b3a6366b44f3cba5",
+      "machineSha256": "53b02c93cdb68ea2d30501e7731d61827dce02ccd11cb01d2f7702a8dd7c1d05",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2-0-0-tcmp3",
+      "sourceSha256": "69292f56c0ba6e9d354d37ce1505b1d83ef26bf8bc50593bf786bef5dfc60218",
+      "assemblySha256": "be888091edd57227580b8bc6587a6824a9fc8a19d8b4f612bc3f1d8bda68b17b",
+      "machineSha256": "1410df4a5ad3e15db962747b2fbbca1894da15573a4ae900170dae66e3adec09",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4-4-tadd.checked",
+      "sourceSha256": "331000fd13fb74875ac65d9210f057ffe007d3ccd5023e31a92e078281acb5ab",
+      "assemblySha256": "29b26a8968e9fd51ec1b3924a7e8a5d4c103124ebc01f645c0f786bf278c3bd5",
+      "machineSha256": "3cf7d3a5e696d3e9a4cd914bce2d6db2d6ccdf1decc7360596aeee365d6a0a96",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4-4-tsub.checked",
+      "sourceSha256": "e3351c11a2d5fbd88b743c112410c3e55ba823340c8280c9647e0a0d6821a82d",
+      "assemblySha256": "8d90dc594a0b879c4dfe69b64bf6e96c50a27312a42632e3947cddd277fb9e09",
+      "machineSha256": "9a56acd71c9e90899534d449c1f1f8379af1793b419ca6e31c19551d9f41a2b3",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w2--4-4-tcmp3",
+      "sourceSha256": "e0797e613c06893495de573d395fd8f1acd4f8428bd236bf7b5abd23c85040a2",
+      "assemblySha256": "35207a0bfeab9671ce0d9a8e1647fc098e1873a0b2c51e34b17cf0d9898772ff",
+      "machineSha256": "5b22728edce9dc8e75ef66bf8f671fa4bb79b0870a3fc1f2e4bba37486b1c4d0",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364--1-tadd.checked",
+      "sourceSha256": "3a02fe365141a3aeb33a910565385b20225c5d401235e2d8992de93b5d0adfca",
+      "assemblySha256": "d2164023663b325278f3bd48c07456f6141450773446cc3798dfb344d52da272",
+      "machineSha256": "452b579fefe5e34e28e2f62bafae56342a9a01c3bad2b99760d3e4463fd485bd",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364--1-tsub.checked",
+      "sourceSha256": "5fafe99d9e4ec0e9bb0b41e1b2a9dc759c82d629a4eb4c8675fdbe589c2d0db2",
+      "assemblySha256": "4602e821cf7bf03a987441498faa556c5dddb9b6810adb31de060100332f12a8",
+      "machineSha256": "73e1699e7d8a857fd16610fdbb0a7f6b75f5811c3c04d20dc88ddad2e8ce885a",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-363",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364--1-tcmp3",
+      "sourceSha256": "8a1836fe2bf7207e4581df7faffca2f421c98fcb0369f968e6ae817a53c47b3e",
+      "assemblySha256": "a51a565e669058fe56a64290cafaeca190212aa68d7e732c2d8ba21f4574b9d6",
+      "machineSha256": "5c52e76f65da84b977f99ed3ec7e41be149f5b0f70baddd977fba0c64bfbd49c",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364-1-tadd.checked",
+      "sourceSha256": "ea4328e99f75f0c211f8c4839aa5faca3701def1eeb44ef55df5a16aa3c53261",
+      "assemblySha256": "d4c3a170fa76cd08ce59111b75658d893c3fd4d71d2ca65ace6cce33b4568350",
+      "machineSha256": "dbbe87800fb1de6eb7bb12468e165d5cb240a7d2199aaa6abd6fbf26318a8858",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-363",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364-1-tsub.checked",
+      "sourceSha256": "4ff03f483997b1117d320f99bc416c1c8ac524946a9ff7d3ea8396ba681e3870",
+      "assemblySha256": "43e09a617917c30ddf136a4acbc711d85bffbf58d49d98beb2991bec519e2edd",
+      "machineSha256": "b4a7e4959fa9b43a583e6136d70157857dc338e9093cb5be3c1cc2c0621a1eb2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364-1-tcmp3",
+      "sourceSha256": "2430e175c3f27ab2d476da7500f4999870a6f1d6711629ab589bd003c6a0326a",
+      "assemblySha256": "f66e9ecdaee70f559afd89751aaf79cdabd80cceaac7fbe8cef12e9bbe7f0469",
+      "machineSha256": "67f3c740fad9cfb741228792611e5bc6ed996b722b9e809dda2df393b99da39a",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-364-1-tadd.checked",
+      "sourceSha256": "ece6355294b6ec8f5fa340383d056fd4d4eeb0147abc91ee09c62c8a2395b5e1",
+      "assemblySha256": "9eb69887fe979f6448e878500b93d42c3672f68755fab85b20ff34aad42f0da9",
+      "machineSha256": "11252726a55dd85b79de97ad849c992e2fcdb1484173a8d8169bf863d3fb9ada",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-364-1-tsub.checked",
+      "sourceSha256": "a06147e0e640db9d7c1d97c59bbd8b443f4dbbb1a80cf8c1d0976ac0f6f28db6",
+      "assemblySha256": "918219922bb0e4d16f57c08d9015ae2b3f7a1645b28d64c0a1b1e90160f34e93",
+      "machineSha256": "9aaee03b3caf9755561fe94ba3608027096b69b725d2598085e0d2310d6e0b24",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "363",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-364-1-tcmp3",
+      "sourceSha256": "79eb19d7d8da040c131b0f393345e78b98fb83bfbcfa33437c66ee810229616b",
+      "assemblySha256": "162e842d2fe40d8bf7a6dc132dc30cf4e56cff8287141ffa30efe7644cfadd81",
+      "machineSha256": "2aa7c9bfe641c7d8cf71ba491184d10f8aefc660bcbbbc37ae90e796ba5593dc",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-364--1-tadd.checked",
+      "sourceSha256": "e454f4beccb94e2dd22df5e3f5055a39559e9a9ef2f43be1a18a663f63097bab",
+      "assemblySha256": "d7720445e578455560e86b5706b03b3193cedd2bc1c557498db248a061475f11",
+      "machineSha256": "f173cacce1c1257cc804fa91735ab6c8c4a92feca71defddfc9d83057440f2a7",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "363",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-364--1-tsub.checked",
+      "sourceSha256": "eded6e4ee35282490a1c9783f0ab87e1204b74a7a502e4bd75e8e667e49b9ebf",
+      "assemblySha256": "b9a3fb8d5a7192155facc011a2f96e75874039c81b548fbd870d1b8657b8a3d2",
+      "machineSha256": "a787fb07ca6b96c774268eff6d1c80ab7366262d3efb20edaad6e09527a74822",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-364--1-tcmp3",
+      "sourceSha256": "0d2fa29d7f5a4c575e9f9f17a211175bcc2a252f7f4b1322caeca2dea714915e",
+      "assemblySha256": "9cbb2f7d5507340248e843ce22190e42ff98c2bdada3bc12ab4e6c9b1c4e197e",
+      "machineSha256": "196d97b8c7ba84388b2ca11cc2ebe8353c12cc25b0423b1a702016126ef7b1da",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-0-0-tadd.checked",
+      "sourceSha256": "57a9772c8cc16c925b10e94f09d7cc38967b49a286e0a2e92dab54028e5fe497",
+      "assemblySha256": "d05b999572d9a7c5cda6693fb45d7ad48f94bcf3956011c492c588cfa7cc99a4",
+      "machineSha256": "a39b6951046f33b0468465286ecba497231cb0113bb01d5985b57e8803106691",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-0-0-tsub.checked",
+      "sourceSha256": "59f066e3f59aa5cfab3f8f666ba4b27728ab5a143273bbfa749a687e6c4cb6c8",
+      "assemblySha256": "497f34a6518f852a8b828b1dad1cc229f50ac8844eff8f9160c07b021c615ca9",
+      "machineSha256": "c5c75136796a71ceeafb2ef99b287a4475442019e1297f42b42b5067edae7fe6",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6-0-0-tcmp3",
+      "sourceSha256": "f2cf242a6ea7b70fb45d60d012224abebb2c0a7dcbf51cb0b27c2245bf54a948",
+      "assemblySha256": "be888091edd57227580b8bc6587a6824a9fc8a19d8b4f612bc3f1d8bda68b17b",
+      "machineSha256": "1410df4a5ad3e15db962747b2fbbca1894da15573a4ae900170dae66e3adec09",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364-364-tadd.checked",
+      "sourceSha256": "0fb971a91a35027ea830c18d23559158c0231af0c58cabf3c385636d8123d1c4",
+      "assemblySha256": "9fefe737dbc4298c431d4abc7837e98fac744e8f98f9741d22bb03a3a61c67b0",
+      "machineSha256": "6f119a0016280d34081909d7165e748d29886fcc7553e0e70fa8235f0bd0709c",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364-364-tsub.checked",
+      "sourceSha256": "994f4f7a8fb34fddee9d15967924d3a49483b53b6fffcb551c24f32e5d00ac97",
+      "assemblySha256": "7b6bccf3f87108f9e986418273832a6c42db4e340a429eb639b6c76d2bd4dd35",
+      "machineSha256": "2eb21e1b81e8b703d7de942f9b6c6e0f4e846816254cc30c09b8cb151057c9b2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w6--364-364-tcmp3",
+      "sourceSha256": "d941bda0c9a00b23798aa78c685fbded4b31378cc30de8a482dbe3bbc8fc9714",
+      "assemblySha256": "5d0cde6f2932dc207667eb2fc2c489dd56b89b46a61556eba0ccf6c09e5e230f",
+      "machineSha256": "6724de69bc62f366e0cc641cd7b66b3ae23511879e69339c959dcd62e33f69b5",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720--1-tadd.checked",
+      "sourceSha256": "8b736f3b9498509a0b99ac471ae55210ec1eb95f39f6f292a1c8a4c89274a888",
+      "assemblySha256": "7e270a73f299c1198929e1466eb707247151d49583f0efef3acc10d794976285",
+      "machineSha256": "194ca4ad54ab7b65baa96fe3668753a59ec71003a3f15d6261b83225d93cef1a",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720--1-tsub.checked",
+      "sourceSha256": "3cb3fb31c8116770b5911f4e3e6882aafd5ecfcfd0e0ce26480fd36a282b0a77",
+      "assemblySha256": "88d6c8896855a73be1340b41f0654f8bf2f4c82dcef679afa3df478f23ef6b35",
+      "machineSha256": "898536b8042bb8f62dfe711818328ffb996a2f3c01505eef51a17ee028e4e9b2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-265719",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720--1-tcmp3",
+      "sourceSha256": "319acf46707f34b38036845654f6b8627fbbb9ec3d597daef7bbd965a10723bb",
+      "assemblySha256": "035c0945656e0d221a259bd0fddafdde86b333d63cf51fcc209034f08f42dbb7",
+      "machineSha256": "d7c84d19a5e0d1e5c98f965741e3c9a169ec5559100bcdbd05f02bb5aae5aeb2",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720-1-tadd.checked",
+      "sourceSha256": "310300898c0f5819fc672e7b02b83a41bebe679fd2e9e6ae3746297e91939453",
+      "assemblySha256": "b5d6497f7aa7bb89ff500f86324bddcd0d5bb82087e4c1f8f7458e0899a1666d",
+      "machineSha256": "c6389ae4fe631a6cae5f593cb8d72b7abea7e9a33a20a612ab1a54f618c02c3e",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-265719",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720-1-tsub.checked",
+      "sourceSha256": "e34a3ada6e0157f9e872ea5eea378aeee4215c026eae4231420b50a1fd63e689",
+      "assemblySha256": "e6e4e54a838655760aa86aa5565bb887dc8780ab80395cc848dfd546f93906a6",
+      "machineSha256": "c95176ec252b0569f64bba328ec28f9d6053603d41a66533568fec4489567ce2",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720-1-tcmp3",
+      "sourceSha256": "33dbb37e97ffa837417584f9cb458c57a5b1513f6085801aa0892b9285d36b4c",
+      "assemblySha256": "9ac37eb8fb07a3ec3f1ee12a05b95f93f1fa9e77546cde59c84f1d58396df5f3",
+      "machineSha256": "80f0c273e354aa25ee7cd7a8fc947bceae83a161edeb53493ea4fe093c61cc7b",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-265720-1-tadd.checked",
+      "sourceSha256": "0d634bb94eb441937219c3ded8f88eb50703c3de836d871bfb1510d014b95711",
+      "assemblySha256": "494d9f4d96b8c34261265afd89a5cdbb9d8ff8ab2726a950402ab92f25bdf206",
+      "machineSha256": "ddf067318f3999098a1c11a7a0e889e878802263e066073473e85aaeeb1034e9",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-265720-1-tsub.checked",
+      "sourceSha256": "6bf6517f2279036c2a16c977acd1e00a8a1dec0cc64d5ee864c5980020f58559",
+      "assemblySha256": "da46321b93176b8b788670145376b38dc27c3765f2e19807069a4170f774b159",
+      "machineSha256": "2edefb2bec972adcc585b17b1ff642782ceefd7bb28dc340f7c354480cb0d4a1",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "265719",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-265720-1-tcmp3",
+      "sourceSha256": "d23defbd3fb2838bf0c628844eff99ff5244c275fd9297b54053692f897e16a3",
+      "assemblySha256": "66ae463db64f600b4e36cbf912f5be92326612f449cbbec116214497b853553a",
+      "machineSha256": "7081ac0e09d940e7f542202e16a6acb9521d5c6611768eefe3bc5b56ab87c41c",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-265720--1-tadd.checked",
+      "sourceSha256": "51b14473259026ab77b8c375ac75d7d5ffb617e195f11374f03d0788d34a5c05",
+      "assemblySha256": "b859620cdcc11259ad45fde6ab7c76acb15449fe91b386b249a82929d86aa67c",
+      "machineSha256": "d9e5add06785bd60583bbba14d94c4aa13984419fccab46061677cccef020f09",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "265719",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-265720--1-tsub.checked",
+      "sourceSha256": "4a42d5aad19471e574a5f99538c60cf2feb1dbf033222731c494ddb064d8b610",
+      "assemblySha256": "05371d17fae433e97e7698fbcf4569fc52f472e72c7de2544da46de9085dac82",
+      "machineSha256": "75ed66a23130e5a1decccc21f05831ee4343bb7af360b551bc5912aa2f2d748f",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-265720--1-tcmp3",
+      "sourceSha256": "760f16110167d841dd4bbbdad0be67394026e3c44e5ce4a862441c3324a79cdb",
+      "assemblySha256": "69854ebce5394508f16622affe91e4f940d27d4622c47d217f2b067c733a6bae",
+      "machineSha256": "269318ba263ec099b7a82d2da79c236d21c6001c0f4653cda3cc66bca704e00b",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-0-0-tadd.checked",
+      "sourceSha256": "a219d27a136da8b640ec34189a02c1d792c40369d5604d1827454f507629c331",
+      "assemblySha256": "c6e977e64e07301602fd7a688fc472bc000f0894d148a1b27d58957ba837a2bd",
+      "machineSha256": "46bb57fc4f2edb4c453486ccc123e2ab7bae33d1e3ae176f278ca2128c086a60",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-0-0-tsub.checked",
+      "sourceSha256": "dc7d43852cf300aab429c809dbb12dd5d124ede00b686a693b12bc7e206cc0bd",
+      "assemblySha256": "2e6fa641cb82e932f12b5c9e149646807bae3c95cd3a6ef7f3b8a177b829eb85",
+      "machineSha256": "a5c250c51f24899c0570cdc932c5ca1885b776fa88d1b9cb6b89201c8b4b7047",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12-0-0-tcmp3",
+      "sourceSha256": "7314907c2a90ab5469687588deac710ff5050a2faafca2a7bd4a38294f11aa3e",
+      "assemblySha256": "be888091edd57227580b8bc6587a6824a9fc8a19d8b4f612bc3f1d8bda68b17b",
+      "machineSha256": "1410df4a5ad3e15db962747b2fbbca1894da15573a4ae900170dae66e3adec09",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720-265720-tadd.checked",
+      "sourceSha256": "a51e090864f1f64b0dfb08a8caa42f197c8240cded5eb32320e9ac865532be6e",
+      "assemblySha256": "2e4746c16d3140f5cd8162f0086b27c2e871fb209e9cee9d84db1fd90b6f2ff5",
+      "machineSha256": "35297a8a5bf52abbd58bacccbdb0afc1ecd53655331d658b84ac249f1113ce40",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720-265720-tsub.checked",
+      "sourceSha256": "1c9f3ed1567c34778520d74a30dfbdf47c272e4abad26adf5a3db69605bce3dd",
+      "assemblySha256": "dfbdcebdc21751b94e71b15d53bd15d81afdd086e264110d26e03bdd4d544772",
+      "machineSha256": "765de10e31a76a76068a14b8acedb03f35e079e1ee78d8e6dd81170b85af712e",
+      "instructionWords": 29,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "w12--265720-265720-tcmp3",
+      "sourceSha256": "cf62bfcae38c62ca74ce2a417f3635f3a422581a3f9d77d53cefbe748b18e453",
+      "assemblySha256": "1ad7ced0da73f92dbf0ba76c85ecfdc43098b55ec1997802c98b124717cfe355",
+      "machineSha256": "b5acbe00353a5bde531f3fd476e719a09d6949e8e403aa4d95c2cf231f8f7256",
+      "instructionWords": 25,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "neg--4",
+      "sourceSha256": "f66ffb2d3f635fcd5f8d27f6127ceebba0eae2feb2a1813ed7763dcffdd2bf29",
+      "assemblySha256": "ed8dfbf16bfdc26054cb4e0891fdd5d4a0d1567ec3f626572781745212b465fc",
+      "machineSha256": "1f4c75e330c2106e344899b6d89b751efd09eb23defe9852db7e4abaa914cc7e",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "4",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "convert--4",
+      "sourceSha256": "02602b6ed8b6cd41663b2378874853af16053c24abc0bbc096a1a55779e0fc74",
+      "assemblySha256": "24c97c9fdc08b038154d5a52a9926059df96760241e5799e9f0f1dbf60d76a36",
+      "machineSha256": "1c1164bf5e34bd635eb988d7c2bb55f781a84986813e89926fb46cb6cf7beb25",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "neg--1",
+      "sourceSha256": "b5e37da40fe2d541b4cc275bdc93008b297155494e7ecba9b6bb434d07011198",
+      "assemblySha256": "842f6023029497303b9c166810ef5467d11221e64e8900f7ec2832a9c1ab995d",
+      "machineSha256": "9f8cec88e96ab3c46271a103725e71fcb479391b6ea3c5c793a916d6efde75cb",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "convert--1",
+      "sourceSha256": "f3c65a2972d79bc9f25423c6663170a8f151afe0fd15fd1782cc03a5228f3e4d",
+      "assemblySha256": "78ef09e84a54b048316d87da4b8a84aa06f3265fe69cbd48d9a5cc587b9aaf99",
+      "machineSha256": "5f255b5acbd203532582d9c9df3f16c9f3aa01e2ac6ca7e23f87734546a448ba",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "neg-0",
+      "sourceSha256": "a854dc9d70b765c62ee6ccb1f067a392980e61157d0c8ef52ae6c67ccead3edd",
+      "assemblySha256": "9266bb8efe7df7021cc1d2571a80da0cc3bd566f193eaa1885f5192480a0b5fd",
+      "machineSha256": "927365dd2212e21f3454e8c96b88ed5b324d4ece6465191300347c25758f2b7c",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "convert-0",
+      "sourceSha256": "b86b27835560526e19f2ae608e65c5228c9931a95b3a34e481743fa0458598f6",
+      "assemblySha256": "09b4dcaa7e893422983704b45bc9a2db447c2812bf19cfeb0560fba20096b923",
+      "machineSha256": "c0c06d298f9bd89a498edaca52600b6b6d67fc96b1a7cca7a27108bb1da8d365",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "neg-1",
+      "sourceSha256": "eb2cb3bf429030d20574dc1f72e3383aa48378b149970b745af70a05f5a3fd66",
+      "assemblySha256": "b17e08ed535612403ac0fcd0d565dee2ecfd037fa61d67ede1c5a8be47381789",
+      "machineSha256": "b51338d05acf1971a36de718d0dc7779d66a1844d436b2bd231d99ac57505eee",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "convert-1",
+      "sourceSha256": "37869c7d452d20c4f7cee8329aa9acb3af4252eb76115f85888bdcd0b1f1162e",
+      "assemblySha256": "11d0aed29c1acc2d4aafc55cbc264424f372a4f02ef8a765b365d5dca1502a8c",
+      "machineSha256": "ead3397668e1ab10a8facc48f3794b6ebe0368b99facd6acf5376ddd37a9a52d",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "neg-4",
+      "sourceSha256": "504169fd2d8a5b2d051e418637a4a26c2f3b0cbf684417dc2a03dcb03eafbb05",
+      "assemblySha256": "16398838ddd7320c0eb00e02ecde51bc63a2fc31006511667a625926a25511c2",
+      "machineSha256": "02794157154b3c4d11f15af7bac686a07a0867c2a6468184a2900c3de37d66fa",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-4",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "convert-4",
+      "sourceSha256": "f46d178a2a7439ff96521e352d27f620b582a224c13f445bbb40c330278deb37",
+      "assemblySha256": "fb5206d698dfb14a543d7b8d39c5f7903444421ce6a548319557db5d259521a6",
+      "machineSha256": "8cdf8084a6ab18a1cd313aea6bedddec96f460b115f8cb0834f107b6e929f069",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select--1",
+      "sourceSha256": "0562f211a587ff4405e51f7bee95053ffdc0ea30d5b73cd8e98179ab0e831b1c",
+      "assemblySha256": "5b41dd0f10125f4034bcfadcb2cf5aa9a35f804c1e898659c1fc8c7875262e58",
+      "machineSha256": "b010088086e4e2800ed8fb411b5d19ee9e834c8784c0cd1bde1609c01f51a0a4",
+      "instructionWords": 37,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "-4",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select-0",
+      "sourceSha256": "bf03afdcdbd764dc5bfda86d91009df38806ba4b8658772dc9d3749267afa6e1",
+      "assemblySha256": "ea93db184cbada67eeb944cd346454ebe5be4f1e8e71fa4a222bc6360a11e93f",
+      "machineSha256": "84dd242c4b9b0dcc18242bd21cdf75c5e64c9b9551075f90f4d15c5d4bc901db",
+      "instructionWords": 37,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select-1",
+      "sourceSha256": "28ac97f11edce00bd004e94898aca4d6685cff547948551594b6e6f8a499678e",
+      "assemblySha256": "6703bfafd6a6571def8e8f19e544bd594ea0842afbcbbe3a82e2e60b695849f0",
+      "machineSha256": "657d5125b502e0ef38b8268297318860f1f6fd2eadae34f943d56fd12a0c7f7c",
+      "instructionWords": 37,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "4",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "parallel-copy",
+      "sourceSha256": "354a06bc98b92d8a056a348a7e5ba33af1bd9908af338577c2a79042c87edb47",
+      "assemblySha256": "05acdda8233637546ee824dd587bc9a9ac5844eafba3e6f64bf932857a39c1e6",
+      "machineSha256": "239b34ba363a0a7d5309ce619612e2d55375781835cea13342983d6d3a6bc3ad",
+      "instructionWords": 67,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 100
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "budget-1",
+      "sourceSha256": "f4df68a1d15132291f5180e6fd3a9b51eb759f993bd1833cbb3c85f28eead276",
+      "assemblySha256": "6c43ec673a9efcf5c02bec5039e9a882e69b9bf0aee1dfdb4200e813b6bc3aeb",
+      "machineSha256": "a71e72d8742b2318bd120085e00e79a36b942a781466d509b2ada5a5c5f8bc25",
+      "instructionWords": 19,
+      "referenceInterpreter": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 1
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "budget-2",
+      "sourceSha256": "f4df68a1d15132291f5180e6fd3a9b51eb759f993bd1833cbb3c85f28eead276",
+      "assemblySha256": "d0462e60a823418e1f5b8128f75833f17fe479181a27ef7c9b389f4e34e6c323",
+      "machineSha256": "07a0f29799acaf3ffbf937a4d55921774a32594fd7a88e0bbe4f01960677551c",
+      "instructionWords": 19,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 2
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "budget-3",
+      "sourceSha256": "f4df68a1d15132291f5180e6fd3a9b51eb759f993bd1833cbb3c85f28eead276",
+      "assemblySha256": "aa35973387fdd47a78462c84cbfe919a05b98952a425b5f8ec3ebaffcc6e71d2",
+      "machineSha256": "ea46b86e3d36d23956279c635e6dfd9dc7de33119c7d7943e6adb1667441885c",
+      "instructionWords": 19,
+      "referenceInterpreter": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 3
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "overflow-budget-2",
+      "sourceSha256": "b4fb972b7e7567af338dc86d9eb72462ba5b8ac10f94fe6a513ebb7808aed99a",
+      "assemblySha256": "1998acbb9d5360be48939dadae28461d17a87a3f367da4aeb67264ba80acb5d0",
+      "machineSha256": "4a52a2df93d5467416b9b4811db812ed94cb1afd6510e735c6db4f22d31c0aef",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 2
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "overflow-budget-3",
+      "sourceSha256": "b4fb972b7e7567af338dc86d9eb72462ba5b8ac10f94fe6a513ebb7808aed99a",
+      "assemblySha256": "78a1099bf33839e0b4f49737278978dadc83ee2a7381707c351b9356caeef692",
+      "machineSha256": "e36bdf1ec325a5065422e5e908f7999adc6420f86a5040092e9e595aa158d8fd",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 3
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "overflow-budget-10",
+      "sourceSha256": "b4fb972b7e7567af338dc86d9eb72462ba5b8ac10f94fe6a513ebb7808aed99a",
+      "assemblySha256": "8acef2d90d6973dcc2e82429884aad2a493eb4526ca3599c599520380ab10b5f",
+      "machineSha256": "130683d40bc64c9b5b0e8f57ea617d9c3d0622a7365ba76ff09c47e13b25d960",
+      "instructionWords": 26,
+      "referenceInterpreter": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "assembled": true,
+      "encodingRoundTrip": true,
+      "nativeExecuted": false
+    }
+  ]
+}

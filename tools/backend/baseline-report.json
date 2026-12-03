@@ -1,0 +1,1878 @@
+{
+  "r2rRevision": "b83a384804da7fd30cb35410a6a7a9adeec8a78a",
+  "host": "macOS-26.4.1-x86_64-i386-64bit-Mach-O",
+  "dotnetSdk": "10.0.404",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "buildFlags": [
+    "-std=c++20",
+    "-O2",
+    "-include algorithm",
+    "-include limits",
+    "-include cmath"
+  ],
+  "backendSha256": "4d2ba0218970a56f9cc6a792192408f3f4d057b7dda94a075bbd93fc8ad0a78c",
+  "cases": [
+    {
+      "name": "diamond",
+      "sourceSha256": "578594e606420d5596b1d5f8de3236f5a43da73e152f5088afe51f29db1d2fca",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 1000
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 45,
+          "registerFlips": 249
+        },
+        "REBEL-6": {
+          "instructions": 43,
+          "registerFlips": 60
+        }
+      }
+    },
+    {
+      "name": "sum",
+      "sourceSha256": "02b39fb95d82a4ead5f964add29af4b266e1eae7ed3b6d0ae0db6997c13f841d",
+      "expected": {
+        "status": 0,
+        "value": "55",
+        "maxSteps": 1000
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 379,
+          "registerFlips": 1518
+        },
+        "REBEL-6": {
+          "instructions": 339,
+          "registerFlips": 704
+        }
+      }
+    },
+    {
+      "name": "infinite-loop",
+      "sourceSha256": "8d5c074a434bb2d491538304a8044978460f4558dc665fa62c68893c2c747ede",
+      "expected": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 1000
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 3009,
+          "registerFlips": 2003
+        },
+        "REBEL-6": {
+          "instructions": 3009,
+          "registerFlips": 1507
+        }
+      }
+    },
+    {
+      "name": "select3",
+      "sourceSha256": "4ebac69103203c751a802e40afb555c9429bec587315e596589fde08b0ee4d55",
+      "expected": {
+        "status": 0,
+        "value": "-20",
+        "maxSteps": 1000
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 35,
+          "registerFlips": 152
+        },
+        "REBEL-6": {
+          "instructions": 35,
+          "registerFlips": 39
+        }
+      }
+    },
+    {
+      "name": "diamond-5",
+      "sourceSha256": "cd39104037935e9e17616a862722d4cd0bb9ad0bf549d12da8a63fdef8764c7b",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 1000
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 46,
+          "registerFlips": 88
+        },
+        "REBEL-6": {
+          "instructions": 44,
+          "registerFlips": 54
+        }
+      }
+    },
+    {
+      "name": "diamond-9",
+      "sourceSha256": "8a8ae6e4eefc8ebfb3c8591b6f06ff743371e6d83938ed7bf18238bf0a27251c",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 1000
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 46,
+          "registerFlips": 95
+        },
+        "REBEL-6": {
+          "instructions": 44,
+          "registerFlips": 60
+        }
+      }
+    },
+    {
+      "name": "w1--1--1-tadd.checked",
+      "sourceSha256": "816749d7106bfe1310c35a214e5f82b7f6994c7611a86b69604551f786e488ed",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 141
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1--1--1-tsub.checked",
+      "sourceSha256": "57d5129686ce48309caaecefb55a10a7f37740b5fb7b383e589405000a1337eb",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 141
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1--1--1-tcmp3",
+      "sourceSha256": "fc0bdfad1a9347b832408f9baa5fef182528d0cb2e90083e9449850e5dd800b8",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 78
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 16
+        }
+      }
+    },
+    {
+      "name": "w1--1-1-tadd.checked",
+      "sourceSha256": "41424e34e453297c5a0362ff92b9db26e48dfb06937b8db237fe40862fbd1c4c",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1--1-1-tsub.checked",
+      "sourceSha256": "7a06e75ddd94fd57a1014f5a4e35bce2bf0ba2a608f489fe34c616bea5c9e5b6",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1--1-1-tcmp3",
+      "sourceSha256": "015eae332cb44416ddd821dbfbbec199eb1cdd5c143a7cbfc8af9ff06c7c4dd5",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 112
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "w1-1-1-tadd.checked",
+      "sourceSha256": "a7a7c57b3984eaf2fc6a6f4df524261e741341ec661404b7984466e584810c39",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 80
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "w1-1-1-tsub.checked",
+      "sourceSha256": "037d7459e73c71019fd1c7094462e575647c5150fec47799178806f6d80f4cdb",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 79
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1-1-1-tcmp3",
+      "sourceSha256": "e776c84c05f8139b93c1de39534aca5c0b027f12423a3e80e4ca0b29489da731",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 16
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 16
+        }
+      }
+    },
+    {
+      "name": "w1-1--1-tadd.checked",
+      "sourceSha256": "6b6d07c717582aeea1fcf6ea58b51f000a236cccbb97b52ded1f0d7441cd925a",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1-1--1-tsub.checked",
+      "sourceSha256": "0caf4883139f2aa924a9cb2388817a793e7c77f9eed306a81b333e67a98bab61",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 111
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "w1-1--1-tcmp3",
+      "sourceSha256": "20ff5a2c39d3689546ed01f5db9bc240fd017f88c3aa376421786459dec0b926",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 50
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "w1-0-0-tadd.checked",
+      "sourceSha256": "9a18530fd1343fe64aa47934f6dabf25cd201646a52c080b3787e703ce31e9ef",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 77
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 16
+        }
+      }
+    },
+    {
+      "name": "w1-0-0-tsub.checked",
+      "sourceSha256": "b6f64b7c023d1dde01e5997cc59557923494e080e8126a78cc38b92979859d8f",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 77
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 16
+        }
+      }
+    },
+    {
+      "name": "w1-0-0-tcmp3",
+      "sourceSha256": "39548e2392788b8a40fbca3b618d53d56b9baa44a132883c4530084168e418ba",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 14
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "w1--1-1-tadd.checked",
+      "sourceSha256": "41424e34e453297c5a0362ff92b9db26e48dfb06937b8db237fe40862fbd1c4c",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1--1-1-tsub.checked",
+      "sourceSha256": "7a06e75ddd94fd57a1014f5a4e35bce2bf0ba2a608f489fe34c616bea5c9e5b6",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w1--1-1-tcmp3",
+      "sourceSha256": "015eae332cb44416ddd821dbfbbec199eb1cdd5c143a7cbfc8af9ff06c7c4dd5",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 112
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "w2--4--1-tadd.checked",
+      "sourceSha256": "9924c160f4ea234c766359f5e9e37224b70e5cd33eeae58cc777bbdff1bbcd42",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 137
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 21
+        }
+      }
+    },
+    {
+      "name": "w2--4--1-tsub.checked",
+      "sourceSha256": "4842c3256c994803b37c676d64dc51be4eca6ec689038cd630a4b195060e5137",
+      "expected": {
+        "status": 0,
+        "value": "-3",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 197
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "w2--4--1-tcmp3",
+      "sourceSha256": "e4e50526268f5a054152c73bc002f71f7bb8118fd19d5373e849353dc05012c1",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 141
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 20
+        }
+      }
+    },
+    {
+      "name": "w2--4-1-tadd.checked",
+      "sourceSha256": "0f5defe0ae3b48069a328c89de0b473ec68ca0e8dd10e92b63129719aaf1448f",
+      "expected": {
+        "status": 0,
+        "value": "-3",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 166
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "w2--4-1-tsub.checked",
+      "sourceSha256": "bce9cdb6f538627fb56b37acbf68713cec7ad9afab1c6035d1e247a8f1c5a0d9",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 106
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 21
+        }
+      }
+    },
+    {
+      "name": "w2--4-1-tcmp3",
+      "sourceSha256": "456bb6975532032b120084ea1e0e733b09732f2a3b8ebb8bb4bcebc91257f7f7",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 20
+        }
+      }
+    },
+    {
+      "name": "w2-4-1-tadd.checked",
+      "sourceSha256": "3418a7911740119afc330154e822936d5681fa1b71c8e53566d22d8ed4c922ea",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 77
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "w2-4-1-tsub.checked",
+      "sourceSha256": "b677c1d66170c68276af9e284d15cb97563b514be1d9239246589112dcf13a67",
+      "expected": {
+        "status": 0,
+        "value": "3",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 79
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "w2-4-1-tcmp3",
+      "sourceSha256": "4936df47c348c8ecb480d95272a4d402ff067f887b289353342bfcd8afac45dc",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 19
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 20
+        }
+      }
+    },
+    {
+      "name": "w2-4--1-tadd.checked",
+      "sourceSha256": "528be973e02e0a9f4d67ce3d9ddc1f4ed026f58c2927abbf42620e79206f6170",
+      "expected": {
+        "status": 0,
+        "value": "3",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "w2-4--1-tsub.checked",
+      "sourceSha256": "4089c810da472e768eb296244ad9babd933c29a30ab238cc8e55727671c34f58",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 108
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "w2-4--1-tcmp3",
+      "sourceSha256": "302a2bd3c716fe5fc1a5c18f628b37205ba49f9c9f29296fc75551146e27cafd",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 50
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 20
+        }
+      }
+    },
+    {
+      "name": "w2-0-0-tadd.checked",
+      "sourceSha256": "e7d8c3b2478659866877e1a132d08bbdcae98bdd69ad86f43923ab396740c6c5",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 73
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w2-0-0-tsub.checked",
+      "sourceSha256": "0551077ead96238810ad2ea89e22ac630c5cb5dae5553ecd5d80725388c17889",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 73
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "w2-0-0-tcmp3",
+      "sourceSha256": "69292f56c0ba6e9d354d37ce1505b1d83ef26bf8bc50593bf786bef5dfc60218",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 14
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "w2--4-4-tadd.checked",
+      "sourceSha256": "331000fd13fb74875ac65d9210f057ffe007d3ccd5023e31a92e078281acb5ab",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 104
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 22
+        }
+      }
+    },
+    {
+      "name": "w2--4-4-tsub.checked",
+      "sourceSha256": "e3351c11a2d5fbd88b743c112410c3e55ba823340c8280c9647e0a0d6821a82d",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 104
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 21
+        }
+      }
+    },
+    {
+      "name": "w2--4-4-tcmp3",
+      "sourceSha256": "e0797e613c06893495de573d395fd8f1acd4f8428bd236bf7b5abd23c85040a2",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 21
+        }
+      }
+    },
+    {
+      "name": "w6--364--1-tadd.checked",
+      "sourceSha256": "3a02fe365141a3aeb33a910565385b20225c5d401235e2d8992de93b5d0adfca",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 125
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 33
+        }
+      }
+    },
+    {
+      "name": "w6--364--1-tsub.checked",
+      "sourceSha256": "5fafe99d9e4ec0e9bb0b41e1b2a9dc759c82d629a4eb4c8675fdbe589c2d0db2",
+      "expected": {
+        "status": 0,
+        "value": "-363",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 181
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 43
+        }
+      }
+    },
+    {
+      "name": "w6--364--1-tcmp3",
+      "sourceSha256": "8a1836fe2bf7207e4581df7faffca2f421c98fcb0369f968e6ae817a53c47b3e",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 137
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 24
+        }
+      }
+    },
+    {
+      "name": "w6--364-1-tadd.checked",
+      "sourceSha256": "ea4328e99f75f0c211f8c4839aa5faca3701def1eeb44ef55df5a16aa3c53261",
+      "expected": {
+        "status": 0,
+        "value": "-363",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 150
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 43
+        }
+      }
+    },
+    {
+      "name": "w6--364-1-tsub.checked",
+      "sourceSha256": "4ff03f483997b1117d320f99bc416c1c8ac524946a9ff7d3ea8396ba681e3870",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 94
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 33
+        }
+      }
+    },
+    {
+      "name": "w6--364-1-tcmp3",
+      "sourceSha256": "2430e175c3f27ab2d476da7500f4999870a6f1d6711629ab589bd003c6a0326a",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 106
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 24
+        }
+      }
+    },
+    {
+      "name": "w6-364-1-tadd.checked",
+      "sourceSha256": "ece6355294b6ec8f5fa340383d056fd4d4eeb0147abc91ee09c62c8a2395b5e1",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 81
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 39
+        }
+      }
+    },
+    {
+      "name": "w6-364-1-tsub.checked",
+      "sourceSha256": "a06147e0e640db9d7c1d97c59bbd8b443f4dbbb1a80cf8c1d0976ac0f6f28db6",
+      "expected": {
+        "status": 0,
+        "value": "363",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 87
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 43
+        }
+      }
+    },
+    {
+      "name": "w6-364-1-tcmp3",
+      "sourceSha256": "79eb19d7d8da040c131b0f393345e78b98fb83bfbcfa33437c66ee810229616b",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 23
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 24
+        }
+      }
+    },
+    {
+      "name": "w6-364--1-tadd.checked",
+      "sourceSha256": "e454f4beccb94e2dd22df5e3f5055a39559e9a9ef2f43be1a18a663f63097bab",
+      "expected": {
+        "status": 0,
+        "value": "363",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 118
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 43
+        }
+      }
+    },
+    {
+      "name": "w6-364--1-tsub.checked",
+      "sourceSha256": "eded6e4ee35282490a1c9783f0ab87e1204b74a7a502e4bd75e8e667e49b9ebf",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 112
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 39
+        }
+      }
+    },
+    {
+      "name": "w6-364--1-tcmp3",
+      "sourceSha256": "0d2fa29d7f5a4c575e9f9f17a211175bcc2a252f7f4b1322caeca2dea714915e",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 54
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 24
+        }
+      }
+    },
+    {
+      "name": "w6-0-0-tadd.checked",
+      "sourceSha256": "57a9772c8cc16c925b10e94f09d7cc38967b49a286e0a2e92dab54028e5fe497",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 69
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 26
+        }
+      }
+    },
+    {
+      "name": "w6-0-0-tsub.checked",
+      "sourceSha256": "59f066e3f59aa5cfab3f8f666ba4b27728ab5a143273bbfa749a687e6c4cb6c8",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 69
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 26
+        }
+      }
+    },
+    {
+      "name": "w6-0-0-tcmp3",
+      "sourceSha256": "f2cf242a6ea7b70fb45d60d012224abebb2c0a7dcbf51cb0b27c2245bf54a948",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 14
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "w6--364-364-tadd.checked",
+      "sourceSha256": "0fb971a91a35027ea830c18d23559158c0231af0c58cabf3c385636d8123d1c4",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 100
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 38
+        }
+      }
+    },
+    {
+      "name": "w6--364-364-tsub.checked",
+      "sourceSha256": "994f4f7a8fb34fddee9d15967924d3a49483b53b6fffcb551c24f32e5d00ac97",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 96
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 33
+        }
+      }
+    },
+    {
+      "name": "w6--364-364-tcmp3",
+      "sourceSha256": "d941bda0c9a00b23798aa78c685fbded4b31378cc30de8a482dbe3bbc8fc9714",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 110
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 29
+        }
+      }
+    },
+    {
+      "name": "w12--265720--1-tadd.checked",
+      "sourceSha256": "8b736f3b9498509a0b99ac471ae55210ec1eb95f39f6f292a1c8a4c89274a888",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 111
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 51
+        }
+      }
+    },
+    {
+      "name": "w12--265720--1-tsub.checked",
+      "sourceSha256": "3cb3fb31c8116770b5911f4e3e6882aafd5ecfcfd0e0ce26480fd36a282b0a77",
+      "expected": {
+        "status": 0,
+        "value": "-265719",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 26,
+          "registerFlips": 162
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 73
+        }
+      }
+    },
+    {
+      "name": "w12--265720--1-tcmp3",
+      "sourceSha256": "319acf46707f34b38036845654f6b8627fbbb9ec3d597daef7bbd965a10723bb",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 132
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 30
+        }
+      }
+    },
+    {
+      "name": "w12--265720-1-tadd.checked",
+      "sourceSha256": "310300898c0f5819fc672e7b02b83a41bebe679fd2e9e6ae3746297e91939453",
+      "expected": {
+        "status": 0,
+        "value": "-265719",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 26,
+          "registerFlips": 131
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 73
+        }
+      }
+    },
+    {
+      "name": "w12--265720-1-tsub.checked",
+      "sourceSha256": "e34a3ada6e0157f9e872ea5eea378aeee4215c026eae4231420b50a1fd63e689",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 80
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 51
+        }
+      }
+    },
+    {
+      "name": "w12--265720-1-tcmp3",
+      "sourceSha256": "33dbb37e97ffa837417584f9cb458c57a5b1513f6085801aa0892b9285d36b4c",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 101
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 30
+        }
+      }
+    },
+    {
+      "name": "w12-265720-1-tadd.checked",
+      "sourceSha256": "0d634bb94eb441937219c3ded8f88eb50703c3de836d871bfb1510d014b95711",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 25,
+          "registerFlips": 87
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 63
+        }
+      }
+    },
+    {
+      "name": "w12-265720-1-tsub.checked",
+      "sourceSha256": "6bf6517f2279036c2a16c977acd1e00a8a1dec0cc64d5ee864c5980020f58559",
+      "expected": {
+        "status": 0,
+        "value": "265719",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 26,
+          "registerFlips": 99
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 73
+        }
+      }
+    },
+    {
+      "name": "w12-265720-1-tcmp3",
+      "sourceSha256": "d23defbd3fb2838bf0c628844eff99ff5244c275fd9297b54053692f897e16a3",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 29
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 30
+        }
+      }
+    },
+    {
+      "name": "w12-265720--1-tadd.checked",
+      "sourceSha256": "51b14473259026ab77b8c375ac75d7d5ffb617e195f11374f03d0788d34a5c05",
+      "expected": {
+        "status": 0,
+        "value": "265719",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 26,
+          "registerFlips": 130
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 73
+        }
+      }
+    },
+    {
+      "name": "w12-265720--1-tsub.checked",
+      "sourceSha256": "4a42d5aad19471e574a5f99538c60cf2feb1dbf033222731c494ddb064d8b610",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 25,
+          "registerFlips": 118
+        },
+        "REBEL-6": {
+          "instructions": 22,
+          "registerFlips": 63
+        }
+      }
+    },
+    {
+      "name": "w12-265720--1-tcmp3",
+      "sourceSha256": "760f16110167d841dd4bbbdad0be67394026e3c44e5ce4a862441c3324a79cdb",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 22,
+          "registerFlips": 60
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 30
+        }
+      }
+    },
+    {
+      "name": "w12-0-0-tadd.checked",
+      "sourceSha256": "a219d27a136da8b640ec34189a02c1d792c40369d5604d1827454f507629c331",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 25,
+          "registerFlips": 65
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 38
+        }
+      }
+    },
+    {
+      "name": "w12-0-0-tsub.checked",
+      "sourceSha256": "dc7d43852cf300aab429c809dbb12dd5d124ede00b686a693b12bc7e206cc0bd",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 25,
+          "registerFlips": 65
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 38
+        }
+      }
+    },
+    {
+      "name": "w12-0-0-tcmp3",
+      "sourceSha256": "7314907c2a90ab5469687588deac710ff5050a2faafca2a7bd4a38294f11aa3e",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 21,
+          "registerFlips": 14
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "w12--265720-265720-tadd.checked",
+      "sourceSha256": "a51e090864f1f64b0dfb08a8caa42f197c8240cded5eb32320e9ac865532be6e",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 27,
+          "registerFlips": 97
+        },
+        "REBEL-6": {
+          "instructions": 23,
+          "registerFlips": 62
+        }
+      }
+    },
+    {
+      "name": "w12--265720-265720-tsub.checked",
+      "sourceSha256": "1c9f3ed1567c34778520d74a30dfbdf47c272e4abad26adf5a3db69605bce3dd",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 87
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 51
+        }
+      }
+    },
+    {
+      "name": "w12--265720-265720-tcmp3",
+      "sourceSha256": "cf62bfcae38c62ca74ce2a417f3635f3a422581a3f9d77d53cefbe748b18e453",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 50
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 23,
+          "registerFlips": 111
+        },
+        "REBEL-6": {
+          "instructions": 21,
+          "registerFlips": 41
+        }
+      }
+    },
+    {
+      "name": "neg--4",
+      "sourceSha256": "f66ffb2d3f635fcd5f8d27f6127ceebba0eae2feb2a1813ed7763dcffdd2bf29",
+      "expected": {
+        "status": 0,
+        "value": "4",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 102
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "convert--4",
+      "sourceSha256": "02602b6ed8b6cd41663b2378874853af16053c24abc0bbc096a1a55779e0fc74",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 17,
+          "registerFlips": 100
+        },
+        "REBEL-6": {
+          "instructions": 17,
+          "registerFlips": 13
+        }
+      }
+    },
+    {
+      "name": "neg--1",
+      "sourceSha256": "b5e37da40fe2d541b4cc275bdc93008b297155494e7ecba9b6bb434d07011198",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 104
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 16
+        }
+      }
+    },
+    {
+      "name": "convert--1",
+      "sourceSha256": "f3c65a2972d79bc9f25423c6663170a8f151afe0fd15fd1782cc03a5228f3e4d",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 170
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "neg-0",
+      "sourceSha256": "a854dc9d70b765c62ee6ccb1f067a392980e61157d0c8ef52ae6c67ccead3edd",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 70
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 13
+        }
+      }
+    },
+    {
+      "name": "convert-0",
+      "sourceSha256": "b86b27835560526e19f2ae608e65c5228c9931a95b3a34e481743fa0458598f6",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 74
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 11
+        }
+      }
+    },
+    {
+      "name": "neg-1",
+      "sourceSha256": "eb2cb3bf429030d20574dc1f72e3383aa48378b149970b745af70a05f5a3fd66",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 135
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 16
+        }
+      }
+    },
+    {
+      "name": "convert-1",
+      "sourceSha256": "37869c7d452d20c4f7cee8329aa9acb3af4252eb76115f85888bdcd0b1f1162e",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 77
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "neg-4",
+      "sourceSha256": "504169fd2d8a5b2d051e418637a4a26c2f3b0cbf684417dc2a03dcb03eafbb05",
+      "expected": {
+        "status": 0,
+        "value": "-4",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 20,
+          "registerFlips": 131
+        },
+        "REBEL-6": {
+          "instructions": 20,
+          "registerFlips": 19
+        }
+      }
+    },
+    {
+      "name": "convert-4",
+      "sourceSha256": "f46d178a2a7439ff96521e352d27f620b582a224c13f445bbb40c330278deb37",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 19,
+          "registerFlips": 73
+        },
+        "REBEL-6": {
+          "instructions": 19,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "select--1",
+      "sourceSha256": "0562f211a587ff4405e51f7bee95053ffdc0ea30d5b73cd8e98179ab0e831b1c",
+      "expected": {
+        "status": 0,
+        "value": "-4",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 27,
+          "registerFlips": 138
+        },
+        "REBEL-6": {
+          "instructions": 27,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "select-0",
+      "sourceSha256": "bf03afdcdbd764dc5bfda86d91009df38806ba4b8658772dc9d3749267afa6e1",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 27,
+          "registerFlips": 46
+        },
+        "REBEL-6": {
+          "instructions": 27,
+          "registerFlips": 18
+        }
+      }
+    },
+    {
+      "name": "select-1",
+      "sourceSha256": "28ac97f11edce00bd004e94898aca4d6685cff547948551594b6e6f8a499678e",
+      "expected": {
+        "status": 0,
+        "value": "4",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 28,
+          "registerFlips": 49
+        },
+        "REBEL-6": {
+          "instructions": 28,
+          "registerFlips": 23
+        }
+      }
+    },
+    {
+      "name": "parallel-copy",
+      "sourceSha256": "354a06bc98b92d8a056a348a7e5ba33af1bd9908af338577c2a79042c87edb47",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 100
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 70,
+          "registerFlips": 231
+        },
+        "REBEL-6": {
+          "instructions": 70,
+          "registerFlips": 59
+        }
+      }
+    },
+    {
+      "name": "budget-1",
+      "sourceSha256": "f4df68a1d15132291f5180e6fd3a9b51eb759f993bd1833cbb3c85f28eead276",
+      "expected": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 1
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 12,
+          "registerFlips": 6
+        },
+        "REBEL-6": {
+          "instructions": 12,
+          "registerFlips": 8
+        }
+      }
+    },
+    {
+      "name": "budget-2",
+      "sourceSha256": "f4df68a1d15132291f5180e6fd3a9b51eb759f993bd1833cbb3c85f28eead276",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 2
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 13,
+          "registerFlips": 8
+        },
+        "REBEL-6": {
+          "instructions": 13,
+          "registerFlips": 10
+        }
+      }
+    },
+    {
+      "name": "budget-3",
+      "sourceSha256": "f4df68a1d15132291f5180e6fd3a9b51eb759f993bd1833cbb3c85f28eead276",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 3
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 13,
+          "registerFlips": 9
+        },
+        "REBEL-6": {
+          "instructions": 13,
+          "registerFlips": 9
+        }
+      }
+    },
+    {
+      "name": "overflow-budget-2",
+      "sourceSha256": "b4fb972b7e7567af338dc86d9eb72462ba5b8ac10f94fe6a513ebb7808aed99a",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 2
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 19,
+          "registerFlips": 72
+        },
+        "REBEL-6": {
+          "instructions": 19,
+          "registerFlips": 14
+        }
+      }
+    },
+    {
+      "name": "overflow-budget-3",
+      "sourceSha256": "b4fb972b7e7567af338dc86d9eb72462ba5b8ac10f94fe6a513ebb7808aed99a",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 3
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 19,
+          "registerFlips": 73
+        },
+        "REBEL-6": {
+          "instructions": 19,
+          "registerFlips": 13
+        }
+      }
+    },
+    {
+      "name": "overflow-budget-10",
+      "sourceSha256": "b4fb972b7e7567af338dc86d9eb72462ba5b8ac10f94fe6a513ebb7808aed99a",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 10
+      },
+      "targets": {
+        "RV32I": {
+          "instructions": 19,
+          "registerFlips": 73
+        },
+        "REBEL-6": {
+          "instructions": 19,
+          "registerFlips": 13
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+# Direct native REBEL-6 emission
+
+`NativeRebel6Backend.Emit` lowers validated TIR directly to native `.T` instructions. It does not pass through RV32I or R2R. The target is the Workbench ISA/assembler at revision `4ed77bb8f2123a1556ae6f321a1f7e7c41286a62` of [aiunderstand/ternary-workbench](https://github.com/aiunderstand/ternary-workbench/tree/4ed77bb8f2123a1556ae6f321a1f7e7c41286a62).
+
+**Validation achieved: assembly and encoding round trips. Native execution has not been tested.** The newer simulator described by Workbench is not available in our public checkout. Reference interpreter results in the report are expectations for future simulator tests, not results obtained by running native machine code.
+
+## Emit a program
+
+From the TRIAD directory, with .NET 10:
+
+```sh
+dotnet build TRIAD.slnx -c Release
+dotnet run --project tools/BackendExperiment -c Release --no-build -- --native examples/sum.tir sum-native.tas 1000
+```
+
+Without `--native`, the existing R2R experiment remains the default. Both modes reject malformed or unsupported TIR before replacing the output file. The reusable `NativeRebel6Backend.Emit(TirProgram|ValidatedProgram, maxInstructions)` API in `TIR.Core` only emits code; the CLI additionally runs the reference interpreter to report the expected value/status.
+
+## Lowering and execution contract
+
+Supported subset: numerical `trit`, `ti<1..12>`, constants, checked addition/subtraction/negation/conversion, `tcmp3`, scalar `tselect3`, branches, three-way switches, block parameters, joins, loops, and returns. Static validation still distinguishes `trit` from `ti<1>`; checked arithmetic requires `ti<N>`.
+
+| TIR operation | Native lowering |
+|---|---|
+| Constant | `LI.T` |
+| Checked add/subtract | `ADD.T` / `SUB.T`, then destination bounds checks |
+| Checked negate | `STI.T`, then destination bounds checks |
+| Checked conversion | `ADDI.T` copy, then destination bounds checks |
+| `tcmp3` | One `CMP.T`, yielding −1, 0, or +1 |
+| `tselect3` / `switch3` | `BLT.T`, `BEQ.T`, and explicit paths |
+| Block arguments | Capture all sources in temporary registers, then bind all destinations |
+| Branch | `JAL.T zero, label` |
+| Budget | `BEQ.T` guard and `ADDI.T` decrement before each TIR instruction/terminator |
+
+Native arithmetic wraps modulo 3^24. Restricting operands to at most 12 trits keeps add/subtract intermediates within ±531440, safely inside a native register. Explicit destination checks then implement TIR overflow behavior; wrapping is never used to model a TIR overflow.
+
+This is a standalone **single-hart, M-mode semihosting** program, targeting the `r6-single` register profile. `_start` and `main` alias the first instruction; there is no C runtime, stack, linking, or callable-function ABI. All instruction addresses are resolved by Workbench in instruction slots. The source uses `.text` and labels; Workbench does not support `.globl`.
+
+- SSA values and branch-copy temporaries use X32–X52. Their combined requirement is limited to 21 registers; there are no spills or register reuse across distinct SSA definitions.
+- `t0` (X5) holds the budget; `t3` (X28) is bounds scratch.
+- `a1` (X11) contains the successful result, or zero on a trap.
+- `a2` (X12) contains status: 0 success, 1 overflow, 2 execution limit.
+- At exit, status is copied to `a0`, `a7` is set to 93, and `ECALL.T` requests termination. Result inspection will require register access in the future simulator harness; the process exit status carries only the status, not the numerical result.
+- X3 is reserved by the native ABI and is not allocated; `gp` is retired. X4 (`tp`) and all negative/system registers are also untouched.
+
+Budgets are 1–1,000,000 TIR operations. Generated checks and copies do not consume additional TIR budget units. Programs exceeding 400 assembly lines are rejected, conservatively bounding branch reach. Buffers, wider types, multiplication/division, tritwise operations, and other unsupported instructions are rejected explicitly. These limits keep the native experiment aligned with the existing baseline's supported subset; they are not limits of the full ISA.
+
+## Check with Workbench
+
+```sh
+mkdir -p .external
+git clone https://github.com/aiunderstand/ternary-workbench.git .external/ternary-workbench
+git -C .external/ternary-workbench checkout 4ed77bb8f2123a1556ae6f321a1f7e7c41286a62
+dotnet build TRIAD.slnx -c Release
+python3 tools/backend/check_native.py
+```
+
+Skip cloning if the checkout already exists. Options: `--workbench-root`, `--dotnet`, and `--output`. The checker requires the pinned revision and unmodified tracked upstream files; it builds the Workbench CLI without patching its source. Workbench is an optional external dependency, not required for ordinary TRIAD builds/tests.
+
+For each of the existing 98 corpus programs, the checker:
+
+1. Emits native assembly and records the reference interpreter's expected outcome.
+2. Requires every emitted instruction to use a native `.t` mnemonic.
+3. Assembles the complete program, including label resolution.
+4. Verifies exactly one 32-trit machine word per emitted instruction.
+5. Disassembles and reassembles those words, requiring identical encodings.
+
+A deliberately invalid instruction must also be rejected. Each tool invocation has a timeout. The corpus covers diamond arms, loops, simultaneous parameter swaps, selection, arithmetic boundaries, narrowing, overflow, and budget limits. These cases check that the corresponding code assembles; they do not yet establish its runtime behavior.
+
+Artifacts are under `TestResults/native/<case>/`: `input.tir`, `native.tas`, `machine.trits`, and `decoded.tas`. `report.json` records pinned revision, SDK, source/backend/assembly/encoding hashes, static instruction-word counts, and `nativeExecuted: false`. A retained copy lives at `tools/backend/native-assembly-report.json`. Static image sizes must not be compared with the earlier baseline's dynamic executed-instruction counts as if they measured the same thing.
+
+Next: obtain the matching simulator, run the unchanged corpus, compare actual result/status with the saved interpreter expectations, and only then collect native dynamic instruction counts.
