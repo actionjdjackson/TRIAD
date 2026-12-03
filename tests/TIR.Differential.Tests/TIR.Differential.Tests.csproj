@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/TIR.Core/TIR.Core.csproj" />
+    <ProjectReference Include="../../src/TIR.Text/TIR.Text.csproj" />
+    <ProjectReference Include="../StdTernary.Reference/StdTernary.Reference.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.0.2" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.0.2" />
+    <Compile Include="../TIR.Tests/CorrectnessSupport.cs" Link="CorrectnessSupport.cs" />
+    <Compile Include="../TIR.Tests/AssemblyInfo.cs" Link="AssemblyInfo.cs" />
+  </ItemGroup>
+</Project>

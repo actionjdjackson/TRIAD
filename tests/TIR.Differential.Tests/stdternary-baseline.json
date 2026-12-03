@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/actionjdjackson/stdTernary.git",
+  "commit": "5ff6126e93df9ce4aa028932575f18152d7ee3fa",
+  "workingTree": "clean at verification",
+  "sources": {
+    "stdTernary/IntT.cs": "a2469d26ae713ad9a20a09e932a793f43b5e189181fd1fb95159688169076213",
+    "stdTernary/BalancedTernaryEncoding.cs": "ac86b9285690bf399441c333da6225774c2d01f2a9f64d39b00ecff8541a5693"
+  },
+  "hashAlgorithm": "SHA256",
+  "typeMapping": "stdTernary.IntT <-> TIR ti<32>",
+  "seed": "0x53544404",
+  "samplesPerOperation": 1121,
+  "operations": ["add", "sub", "mul", "div", "rem", "neg", "cmp"],
+  "conversionInputs": 9,
+  "sdk": "10.0.404",
+  "runtime": "10.0.15",
+  "platform": "macOS arm64"
+}

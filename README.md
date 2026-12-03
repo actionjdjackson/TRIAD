@@ -1,4 +1,4 @@
-# TRIAD / TIR — Steps 1–3
+# TRIAD / TIR — Steps 1–4
 
 A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches, block parameters, Step 2 checked arithmetic and explicit numeric conversions, and a Step 3 textual parser and file runner.
 
@@ -126,7 +126,7 @@ Validation errors are `TirValidationException`; arithmetic or conversion overflo
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
 - Release solution build: zero warnings and errors.
-- MSTest: 109 passing cases, zero failed or skipped.
+- MSTest: 119 passing cases, zero failed or skipped.
 - Demo output matched all five lines above.
 - Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
 - Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
@@ -142,9 +142,9 @@ Step 3 adds parser tests covering every operation, examples, self-loop argument 
 1. **Static validator and block parameters — complete.** Typed SSA, CFG validation, merges, loops, and bounded execution.
 2. **More ternary operations — complete.** Checked subtraction, multiplication, negation, division, remainder, and explicit numeric conversions; numerical `trit` stays separate from future logical `tlogic`.
 3. **Textual TIR parser — complete.** `.tir` files, line/column syntax diagnostics, CLI execution and validation-only mode, and shared SSA/type validation. Precise source spans for semantic/runtime errors remain a future improvement.
-4. **Automated correctness tests — started, broader work remains.** Current unit tests include independent arithmetic references and small exhaustive domains. Expand randomized/property and differential coverage and compare against `stdTernary` with explicitly matched semantics.
+4. **Automated correctness tests — initial milestone complete.** Deterministic property tests across all 256 widths, mathematical and digit-wise references, generated loops, and an optional `stdTernary.IntT` comparison (8 passing cases). See [CORRECTNESS.md](CORRECTNESS.md) for scope, pinned baseline provenance, and commands.
 5. **REBEL-6 backend experiments — pending.** Translate a restricted subset to direct REBEL-6 assembly or R6CC-supported C/C++; compare results and execution measurements with the interpreter and conventional RISC-V where available.
 
 ## Deliberate scope limits
 
-One program/function, no external function arguments or calls, memory, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a REBEL-6/stdTernary equivalence claim.
+One program/function, no external function arguments or calls, memory, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a proof of equivalence. The bounded `stdTernary.IntT` comparisons are described in [CORRECTNESS.md](CORRECTNESS.md); no REBEL-6 comparison has been implemented.

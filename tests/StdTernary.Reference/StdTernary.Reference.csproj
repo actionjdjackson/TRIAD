@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile unmodified external numeric sources with upstream overflow policy. -->
+  <PropertyGroup><CheckForOverflowUnderflow>false</CheckForOverflowUnderflow></PropertyGroup>
+  <ItemGroup Condition="'$(StdTernaryRoot)' != ''">
+    <Compile Include="$(StdTernaryRoot)/stdTernary/IntT.cs" Link="IntT.cs" />
+    <Compile Include="$(StdTernaryRoot)/stdTernary/BalancedTernaryEncoding.cs" Link="BalancedTernaryEncoding.cs" />
+  </ItemGroup>
+  <Target Name="RequireStdTernary" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(StdTernaryRoot)/stdTernary/IntT.cs') Or !Exists('$(StdTernaryRoot)/stdTernary/BalancedTernaryEncoding.cs')" Text="Set -p:StdTernaryRoot=/absolute/path/to/stdTernary checkout. See CORRECTNESS.md." />
+  </Target>
+</Project>
