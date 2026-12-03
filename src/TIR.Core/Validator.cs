@@ -34,9 +34,17 @@ public static class TirValidator
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
+                if (op is StoreOp)
+                {
+                    if (op.Dest is not null) Fail("InvalidDestination", "mem.store has no result.");
+                    continue;
+                }
                 TirType type = op switch
                 {
                     ConstOp c => c.Value.Type,
+                    AllocOp a => a.ResultType,
+                    LengthOp a => a.ResultType,
+                    LoadOp a => a.ResultType,
                     AddOp a => a.ResultType,
                     SubOp a => a.ResultType,
                     MulOp a => a.ResultType,
@@ -45,11 +53,21 @@ public static class TirValidator
                     NegOp a => a.ResultType,
                     ConvertOp a => a.ResultType,
                     Select3Op s => s.ResultType,
+                    TritShiftOp a => a.ResultType,
+                    TritInsertOp a => a.ResultType,
+                    TritExtractOp => TirType.Trit,
+                    TritwiseOp a => a.ResultType,
+                    TritwiseNegOp a => a.ResultType,
+                    AbsOp a => a.ResultType,
+                    MinOp a => a.ResultType,
+                    MaxOp a => a.ResultType,
+                    RangeOp => TirType.Trit,
                     Cmp3Op => TirType.Trit,
                     CmpBandOp => TirType.Trit,
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
                 };
-                Define(op.Dest, type, i);
+                Define(op.Dest!, type, i);
+                if (op is ConstOp && !type.IsScalar) Fail("TypeMismatch", "Constants must be scalar.");
                 if (op is ConstOp constant && System.Numerics.BigInteger.Abs(constant.Value.Number) > type.MaxValue)
                     Fail("ConstantOutOfRange", $"Constant '{op.Dest}' does not fit {type}.");
             }
@@ -103,7 +121,7 @@ public static class TirValidator
                     Fail("DominanceViolation", $"Definition of '{name}' in '{definition.Block}' does not dominate '{label}'.");
                 return definition.Type;
             }
-            void Binary(TirType result, string leftName, string rightName, string op, string dest, int position)
+            void Binary(TirType result, string leftName, string rightName, string op, string? dest, int position)
             {
                 var left = Use(leftName, position);
                 var right = Use(rightName, position);
@@ -114,6 +132,27 @@ public static class TirValidator
             {
                 switch (block.Instructions[i])
                 {
+                    case AllocOp a:
+                        if (Use(a.Count, i).Kind != "ti" || a.ResultType.Kind != "buf")
+                            Fail("TypeMismatch", "mem.alloc requires a ti<N> count and a buffer result.");
+                        break;
+                    case LengthOp a:
+                        if (Use(a.Buffer, i).Kind != "buf" || a.ResultType.Kind != "ti")
+                            Fail("TypeMismatch", "mem.len requires a buffer and a ti<N> result.");
+                        break;
+                    case LoadOp a:
+                        var loadBuffer = Use(a.Buffer, i);
+                        var loadIndex = Use(a.Index, i);
+                        if (loadBuffer.Kind != "buf" || loadBuffer.ElementType != a.ResultType || loadIndex.Kind != "ti")
+                            Fail("TypeMismatch", "mem.load requires a buffer, ti<N> index, and matching scalar result.");
+                        break;
+                    case StoreOp a:
+                        var storeBuffer = Use(a.Buffer, i);
+                        var storeIndex = Use(a.Index, i);
+                        var storedValue = Use(a.Value, i);
+                        if (storeBuffer.Kind != "buf" || storeBuffer.ElementType != storedValue || storeIndex.Kind != "ti")
+                            Fail("TypeMismatch", "mem.store requires a buffer, ti<N> index, and matching scalar value.");
+                        break;
                     case AddOp a:
                         Binary(a.ResultType, a.Left, a.Right, "tadd.checked", a.Dest, i);
                         break;
@@ -134,9 +173,9 @@ public static class TirValidator
                             Fail("TypeMismatch", $"tneg.checked '{a.Dest}' requires its exact ti<N> result type.");
                         break;
                     case ConvertOp a:
-                        // Every valid current type is numeric. Type validity was
-                        // checked in the definition pass; no implicit conversions.
-                        Use(a.Operand, i);
+                        // Only scalar values participate in numerical conversions.
+                        if (!Use(a.Operand, i).IsScalar || !a.ResultType.IsScalar)
+                            Fail("TypeMismatch", "tconvert.checked only converts scalar values.");
                         break;
                     case Select3Op s:
                         var condition = Use(s.Condition, i);
@@ -153,6 +192,54 @@ public static class TirValidator
                         var tolerance = Use(c.Tolerance, i);
                         if (bandLeft.Kind != "ti" || bandLeft != bandRight || bandLeft != tolerance)
                             Fail("TypeMismatch", $"tcmp.band '{c.Dest}' requires three matching ti<N> operands.");
+                        break;
+                    case TritShiftOp a:
+                        var shiftedType = Use(a.Value, i);
+                        var countType = Use(a.Count, i);
+                        if (!Enum.IsDefined(a.Operation)) Fail("UnknownOperation", "Unknown trit shift operation.");
+                        if (!a.ResultType.IsScalar || shiftedType != a.ResultType || countType.Kind != "ti")
+                            Fail("TypeMismatch", "Trit shifts/rotations require a matching scalar result and a ti<N> count.");
+                        break;
+                    case TritExtractOp a:
+                        var extractedType = Use(a.Value, i);
+                        var extractedIndexType = Use(a.Index, i);
+                        if (!extractedType.IsScalar || extractedIndexType.Kind != "ti")
+                            Fail("TypeMismatch", "trit.extract requires a scalar value and a ti<N> index.");
+                        break;
+                    case TritInsertOp a:
+                        var insertedType = Use(a.Value, i);
+                        var insertedIndexType = Use(a.Index, i);
+                        var insertedDigitType = Use(a.Digit, i);
+                        if (!a.ResultType.IsScalar || insertedType != a.ResultType || insertedIndexType.Kind != "ti" || insertedDigitType != TirType.Trit)
+                            Fail("TypeMismatch", "trit.insert requires a matching scalar result, ti<N> index, and trit replacement.");
+                        break;
+                    case TritwiseOp a:
+                        var digitLeft = Use(a.Left, i);
+                        var digitRight = Use(a.Right, i);
+                        if (!Enum.IsDefined(a.Operation)) Fail("UnknownOperation", "Unknown tritwise operation.");
+                        if (!a.ResultType.IsScalar || digitLeft != a.ResultType || digitRight != a.ResultType)
+                            Fail("TypeMismatch", "Tritwise operands must exactly match the scalar result type.");
+                        break;
+                    case TritwiseNegOp a:
+                        if (!a.ResultType.IsScalar || Use(a.Operand, i) != a.ResultType)
+                            Fail("TypeMismatch", "trit.neg requires its exact scalar result type.");
+                        break;
+                    case AbsOp a:
+                        if (Use(a.Operand, i) != a.ResultType || a.ResultType.Kind != "ti")
+                            Fail("TypeMismatch", "tabs requires its exact ti<N> result type.");
+                        break;
+                    case MinOp a:
+                        Binary(a.ResultType, a.Left, a.Right, "tmin", a.Dest, i);
+                        break;
+                    case MaxOp a:
+                        Binary(a.ResultType, a.Left, a.Right, "tmax", a.Dest, i);
+                        break;
+                    case RangeOp a:
+                        var rangeValue = Use(a.Value, i);
+                        var minimum = Use(a.Minimum, i);
+                        var maximum = Use(a.Maximum, i);
+                        if (rangeValue.Kind != "ti" || rangeValue != minimum || rangeValue != maximum)
+                            Fail("TypeMismatch", "tcmp.range requires three matching ti<N> operands.");
                         break;
                     case Cmp3Op c:
                         var l = Use(c.Left, i);
@@ -193,6 +280,7 @@ public static class TirValidator
         if (program is null) throw new TirValidationException("MalformedProgram", "Program is null.");
         Name(program.Entry, "entry");
         Type(program.ReturnType, "return signature");
+        if (!program.ReturnType.IsScalar) Fail("TypeMismatch", "Program return type must be scalar.");
         if (program.Blocks is null || program.Blocks.Count == 0)
             throw new TirValidationException("InvalidEntry", "Program must contain its entry block.");
         var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);

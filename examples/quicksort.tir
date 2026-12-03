@@ -1,0 +1,106 @@
+// Sort [4,-2,4,0,9,1,-2]; returns sorted element 6 (9).
+func @workload() -> ti<32> {
+entry:
+%zero: ti<12> = const 0
+%one: ti<12> = const 1
+%count: ti<12> = const 7
+%items: buf<ti<32>> = mem.alloc %count
+%index0: ti<12> = const 0
+%value0: ti<32> = const 4
+mem.store %items, %index0, %value0
+%index1: ti<12> = const 1
+%value1: ti<32> = const -2
+mem.store %items, %index1, %value1
+%index2: ti<12> = const 2
+%value2: ti<32> = const 4
+mem.store %items, %index2, %value2
+%index3: ti<12> = const 3
+%value3: ti<32> = const 0
+mem.store %items, %index3, %value3
+%index4: ti<12> = const 4
+%value4: ti<32> = const 9
+mem.store %items, %index4, %value4
+%index5: ti<12> = const 5
+%value5: ti<32> = const 1
+mem.store %items, %index5, %value5
+%index6: ti<12> = const 6
+%value6: ti<32> = const -2
+mem.store %items, %index6, %value6
+    %lowStack: buf<ti<12>> = mem.alloc %count
+    %highStack: buf<ti<12>> = mem.alloc %count
+    %last: ti<12> = tsub.checked %count, %one
+    %nonempty: trit = tcmp3 %count, %zero
+    switch3 %nonempty, done, done, initialize_stack
+initialize_stack:
+    mem.store %lowStack, %zero, %zero
+    mem.store %highStack, %zero, %last
+    br pop(%one)
+pop(%sp: ti<12>):
+    %pending: trit = tcmp3 %sp, %zero
+    switch3 %pending, done, done, pop_range
+pop_range:
+    %top: ti<12> = tsub.checked %sp, %one
+    %lo: ti<12> = mem.load %lowStack, %top
+    %hi: ti<12> = mem.load %highStack, %top
+    %size: trit = tcmp3 %lo, %hi
+    switch3 %size, choose_pivot, skip_range, skip_range
+skip_range:
+    br pop(%top)
+choose_pivot:
+    // lo + (hi-lo)/2 avoids overflowing an index sum.
+    %two: ti<12> = const 2
+    %distance: ti<12> = tsub.checked %hi, %lo
+    %half: ti<12> = tdiv.checked %distance, %two
+    %pivotIndex: ti<12> = tadd.checked %lo, %half
+    %pivot: ti<32> = mem.load %items, %pivotIndex
+    br scan(%lo, %lo, %hi)
+scan(%lt: ti<12>, %mid: ti<12>, %gt: ti<12>):
+    %scanCondition: trit = tcmp3 %mid, %gt
+    switch3 %scanCondition, classify, classify, partition_done
+classify:
+    %current: ti<32> = mem.load %items, %mid
+    %category: trit = tcmp3 %current, %pivot
+    switch3 %category, swap_low, equal, swap_high
+swap_low:
+    %lowValue: ti<32> = mem.load %items, %lt
+    mem.store %items, %lt, %current
+    mem.store %items, %mid, %lowValue
+    %nextLow: ti<12> = tadd.checked %lt, %one
+    %nextMid: ti<12> = tadd.checked %mid, %one
+    br scan(%nextLow, %nextMid, %gt)
+equal:
+    %equalNext: ti<12> = tadd.checked %mid, %one
+    br scan(%lt, %equalNext, %gt)
+swap_high:
+    %highValue: ti<32> = mem.load %items, %gt
+    mem.store %items, %gt, %current
+    mem.store %items, %mid, %highValue
+    %nextHigh: ti<12> = tsub.checked %gt, %one
+    br scan(%lt, %mid, %nextHigh)
+partition_done:
+    %leftEnd: ti<12> = tsub.checked %lt, %one
+    %leftSize: trit = tcmp3 %lo, %leftEnd
+    switch3 %leftSize, push_left, no_left, no_left
+push_left:
+    mem.store %lowStack, %top, %lo
+    mem.store %highStack, %top, %leftEnd
+    %afterLeft: ti<12> = tadd.checked %top, %one
+    br consider_right(%afterLeft)
+no_left:
+    br consider_right(%top)
+consider_right(%rightSp: ti<12>):
+    %rightStart: ti<12> = tadd.checked %gt, %one
+    %rightSize: trit = tcmp3 %rightStart, %hi
+    switch3 %rightSize, push_right, no_right, no_right
+push_right:
+    mem.store %lowStack, %rightSp, %rightStart
+    mem.store %highStack, %rightSp, %hi
+    %afterRight: ti<12> = tadd.checked %rightSp, %one
+    br pop(%afterRight)
+no_right:
+    br pop(%rightSp)
+done:
+%resultIndex: ti<12> = const 6
+%answer: ti<32> = mem.load %items, %resultIndex
+ret %answer
+}

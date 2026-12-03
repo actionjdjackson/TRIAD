@@ -1,0 +1,22 @@
+partition_done:
+    %leftEnd: ti<12> = tsub.checked %lt, %one
+    %leftSize: trit = tcmp3 %lo, %leftEnd
+    switch3 %leftSize, push_left, no_left, no_left
+push_left:
+    mem.store %lowStack, %top, %lo
+    mem.store %highStack, %top, %leftEnd
+    %afterLeft: ti<12> = tadd.checked %top, %one
+    br consider_right(%afterLeft)
+no_left:
+    br consider_right(%top)
+consider_right(%rightSp: ti<12>):
+    %rightStart: ti<12> = tadd.checked %gt, %one
+    %rightSize: trit = tcmp3 %rightStart, %hi
+    switch3 %rightSize, push_right, no_right, no_right
+push_right:
+    mem.store %lowStack, %rightSp, %rightStart
+    mem.store %highStack, %rightSp, %hi
+    %afterRight: ti<12> = tadd.checked %rightSp, %one
+    br pop(%afterRight)
+no_right:
+    br pop(%rightSp)

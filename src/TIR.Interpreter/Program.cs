@@ -2,7 +2,7 @@ using System.Globalization;
 using Triad.Tir;
 using Triad.Tir.Text;
 
-const string usage = "Usage: TIR.Interpreter [file.tir [--check] [--max-steps N]]\nWithout arguments, runs the built-in demos.";
+const string usage = "Usage: TIR.Interpreter [file.tir [--check] [--max-steps N] [--max-cells N] [--max-allocations N]]\nWithout arguments, runs the built-in demos.";
 if (args.Length == 0)
 {
     var demo = new TirInterpreter();
@@ -17,7 +17,7 @@ if (args.Length == 1 && args[0] is "--help" or "-h")
     Console.WriteLine(usage); return 0;
 }
 bool checkOnly = false;
-long maxSteps = 100_000;
+long maxSteps = 100_000, maxCells = 1_000_000, maxAllocations = 10_000;
 string? path = null;
 for (int i = 0; i < args.Length; i++)
 {
@@ -26,6 +26,12 @@ for (int i = 0; i < args.Length; i++)
         long.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var limit) && limit > 0)
     {
         maxSteps = limit; i++;
+    }
+    else if (args[i] is "--max-cells" or "--max-allocations" && i + 1 < args.Length &&
+        long.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var memoryLimit) && memoryLimit >= 0)
+    {
+        if (args[i] == "--max-cells") maxCells = memoryLimit; else maxAllocations = memoryLimit;
+        i++;
     }
     else if (!args[i].StartsWith('-') && path is null) path = args[i];
     else { Console.Error.WriteLine(usage); return 2; }
@@ -37,7 +43,7 @@ try
     if (checkOnly) Console.WriteLine($"Valid TIR: {path}");
     else
     {
-        var result = new TirInterpreter().Run(program, maxSteps);
+        var result = new TirInterpreter().Run(program, maxSteps, maxCells, maxAllocations);
         Console.WriteLine($"{result.Number.ToString(CultureInfo.InvariantCulture)} : {result.Type}");
     }
     return 0;
@@ -54,7 +60,7 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
 {
     Console.Error.WriteLine($"{path}: {error.Message}"); return 2;
 }
-catch (Exception error) when (error is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException)
+catch (Exception error) when (error is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or MemoryTrapException or InvalidRangeException or DigitTrapException)
 {
     Console.Error.WriteLine($"{path}: runtime trap: {error.Message}"); return 1;
 }

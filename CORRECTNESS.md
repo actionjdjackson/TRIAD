@@ -55,7 +55,7 @@ On this machine the checkout used was `/Users/jacobjackson/Projects/stdTernary`.
 
 Verified baseline: **8 test cases passed, zero failed or skipped**, at commit `5ff6126e93df9ce4aa028932575f18152d7ee3fa` in `https://github.com/actionjdjackson/stdTernary.git`, with a clean external working tree. The exact source SHA-256 hashes and environment are recorded in [stdternary-baseline.json](tests/TIR.Differential.Tests/stdternary-baseline.json). Future runs use the supplied checkout; the baseline manifest documents this run and does not lock or automatically update that checkout. Verify its commit and file hashes when reproducing the baseline.
 
-The reference project links and recompiles **only** the unmodified `IntT.cs` and `BalancedTernaryEncoding.cs` files. This avoids importing the external executable, benchmarks, or additional dependencies. Build outputs stay under TRIAD, and no external source files are edited or vendored. The reference assembly preserves upstream's default unchecked C# arithmetic setting; explicit overflow checks in its numerical implementation remain intact.
+The initial arithmetic baseline linked `IntT.cs` and `BalancedTernaryEncoding.cs`. The expanded reference project now links unmodified library sources, excluding `Program.cs` and `ConverterExamples.cs`, to test sorting, trees, and tritwise operations as well. It still excludes the executable and benchmark dependency; the expanded hashes are in `algorithm-baseline.json`. Build outputs stay under TRIAD, and no external source files are edited or vendored. The reference assembly preserves upstream's default unchecked C# arithmetic setting; explicit overflow checks in its numerical implementation remain intact.
 
 ### Exact comparison scope
 
@@ -79,3 +79,13 @@ Logical operations, floating-point types, unsigned types, packed serialization, 
 No discrepancies were found in the tested baseline. The Release solution build has zero warnings/errors. Both readable HTML reports and raw TRX results are generated locally under their respective `TestResults` folders (ignored by Git).
 
 Step 4's initial correctness milestone is complete. Future expansion can include more seeds, shrinking, mutation testing, and additional external types. Step 5 is the next roadmap item: a restricted REBEL-6 backend experiment with result comparisons against this interpreter.
+
+## Expanded workload baseline
+
+The current self-contained suite has 222 passing cases; the optional differential
+suite has 13. See [ALGORITHMS.md](ALGORITHMS.md) for the added workload and tritwise
+coverage. The 119/8 counts above describe the original Step 4 baseline.
+
+Digit movement and implication coverage is specified in [DIGIT-OPERATIONS.md](DIGIT-OPERATIONS.md).
+The linked stdTernary source revision and hashes remain the algorithm baseline; no
+upstream source modifications were needed.

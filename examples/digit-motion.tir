@@ -1,0 +1,16 @@
+// Three balanced digits: 7 = (+,-,+), shown most-significant first.
+func @digit_motion() -> ti<3> {
+entry:
+    %value: ti<3> = const 7
+    %count: ti<3> = const 1
+    %replacement: trit = const 0
+    %right: ti<3> = tshr %value, %count
+    %restoredHigh: ti<3> = tshl.checked %right, %count
+    %rotateLeft: ti<3> = trol %value, %count
+    %rotateRight: ti<3> = tror %value, %count
+    %digit: trit = trit.extract %value, %count
+    %implication: trit = trit.imp %digit, %replacement
+    %answer: ti<3> = trit.insert %value, %count, %replacement
+    // Replace middle -1 with 0: (+,0,+) = 10.
+    ret %answer
+}

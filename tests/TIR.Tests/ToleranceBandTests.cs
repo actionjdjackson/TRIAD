@@ -82,12 +82,12 @@ public sealed class ToleranceBandTests
         foreach (var type in new[] { TirType.Ti(4), TirType.Trit })
         {
             var ops = p.Blocks["entry"].Instructions.ToArray();
-            ops[operand] = new ConstOp(ops[operand].Dest, new(type, 0));
+            ops[operand] = new ConstOp(ops[operand].Dest!, new(type, 0));
             Bad("TypeMismatch", p with { Blocks = new Dictionary<string, TirBlock>
                 { ["entry"] = p.Blocks["entry"] with { Instructions = ops } } });
         }
         var allTrits = p.Blocks["entry"].Instructions.Select(op => op is ConstOp c
-            ? (TirInstruction)new ConstOp(c.Dest, new(TirType.Trit, 0)) : op).ToArray();
+            ? (TirInstruction)new ConstOp(c.Dest!, new(TirType.Trit, 0)) : op).ToArray();
         Bad("TypeMismatch", p with { Blocks = new Dictionary<string, TirBlock>
             { ["entry"] = p.Blocks["entry"] with { Instructions = allTrits } } });
     }

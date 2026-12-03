@@ -1,0 +1,92 @@
+# Minimal typed memory
+
+TIR now supports fixed-length, zero-initialized buffers. This is sequential interpreter memory, not a hardware address space. No packed layout, physical address, or performance guarantee is implied.
+
+## Types and instructions
+
+A `buf<T>` handle refers to one mutable allocation whose length and element type cannot change. `T` must be numerical `trit` or `ti<N>` (1–256 trits). Nested buffers and buffer-valued cells are rejected.
+
+```text
+func @memory_demo() -> ti<12> {
+entry:
+    %capacity: ti<12> = const 4
+    %index: ti<12> = const 1
+    %value: ti<12> = const 42
+    %items: buf<ti<12>> = mem.alloc %capacity
+    %length: ti<12> = mem.len %items
+    mem.store %items, %index, %value
+    %answer: ti<12> = mem.load %items, %index
+    ret %answer
+}
+```
+
+| Instruction | Static contract | Runtime behavior |
+| --- | --- | --- |
+| `%b: buf<T> = mem.alloc %count` | Count is any `ti<N>`; result is a valid buffer type. | Allocates a fresh buffer, every element zero; checks count and budgets. |
+| `%n: ti<N> = mem.len %b` | Input is a buffer; result is `ti<N>`. | Returns the fixed length, with checked result bounds. |
+| `%x: T = mem.load %b, %index` | Index is any `ti<N>`; result exactly matches element type. | Bounds-checks and reads the current element. |
+| `mem.store %b, %index, %x` | Index is any `ti<N>`; value exactly matches element type. No destination. | Bounds-checks and replaces the element. |
+
+There is no implicit conversion between scalar types or different buffer element types. In particular `buf<trit>` and `buf<ti<1>>` differ. Numeric constants cannot fabricate handles. Arithmetic, comparisons, and `tconvert.checked` cannot consume handles. Programs still return only scalar values.
+
+## SSA, aliasing, and effects
+
+A handle is an SSA value with one definition site; the allocation's contents are mutable. Block parameters and `tselect3` may carry buffer handles of exactly matching types. Passing or selecting a handle does not copy its contents. Multiple aliases observe the same stores.
+
+Every dynamic execution of `mem.alloc` creates a separate allocation. This includes revisiting the same allocation instruction in a loop. A store does not define a new SSA name. All its operands are checked for existence, type, use order, and dominance just like operands of value-producing instructions.
+
+Instructions execute in program order. A load after a store through an alias sees the updated element. Each allocation, length query, load, and store counts as one execution-budget unit. Allocation initialization can take work proportional to its size, so this budget is not a wall-clock bound. Untaken paths do not allocate or perform loads/stores, but all paths must validate.
+
+Future optimizers must account for aliasing, memory effects, and traps. They cannot freely reorder stores and potentially aliasing loads. Even an unused allocation affects budgets and can trap; eliminating it can change the reference behavior. No optimizer or effect-token IR is included in this first version.
+
+## Bounds, budgets, and lifetime
+
+`TirInterpreter.Run` has optional `maxCells` (default **1,000,000**) and `maxAllocations` (default **10,000**) arguments in addition to `maxInstructions`. Both memory limits may be zero but cannot be negative.
+
+The CLI exposes them as:
+
+```sh
+dotnet run --project src/TIR.Interpreter -c Release -- examples/memory.tir \
+  --max-cells 1000 --max-allocations 10
+```
+
+The cell limit counts all allocated elements across all buffers during one run. Empty buffers consume no cells but consume one allocation. No allocation is freed or refunded until the run ends, even if its handle is no longer reachable. Every run starts with fresh memory and budgets; reusing a validated program shares no heap state.
+
+Counts and indices are checked as `BigInteger` before narrowing to host indices. Zero-length allocations are allowed; every index into one is invalid. An index is valid exactly when `0 <= index < length`.
+
+`MemoryTrapException.Code` distinguishes:
+
+- `InvalidAllocationSize`: negative count or a count beyond the host's `Array.MaxLength`.
+- `MemoryLimitExceeded`: total cell or allocation budget would be exceeded.
+- `IndexOutOfBounds`: negative index or index at/above length.
+
+Allocation checks negative counts first, then budgets, then the host array-length cap. `mem.len` uses `OverflowException` when its result type cannot hold the length. Memory traps produce CLI exit code 1; static validation and syntax errors produce exit code 2. `--check` validates without allocating memory.
+
+Budgets are logical cells/allocations, not bytes. The interpreter stores scalar cells using `BigInteger`; host memory exhaustion is still possible if callers configure unrealistic limits, and is not converted into a deterministic TIR trap. No free, resize, raw pointers, address arithmetic, null buffer handles, cross-run handles, concurrency, or nested buffers are supported.
+
+## C# API notes
+
+```csharp
+var type = TirType.Buffer(TirType.Ti(12));
+var allocation = new AllocOp("%items", type, "%capacity");
+var length = new LengthOp("%length", TirType.Ti(12), "%items");
+var store = new StoreOp("%items", "%index", "%value");
+var load = new LoadOp("%answer", TirType.Ti(12), "%items", "%index");
+```
+
+`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. `IsScalar` distinguishes numerical types from buffers. `TirValue` remains scalar-only; runtime handles are private to the interpreter. `TirInstruction.Dest` is now nullable, with `null` used only for `StoreOp`. Consumers that inspect arbitrary instructions must account for stores having no result. The validator rejects stores with a manually supplied destination.
+
+## Examples and tree workload
+
+```sh
+dotnet run --project src/TIR.Interpreter -c Release -- examples/memory.tir
+dotnet run --project src/TIR.Interpreter -c Release -- examples/tree-lookup.tir
+```
+
+Expected outputs are `42 : ti<12>` and `22 : ti<12>`.
+
+The tree example builds fixed buffers for characters, left/middle/right links, presence flags, and values. It contains `cat -> 11`, `car -> 22`, and `dog -> 33`; the default query is `car`. Queries are stored as UTF-16 code-unit integers. Lookup is iterative: left/right keep the current query position, while equal/middle advances it. Tests cover all three stored keys and two missing keys.
+
+Node index **0** is the tree's empty-link sentinel; actual nodes start at 1. Zero initialization therefore supplies empty child links automatically. The memory model itself still considers index 0 a normal in-bounds cell. The sample returns -1 for missing keys, a sample-specific convention rather than a general optional-value type. This is prebuilt lookup with three-character queries, not a complete reusable tree library; that file remains a fixed fixture. The newer `tree-insert.tir` and `WorkloadPrograms.Tree` add fixed-pool insertion and variable-length queries; prefix enumeration remains future work. See [ALGORITHMS.md](ALGORITHMS.md).
+
+Memory tests additionally cover every scalar width, zero initialization, exact stored bounds, store order, length conversion, aliasing through parameters and selections, fresh loop allocations, cumulative budgets, empty-buffer loops, repeated runs, huge indices/counts, malformed types/instructions, and SSA/dominance failures.

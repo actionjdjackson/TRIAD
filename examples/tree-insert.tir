@@ -1,0 +1,202 @@
+// Insert cat, car, dog, ca; update cat. Lookup cat -> 55.
+func @insert_and_lookup() -> ti<32> {
+entry:
+%zero: ti<12> = const 0
+%one: ti<12> = const 1
+%capacity: ti<12> = const 15
+%keyCount: ti<12> = const 5
+%charCount: ti<12> = const 14
+%queryLength: ti<12> = const 3
+%keys: buf<ti<12>> = mem.alloc %charCount
+%offsets: buf<ti<12>> = mem.alloc %keyCount
+%lengths: buf<ti<12>> = mem.alloc %keyCount
+%inputValues: buf<ti<32>> = mem.alloc %keyCount
+%query: buf<ti<12>> = mem.alloc %queryLength
+%idx0: ti<12> = const 0
+%val0: ti<12> = const 0
+mem.store %offsets, %idx0, %val0
+%idx1: ti<12> = const 0
+%val1: ti<12> = const 3
+mem.store %lengths, %idx1, %val1
+%idx2: ti<12> = const 0
+%val2: ti<32> = const 11
+mem.store %inputValues, %idx2, %val2
+%idx3: ti<12> = const 0
+%val3: ti<12> = const 99
+mem.store %keys, %idx3, %val3
+%idx4: ti<12> = const 1
+%val4: ti<12> = const 97
+mem.store %keys, %idx4, %val4
+%idx5: ti<12> = const 2
+%val5: ti<12> = const 116
+mem.store %keys, %idx5, %val5
+%idx6: ti<12> = const 1
+%val6: ti<12> = const 3
+mem.store %offsets, %idx6, %val6
+%idx7: ti<12> = const 1
+%val7: ti<12> = const 3
+mem.store %lengths, %idx7, %val7
+%idx8: ti<12> = const 1
+%val8: ti<32> = const 22
+mem.store %inputValues, %idx8, %val8
+%idx9: ti<12> = const 3
+%val9: ti<12> = const 99
+mem.store %keys, %idx9, %val9
+%idx10: ti<12> = const 4
+%val10: ti<12> = const 97
+mem.store %keys, %idx10, %val10
+%idx11: ti<12> = const 5
+%val11: ti<12> = const 114
+mem.store %keys, %idx11, %val11
+%idx12: ti<12> = const 2
+%val12: ti<12> = const 6
+mem.store %offsets, %idx12, %val12
+%idx13: ti<12> = const 2
+%val13: ti<12> = const 3
+mem.store %lengths, %idx13, %val13
+%idx14: ti<12> = const 2
+%val14: ti<32> = const 33
+mem.store %inputValues, %idx14, %val14
+%idx15: ti<12> = const 6
+%val15: ti<12> = const 100
+mem.store %keys, %idx15, %val15
+%idx16: ti<12> = const 7
+%val16: ti<12> = const 111
+mem.store %keys, %idx16, %val16
+%idx17: ti<12> = const 8
+%val17: ti<12> = const 103
+mem.store %keys, %idx17, %val17
+%idx18: ti<12> = const 3
+%val18: ti<12> = const 9
+mem.store %offsets, %idx18, %val18
+%idx19: ti<12> = const 3
+%val19: ti<12> = const 2
+mem.store %lengths, %idx19, %val19
+%idx20: ti<12> = const 3
+%val20: ti<32> = const 44
+mem.store %inputValues, %idx20, %val20
+%idx21: ti<12> = const 9
+%val21: ti<12> = const 99
+mem.store %keys, %idx21, %val21
+%idx22: ti<12> = const 10
+%val22: ti<12> = const 97
+mem.store %keys, %idx22, %val22
+%idx23: ti<12> = const 4
+%val23: ti<12> = const 11
+mem.store %offsets, %idx23, %val23
+%idx24: ti<12> = const 4
+%val24: ti<12> = const 3
+mem.store %lengths, %idx24, %val24
+%idx25: ti<12> = const 4
+%val25: ti<32> = const 55
+mem.store %inputValues, %idx25, %val25
+%idx26: ti<12> = const 11
+%val26: ti<12> = const 99
+mem.store %keys, %idx26, %val26
+%idx27: ti<12> = const 12
+%val27: ti<12> = const 97
+mem.store %keys, %idx27, %val27
+%idx28: ti<12> = const 13
+%val28: ti<12> = const 116
+mem.store %keys, %idx28, %val28
+%idx29: ti<12> = const 0
+%val29: ti<12> = const 99
+mem.store %query, %idx29, %val29
+%idx30: ti<12> = const 1
+%val30: ti<12> = const 97
+mem.store %query, %idx30, %val30
+%idx31: ti<12> = const 2
+%val31: ti<12> = const 116
+mem.store %query, %idx31, %val31
+    %characters: buf<ti<12>> = mem.alloc %capacity
+    %left: buf<ti<12>> = mem.alloc %capacity
+    %middle: buf<ti<12>> = mem.alloc %capacity
+    %right: buf<ti<12>> = mem.alloc %capacity
+    %hasValue: buf<trit> = mem.alloc %capacity
+    %nodeValues: buf<ti<32>> = mem.alloc %capacity
+    %root: buf<ti<12>> = mem.alloc %one
+    %present: trit = const 1
+    br next_key(%zero, %one)
+next_key(%keyIndex: ti<12>, %free: ti<12>):
+    %moreKeys: trit = tcmp3 %keyIndex, %keyCount
+    switch3 %moreKeys, begin_key, begin_lookup, begin_lookup
+begin_key:
+    %offset: ti<12> = mem.load %offsets, %keyIndex
+    %keyLength: ti<12> = mem.load %lengths, %keyIndex
+    %keyValue: ti<32> = mem.load %inputValues, %keyIndex
+    br insert(%root, %zero, %zero, %free)
+insert(%link: buf<ti<12>>, %parent: ti<12>, %depth: ti<12>, %nextFree: ti<12>):
+    %inputIndex: ti<12> = tadd.checked %offset, %depth
+    %inputChar: ti<12> = mem.load %keys, %inputIndex
+    %existing: ti<12> = mem.load %link, %parent
+    %isNew: trit = tcmp3 %existing, %zero
+    switch3 %isNew, capacity_failed, create_node, existing_node
+create_node:
+    %space: trit = tcmp3 %nextFree, %capacity
+    switch3 %space, allocate_node, capacity_failed, capacity_failed
+allocate_node:
+    mem.store %link, %parent, %nextFree
+    mem.store %characters, %nextFree, %inputChar
+    %newFree: ti<12> = tadd.checked %nextFree, %one
+    br compare_node(%nextFree, %newFree)
+existing_node:
+    br compare_node(%existing, %nextFree)
+compare_node(%node: ti<12>, %available: ti<12>):
+    %nodeChar: ti<12> = mem.load %characters, %node
+    %ordering: trit = tcmp3 %inputChar, %nodeChar
+    switch3 %ordering, insert_left, insert_equal, insert_right
+insert_left:
+    br insert(%left, %node, %depth, %available)
+insert_right:
+    br insert(%right, %node, %depth, %available)
+insert_equal:
+    %newDepth: ti<12> = tadd.checked %depth, %one
+    %endOfKey: trit = tcmp3 %newDepth, %keyLength
+    switch3 %endOfKey, insert_middle, save_value, save_value
+insert_middle:
+    br insert(%middle, %node, %newDepth, %available)
+save_value:
+    mem.store %hasValue, %node, %present
+    mem.store %nodeValues, %node, %keyValue
+    %nextKey: ti<12> = tadd.checked %keyIndex, %one
+    br next_key(%nextKey, %available)
+begin_lookup:
+    %queryNonempty: trit = tcmp3 %queryLength, %zero
+    switch3 %queryNonempty, missing, missing, lookup_root
+lookup_root:
+    %rootNode: ti<12> = mem.load %root, %zero
+    br search(%rootNode, %zero)
+search(%searchNode: ti<12>, %searchDepth: ti<12>):
+    %exists: trit = tcmp3 %searchNode, %zero
+    switch3 %exists, missing, missing, visit
+visit:
+    %character: ti<12> = mem.load %characters, %searchNode
+    %wanted: ti<12> = mem.load %query, %searchDepth
+    %comparison: trit = tcmp3 %wanted, %character
+    switch3 %comparison, go_left, matched, go_right
+go_left:
+    %leftNode: ti<12> = mem.load %left, %searchNode
+    br search(%leftNode, %searchDepth)
+go_right:
+    %rightNode: ti<12> = mem.load %right, %searchNode
+    br search(%rightNode, %searchDepth)
+matched:
+    %nextDepth: ti<12> = tadd.checked %searchDepth, %one
+    %atEnd: trit = tcmp3 %nextDepth, %queryLength
+    switch3 %atEnd, go_middle, terminal, missing
+go_middle:
+    %middleNode: ti<12> = mem.load %middle, %searchNode
+    br search(%middleNode, %nextDepth)
+terminal:
+    %has: trit = mem.load %hasValue, %searchNode
+    switch3 %has, missing, missing, found
+found:
+    %answer: ti<32> = mem.load %nodeValues, %searchNode
+    ret %answer
+missing:
+    %notFound: ti<32> = const -1
+    ret %notFound
+capacity_failed:
+    %full: ti<32> = const -2
+    ret %full
+}

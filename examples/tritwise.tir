@@ -1,0 +1,14 @@
+// trit.sum is carry-free, NOT checked integer addition: 1 + 1 -> -1.
+func @digit_operations() -> trit {
+entry:
+    %a: trit = const 1
+    %b: trit = const 1
+    %minimum: trit = trit.min %a, %b
+    %maximum: trit = trit.max %a, %b
+    %xor: trit = trit.xor %a, %b
+    %consensus: trit = trit.cons %a, %b
+    %product: trit = trit.mul %a, %b
+    %opposite: trit = trit.neg %a
+    %wrapped: trit = trit.sum %a, %b
+    ret %wrapped
+}

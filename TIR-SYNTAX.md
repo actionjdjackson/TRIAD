@@ -14,7 +14,7 @@ dotnet run --project src/TIR.Interpreter -c Release -- examples/infinite-loop.ti
 
 The first command prints `3628800 : ti<64>`. `--check` parses and statically validates without executing arithmetic or entering loops. `--max-steps N` requires a positive 64-bit integer and defaults to 100,000. Each instruction and terminator counts as one step. No arguments runs the original built-in demos; `--help` prints usage.
 
-Exit codes: **0** success; **1** runtime trap (overflow, zero divisor, negative tolerance, execution budget); **2** invalid command line, unreadable file, parse error, or validation error. Errors go to standard error; successful results go to standard output.
+Exit codes: **0** success; **1** runtime trap (overflow, zero divisor, negative tolerance, reversed range bounds, memory errors, invalid digit counts/indices, execution budget); **2** invalid command line, unreadable file, parse error, or validation error. Errors go to standard error; successful results go to standard output.
 
 ## Example
 
@@ -45,21 +45,30 @@ program     := "func" "@" identifier "(" ")" "->" type "{" block+ "}"
 block       := identifier [ "(" [ parameters ] ")" ] ":" instruction* terminator
 parameters  := value ":" type ("," value ":" type)*
 instruction := value ":" type "=" operation
+             | "mem.store" value "," value "," value
 operation   := "const" integer
+             | "mem.alloc" value
+             | "mem.len" value
+             | "mem.load" value "," value
              | binary-op value "," value
              | unary-op value
              | "tcmp.band" value "," value "," value
+             | "tcmp.range" value "," value "," value
+             | "trit.insert" value "," value "," value
              | "tselect3" value "," value "," value "," value
 binary-op   := "tadd.checked" | "tsub.checked" | "tmul.checked"
-             | "tdiv.checked" | "trem" | "tcmp3"
-unary-op    := "tneg.checked" | "tconvert.checked"
+             | "tdiv.checked" | "trem" | "tcmp3" | "tmin" | "tmax"
+             | "trit.min" | "trit.max" | "trit.xor" | "trit.cons" | "trit.sum" | "trit.mul" | "trit.imp"
+             | "tshl.checked" | "tshr" | "trol" | "tror" | "trit.extract"
+unary-op    := "tneg.checked" | "tconvert.checked" | "tabs" | "trit.neg"
 terminator  := "ret" value
              | "br" target
              | "switch3" value "," target "," target "," target
 target      := identifier [ "(" [ arguments ] ")" ]
 arguments   := value ("," value)*
 value       := "%" identifier
-type        := "trit" | "ti" "<" width ">"
+type        := scalar-type | "buf" "<" scalar-type ">"
+scalar-type := "trit" | "ti" "<" width ">"
 identifier  := [A-Za-z_][A-Za-z0-9_.]*
 integer     := [+-]?[0-9]+
 width       := [0-9]+  // numeric value 1 through 256
@@ -69,7 +78,7 @@ Identifiers and operation names are case-sensitive. `%` and `@` are separate tok
 
 Whitespace (including newlines) separates tokens but does not terminate statements. Fixed operand counts and required punctuation delimit instructions. `//` starts a comment through the end of the line. LF, CRLF, and CR line endings are supported, as is a leading UTF-8 BOM. `name` and `name()` both denote a zero-argument target; likewise `entry:` and `entry():` have no block parameters. Trailing commas are rejected.
 
-Each instruction has an explicit result type. `tcmp3` and `tcmp.band` must declare `trit`; all other types and signatures are checked against the shared validator. `trit` is numerical, distinct from `ti<1>` and from the unsupported logical type `tlogic`. Arithmetic and conversion semantics are documented in [README.md](README.md).
+Each instruction has an explicit result type. `tcmp3`, `tcmp.band`, `tcmp.range`, and `trit.extract` must declare `trit`; all other types and signatures are checked against the shared validator. `trit` is numerical, distinct from `ti<1>` and from the unsupported logical type `tlogic`. Arithmetic and conversion semantics are documented in [README.md](README.md).
 
 ## Diagnostics and API
 
@@ -102,7 +111,7 @@ Semantic errors use existing `TirValidationException` diagnostic codes and SSA/b
 - `examples/arithmetic.tir`: every current operation and explicit conversions, result −1 as `trit`.
 - `examples/infinite-loop.tir`: valid IR that reaches the execution limit.
 
-No function arguments, multiple functions, calls, strings, memory, expressions inside operands, formatter, or serializer are included. The parser tokenizes the entire input and has no separate input-size quota; the execution budget limits execution, not parsing or validation.
+No function arguments, multiple functions, calls, strings, expressions inside operands, formatter, or serializer are included. The parser tokenizes the entire input and has no separate input-size quota; the execution budget limits execution, not parsing or validation.
 
 ## Tolerance-band comparison
 
@@ -124,7 +133,7 @@ drive `switch3`. See `examples/reaction-direction.tir` and the expanded referenc
 ```
 
 `%decision` must be numerical `trit`. The three alternatives must have exactly the
-declared result type, which may be `trit` or any supported `ti<N>`. The argument order
+declared result type, which may be `trit`, any supported `ti<N>`, or a matching `buf<T>`. The argument order
 is **negative, zero, positive**, matching `switch3`. No conversion occurs.
 
 All four operands must already be defined and dominate this instruction, even when a
@@ -143,3 +152,28 @@ Run `examples/select3.tir` for a complete example (result `-20 : ti<12>`).
 This is an IR operation; no hardware instruction or branchless machine-code guarantee
 is implied. It can be lowered to a three-way branch with a merge parameter, provided
 all input-producing computations remain before the branch and preserve trap behavior.
+
+## Typed buffers
+
+```text
+%items: buf<ti<12>> = mem.alloc %capacity
+%length: ti<12> = mem.len %items
+mem.store %items, %index, %value
+%loaded: ti<12> = mem.load %items, %index
+```
+
+`mem.store` is the first instruction without a result assignment. All other operations
+retain explicit result types. Buffer elements must be scalar; nested buffers are rejected.
+Counts/indices are `ti<N>` values; load/store types exactly match the element type.
+Function return types remain scalar. See [MEMORY.md](MEMORY.md) for aliasing,
+initialization, runtime bounds, and the `--max-cells` / `--max-allocations` options.
+
+Numerical range/order and tritwise operation signatures and truth tables are defined
+in [ALGORITHMS.md](ALGORITHMS.md). Range comparisons require matching `ti<N>` inputs.
+`tabs`, `tmin`, and `tmax` use `ti<N>`; the `trit.*` operations accept matching numerical
+`trit` or `ti<N>` operands and results. No implicit conversions or logical types are added.
+
+For digit motion and access, counts/indices are `ti<N>`. Extraction returns `trit`,
+insertion requires a `trit` replacement, and shift/rotation/insertion results preserve
+the input scalar type. [DIGIT-OPERATIONS.md](DIGIT-OPERATIONS.md) defines direction,
+count handling, bounds, traps, and the `trit.imp` truth table.

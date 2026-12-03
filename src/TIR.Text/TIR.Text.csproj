@@ -1,3 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup><ProjectReference Include="../TIR.Core/TIR.Core.csproj" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Workloads/*.txt" /></ItemGroup>
 </Project>

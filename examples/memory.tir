@@ -1,0 +1,11 @@
+func @memory_demo() -> ti<12> {
+entry:
+    %capacity: ti<12> = const 4
+    %index: ti<12> = const 1
+    %value: ti<12> = const 42
+    %items: buf<ti<12>> = mem.alloc %capacity
+    %length: ti<12> = mem.len %items
+    mem.store %items, %index, %value
+    %answer: ti<12> = mem.load %items, %index
+    ret %answer
+}

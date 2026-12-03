@@ -1,0 +1,24 @@
+    br scan(%lo, %lo, %hi)
+scan(%lt: ti<12>, %mid: ti<12>, %gt: ti<12>):
+    %scanCondition: trit = tcmp3 %mid, %gt
+    switch3 %scanCondition, classify, classify, partition_done
+classify:
+    %current: ti<32> = mem.load %items, %mid
+    %category: trit = tcmp3 %current, %pivot
+    switch3 %category, swap_low, equal, swap_high
+swap_low:
+    %lowValue: ti<32> = mem.load %items, %lt
+    mem.store %items, %lt, %current
+    mem.store %items, %mid, %lowValue
+    %nextLow: ti<12> = tadd.checked %lt, %one
+    %nextMid: ti<12> = tadd.checked %mid, %one
+    br scan(%nextLow, %nextMid, %gt)
+equal:
+    %equalNext: ti<12> = tadd.checked %mid, %one
+    br scan(%lt, %equalNext, %gt)
+swap_high:
+    %highValue: ti<32> = mem.load %items, %gt
+    mem.store %items, %gt, %current
+    mem.store %items, %mid, %highValue
+    %nextHigh: ti<12> = tsub.checked %gt, %one
+    br scan(%lt, %mid, %nextHigh)

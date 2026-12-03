@@ -1,0 +1,91 @@
+    %characters: buf<ti<12>> = mem.alloc %capacity
+    %left: buf<ti<12>> = mem.alloc %capacity
+    %middle: buf<ti<12>> = mem.alloc %capacity
+    %right: buf<ti<12>> = mem.alloc %capacity
+    %hasValue: buf<trit> = mem.alloc %capacity
+    %nodeValues: buf<ti<32>> = mem.alloc %capacity
+    %root: buf<ti<12>> = mem.alloc %one
+    %present: trit = const 1
+    br next_key(%zero, %one)
+next_key(%keyIndex: ti<12>, %free: ti<12>):
+    %moreKeys: trit = tcmp3 %keyIndex, %keyCount
+    switch3 %moreKeys, begin_key, begin_lookup, begin_lookup
+begin_key:
+    %offset: ti<12> = mem.load %offsets, %keyIndex
+    %keyLength: ti<12> = mem.load %lengths, %keyIndex
+    %keyValue: ti<32> = mem.load %inputValues, %keyIndex
+    br insert(%root, %zero, %zero, %free)
+insert(%link: buf<ti<12>>, %parent: ti<12>, %depth: ti<12>, %nextFree: ti<12>):
+    %inputIndex: ti<12> = tadd.checked %offset, %depth
+    %inputChar: ti<12> = mem.load %keys, %inputIndex
+    %existing: ti<12> = mem.load %link, %parent
+    %isNew: trit = tcmp3 %existing, %zero
+    switch3 %isNew, capacity_failed, create_node, existing_node
+create_node:
+    %space: trit = tcmp3 %nextFree, %capacity
+    switch3 %space, allocate_node, capacity_failed, capacity_failed
+allocate_node:
+    mem.store %link, %parent, %nextFree
+    mem.store %characters, %nextFree, %inputChar
+    %newFree: ti<12> = tadd.checked %nextFree, %one
+    br compare_node(%nextFree, %newFree)
+existing_node:
+    br compare_node(%existing, %nextFree)
+compare_node(%node: ti<12>, %available: ti<12>):
+    %nodeChar: ti<12> = mem.load %characters, %node
+    %ordering: trit = tcmp3 %inputChar, %nodeChar
+    switch3 %ordering, insert_left, insert_equal, insert_right
+insert_left:
+    br insert(%left, %node, %depth, %available)
+insert_right:
+    br insert(%right, %node, %depth, %available)
+insert_equal:
+    %newDepth: ti<12> = tadd.checked %depth, %one
+    %endOfKey: trit = tcmp3 %newDepth, %keyLength
+    switch3 %endOfKey, insert_middle, save_value, save_value
+insert_middle:
+    br insert(%middle, %node, %newDepth, %available)
+save_value:
+    mem.store %hasValue, %node, %present
+    mem.store %nodeValues, %node, %keyValue
+    %nextKey: ti<12> = tadd.checked %keyIndex, %one
+    br next_key(%nextKey, %available)
+begin_lookup:
+    %queryNonempty: trit = tcmp3 %queryLength, %zero
+    switch3 %queryNonempty, missing, missing, lookup_root
+lookup_root:
+    %rootNode: ti<12> = mem.load %root, %zero
+    br search(%rootNode, %zero)
+search(%searchNode: ti<12>, %searchDepth: ti<12>):
+    %exists: trit = tcmp3 %searchNode, %zero
+    switch3 %exists, missing, missing, visit
+visit:
+    %character: ti<12> = mem.load %characters, %searchNode
+    %wanted: ti<12> = mem.load %query, %searchDepth
+    %comparison: trit = tcmp3 %wanted, %character
+    switch3 %comparison, go_left, matched, go_right
+go_left:
+    %leftNode: ti<12> = mem.load %left, %searchNode
+    br search(%leftNode, %searchDepth)
+go_right:
+    %rightNode: ti<12> = mem.load %right, %searchNode
+    br search(%rightNode, %searchDepth)
+matched:
+    %nextDepth: ti<12> = tadd.checked %searchDepth, %one
+    %atEnd: trit = tcmp3 %nextDepth, %queryLength
+    switch3 %atEnd, go_middle, terminal, missing
+go_middle:
+    %middleNode: ti<12> = mem.load %middle, %searchNode
+    br search(%middleNode, %nextDepth)
+terminal:
+    %has: trit = mem.load %hasValue, %searchNode
+    switch3 %has, missing, missing, found
+found:
+    %answer: ti<32> = mem.load %nodeValues, %searchNode
+    ret %answer
+missing:
+    %notFound: ti<32> = const -1
+    ret %notFound
+capacity_failed:
+    %full: ti<32> = const -2
+    ret %full

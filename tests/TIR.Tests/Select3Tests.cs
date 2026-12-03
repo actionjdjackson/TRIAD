@@ -64,7 +64,7 @@ public sealed class Select3Tests
         Bad("TypeMismatch", Edit(p, 0, new ConstOp("%c", new(type, 0))));
         foreach (int index in new[] { 1, 2, 3 })
         foreach (var wrongType in new[] { TirType.Trit, TirType.Ti(2) })
-            Bad("TypeMismatch", Edit(p, index, new ConstOp(p.Blocks["entry"].Instructions[index].Dest, new(wrongType, 0))));
+            Bad("TypeMismatch", Edit(p, index, new ConstOp(p.Blocks["entry"].Instructions[index].Dest!, new(wrongType, 0))));
         Bad("TypeMismatch", Edit(p, 4, new Select3Op("%r", TirType.Ti(2), "%c", "%n", "%z", "%p")));
     }
 

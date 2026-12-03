@@ -59,7 +59,7 @@ See [TIR-SYNTAX.md](TIR-SYNTAX.md) for the grammar, examples, diagnostics, CLI o
 | `trem` / `RemOp` | Matching `ti<N>` operands and result. Remainder satisfies `a = (a / b) * b + r`, has the dividend's sign unless zero, and has magnitude less than the divisor. Zero divisor throws `DivideByZeroException`. This is remainder, not nonnegative modulo. |
 | `tconvert.checked` / `ConvertOp` | Explicit value-preserving conversion among `ti<N>` widths and numerical `trit`, including identity conversions. Checks destination bounds; no rounding or wrapping. |
 | `tcmp.band` / `CmpBandOp` | Three matching `ti<N>` operands: left, right, tolerance. Produces numerical `trit`; inclusive band and exact difference. Negative tolerance throws `InvalidToleranceException` when executed. |
-| `tselect3` / `Select3Op` | Numerical `trit` condition; select the negative/zero/positive alternative. All alternatives exactly match the declared result type (`trit` or `ti<N>`). Values are already computed; no lazy evaluation. |
+| `tselect3` / `Select3Op` | Numerical `trit` condition; select the negative/zero/positive alternative. All alternatives exactly match the declared result type (`trit`, `ti<N>`, or `buf<T>`). Values are already computed; no lazy evaluation. |
 | `tcmp3` | Two matching `ti<N>` operands; produces numerical `trit` −1, 0, or +1 for less, equal, greater. |
 | `br` | One target block and positional SSA arguments. |
 | `switch3` | Numerical `trit` condition and three target/argument pairs. All three edges are validated. |
@@ -115,7 +115,7 @@ See `Examples.Diamond` for a complete buildable merge program and `Examples.Sum`
 
 SSA means one *static definition site*, not one execution. Every block visit rebinds its parameters and recomputes its instructions. The runtime captures all outgoing arguments before rebinding any incoming parameters, so self-loop swaps such as `loop(%y, %x)` behave as simultaneous assignment. It discards the revisited block’s old instruction values. Other registers retain their latest dynamic values; dominance and use-order validation ensure only the correct dominating definitions can be observed. Loop-carried values must cross edges explicitly through parameters when needed.
 
-Each run uses fresh execution state. A validated program can be reused, including after an overflow or budget trap. Stored register state is bounded by the number of static SSA names, rather than growing with loop iterations.
+Each run uses fresh execution state. A validated program can be reused, including after an overflow or budget trap. Stored register state is bounded by the number of static SSA names. Buffer allocations are retained until the run ends and are independently bounded by memory budgets.
 
 ## Execution bounds and errors
 
@@ -128,7 +128,7 @@ Validation errors are `TirValidationException`; arithmetic or conversion overflo
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
 - Release solution build: zero warnings and errors.
-- MSTest: 154 passing cases, zero failed or skipped.
+- MSTest: 222 passing cases, zero failed or skipped.
 - Demo output matched all five lines above.
 - Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
 - Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
@@ -149,7 +149,7 @@ Step 3 adds parser tests covering every operation, examples, self-loop argument 
 
 ## Deliberate scope limits
 
-One program/function, no external function arguments or calls, memory, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a proof of equivalence. The bounded `stdTernary.IntT` comparisons are described in [CORRECTNESS.md](CORRECTNESS.md); no REBEL-6 comparison has been implemented.
+One program/function, no external function arguments or calls, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a proof of equivalence. The bounded `stdTernary.IntT` comparisons are described in [CORRECTNESS.md](CORRECTNESS.md); no REBEL-6 comparison has been implemented.
 
 ## Reaction-direction example
 
@@ -207,3 +207,34 @@ typing, execution order, and the distinction from conditional execution via `swi
 The selection tests cover every type width, all three outcomes, equivalence to a
 branch/merge, invalid operands and syntax, dominance, repeated loop visits, exact
 execution budgets, and traps in an unselected value's producer.
+
+## Typed memory and search-tree lookup
+
+The minimal typed memory model is implemented: `buf<trit>` / `buf<ti<N>>`,
+`mem.alloc`, `mem.len`, `mem.load`, and destination-free `mem.store`.
+Buffers are zero-initialized, bounds-checked, and shared by handle through block
+parameters and selections. Each run enforces configurable cell and allocation limits.
+
+See [MEMORY.md](MEMORY.md) for the complete contracts, budgets, traps, and C# API changes.
+Run `examples/memory.tir` for a store/load demo (42), or `examples/tree-lookup.tir`
+for a prebuilt ternary search-tree lookup (22 for `car`).
+
+## Algorithm workloads and digit operations
+
+[ALGORITHMS.md](ALGORITHMS.md) documents the new ordinary-TIR workloads:
+three-way partition, iterative quicksort, and fixed-pool tree insertion/update/lookup.
+It also specifies `tcmp.range`, `tabs`, `tmin`, `tmax` and the seven `trit.*`
+digitwise operations, including complete truth tables and their differences from
+checked integer arithmetic. Runnable examples are in `examples/partition.tir`,
+`quicksort.tir`, `tree-insert.tir`, `range-order.tir`, and `tritwise.tir`.
+
+The optional stdTernary suite now has 13 passing cases, including sorting, tree,
+and digit-operation comparisons. Core runtime behavior remains independent of stdTernary.
+
+## Digit movement and implication
+
+`[tshl.checked, tshr, trol, tror]` provide checked left shifting, digit-discarding right
+shifting, and width-bounded rotations. `trit.extract` and `trit.insert` use zero-based
+least-significant-digit indexing. `trit.imp` uses stdTernary's `max(-a,b)` digit table.
+See [DIGIT-OPERATIONS.md](DIGIT-OPERATIONS.md) for full semantics, error rules, and
+verification, and run `examples/digit-motion.tir` for a complete example.

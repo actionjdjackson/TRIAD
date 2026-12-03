@@ -1,0 +1,27 @@
+    %lowStack: buf<ti<12>> = mem.alloc %count
+    %highStack: buf<ti<12>> = mem.alloc %count
+    %last: ti<12> = tsub.checked %count, %one
+    %nonempty: trit = tcmp3 %count, %zero
+    switch3 %nonempty, done, done, initialize_stack
+initialize_stack:
+    mem.store %lowStack, %zero, %zero
+    mem.store %highStack, %zero, %last
+    br pop(%one)
+pop(%sp: ti<12>):
+    %pending: trit = tcmp3 %sp, %zero
+    switch3 %pending, done, done, pop_range
+pop_range:
+    %top: ti<12> = tsub.checked %sp, %one
+    %lo: ti<12> = mem.load %lowStack, %top
+    %hi: ti<12> = mem.load %highStack, %top
+    %size: trit = tcmp3 %lo, %hi
+    switch3 %size, choose_pivot, skip_range, skip_range
+skip_range:
+    br pop(%top)
+choose_pivot:
+    // lo + (hi-lo)/2 avoids overflowing an index sum.
+    %two: ti<12> = const 2
+    %distance: ti<12> = tsub.checked %hi, %lo
+    %half: ti<12> = tdiv.checked %distance, %two
+    %pivotIndex: ti<12> = tadd.checked %lo, %half
+    %pivot: ti<32> = mem.load %items, %pivotIndex

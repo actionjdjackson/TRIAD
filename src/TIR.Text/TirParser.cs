@@ -63,6 +63,17 @@ public static class TirParser
         private string ValueName() { Expect("%"); return "%" + Identifier(); }
         private TirType Type()
         {
+            if (Match("buf"))
+            {
+                Expect("<");
+                // A scalar parser prevents recursive/nested buffer types.
+                var element = ScalarType(); Expect(">");
+                return TirType.Buffer(element);
+            }
+            return ScalarType();
+        }
+        private TirType ScalarType()
+        {
             if (Match("trit")) return TirType.Trit;
             Expect("ti"); Expect("<");
             var width = Current;
@@ -98,7 +109,7 @@ public static class TirParser
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];
-                while (At("%")) instructions.Add(Instruction());
+                while (At("%") || At("mem.store")) instructions.Add(Instruction());
                 var terminator = Terminator();
                 blocks.Add(name, new(parameters, instructions, terminator));
             }
@@ -108,8 +119,20 @@ public static class TirParser
         }
         private TirInstruction Instruction()
         {
+            if (Match("mem.store"))
+            {
+                var buffer = ValueName(); Expect(","); var index = ValueName(); Expect(",");
+                return new StoreOp(buffer, index, ValueName());
+            }
             string dest = ValueName(); Expect(":"); var type = Type(); Expect("=");
             var op = Take();
+            if (op.Text == "mem.alloc") return new AllocOp(dest, type, ValueName());
+            if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());
+            if (op.Text == "mem.load")
+            {
+                var buffer = ValueName(); Expect(",");
+                return new LoadOp(dest, type, buffer, ValueName());
+            }
             if (op.Text == "const")
             {
                 if (!BigInteger.TryParse(Current.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number))
@@ -117,6 +140,46 @@ public static class TirParser
                 Take();
                 // The common validator, not the parser, checks numeric range.
                 return new ConstOp(dest, new TirValue(type, number));
+            }
+            if (op.Text is "tshl.checked" or "tshr" or "trol" or "tror")
+            {
+                var value = ValueName(); Expect(","); var count = ValueName();
+                var kind = op.Text switch
+                {
+                    "tshl.checked" => TritShiftKind.LeftChecked, "tshr" => TritShiftKind.Right,
+                    "trol" => TritShiftKind.RotateLeft, _ => TritShiftKind.RotateRight
+                };
+                return new TritShiftOp(dest, type, kind, value, count);
+            }
+            if (op.Text == "trit.extract")
+            {
+                if (type != TirType.Trit) throw new TirParseException(op.Location, "trit.extract must declare a trit result.");
+                var value = ValueName(); Expect(",");
+                return new TritExtractOp(dest, value, ValueName());
+            }
+            if (op.Text == "trit.insert")
+            {
+                var value = ValueName(); Expect(","); var index = ValueName(); Expect(",");
+                return new TritInsertOp(dest, type, value, index, ValueName());
+            }
+            if (op.Text == "trit.neg") return new TritwiseNegOp(dest, type, ValueName());
+            if (op.Text is "trit.min" or "trit.max" or "trit.xor" or "trit.cons" or "trit.sum" or "trit.mul" or "trit.imp")
+            {
+                var leftDigit = ValueName(); Expect(","); var rightDigit = ValueName();
+                var operation = op.Text switch
+                {
+                    "trit.min" => TritwiseKind.Min, "trit.max" => TritwiseKind.Max,
+                    "trit.xor" => TritwiseKind.Xor, "trit.cons" => TritwiseKind.Consensus,
+                    "trit.sum" => TritwiseKind.Sum, "trit.imp" => TritwiseKind.Implication, _ => TritwiseKind.Multiply
+                };
+                return new TritwiseOp(dest, type, operation, leftDigit, rightDigit);
+            }
+            if (op.Text == "tabs") return new AbsOp(dest, type, ValueName());
+            if (op.Text == "tcmp.range")
+            {
+                if (type != TirType.Trit) throw new TirParseException(op.Location, "tcmp.range must declare a trit result.");
+                var value = ValueName(); Expect(","); var minimum = ValueName(); Expect(",");
+                return new RangeOp(dest, value, minimum, ValueName());
             }
             if (op.Text == "tselect3")
             {
@@ -138,7 +201,7 @@ public static class TirParser
                 var operand = ValueName();
                 return op.Text == "tneg.checked" ? new NegOp(dest, type, operand) : new ConvertOp(dest, type, operand);
             }
-            if (op.Text is not ("tadd.checked" or "tsub.checked" or "tmul.checked" or "tdiv.checked" or "trem" or "tcmp3"))
+            if (op.Text is not ("tadd.checked" or "tsub.checked" or "tmul.checked" or "tdiv.checked" or "trem" or "tcmp3" or "tmin" or "tmax"))
                 throw new TirParseException(op.Location, $"Unknown instruction '{op.Text}'.");
             var left = ValueName(); Expect(","); var right = ValueName();
             return op.Text switch
@@ -147,6 +210,8 @@ public static class TirParser
                 "tsub.checked" => new SubOp(dest, type, left, right),
                 "tmul.checked" => new MulOp(dest, type, left, right),
                 "tdiv.checked" => new DivOp(dest, type, left, right),
+                "tmin" => new MinOp(dest, type, left, right),
+                "tmax" => new MaxOp(dest, type, left, right),
                 "trem" => new RemOp(dest, type, left, right),
                 "tcmp3" when type == TirType.Trit => new Cmp3Op(dest, left, right),
                 _ => throw new TirParseException(op.Location, "tcmp3 must declare a trit result.")

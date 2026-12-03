@@ -6,19 +6,24 @@ public sealed class ExecutionLimitExceededException(long limit)
 public sealed class InvalidToleranceException()
     : Exception("tcmp.band requires a nonnegative tolerance.");
 
+public sealed class InvalidRangeException() : Exception("tcmp.range requires minimum <= maximum.");
+
 public sealed class TirInterpreter
 {
-    public TirValue Run(TirProgram program, long maxInstructions = 100_000) =>
-        Run(TirValidator.Validate(program), maxInstructions);
+    public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000) =>
+        Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations);
 
-    public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000)
+    public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
+        var memory = new MemoryState(maxCells, maxAllocations);
         var program = validated.Program;
-        var values = new Dictionary<string, TirValue>(StringComparer.Ordinal);
+        var values = new Dictionary<string, RuntimeValue>(StringComparer.Ordinal);
         var current = program.Entry;
-        TirValue[] incoming = [];
+        RuntimeValue[] incoming = [];
         long remaining = maxInstructions;
         void CountStep()
         {
@@ -31,14 +36,23 @@ public sealed class TirInterpreter
             var block = program.Blocks[current];
             // Discard this block's previous dynamic instance. Dominance validation
             // ensures other blocks cannot observe stale, non-dominating values.
-            foreach (var op in block.Instructions) values.Remove(op.Dest);
+            foreach (var op in block.Instructions)
+                if (op.Dest is not null) values.Remove(op.Dest);
             for (int i = 0; i < block.Parameters.Count; i++) values[block.Parameters[i].Name] = incoming[i];
             foreach (var instruction in block.Instructions)
             {
                 CountStep();
-                values[instruction.Dest] = instruction switch
+                if (instruction is StoreOp store)
+                {
+                    MemoryState.Store(values[store.Buffer], values[store.Index].Number, values[store.Value].Scalar);
+                    continue;
+                }
+                values[instruction.Dest!] = instruction switch
                 {
                     ConstOp c => c.Value,
+                    AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
+                    LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),
+                    LengthOp a => MemoryState.Length(values[a.Buffer], a.ResultType),
                     AddOp a => TirValue.Create(a.ResultType, values[a.Left].Number + values[a.Right].Number),
                     SubOp a => TirValue.Create(a.ResultType, values[a.Left].Number - values[a.Right].Number),
                     MulOp a => TirValue.Create(a.ResultType, values[a.Left].Number * values[a.Right].Number),
@@ -53,13 +67,22 @@ public sealed class TirInterpreter
                         1 => s.Positive,
                         _ => throw new InvalidOperationException("Invalid trit.")
                     }],
-                    CmpBandOp c => CompareBand(values[c.Left], values[c.Right], values[c.Tolerance]),
+                    CmpBandOp c => CompareBand(values[c.Left].Scalar, values[c.Right].Scalar, values[c.Tolerance].Scalar),
+                    TritShiftOp a => Tritwise.Shift(a.Operation, a.ResultType, values[a.Value].Number, values[a.Count].Number),
+                    TritExtractOp a => Tritwise.Extract(values[a.Value].Scalar, values[a.Index].Number),
+                    TritInsertOp a => Tritwise.Insert(values[a.Value].Scalar, values[a.Index].Number, values[a.Digit].Number),
+                    TritwiseOp a => Tritwise.Apply(a.Operation, a.ResultType, values[a.Left].Number, values[a.Right].Number),
+                    TritwiseNegOp a => TirValue.Create(a.ResultType, -values[a.Operand].Number),
+                    AbsOp a => TirValue.Create(a.ResultType, System.Numerics.BigInteger.Abs(values[a.Operand].Number)),
+                    MinOp a => TirValue.Create(a.ResultType, System.Numerics.BigInteger.Min(values[a.Left].Number, values[a.Right].Number)),
+                    MaxOp a => TirValue.Create(a.ResultType, System.Numerics.BigInteger.Max(values[a.Left].Number, values[a.Right].Number)),
+                    RangeOp a => CompareRange(values[a.Value].Scalar, values[a.Minimum].Scalar, values[a.Maximum].Scalar),
                     Cmp3Op c => TirValue.Create(TirType.Trit, values[c.Left].Number.CompareTo(values[c.Right].Number)),
                     _ => throw new InvalidOperationException("Validated program contains an unknown instruction.")
                 };
             }
             CountStep();
-            if (block.Terminator is Return ret) return values[ret.Value];
+            if (block.Terminator is Return ret) return values[ret.Value].Scalar;
             var target = block.Terminator switch
             {
                 Branch b => b.Target,
@@ -85,5 +108,10 @@ public sealed class TirInterpreter
         var difference = left.Number - right.Number;
         int result = System.Numerics.BigInteger.Abs(difference) <= tolerance.Number ? 0 : difference.Sign;
         return TirValue.Create(TirType.Trit, result);
+    }
+    private static TirValue CompareRange(TirValue value, TirValue minimum, TirValue maximum)
+    {
+        if (minimum.Number > maximum.Number) throw new InvalidRangeException();
+        return TirValue.Create(TirType.Trit, value.Number < minimum.Number ? -1 : value.Number > maximum.Number ? 1 : 0);
     }
 }

@@ -1,0 +1,86 @@
+// Prebuilt ternary search tree: cat -> 11, car -> 22, dog -> 33.
+// Node 0 is the library-level null sentinel. Query defaults to car.
+func @tree_lookup() -> ti<12> {
+entry:
+    %n0: ti<12> = const 0
+    %n1: ti<12> = const 1
+    %n2: ti<12> = const 2
+    %n3: ti<12> = const 3
+    %n4: ti<12> = const 4
+    %n5: ti<12> = const 5
+    %n6: ti<12> = const 6
+    %n7: ti<12> = const 7
+    %n8: ti<12> = const 8
+    %c: ti<12> = const 99
+    %a: ti<12> = const 97
+    %t: ti<12> = const 116
+    %r: ti<12> = const 114
+    %d: ti<12> = const 100
+    %o: ti<12> = const 111
+    %g: ti<12> = const 103
+    %vcat: ti<12> = const 11
+    %vcar: ti<12> = const 22
+    %vdog: ti<12> = const 33
+    %present: trit = const 1
+    %characters: buf<ti<12>> = mem.alloc %n8
+    %left: buf<ti<12>> = mem.alloc %n8
+    %middle: buf<ti<12>> = mem.alloc %n8
+    %right: buf<ti<12>> = mem.alloc %n8
+    %values: buf<ti<12>> = mem.alloc %n8
+    %hasValue: buf<trit> = mem.alloc %n8
+    %query: buf<ti<12>> = mem.alloc %n3
+    mem.store %characters, %n1, %c
+    mem.store %characters, %n2, %a
+    mem.store %characters, %n3, %t
+    mem.store %characters, %n4, %r
+    mem.store %characters, %n5, %d
+    mem.store %characters, %n6, %o
+    mem.store %characters, %n7, %g
+    mem.store %middle, %n1, %n2
+    mem.store %middle, %n2, %n3
+    mem.store %left, %n3, %n4
+    mem.store %right, %n1, %n5
+    mem.store %middle, %n5, %n6
+    mem.store %middle, %n6, %n7
+    mem.store %values, %n3, %vcat
+    mem.store %hasValue, %n3, %present
+    mem.store %values, %n4, %vcar
+    mem.store %hasValue, %n4, %present
+    mem.store %values, %n7, %vdog
+    mem.store %hasValue, %n7, %present
+    mem.store %query, %n0, %c
+    mem.store %query, %n1, %a
+    mem.store %query, %n2, %r
+    %queryLength: ti<12> = mem.len %query
+    br search(%n1, %n0)
+search(%node: ti<12>, %depth: ti<12>):
+    %exists: trit = tcmp3 %node, %n0
+    switch3 %exists, missing, missing, visit
+visit:
+    %character: ti<12> = mem.load %characters, %node
+    %wanted: ti<12> = mem.load %query, %depth
+    %comparison: trit = tcmp3 %wanted, %character
+    switch3 %comparison, go_left, matched, go_right
+go_left:
+    %leftNode: ti<12> = mem.load %left, %node
+    br search(%leftNode, %depth)
+go_right:
+    %rightNode: ti<12> = mem.load %right, %node
+    br search(%rightNode, %depth)
+matched:
+    %nextDepth: ti<12> = tadd.checked %depth, %n1
+    %atEnd: trit = tcmp3 %nextDepth, %queryLength
+    switch3 %atEnd, go_middle, terminal, missing
+go_middle:
+    %middleNode: ti<12> = mem.load %middle, %node
+    br search(%middleNode, %nextDepth)
+terminal:
+    %has: trit = mem.load %hasValue, %node
+    switch3 %has, missing, missing, found
+found:
+    %answer: ti<12> = mem.load %values, %node
+    ret %answer
+missing:
+    %notFound: ti<12> = const -1
+    ret %notFound
+}

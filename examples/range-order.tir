@@ -1,0 +1,11 @@
+func @range_order() -> trit {
+entry:
+    %value: ti<12> = const -7
+    %low: ti<12> = const 3
+    %high: ti<12> = const 7
+    %magnitude: ti<12> = tabs %value
+    %minimum: ti<12> = tmin %magnitude, %high
+    %maximum: ti<12> = tmax %minimum, %low
+    %inside: trit = tcmp.range %maximum, %low, %high
+    ret %inside
+}
