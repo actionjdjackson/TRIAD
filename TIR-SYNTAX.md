@@ -49,6 +49,7 @@ operation   := "const" integer
              | binary-op value "," value
              | unary-op value
              | "tcmp.band" value "," value "," value
+             | "tselect3" value "," value "," value "," value
 binary-op   := "tadd.checked" | "tsub.checked" | "tmul.checked"
              | "tdiv.checked" | "trem" | "tcmp3"
 unary-op    := "tneg.checked" | "tconvert.checked"
@@ -115,3 +116,30 @@ is exact and cannot overflow. Negative tolerance traps at runtime (including con
 negative values), while `--check` only validates types and SSA. The result can directly
 drive `switch3`. See `examples/reaction-direction.tir` and the expanded reference in
 `examples/reaction-direction-expanded.tir`.
+
+## Three-way value selection
+
+```text
+%chosen: ti<12> = tselect3 %decision, %negativeValue, %zeroValue, %positiveValue
+```
+
+`%decision` must be numerical `trit`. The three alternatives must have exactly the
+declared result type, which may be `trit` or any supported `ti<N>`. The argument order
+is **negative, zero, positive**, matching `switch3`. No conversion occurs.
+
+All four operands must already be defined and dominate this instruction, even when a
+constant condition makes a choice unselected. This is selection among values, not lazy
+evaluation: computations producing unselected values have already executed and can
+trap. Use `switch3` to execute only the chosen computation. Selection itself adds no
+arithmetic traps and consumes one instruction-budget unit.
+
+C# construction:
+
+```csharp
+new Select3Op("%chosen", TirType.Ti(12), "%decision", "%negativeValue", "%zeroValue", "%positiveValue");
+```
+
+Run `examples/select3.tir` for a complete example (result `-20 : ti<12>`).
+This is an IR operation; no hardware instruction or branchless machine-code guarantee
+is implied. It can be lowered to a three-way branch with a merge parameter, provided
+all input-producing computations remain before the branch and preserve trap behavior.

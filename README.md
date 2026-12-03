@@ -59,6 +59,7 @@ See [TIR-SYNTAX.md](TIR-SYNTAX.md) for the grammar, examples, diagnostics, CLI o
 | `trem` / `RemOp` | Matching `ti<N>` operands and result. Remainder satisfies `a = (a / b) * b + r`, has the dividend's sign unless zero, and has magnitude less than the divisor. Zero divisor throws `DivideByZeroException`. This is remainder, not nonnegative modulo. |
 | `tconvert.checked` / `ConvertOp` | Explicit value-preserving conversion among `ti<N>` widths and numerical `trit`, including identity conversions. Checks destination bounds; no rounding or wrapping. |
 | `tcmp.band` / `CmpBandOp` | Three matching `ti<N>` operands: left, right, tolerance. Produces numerical `trit`; inclusive band and exact difference. Negative tolerance throws `InvalidToleranceException` when executed. |
+| `tselect3` / `Select3Op` | Numerical `trit` condition; select the negative/zero/positive alternative. All alternatives exactly match the declared result type (`trit` or `ti<N>`). Values are already computed; no lazy evaluation. |
 | `tcmp3` | Two matching `ti<N>` operands; produces numerical `trit` −1, 0, or +1 for less, equal, greater. |
 | `br` | One target block and positional SSA arguments. |
 | `switch3` | Numerical `trit` condition and three target/argument pairs. All three edges are validated. |
@@ -127,7 +128,7 @@ Validation errors are `TirValidationException`; arithmetic or conversion overflo
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
 - Release solution build: zero warnings and errors.
-- MSTest: 142 passing cases, zero failed or skipped.
+- MSTest: 154 passing cases, zero failed or skipped.
 - Demo output matched all five lines above.
 - Coverage includes three merge outcomes, several loop lengths, self-loop parameter swapping, missing names, duplicate definitions (including parameters), use-before-definition, merge and backedge dominance violations, branch types/counts/targets, malformed nodes/types/constants, entry rules, exact budget boundaries, empty infinite loops, defensive copies, reusable validated programs, and overflow at both bounds up to 256 trits.
 - Two-trit checked addition is exhaustively compared with integer arithmetic for all 81 operand pairs; loop sums are checked against an independent closed-form formula.
@@ -196,3 +197,13 @@ Tests enumerate all 10,206 combinations of three-trit operands and nonnegative
 three-trit tolerances, compare compact/expanded examples on 726 input combinations,
 check extremes at every width through 256, and cover negative tolerances, signatures,
 SSA names, parsing, branching, and instruction budgets.
+
+## Three-way selection example
+
+Run `dotnet run --project src/TIR.Interpreter -c Release -- examples/select3.tir`.
+It prints `-20 : ti<12>` by selecting one of three already-defined values with
+`tselect3`. See [TIR-SYNTAX.md](TIR-SYNTAX.md#three-way-value-selection) for syntax,
+typing, execution order, and the distinction from conditional execution via `switch3`.
+The selection tests cover every type width, all three outcomes, equivalence to a
+branch/merge, invalid operands and syntax, dominance, repeated loop visits, exact
+execution budgets, and traps in an unselected value's producer.

@@ -1,0 +1,12 @@
+// All alternatives are computed before selection. Order: negative, zero, positive.
+func @choose() -> ti<12> {
+entry:
+    %left: ti<12> = const 7
+    %right: ti<12> = const 10
+    %decision: trit = tcmp3 %left, %right
+    %negative: ti<12> = const -20
+    %zero: ti<12> = const 0
+    %positive: ti<12> = const 30
+    %chosen: ti<12> = tselect3 %decision, %negative, %zero, %positive
+    ret %chosen
+}

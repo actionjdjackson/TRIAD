@@ -46,6 +46,13 @@ public sealed class TirInterpreter
                     RemOp a => TirValue.Create(a.ResultType, values[a.Left].Number % values[a.Right].Number),
                     NegOp a => TirValue.Create(a.ResultType, -values[a.Operand].Number),
                     ConvertOp a => TirValue.Create(a.ResultType, values[a.Operand].Number),
+                    Select3Op s => values[values[s.Condition].Number.Sign switch
+                    {
+                        -1 => s.Negative,
+                        0 => s.Zero,
+                        1 => s.Positive,
+                        _ => throw new InvalidOperationException("Invalid trit.")
+                    }],
                     CmpBandOp c => CompareBand(values[c.Left], values[c.Right], values[c.Tolerance]),
                     Cmp3Op c => TirValue.Create(TirType.Trit, values[c.Left].Number.CompareTo(values[c.Right].Number)),
                     _ => throw new InvalidOperationException("Validated program contains an unknown instruction.")

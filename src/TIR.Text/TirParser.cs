@@ -118,6 +118,13 @@ public static class TirParser
                 // The common validator, not the parser, checks numeric range.
                 return new ConstOp(dest, new TirValue(type, number));
             }
+            if (op.Text == "tselect3")
+            {
+                var condition = ValueName(); Expect(",");
+                var negative = ValueName(); Expect(",");
+                var zero = ValueName(); Expect(",");
+                return new Select3Op(dest, type, condition, negative, zero, ValueName());
+            }
             if (op.Text == "tcmp.band")
             {
                 if (type != TirType.Trit)

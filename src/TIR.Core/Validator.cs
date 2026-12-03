@@ -44,6 +44,7 @@ public static class TirValidator
                     RemOp a => a.ResultType,
                     NegOp a => a.ResultType,
                     ConvertOp a => a.ResultType,
+                    Select3Op s => s.ResultType,
                     Cmp3Op => TirType.Trit,
                     CmpBandOp => TirType.Trit,
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
@@ -136,6 +137,15 @@ public static class TirValidator
                         // Every valid current type is numeric. Type validity was
                         // checked in the definition pass; no implicit conversions.
                         Use(a.Operand, i);
+                        break;
+                    case Select3Op s:
+                        var condition = Use(s.Condition, i);
+                        var negative = Use(s.Negative, i);
+                        var zero = Use(s.Zero, i);
+                        var positive = Use(s.Positive, i);
+                        if (condition != TirType.Trit || negative != s.ResultType ||
+                            zero != s.ResultType || positive != s.ResultType)
+                            Fail("TypeMismatch", $"tselect3 '{s.Dest}' requires a trit condition and three values of its exact result type.");
                         break;
                     case CmpBandOp c:
                         var bandLeft = Use(c.Left, i);
