@@ -27,10 +27,10 @@ public static partial class TriadCompiler
         Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
-        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null);
+        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
-        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null);
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null);
     private sealed record Binding(TirType Type, bool Mutable, string Value);
     private sealed class Block(string name)
     {
@@ -54,7 +54,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=1,column=1;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[{}();:,@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[{}();:,@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 var m=pattern.Match(text,i);
@@ -72,7 +72,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","char","string","true","false","algebra","extends","for","override","infix","prefix"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","override","infix","prefix"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -80,6 +80,15 @@ public static partial class TriadCompiler
         {
             if(Match("trit"))return TirType.Trit;
             if(Match("bool"))return TirType.Bool;
+            if(Match("tf"))
+            {
+                Expect("<");var precision=Take();Expect(",");var exponent=Take();Expect(">");
+                if(!int.TryParse(precision.Text,out int p)||p is <2 or >256)
+                    throw Error(precision,"Float precision must be 2..256.");
+                if(!int.TryParse(exponent.Text,out int e)||e is <2 or >9)
+                    throw Error(exponent,"Float exponent width must be 2..9.");
+                return TirType.Tf(p,e);
+            }
             Expect("ti");Expect("<");var width=Take();
             if(!int.TryParse(width.Text,out int n)||n is <1 or >256)throw Error(width,"Type width must be 1..256.");
             Expect(">");return TirType.Ti(n);
@@ -98,7 +107,7 @@ public static partial class TriadCompiler
             if(IsLabel(at.Text))throw Error(at,"Polarity labels cannot be mixed with ordinary statements.");
             if(Current.Text=="@")
             {
-                string algebra=Annotation();result=new(at,Body:Body(),Algebra:algebra);
+                var annotation=Annotation();result=new(at,Body:Body(),Algebra:annotation.Kind=="algebra"?annotation.Value:null,Rounding:annotation.Kind=="rounding"?annotation.Value:null);
             }
             else if(Match("let")||Match("var"))
             {
@@ -156,7 +165,7 @@ public static partial class TriadCompiler
             else
             {
                 var t=Take();
-                if(!Regex.IsMatch(t.Text,@"^([0-9]+|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
+                if(!Regex.IsMatch(t.Text,@"^([0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
                 left=new(t);
                 if(Current.Text=="(")
                 {
@@ -202,6 +211,7 @@ public static partial class TriadCompiler
             Bound Literal(BigInteger n)
             {
                 var type=Context();
+                if(type.IsFloat)return new(e.At,type,"fconst",Number:n,Denominator:BigInteger.One);
                 if(!type.IsNumeric)throw Error(e.At,"Integer literals cannot initialize bool; use true or false.");
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
@@ -232,6 +242,13 @@ public static partial class TriadCompiler
             {
                 if(e.At.Text is "true" or "false")result=new(e.At,TirType.Bool,"const",Number:e.At.Text=="true"?1:0);
                 else if(BigInteger.TryParse(e.At.Text,out var n))result=Literal(n);
+                else if(char.IsAsciiDigit(e.At.Text[0]))
+                {
+                    var type=Context();
+                    if(!type.IsFloat)throw Error(e.At,"Decimal/scientific literals require a tf<P,E> context; no default float format is inferred.");
+                    var rational=DecimalLiteral(e.At);
+                    result=new(e.At,type,"fconst",Number:rational.Numerator,Denominator:rational.Denominator);
+                }
                 else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text);
                 else throw Error(e.At,$"Unknown variable '{e.At.Text}'.");
             }
@@ -242,7 +259,7 @@ public static partial class TriadCompiler
                 else
                 {
                     var operand=Child(e.Right!,Context());
-                    if(e.At.Text=="!" ? operand.Type!=TirType.Bool&&operand.Type!=TirType.Trit : !operand.Type.IsNumeric)
+                    if(e.At.Text=="!" ? operand.Type!=TirType.Bool&&operand.Type!=TirType.Trit : !operand.Type.IsNumeric&&!operand.Type.IsFloat)
                         throw Error(e.At,"! requires bool or trit; unary +/- requires a numeric value.");
                     var implementation=e.At.Text=="!"&&operand.Type==TirType.Trit?Resolve(e.At,operand.Type,1):null;
                     result=implementation is null?new(e.At,operand.Type,e.At.Text,Right:operand):new(e.At,operand.Type,"call",Choices:[operand],Function:implementation);
@@ -253,6 +270,7 @@ public static partial class TriadCompiler
                 var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
                 var a=Child(e.Left,operandType);var b=Child(e.Right!,operandType);
                 if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
+                if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
                 result=new(e.At,e.At.Text=="<=>"?TirType.Trit:TirType.Bool,e.At.Text,Left:a,Right:b);
             }
             else
@@ -265,10 +283,11 @@ public static partial class TriadCompiler
             if(expected is not null&&result.Type!=expected)throw Error(e.At,$"Expected {expected}, found {result.Type}; implicit conversions are not allowed.");
             return result;
         }
-        private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,"const "+number.ToString(CultureInfo.InvariantCulture));
+        private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,type.IsFloat?$"fconst {number.ToString(CultureInfo.InvariantCulture)}, 1, {activeRounding}":"const "+number.ToString(CultureInfo.InvariantCulture));
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation=="fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, {activeRounding}");
             if(e.Operation=="const")return Const(current,e.Type,e.Number);
             if(e.Operation=="name")return env[e.Name!].Value;
             if(e.Operation=="band")
@@ -300,6 +319,11 @@ public static partial class TriadCompiler
             {
                 string v=Value(e.Right!,env,ref current);
                 if(e.Operation=="+")return v;
+                if(e.Type.IsFloat)
+                {
+                    string zero=Const(current,e.Type,0);
+                    return Emit(current,e.Type,$"fsub {zero}, {v}, {activeRounding}");
+                }
                 if(e.Type==TirType.Bool)
                 {
                     string selector=AsTrit(v,e.Type,current),yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
@@ -314,6 +338,11 @@ public static partial class TriadCompiler
                 return Emit(current,e.Type,$"tneg.checked {v}");
             }
             string a=Value(e.Left,env,ref current),b=Value(e.Right!,env,ref current);
+            if(e.Left.Type.IsFloat)
+            {
+                string operation=e.Operation switch {"+"=>"fadd","-"=>"fsub","*"=>"fmul","/"=>"fdiv","=="=>"fcmp.eq","!="=>"fcmp.ne","<"=>"fcmp.lt","<="=>"fcmp.le",">"=>"fcmp.gt",">="=>"fcmp.ge",_=>throw new InvalidOperationException("Unknown float operation.")};
+                return Emit(current,e.Type,$"{operation} {a}, {b}"+(Comparison(e.Operation)?"":$", {activeRounding}"));
+            }
             if(e.Operation=="&")
             {
                 string x=Emit(current,TirType.Ti(1),$"tconvert.checked {a}");
@@ -369,15 +398,16 @@ public static partial class TriadCompiler
                 {
                     case "@":
                     {
-                        EnsureAlgebra(s.Algebra!,s.At);string previous=activeAlgebra;
+                        if(s.Algebra is not null)EnsureAlgebra(s.Algebra,s.At);string previous=activeAlgebra,previousRounding=activeRounding;
                         try
                         {
-                            activeAlgebra=s.Algebra!;
+                            if(s.Algebra is not null)activeAlgebra=s.Algebra;
+                            if(s.Rounding is not null)activeRounding=s.Rounding;
                             var scoped=Lower(s.Body!,new(env),active);
                             if(scoped.End is not null)foreach(string key in env.Keys.ToArray())env[key]=scoped.Env[key];
                             current=scoped.End;
                         }
-                        finally {activeAlgebra=previous;}
+                        finally {activeAlgebra=previous;activeRounding=previousRounding;}
                         break;
                     }
                     case "let":case "var":
@@ -447,7 +477,7 @@ public static partial class TriadCompiler
             {
                 blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>Const(check,p.Type,0)).ToArray(),ref check);
             }
-            blocks.Clear();serial=0;returnType=main.ReturnType;returnJoin=null;activeAlgebra=main.Algebra;
+            blocks.Clear();serial=0;returnType=main.ReturnType;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
             var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());
             if(result.End is not null)throw Error(main.At,"Not every path returns a value.");
             var output=new StringBuilder($"func @main() -> {returnType} {{\n");

@@ -287,7 +287,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/sum.triad
 
 The CLI also provides `check`, `emit-tir`, `emit-r2r`, and `emit-native`. See [the implemented language subset](docs/language-spec.md) for syntax, commands, SSA lowering, limitations, and character/string design intent.
 
-The separate `TRIAD.Float` reference library and its 44 passing tests are included in the solution. Floating-point arithmetic methods remain placeholders; floating-point source syntax and TIR integration are pending. The compiler/TIR suite has 341 passing cases. Native assembly validation is not native execution validation.
+The `TRIAD.Float` reference library, typed TIR operations, and initial source float syntax are implemented; see [source floats](docs/source-floats.md). Native assembly validation is not native execution validation.
 
 The supplied [TRIAD v0.3 working draft](docs/triad-v0.3-working-draft.txt) is now preserved separately from the implementation guide. The [conformance audit](docs/v0.3-conformance.md) records missing source features, semantic differences, and the implementation sequence; the current frontend is not yet v0.3-conformant.
 
@@ -338,4 +338,29 @@ are available at the TIR level now.
 `TRIAD.Float.FloatArithmetic` now implements exact-then-rounded addition,
 subtraction, multiplication, and division, including NaN, infinities, canonical
 zero, and both existing tie policies. See [semantics and C# usage](docs/floating-point.md).
-Source-language, TIR, and native floating-point integration are still pending.
+Typed TIR integration and initial source float syntax are implemented; native integration remains pending.
+
+### Typed float TIR
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/float-thirds.tir --tir
+```
+
+Prints `1 : tf<18,9>` using exact radix-three thirds. TIR supports typed float
+constants, arithmetic, explicit conversions, classification, and NaN-aware Boolean
+predicates. See [instructions and semantics](docs/tir-floats.md). Native targets
+still reject floats rather than substituting binary floating-point behavior.
+
+### Source float syntax
+
+```triad
+@rounding(evenRank)
+func main() -> tf<18,9> {
+    let third: tf<18,9> = 1.0 / 3.0;
+    return third + third + third;
+}
+```
+
+Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/float-thirds.triad`.
+See [source floats](docs/source-floats.md) for exact literals, lexical rounding,
+comparisons, and current limits.

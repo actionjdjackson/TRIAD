@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using Triad.Tir;
+using Triad.Float;
 
 namespace Triad.Tir.Text;
 
@@ -68,6 +69,7 @@ public static class TirParser
                 Expect("<");
                 // A scalar parser prevents recursive/nested buffer types.
                 var element = ScalarType(); Expect(">");
+                if(element.IsFloat)throw Error("Float buffer elements are not implemented yet.");
                 return TirType.Buffer(element);
             }
             return ScalarType();
@@ -76,12 +78,32 @@ public static class TirParser
         {
             if (Match("bool")) return TirType.Bool;
             if (Match("trit")) return TirType.Trit;
+            if(Match("tf"))
+            {
+                Expect("<");var p=Take();Expect(",");var e=Take();Expect(">");
+                if(!int.TryParse(p.Text,NumberStyles.None,CultureInfo.InvariantCulture,out int precision)||precision is <2 or >256||
+                   !int.TryParse(e.Text,NumberStyles.None,CultureInfo.InvariantCulture,out int exponent)||exponent is <2 or >9)
+                    throw new TirParseException(p.Location,"Float format requires P=2..256 and E=2..9.");
+                return TirType.Tf(precision,exponent);
+            }
             Expect("ti"); Expect("<");
             var width = Current;
             if (!width.Text.All(char.IsAsciiDigit) ||
                 !int.TryParse(width.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n is < 1 or > 256)
                 throw Error("Expected a ti width from 1 through 256.");
             Take(); Expect(">"); return TirType.Ti(n);
+        }
+        private BigInteger Integer()
+        {
+            var token=Take();
+            if(!BigInteger.TryParse(token.Text,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var value))
+                throw new TirParseException(token.Location,"Expected a signed decimal integer.");
+            return value;
+        }
+        private TieMode Rounding()
+        {
+            var token=Take();return token.Text switch {"evenrank"=>TieMode.EvenRank,"towardzero"=>TieMode.TowardZero,
+                _=>throw new TirParseException(token.Location,"Expected explicit rounding: evenrank or towardzero.")};
         }
         public TirProgram Parse()
         {
@@ -127,6 +149,41 @@ public static class TirParser
             }
             string dest = ValueName(); Expect(":"); var type = Type(); Expect("=");
             var op = Take();
+            if(op.Text=="fconst")
+            {
+                if(At("nan")||At("pinf")||At("ninf"))
+                    return new FloatSpecialOp(dest,type,Take().Text switch {"nan"=>FloatKind.NaN,"pinf"=>FloatKind.PositiveInfinity,_=>FloatKind.NegativeInfinity});
+                var numerator=Integer();Expect(",");var denominator=Integer();Expect(",");
+                return new FloatConstOp(dest,type,new Rational(numerator,denominator),Rounding());
+            }
+            if(op.Text is "fadd" or "fsub" or "fmul" or "fdiv")
+            {
+                var a=ValueName();Expect(",");var b=ValueName();Expect(",");
+                return new FloatBinaryOp(dest,type,op.Text switch {"fadd"=>FloatBinaryKind.Add,"fsub"=>FloatBinaryKind.Subtract,"fmul"=>FloatBinaryKind.Multiply,_=>FloatBinaryKind.Divide},a,b,Rounding());
+            }
+            if(op.Text is "fconvert" or "itof" or "ftoi.checked")
+            {
+                var value=ValueName();
+                if(op.Text=="ftoi.checked")return new FloatConvertOp(dest,type,FloatConversion.ToInteger,value,TieMode.TowardZero);
+                Expect(",");return new FloatConvertOp(dest,type,op.Text=="fconvert"?FloatConversion.Format:FloatConversion.FromInteger,value,Rounding());
+            }
+            if(op.Text.StartsWith("fcmp.",StringComparison.Ordinal))
+            {
+                if(type!=TirType.Bool)throw new TirParseException(op.Location,"Float predicates return bool.");
+                var predicate=op.Text switch {"fcmp.eq"=>FloatPredicate.Equal,"fcmp.ne"=>FloatPredicate.NotEqual,
+                    "fcmp.lt"=>FloatPredicate.Less,"fcmp.le"=>FloatPredicate.LessEqual,"fcmp.gt"=>FloatPredicate.Greater,
+                    "fcmp.ge"=>FloatPredicate.GreaterEqual,"fcmp.ord"=>FloatPredicate.Ordered,"fcmp.uno"=>FloatPredicate.Unordered,
+                    _=>throw new TirParseException(op.Location,"Unknown float predicate.")};
+                var a=ValueName();Expect(",");return new FloatCompareOp(dest,predicate,a,ValueName());
+            }
+            if(op.Text.StartsWith("fis.",StringComparison.Ordinal))
+            {
+                if(type!=TirType.Bool)throw new TirParseException(op.Location,"Float classification returns bool.");
+                var classification=op.Text switch {"fis.nan"=>FloatClass.NaN,"fis.inf"=>FloatClass.Infinity,
+                    "fis.finite"=>FloatClass.Finite,"fis.zero"=>FloatClass.Zero,"fis.subnormal"=>FloatClass.Subnormal,
+                    "fis.normal"=>FloatClass.Normal,_=>throw new TirParseException(op.Location,"Unknown float classification.")};
+                return new FloatClassOp(dest,classification,ValueName());
+            }
             if (op.Text == "mem.alloc") return new AllocOp(dest, type, ValueName());
             if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());
             if (op.Text == "mem.load")

@@ -1,10 +1,12 @@
 using System.Numerics;
+using System.Globalization;
+using Triad.Float;
 
 namespace Triad.Tir;
 
 // Public records deliberately allow raw/malformed IR construction. Validation is
 // the trust boundary, including for values that bypass the Create helper.
-public sealed record TirType(string Kind, int Width, TirType? ElementType = null)
+public sealed record TirType(string Kind, int Width, TirType? ElementType = null, int ExponentWidth = 0)
 {
     public static TirType Bool { get; } = new("bool", 1);
     public static TirType Trit { get; } = new("trit", 1);
@@ -12,25 +14,53 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
         ? new("ti", width) : throw new ArgumentOutOfRangeException(nameof(width));
     public static TirType Buffer(TirType element) => element is not null && element.IsScalar
         ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be scalar.", nameof(element));
-    public bool IsNumeric => ElementType is null && (Kind == "trit" ? Width == 1 : Kind == "ti" && Width is >= 1 and <= 256);
-    public bool IsScalar => IsNumeric || (ElementType is null && Kind == "bool" && Width == 1);
+    public static TirType Tf(int precision,int exponentWidth) => precision is >=2 and <=256 && exponentWidth is >=2 and <=9
+        ? new("tf",precision,null,exponentWidth) : throw new ArgumentOutOfRangeException(nameof(precision),"TIR float formats require P=2..256 and E=2..9.");
+    public bool IsFloat => Kind=="tf" && ElementType is null && Width is >=2 and <=256 && ExponentWidth is >=2 and <=9;
+    public FloatFormat FloatFormat => IsFloat ? new(Width,ExponentWidth) : throw new InvalidOperationException("Not a float type.");
+    public bool IsNumeric => ExponentWidth==0 && ElementType is null && (Kind == "trit" ? Width == 1 : Kind == "ti" && Width is >= 1 and <= 256);
+    // Existing integer/bool-only APIs intentionally remain distinct from floats.
+    public bool IsScalar => IsNumeric || (ExponentWidth==0 && ElementType is null && Kind == "bool" && Width == 1);
     public BigInteger MinValue => Kind == "bool" && IsScalar ? BigInteger.Zero : -MaxValue;
-    public bool IsValid => IsScalar || (Kind == "buf" && Width == 0 && ElementType is { IsScalar: true });
+    public bool IsValid => IsScalar || IsFloat || (ExponentWidth==0 && Kind == "buf" && Width == 0 && ElementType is { IsScalar: true });
     public BigInteger MaxValue => IsScalar
         ? (BigInteger.Pow(3, Width) - 1) / 2
-        : throw new ArgumentException("Invalid TIR type.");
-    public override string ToString() => Kind == "buf" ? $"buf<{ElementType}>" : Kind == "ti" ? $"ti<{Width}>" : Kind;
+        : throw new ArgumentException("Not an integer/bool type.");
+    public override string ToString() => Kind == "buf" ? $"buf<{ElementType}>" : Kind == "tf" ? $"tf<{Width},{ExponentWidth}>" : Kind == "ti" ? $"ti<{Width}>" : Kind;
+
 }
 
-public readonly record struct TirValue(TirType Type, BigInteger Number)
+public readonly record struct TirValue
 {
+    public TirType Type { get; init; }
+    private readonly BigInteger number;
+    public BigInteger Number => Float is null ? number : throw new InvalidOperationException("Use Float for a floating-point result.");
+    public TernaryFloat? Float { get; private init; }
+    public TirValue(TirType type,BigInteger number){Type=type;this.number=number;Float=null;}
     public static TirValue Create(TirType type, BigInteger number)
     {
-        if (type is null || !type.IsScalar) throw new ArgumentException("Invalid TIR type.", nameof(type));
+        if (type is null || !type.IsScalar) throw new ArgumentException("Invalid integer/bool TIR type.", nameof(type));
         if (number < type.MinValue || number > type.MaxValue)
             throw new OverflowException($"Value {number} does not fit {type}.");
         return new(type, number);
     }
+    public static TirValue FromFloat(TirType type,TernaryFloat value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if(type is null||!type.IsFloat||type.FloatFormat!=value.Format)throw new ArgumentException("Float value must match its TIR format.");
+        return new(type,0){Float=value};
+    }
+    public string DisplayValue()
+    {
+        if(Float is null)return Type==TirType.Bool?(number.IsZero?"false":"true"):number.ToString(CultureInfo.InvariantCulture);
+        if(Float.Kind!=FloatKind.Finite)return Float.Kind switch {FloatKind.NaN=>"nan",FloatKind.PositiveInfinity=>"+inf",_=>"-inf"};
+        var q=Float.ToExactRational().Normalize();
+        return q.Denominator.IsOne?q.Numerator.ToString(CultureInfo.InvariantCulture):$"{q.Numerator.ToString(CultureInfo.InvariantCulture)}/{q.Denominator.ToString(CultureInfo.InvariantCulture)}";
+    }
+    public bool Equals(TirValue other)=>Type==other.Type && number==other.number &&
+        (Float is null?other.Float is null:other.Float is not null && Float.Kind==other.Float.Kind && Float.Significand==other.Float.Significand && Float.Exponent==other.Float.Exponent && Float.Format==other.Float.Format);
+    public override int GetHashCode()=>HashCode.Combine(Type,number,Float?.Kind,Float?.Significand,Float?.Exponent,Float?.Format);
+    public override string ToString()=>$"{DisplayValue()} : {Type}";
 }
 
 public sealed record BlockParameter(string Name, TirType Type);
@@ -90,3 +120,14 @@ public sealed class ValidatedProgram
     internal TirProgram Program { get; }
     internal ValidatedProgram(TirProgram program) => Program = program;
 }
+
+public enum FloatBinaryKind { Add, Subtract, Multiply, Divide }
+public enum FloatPredicate { Equal, NotEqual, Less, LessEqual, Greater, GreaterEqual, Ordered, Unordered }
+public enum FloatClass { NaN, Infinity, Finite, Zero, Subnormal, Normal }
+public enum FloatConversion { Format, FromInteger, ToInteger }
+public sealed record FloatConstOp(string Dest,TirType ResultType,Rational Value,TieMode Rounding) : TirInstruction(Dest);
+public sealed record FloatSpecialOp(string Dest,TirType ResultType,FloatKind Kind) : TirInstruction(Dest);
+public sealed record FloatBinaryOp(string Dest,TirType ResultType,FloatBinaryKind Operation,string Left,string Right,TieMode Rounding) : TirInstruction(Dest);
+public sealed record FloatCompareOp(string Dest,FloatPredicate Predicate,string Left,string Right) : TirInstruction(Dest);
+public sealed record FloatClassOp(string Dest,FloatClass Class,string Operand) : TirInstruction(Dest);
+public sealed record FloatConvertOp(string Dest,TirType ResultType,FloatConversion Conversion,string Operand,TieMode Rounding) : TirInstruction(Dest);

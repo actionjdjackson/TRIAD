@@ -49,6 +49,12 @@ public sealed class TirInterpreter
                 }
                 values[instruction.Dest!] = instruction switch
                 {
+                    FloatConstOp a=>FloatExecution.Constant(a),
+                    FloatSpecialOp a=>FloatExecution.Special(a),
+                    FloatBinaryOp a=>FloatExecution.Binary(a,values[a.Left].Scalar.Float!,values[a.Right].Scalar.Float!),
+                    FloatCompareOp a=>FloatExecution.Compare(a.Predicate,values[a.Left].Scalar.Float!,values[a.Right].Scalar.Float!),
+                    FloatClassOp a=>FloatExecution.Classify(a.Class,values[a.Operand].Scalar.Float!),
+                    FloatConvertOp a=>FloatExecution.Convert(a,values[a.Operand].Scalar),
                     ConstOp c => c.Value,
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),

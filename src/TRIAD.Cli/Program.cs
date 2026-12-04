@@ -62,7 +62,7 @@ try
     TriadTargets.Validate(compilation,selected,limit);
     switch(args[0])
     {
-        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);Console.WriteLine($"{(value.Type == TirType.Bool ? (value.Number.IsZero ? "false" : "true") : value.Number.ToString())} : {value.Type}");break;
+        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);Console.WriteLine($"{value.DisplayValue()} : {value.Type}");break;
         case "check":Console.WriteLine("TRIAD and generated TIR validated.");break;
         case "emit-tir":Console.Write(compilation.TirText);break;
         case "emit-c":Console.Write(MacOSArm64Backend.EmitC(compilation.Validated,limit,maxCells,maxAllocations));break;
@@ -79,5 +79,5 @@ try
 }
 catch(Exception e) when(e is TriadException or TirParseException or TirValidationException or ArgumentException or FormatException or NotSupportedException or IOException or System.ComponentModel.Win32Exception)
 {Console.Error.WriteLine(e.Message);return 2;}
-catch(Exception e) when(e is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or InvalidRangeException or DigitTrapException or MemoryTrapException)
+catch(Exception e) when(e is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or InvalidRangeException or DigitTrapException or MemoryTrapException or InvalidFloatConversionException)
 {Console.Error.WriteLine(e.Message);return 1;}

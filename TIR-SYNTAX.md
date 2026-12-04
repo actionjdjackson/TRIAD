@@ -183,3 +183,10 @@ count handling, bounds, traps, and the `trit.imp` truth table.
 `bool` is a distinct scalar type with numeric TIR constants `0` (false) and `1` (true). Negative values and values greater than one are rejected. Bool may be used in typed block parameters, returns, buffers and selection alternatives. `switch3` still requires a numerical `trit`, and arithmetic/digit operations reject bool. `tconvert.checked` is an explicit scalar representation conversion: bool-to-trit/integer preserves 0/1; conversion to bool traps for any other value. There is no implicit conversion, and TRIAD source currently exposes no cast syntax.
 
 Both assembly backends represent bool as 0/1 and check the destination's lower bound of zero when converting. Their existing register, image-size and supported-operation limits still apply. TIR `tselect3` remains eager; lazy TRIAD `:` expressions lower to control-flow blocks.
+
+## Floating-point extension
+
+`tf<P,E>` constants, arithmetic, conversions, and NaN-aware predicates are now
+supported by the parser and interpreter. See [the complete float instruction
+reference](docs/tir-floats.md) and `examples/float-thirds.tir`. Float buffers and
+native emission are not yet supported.

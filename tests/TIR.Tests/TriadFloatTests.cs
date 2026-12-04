@@ -1,0 +1,119 @@
+using System.Numerics;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Triad.Language;
+using Triad.Float;
+using Triad.Tir;
+using Triad.Tir.Text;
+
+namespace Tir.Tests;
+
+[TestClass]
+public sealed class TriadFloatTests
+{
+    private static Compilation C(string source)=>TriadCompiler.Compile(source,"floats.triad");
+    private static TirValue Run(string source)=>new TirInterpreter().Run(C(source).Validated);
+    private static string Wrap(string body,string type="tf<18,9>")=>$"func main() -> {type} {{ {body} }}";
+    private static void Equal(long n,TirValue value)=>Assert.AreEqual(0,new Rational(n,1).CompareTo(value.Float!.ToExactRational()));
+
+    [TestMethod]
+    public void ThirdsExecuteAndRoundTripThroughText()
+    {
+        var c=C(Wrap("let third: tf<18,9> = 1.0 / 3.0; return third + third + third;"));
+        Equal(1,new TirInterpreter().Run(c.Validated));
+        Equal(1,new TirInterpreter().Run(TirParser.ParseAndValidate(c.TirText)));
+        StringAssert.Contains(c.TirText,"fdiv");
+    }
+
+    [TestMethod]
+    public void DecimalAndScientificLiteralsAreExactBeforeRounding()
+    {
+        foreach(var (literal,n,d) in new[]{("0.1",new BigInteger(1),new BigInteger(10)),("12.5e-2",new BigInteger(1),new BigInteger(8)),("125E+2",new BigInteger(12500),BigInteger.One),("9007199254740993.0",BigInteger.Parse("9007199254740993"),BigInteger.One)})
+        {
+            var c=C(Wrap($"return {literal};","tf<100,9>"));
+            var op=c.Program.Blocks.Values.SelectMany(b=>b.Instructions).OfType<FloatConstOp>().Single();
+            Assert.AreEqual(0,new Rational(n,d).CompareTo(op.Value));
+            Assert.AreEqual(TirValue.FromFloat(TirType.Tf(100,9),FloatRounder.Round(new Rational(n,d),new FloatFormat(100,9),TieMode.EvenRank)),new TirInterpreter().Run(c.Validated));
+        }
+    }
+
+    [TestMethod]
+    public void FileFunctionAndNestedRoundingAreLexical()
+    {
+        Equal(6,Run(Wrap("return 5.0;","tf<2,2>")));
+        Equal(4,Run("@rounding(nearestTiesTowardZero);"+Wrap("return 5.0;","tf<2,2>")));
+        Equal(6,Run("@rounding(nearestTiesTowardZero); @algebra(std) @rounding(evenRank) "+Wrap("return 5.0;","tf<2,2>")));
+        Equal(6,Run("func declaredEven() -> tf<2,2> { return 5.0; } @rounding(nearestTiesTowardZero) "+Wrap("return declaredEven();","tf<2,2>")));
+        Equal(4,Run("@rounding(nearestTiesTowardZero) func declaredZero() -> tf<2,2> { return 5.0; } "+Wrap("return declaredZero();","tf<2,2>")));
+        var c=C(Wrap("""
+            var result: tf<2,2> = 5.0;
+            @rounding(nearestTiesTowardZero) {
+                result = 5.0;
+                @algebra(std) { @rounding(evenRank) { result = 5.0; } }
+                result = 5.0;
+            }
+            return result + 5.0;
+            ""","tf<2,2>"));
+        var modes=c.Program.Blocks.Values.SelectMany(b=>b.Instructions).OfType<FloatConstOp>().Select(i=>i.Rounding).ToArray();
+        CollectionAssert.AreEqual(new[]{TieMode.EvenRank,TieMode.TowardZero,TieMode.EvenRank,TieMode.TowardZero,TieMode.EvenRank},modes);
+    }
+
+    [TestMethod]
+    public void ArithmeticUsesScopeModeAndTowardZeroOnlyBreaksTies()
+    {
+        Equal(6,Run(Wrap("return 3.0 + 2.0;","tf<2,2>")));
+        Equal(4,Run("@rounding(nearestTiesTowardZero);"+Wrap("return 3.0 + 2.0;","tf<2,2>")));
+        Equal(6,Run("@rounding(nearestTiesTowardZero);"+Wrap("return 5.1;","tf<2,2>")));
+        Equal(-6,Run(Wrap("return -5.0;","tf<2,2>")));
+        Equal(-4,Run("@rounding(nearestTiesTowardZero);"+Wrap("return -5.0;","tf<2,2>")));
+        Equal(2,Run(Wrap("var x: tf<18,9> = 2; x += 4.0; x -= 2.0; x *= 3.0; x /= 6.0; return +x;")));
+    }
+
+    [TestMethod]
+    public void LoopsMergesSelectionsAndFloatFunctionParameters()
+    {
+        Equal(6,Run("func twice(x: tf<18,9>) -> tf<18,9> { return x * 2.0; }"+Wrap("""
+            var x: tf<18,9> = 0.0;
+            var i: ti<12> = 0;
+            while i < 3 { x += 1.0; i++; }
+            if x == 3.0 { x = twice(x); } else { x = 0.0; }
+            let sign: trit = 0;
+            return sign : 0.0 : x : 9.0;
+            """)));
+    }
+
+    [TestMethod]
+    public void ComparisonsRespectNaNAndInfinity()
+    {
+        foreach(string op in new[]{"==","!=","<","<=",">",">="})
+        {
+            var result=Run(Wrap($"let nan: tf<18,9> = 0.0 / 0.0; return nan {op} nan;","bool"));
+            Assert.AreEqual(new BigInteger(op=="!="?1:0),result.Number);
+        }
+        Assert.AreEqual(BigInteger.One,Run(Wrap("let inf: tf<18,9> = 1.0 / 0.0; return -inf < inf;","bool")).Number);
+        foreach(string op in new[]{"<","<=",">",">=","==","!="})
+            Assert.AreEqual(new BigInteger(op is "<" or "<=" or "!="?1:0),Run(Wrap($"let x: tf<18,9> = 1.0; return x {op} 2.0;","bool")).Number);
+    }
+
+    [TestMethod]
+    [DataRow("func main() -> tf<1,2> { return 0; }")]
+    [DataRow("func main() -> tf<18,10> { return 0; }")]
+    [DataRow("func main() -> float { return 0; }")]
+    [DataRow("func main() -> ti<12> { return 1.5; }")]
+    [DataRow("func main() -> bool { return 1.0 < 2.0; }")]
+    [DataRow("func main() -> tf<2,2> { let i: ti<12> = 1; return i; }")]
+    [DataRow("func main() -> tf<2,2> { let f: tf<3,2> = 1; return f + 1; }")]
+    [DataRow("func main() -> tf<2,2> { return 1.0 % 2.0; }")]
+    [DataRow("func main() -> tf<2,2> { var x: tf<2,2> = 1; x++; return x; }")]
+    [DataRow("func main() -> trit { let x: tf<2,2> = 1; return x <=> x; }")]
+    [DataRow("func main() -> tf<2,2> { return !1.0; }")]
+    [DataRow("func main() -> tf<2,2> { if 1.0 { return 1; } return 0; }")]
+    [DataRow("func main() -> tf<2,2> { return 1e10001; }")]
+    [DataRow("func main() -> tf<2,2> { return 1e-10001; }")]
+    [DataRow("func main() -> tf<2,2> { return 1e99999999999; }")]
+    [DataRow("func main() -> tf<2,2> { return 1e+; }")]
+    [DataRow("func main() -> tf<2,2> { return 1.2.3; }")]
+    [DataRow("@rounding(towardZero); func main() -> tf<2,2> { return 1; }")]
+    [DataRow("@rounding(evenRank) @rounding(evenRank) func main() -> tf<2,2> { return 1; }")]
+    [DataRow("func unused(x: tf<2,2>) -> tf<2,2> { return missing; } func main() -> ti<12> { return 0; }")]
+    public void RejectsInvalidFloatSource(string source)=>Assert.ThrowsExactly<TriadException>(()=>C(source));
+}

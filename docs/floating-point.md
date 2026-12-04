@@ -73,12 +73,7 @@ negative one, zero, positive one, positive infinity, and NaN. Boundary tests cov
 ties, subnormals, overflow, exact thirds, random larger formats, and extreme
 exponents in `tf<18,9>`.
 
-This milestone completes the arithmetic reference library. The source parser,
-TIR value/type system, memory elements, and native backends do not yet support
-floating-point types. Next comes explicit typed TIR operations with rounding
-policies, then source syntax/conversions and a native implementation checked
-against this oracle. In particular, float `<=>` needs an unordered/NaN rule before
-it can be enabled. No associativity, distributivity, or other exact-real rewrite
+This milestone completes the arithmetic reference library. The TIR parser, validator, and interpreter now expose [typed float operations](tir-floats.md), including explicit conversions and NaN-aware Boolean predicates. The TRIAD source parser now supports [typed float syntax and rounding scopes](source-floats.md). Float buffer elements and native backends remain unsupported. A native implementation must be checked against this oracle. Float `<=>` remains disabled; TIR uses explicit ordered/unordered predicates rather than encoding NaN as a trit. No associativity, distributivity, or other exact-real rewrite
 is assumed for rounded arithmetic.
 
 The reference uses exact arbitrary-precision arithmetic with `int` exponents.

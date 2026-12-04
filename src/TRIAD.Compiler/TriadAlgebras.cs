@@ -6,7 +6,7 @@ public static partial class TriadCompiler
 {
     private sealed record Parameter(string Name,TirType Type);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
-        List<Statement> Body,string Algebra,bool Override=false);
+        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank");
     private sealed record OperatorKey(string Symbol,int Arity,TirType Type);
     private sealed record Algebra(Token At,string Name,string? Parent,TirType Type,
         Dictionary<OperatorKey,Function> Operators);
@@ -17,6 +17,7 @@ public static partial class TriadCompiler
         private readonly Dictionary<string,Algebra> algebras=new(StringComparer.Ordinal);
         private readonly HashSet<Function> expanding=[];
         private string activeAlgebra="std";
+        private string activeRounding="evenrank";
         private TriadTarget? target;
         private Block? returnJoin;
         private int work;
@@ -26,11 +27,18 @@ public static partial class TriadCompiler
         {
             if(++work>100_000)throw Error(Current,"Compilation expansion exceeds 100,000 instructions/blocks, including definition checking.");
         }
-        private string Annotation()
+        private (string Kind,string Value) Annotation()
         {
             Expect("@");var name=Take();
-            if(name.Text!="algebra")throw Error(name,$"Unknown attribute '@{name.Text}'. @algebra(Name) is allowed here; @target(Name); is file-level only.");
-            Expect("(");string algebra=Name().Text;Expect(")");return algebra;
+            if(name.Text is not ("algebra" or "rounding"))throw Error(name,$"Unknown attribute '@{name.Text}'. Expected @algebra(Name) or @rounding(Mode); @target is file-level only.");
+            Expect("(");var value=Name();Expect(")");
+            if(name.Text=="algebra")return (name.Text,value.Text);
+            return (name.Text,value.Text switch
+            {
+                "evenRank"=>"evenrank",
+                "nearestTiesTowardZero"=>"towardzero",
+                _=>throw Error(value,"Unknown rounding mode; expected evenRank or nearestTiesTowardZero.")
+            });
         }
         private Parameter[] Parameters()
         {
@@ -49,10 +57,11 @@ public static partial class TriadCompiler
         }
         private void ParseDeclarations()
         {
-            string moduleAlgebra="std";
+            string moduleAlgebra="std",moduleRounding="evenrank";
             while(Current.Text!="<eof>")
             {
-                string? annotation=null;
+                string? annotation=null,rounding=null;
+                bool fileDefault=false;
                 if(Current.Text=="@" && tokens[position+1].Text=="target")
                 {
                     var at=Take();Take();Expect("(");var name=Name();Expect(")");Expect(";");
@@ -61,21 +70,37 @@ public static partial class TriadCompiler
                     if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
                     target=parsed;continue;
                 }
-                if(Current.Text=="@")
+                while(Current.Text=="@")
                 {
-                    annotation=Annotation();
-                    // A semicolon explicitly distinguishes a module default from a function attribute.
-                    if(Match(";")){moduleAlgebra=annotation;moduleAnnotations.Add((annotation,tokens[position-1]));continue;}
+                    var at=Current;var attribute=Annotation();
+                    if(Match(";"))
+                    {
+                        if(annotation is not null||rounding is not null)throw Error(at,"File defaults cannot follow pending function attributes.");
+                        if(attribute.Kind=="algebra"){moduleAlgebra=attribute.Value;moduleAnnotations.Add((attribute.Value,at));}
+                        else moduleRounding=attribute.Value;
+                        fileDefault=true;break;
+                    }
+                    if(attribute.Kind=="algebra")
+                    {
+                        if(annotation is not null)throw Error(at,"Duplicate algebra attribute.");
+                        annotation=attribute.Value;
+                    }
+                    else
+                    {
+                        if(rounding is not null)throw Error(at,"Duplicate rounding attribute.");
+                        rounding=attribute.Value;
+                    }
                 }
+                if(fileDefault)continue;
                 if(Match("func"))
                 {
                     var name=Name();
                     if(name.Text=="BandedComparison")throw Error(name,"BandedComparison is a reserved intrinsic function name.");
                     var parameters=Parameters();Expect("->");var type=Type();var body=Body();
-                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra)))
+                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding)))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
-                else if(annotation is null&&Match("algebra"))
+                else if(annotation is null&&rounding is null&&Match("algebra"))
                 {
                     var name=Name();
                     if(name.Text=="std"||algebras.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
@@ -96,7 +121,7 @@ public static partial class TriadCompiler
                         Expect("->");var resultType=Type();
                         if(resultType!=type)throw Error(symbol,"This implementation requires an operator to return its algebra target type.");
                         var body=Body();var key=new OperatorKey(symbol.Text,arity,type);
-                        if(!operators.TryAdd(key,new(symbol,$"{name.Text}.{fixity.Text}{symbol.Text}",parameters,resultType,body,name.Text,replace)))
+                        if(!operators.TryAdd(key,new(symbol,$"{name.Text}.{fixity.Text}{symbol.Text}",parameters,resultType,body,name.Text,replace,moduleRounding)))
                             throw Error(symbol,"Duplicate operator signature.");
                     }
                     algebras.Add(name.Text,new(name,name.Text,parent,type,operators));
@@ -112,7 +137,7 @@ public static partial class TriadCompiler
         private Function GetFunction(Token name)=>functions.TryGetValue(name.Text,out var function)?function:throw Error(name,$"Unknown function '{name.Text}'.");
         private static bool Builtin(OperatorKey key)=>key.Arity==1
             ? key.Type==TirType.Trit&&key.Symbol=="!"
-            : (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
+            : (key.Type.IsFloat&&key.Symbol is "+" or "-" or "*" or "/") || (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
         private (bool Found,Function? Function) Find(string? name,OperatorKey key)
         {
             while(name is not null)
@@ -160,10 +185,10 @@ public static partial class TriadCompiler
         private string Inline(Function function,string[] values,ref Block current)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra;var previousReturnType=returnType;var previousJoin=returnJoin;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousJoin=returnJoin;
             try
             {
-                activeAlgebra=function.Algebra;returnType=function.ReturnType;
+                activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;
                 var join=NewBlock();string result=Fresh();join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
                 for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i]));
@@ -173,7 +198,7 @@ public static partial class TriadCompiler
             }
             finally
             {
-                activeAlgebra=previousAlgebra;returnType=previousReturnType;returnJoin=previousJoin;expanding.Remove(function);
+                activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

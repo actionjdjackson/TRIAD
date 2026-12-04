@@ -2,7 +2,7 @@
 
 **Implementation status, not the language contract.** The supplied [v0.3 working draft](triad-v0.3-working-draft.txt) defines the intended language. See the [conformance audit](v0.3-conformance.md) for missing features and current semantic differences. Restrictions below describe the current compiler, not decisions to remove features from TRIAD.
 
-This document describes the working typed scalar frontend in `src/TRIAD.Compiler`, not the entire proposed TRIAD language. The separate `TRIAD.Float` reference implementation and the floating-point design discussed in “TRIAD Syntax Design” remain intact. Their design versions do not imply that the source parser already accepts floating-point syntax.
+This document describes the working typed scalar frontend in `src/TRIAD.Compiler`, not the entire proposed TRIAD language. The separate `TRIAD.Float` reference implementation and the floating-point design discussed in “TRIAD Syntax Design” remain intact. The supported source float subset is documented in [source floats](source-floats.md).
 
 ## First program
 
@@ -22,7 +22,7 @@ This returns `55`. See `examples/triad/sum.triad` and `diamond.triad` for comple
 
 ## Syntax and types
 
-One parameterless `func main() -> type { ... }` is required. Additional named functions with typed parameters and scalar return values are supported through bounded inlining; see [algebra attributes and calls](algebras.md). The frontend accepts `bool`, numerical `trit`, and `ti<N>` for N from 1 through 256. These are distinct types, including `bool` versus `trit` and `trit` versus `ti<1>`. Boolean literals are `false` and `true`; integers cannot initialize bool. Names are case-sensitive ASCII identifiers; `//` starts a line comment. Statements end with semicolons, and control-flow bodies require braces.
+One parameterless `func main() -> type { ... }` is required. Additional named functions with typed parameters and scalar return values are supported through bounded inlining; see [algebra attributes and calls](algebras.md). The frontend accepts `bool`, numerical `trit`, `ti<N>` for N from 1 through 256, and `tf<P,E>` with P=2..256 and E=2..9. These are distinct types, including `bool` versus `trit` and `trit` versus `ti<1>`. Boolean literals are `false` and `true`; integers cannot initialize bool. Names are case-sensitive ASCII identifiers; `//` starts a line comment. Statements end with semicolons, and control-flow bodies require braces.
 
 Declarations require an explicit type and initializer:
 
@@ -114,7 +114,7 @@ See [native build commands and runtime exit codes](targets.md#apple-silicon).
 
 The existing `TRIAD.Float` library provides `FloatFormat`, exact `Rational` values, validated `TernaryFloat` construction, special values, and rounding. `TieMode.EvenRank` and `TieMode.TowardZero` select the tie rule for nearest rounding; the latter is not a general directed-round-toward-zero mode. `FloatArithmetic` now implements same-format addition, subtraction, multiplication, and division using exact rationals with one rounding step, including explicit NaN/infinity/zero rules. See [floating-point arithmetic](floating-point.md).
 
-The frontend and TIR currently accept no `tf<P,E>` types or floating-point literals. With reference arithmetic implemented and tested, integration can now add explicit TIR floating-point types, operations, rounding-policy semantics, and validation. The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
+The TRIAD frontend now accepts explicit `tf<P,E>` types, exact decimal/scientific literals, arithmetic, Boolean comparisons, and lexical `@rounding` scopes; see [source floats](source-floats.md). TIR now supports `tf<P,E>`, rational/special constants, arithmetic, conversions, and NaN-aware predicates with explicit validation and rounding policies; see [TIR floats](tir-floats.md). The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
 
 ## Characters and strings: design intent, not implemented syntax
 
@@ -126,7 +126,7 @@ The implementation sequence is immutable constant data and an explicit reference
 
 ## Verification
 
-The compiler/TIR suite has 341 passing test cases, including independent host-language checks of comparison truth tables and nested-loop results, SSA validation, scope/type diagnostics, overflow, and execution bounds. The newly added floating-point suite has 44 passing cases. These are 385 test cases total; many cases exercise multiple generated inputs.
+The compiler/TIR suite has 448 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 498 total. The Release solution build completes without warnings or errors. Both source float examples also pass CLI execution, TIR emission, execution-limit checks, and explicit native-target rejection checks.
 
 The source-language sum and diamond examples return 55 and −1 respectively. Both were also emitted through R2R and matched on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench. Native execution remains pending access to the matching newer simulator. Local artifacts are in `TestResults/triad`.
 
@@ -134,4 +134,4 @@ The offline `tools/backend/check_frontend.py` check runs 14 source programs thro
 
 ## Algebra scopes and functions
 
-The selected spelling is `@algebra(Name)`, including lexical blocks, function annotations, and a semicolon-terminated file default for subsequent functions. User-defined operators, single inheritance, override validation, and defining-context function calls are implemented within the bounded subset documented in [algebras.md](algebras.md). The working draft is preserved as historical input; its `@Name` shorthand is superseded by this explicit user decision. Other attributes are proposals and currently produce an error.
+The selected spelling is `@algebra(Name)`, including lexical blocks, function annotations, and a semicolon-terminated file default for subsequent functions. User-defined operators, single inheritance, override validation, and defining-context function calls are implemented within the bounded subset documented in [algebras.md](algebras.md). The working draft is preserved as historical input; its `@Name` shorthand is superseded by this explicit user decision. `@rounding` and file-level `@target` are also implemented; other attributes remain proposals.

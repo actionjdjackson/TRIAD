@@ -1,3 +1,5 @@
+using Triad.Float;
+
 namespace Triad.Tir;
 
 public static class TirValidator
@@ -41,6 +43,8 @@ public static class TirValidator
                 }
                 TirType type = op switch
                 {
+                    FloatConstOp a=>a.ResultType,FloatSpecialOp a=>a.ResultType,FloatBinaryOp a=>a.ResultType,
+                    FloatConvertOp a=>a.ResultType,FloatCompareOp or FloatClassOp=>TirType.Bool,
                     ConstOp c => c.Value.Type,
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
@@ -67,7 +71,7 @@ public static class TirValidator
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
                 };
                 Define(op.Dest!, type, i);
-                if (op is ConstOp && !type.IsScalar) Fail("TypeMismatch", "Constants must be scalar.");
+                if (op is ConstOp cv && (!type.IsScalar || cv.Value.Float is not null)) Fail("TypeMismatch", "Constants must be scalar.");
                 if (op is ConstOp constant && (constant.Value.Number < type.MinValue || constant.Value.Number > type.MaxValue))
                     Fail("ConstantOutOfRange", $"Constant '{op.Dest}' does not fit {type}.");
             }
@@ -132,6 +136,39 @@ public static class TirValidator
             {
                 switch (block.Instructions[i])
                 {
+                    case FloatConstOp a:
+                        if(!a.ResultType.IsFloat)Fail("TypeMismatch","fconst requires a float result.");
+                        if(a.Value.Denominator.IsZero)Fail("InvalidFloatConstant","Rational float constants require a nonzero denominator.");
+                        if(!Enum.IsDefined(a.Rounding))Fail("InvalidRounding","Unknown float rounding mode.");
+                        break;
+                    case FloatSpecialOp a:
+                        if(!a.ResultType.IsFloat)Fail("TypeMismatch","Float special requires a float result.");
+                        if(a.Kind is not (FloatKind.NaN or FloatKind.PositiveInfinity or FloatKind.NegativeInfinity))Fail("InvalidFloatConstant","Unknown float special value.");
+                        break;
+                    case FloatBinaryOp a:
+                        var fl=Use(a.Left,i);var fr=Use(a.Right,i);
+                        if(!a.ResultType.IsFloat||fl!=a.ResultType||fr!=a.ResultType)Fail("TypeMismatch","Float arithmetic requires two operands of its exact result format.");
+                        if(!Enum.IsDefined(a.Operation))Fail("UnknownOperation","Unknown float arithmetic operation.");
+                        if(!Enum.IsDefined(a.Rounding))Fail("InvalidRounding","Unknown float rounding mode.");
+                        break;
+                    case FloatCompareOp a:
+                        var cl=Use(a.Left,i);var cr=Use(a.Right,i);
+                        if(!cl.IsFloat||cl!=cr)Fail("TypeMismatch","Float comparison requires two matching float formats.");
+                        if(!Enum.IsDefined(a.Predicate))Fail("UnknownOperation","Unknown float predicate.");
+                        break;
+                    case FloatClassOp a:
+                        if(!Use(a.Operand,i).IsFloat)Fail("TypeMismatch","Float classification requires a float operand.");
+                        if(!Enum.IsDefined(a.Class))Fail("UnknownOperation","Unknown float classification.");
+                        break;
+                    case FloatConvertOp a:
+                        var input=Use(a.Operand,i);
+                        bool valid=a.Conversion switch {
+                            FloatConversion.Format=>input.IsFloat&&a.ResultType.IsFloat,
+                            FloatConversion.FromInteger=>input.Kind=="ti"&&a.ResultType.IsFloat,
+                            FloatConversion.ToInteger=>input.IsFloat&&a.ResultType.Kind=="ti",_=>false};
+                        if(!valid)Fail("TypeMismatch","Invalid float conversion operand or destination type.");
+                        if(!Enum.IsDefined(a.Rounding)||a.Conversion==FloatConversion.ToInteger&&a.Rounding!=TieMode.TowardZero)Fail("InvalidRounding","Float-to-integer truncates toward zero; other conversions require a valid tie policy.");
+                        break;
                     case AllocOp a:
                         if (Use(a.Count, i).Kind != "ti" || a.ResultType.Kind != "buf")
                             Fail("TypeMismatch", "mem.alloc requires a ti<N> count and a buffer result.");
@@ -280,7 +317,7 @@ public static class TirValidator
         if (program is null) throw new TirValidationException("MalformedProgram", "Program is null.");
         Name(program.Entry, "entry");
         Type(program.ReturnType, "return signature");
-        if (!program.ReturnType.IsScalar) Fail("TypeMismatch", "Program return type must be scalar.");
+        if (!program.ReturnType.IsScalar && !program.ReturnType.IsFloat) Fail("TypeMismatch", "Program return type must be scalar.");
         if (program.Blocks is null || program.Blocks.Count == 0)
             throw new TirValidationException("InvalidEntry", "Program must contain its entry block.");
         var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);

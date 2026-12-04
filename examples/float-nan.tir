@@ -1,0 +1,8 @@
+// NaN is unordered, not zero or an ordered trit.
+func @unordered() -> bool {
+entry:
+    %zero: tf<18,9> = fconst 0, 1, evenrank
+    %nan: tf<18,9> = fdiv %zero, %zero, evenrank
+    %unordered: bool = fcmp.uno %nan, %zero
+    ret %unordered
+}

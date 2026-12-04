@@ -44,7 +44,7 @@ try
     else
     {
         var result = new TirInterpreter().Run(program, maxSteps, maxCells, maxAllocations);
-        Console.WriteLine($"{result.Number.ToString(CultureInfo.InvariantCulture)} : {result.Type}");
+        Console.WriteLine($"{(result.Float is null?result.Number.ToString(CultureInfo.InvariantCulture):result.DisplayValue())} : {result.Type}");
     }
     return 0;
 }
@@ -60,7 +60,7 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
 {
     Console.Error.WriteLine($"{path}: {error.Message}"); return 2;
 }
-catch (Exception error) when (error is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or MemoryTrapException or InvalidRangeException or DigitTrapException)
+catch (Exception error) when (error is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or MemoryTrapException or InvalidRangeException or DigitTrapException or InvalidFloatConversionException)
 {
     Console.Error.WriteLine($"{path}: runtime trap: {error.Message}"); return 1;
 }

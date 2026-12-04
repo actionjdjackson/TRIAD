@@ -1,0 +1,12 @@
+// In tf<2,2>, 5 is halfway between the representable values 4 and 6.
+@rounding(nearestTiesTowardZero)
+func midpoint() -> tf<2,2> {
+    return 5.0;
+}
+
+@rounding(evenRank)
+func main() -> bool {
+    let even: tf<2,2> = 5.0;  // 6
+    let towardZero: tf<2,2> = midpoint(); // 4; callee keeps its mode
+    return towardZero < even;
+}

@@ -1,0 +1,6 @@
+// Decimal spelling, ternary arithmetic: one third is exact in this format.
+@rounding(evenRank)
+func main() -> tf<18,9> {
+    let third: tf<18,9> = 1.0 / 3.0;
+    return third + third + third;
+}
