@@ -1,11 +1,15 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
+    <Project Path="src/TRIAD.Cli/TRIAD.Cli.csproj" />
     <Project Path="src/TIR.Core/TIR.Core.csproj" />
     <Project Path="src/TIR.Text/TIR.Text.csproj" />
     <Project Path="src/TIR.Interpreter/TIR.Interpreter.csproj" />
+    <Project Path="src/TRIAD.Float/TRIAD.Float.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TIR.Tests/TIR.Tests.csproj" />
+    <Project Path="tests/TRIAD.Float.Tests/TRIAD.Float.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/"><Project Path="tools/BackendExperiment/BackendExperiment.csproj" /><Project Path="tools/ExportExamples/ExportExamples.csproj" /></Folder>
 </Solution>

@@ -1,0 +1,9 @@
+fn main() -> ti<12> {
+    let mut total: ti<12> = 0;
+    let mut i: ti<12> = 1;
+    while i <= 10 {
+        total = total + i;
+        i = i + 1;
+    }
+    return total;
+}

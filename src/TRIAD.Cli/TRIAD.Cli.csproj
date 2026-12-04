@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>triad</AssemblyName></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../TRIAD.Compiler/TRIAD.Compiler.csproj" /></ItemGroup>
+</Project>
