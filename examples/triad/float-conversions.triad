@@ -1,0 +1,7 @@
+// Decimal literal -> wide ternary float -> narrow ternary float -> checked integer.
+@rounding(evenRank)
+func main() -> ti<12> {
+    let original: tf<18,9> = 5.0;
+    let rounded: tf<2,2> = tf<2,2>(original); // 5 is halfway between 4 and 6
+    return TruncateToInt<ti<12>>(rounded);   // 6
+}

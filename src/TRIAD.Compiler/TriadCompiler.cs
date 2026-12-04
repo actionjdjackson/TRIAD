@@ -24,7 +24,7 @@ public static partial class TriadCompiler
 
     private sealed record Token(string Text, int Line, int Column);
     private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
-        Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null);
+        Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
         BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default);
@@ -54,7 +54,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=1,column=1;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[{}();:,@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 var m=pattern.Match(text,i);
@@ -162,6 +162,28 @@ public static partial class TriadCompiler
             Enter();Expr left;
             if(Current.Text is "-" or "+" or "!"){var at=Take();left=new(at,Right:Expression(9));}
             else if(Match("(")){left=Expression() with {Parenthesized=true};Expect(")");}
+            else if(Current.Text=="tf")
+            {
+                var at=Current;var type=Type();
+                if(Match("."))
+                {
+                    var member=Name();
+                    if(member.Text is not ("nan" or "infinity"))throw Error(member,"Expected tf<P,E>.nan or tf<P,E>.infinity.");
+                    left=new(at with {Text=member.Text},ExplicitType:type);
+                }
+                else
+                {
+                    Expect("(");var operand=Expression();Expect(")");
+                    left=new(at,Arguments:[operand],ExplicitType:type);
+                }
+            }
+            else if(Current.Text=="TruncateToInt")
+            {
+                var at=Take();Expect("<");var type=Type();Expect(">");
+                if(type.Kind!="ti")throw Error(at,"TruncateToInt requires a ti<N> destination.");
+                Expect("(");var operand=Expression();Expect(")");
+                left=new(at,Arguments:[operand],ExplicitType:type);
+            }
             else
             {
                 var t=Take();
@@ -195,6 +217,8 @@ public static partial class TriadCompiler
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if(e.ExplicitType is not null)return e.ExplicitType;
+            if(e.Arguments is not null&&FloatClassName(e.At.Text) is not null)return TirType.Bool;
             if(e.Arguments is not null)return e.At.Text=="BandedComparison"?TirType.Trit:GetFunction(e.At).ReturnType;
             if(e.Choices is not null)return e.Choices.Select(x=>Natural(x,env,nesting+1)).FirstOrDefault(t=>t is not null);
             if(e.At.Text=="<=>")return TirType.Trit;
@@ -216,9 +240,37 @@ public static partial class TriadCompiler
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
             }
-            if(e.Arguments is not null)
+            if(e.ExplicitType is not null)
             {
-                if(e.At.Text=="BandedComparison")
+                if(e.Arguments is null)result=new(e.At,e.ExplicitType,"special",Name:e.At.Text=="nan"?"nan":"pinf");
+                else
+                {
+                    var argument=e.Arguments[0];
+                    var natural=Natural(argument,env);
+                    if(e.At.Text=="TruncateToInt")
+                    {
+                        if(natural is null||!natural.IsFloat)throw Error(e.At,"TruncateToInt requires a typed float operand.");
+                        result=new(e.At,e.ExplicitType,"ftoi.checked",Right:Child(argument,natural));
+                    }
+                    else if(natural is null||natural.IsFloat)
+                        result=new(e.At,e.ExplicitType,"fconvert",Right:Child(argument,natural??e.ExplicitType));
+                    else
+                    {
+                        if(natural.Kind!="ti")throw Error(e.At,"Float conversion requires a float or ti<N> operand, not bool or trit.");
+                        result=new(e.At,e.ExplicitType,"itof",Right:Child(argument,natural));
+                    }
+                }
+            }
+            else if(e.Arguments is not null)
+            {
+                if(FloatClassName(e.At.Text) is string classification)
+                {
+                    if(e.Arguments.Length!=1)throw Error(e.At,$"{e.At.Text} expects one float argument.");
+                    var argument=Child(e.Arguments[0]);
+                    if(!argument.Type.IsFloat)throw Error(e.At,$"{e.At.Text} requires a typed float argument.");
+                    result=new(e.At,TirType.Bool,"classify",Name:classification,Right:argument);
+                }
+                else if(e.At.Text=="BandedComparison")
                 {
                     if(e.Arguments.Length!=3)throw Error(e.At,"BandedComparison expects three arguments.");
                     var type=e.Arguments.Select(x=>Natural(x,env)).FirstOrDefault(t=>t is not null)??TirType.Ti(12);
@@ -287,6 +339,13 @@ public static partial class TriadCompiler
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
+            if(e.Operation is "fconvert" or "itof" or "ftoi.checked" or "classify")
+            {
+                string operand=Value(e.Right!,env,ref current);
+                string operation=e.Operation=="classify"?$"fis.{e.Name}":e.Operation;
+                return Emit(current,e.Type,$"{operation} {operand}"+(e.Operation is "fconvert" or "itof"?$", {activeRounding}":""));
+            }
             if(e.Operation=="fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, {activeRounding}");
             if(e.Operation=="const")return Const(current,e.Type,e.Number);
             if(e.Operation=="name")return env[e.Name!].Value;

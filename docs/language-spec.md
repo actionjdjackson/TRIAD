@@ -107,14 +107,14 @@ Exit codes: 0 success, 1 runtime trap, 2 invalid source/options or unsupported b
 
 `@target(MacOS_ARM64);` selects native Apple Silicon compilation. `build` requires
 `-o executable`; it compiles through generated C11 and Apple Clang/LLVM, then links
-a macOS ARM64 executable. `emit-c`, `emit-llvm`, and `emit-asm` expose its stages.
+a macOS ARM64 executable. `emit-c`, `emit-llvm`, and `emit-asm` expose its stages for integer programs. Float-bearing programs instead use NativeAOT with an exact arithmetic runtime; `emit-csharp` exposes their lowering.
 See [native build commands and runtime exit codes](targets.md#apple-silicon).
 
 ## Floating-point integration status
 
 The existing `TRIAD.Float` library provides `FloatFormat`, exact `Rational` values, validated `TernaryFloat` construction, special values, and rounding. `TieMode.EvenRank` and `TieMode.TowardZero` select the tie rule for nearest rounding; the latter is not a general directed-round-toward-zero mode. `FloatArithmetic` now implements same-format addition, subtraction, multiplication, and division using exact rationals with one rounding step, including explicit NaN/infinity/zero rules. See [floating-point arithmetic](floating-point.md).
 
-The TRIAD frontend now accepts explicit `tf<P,E>` types, exact decimal/scientific literals, arithmetic, Boolean comparisons, and lexical `@rounding` scopes; see [source floats](source-floats.md). TIR now supports `tf<P,E>`, rational/special constants, arithmetic, conversions, and NaN-aware predicates with explicit validation and rounding policies; see [TIR floats](tir-floats.md). The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
+The TRIAD frontend now accepts explicit `tf<P,E>` types, exact decimal/scientific literals, arithmetic, Boolean comparisons, lexical `@rounding` scopes, explicit conversions, special values and classification; see [source floats](source-floats.md). TIR now supports `tf<P,E>`, rational/special constants, arithmetic, conversions, and NaN-aware predicates with explicit validation and rounding policies; see [TIR floats](tir-floats.md). The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
 
 ## Characters and strings: design intent, not implemented syntax
 
@@ -126,7 +126,7 @@ The implementation sequence is immutable constant data and an explicit reference
 
 ## Verification
 
-The compiler/TIR suite has 448 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 498 total. The Release solution build completes without warnings or errors. Both source float examples also pass CLI execution, TIR emission, execution-limit checks, and explicit native-target rejection checks.
+The compiler/TIR suite has 478 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 528 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 453 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
 
 The source-language sum and diamond examples return 55 and −1 respectively. Both were also emitted through R2R and matched on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench. Native execution remains pending access to the matching newer simulator. Local artifacts are in `TestResults/triad`.
 

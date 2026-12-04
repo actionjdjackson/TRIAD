@@ -95,7 +95,7 @@ public static partial class TriadCompiler
                 if(Match("func"))
                 {
                     var name=Name();
-                    if(name.Text=="BandedComparison")throw Error(name,"BandedComparison is a reserved intrinsic function name.");
+                    if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
                     var parameters=Parameters();Expect("->");var type=Type();var body=Body();
                     if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding)))
                         throw Error(name,$"Duplicate function '{name.Text}'.");

@@ -1,13 +1,5 @@
 namespace Triad.Tir;
 
-public sealed class ExecutionLimitExceededException(long limit)
-    : Exception($"Execution limit of {limit} instructions/terminators exceeded.");
-
-public sealed class InvalidToleranceException()
-    : Exception("tcmp.band requires a nonnegative tolerance.");
-
-public sealed class InvalidRangeException() : Exception("tcmp.range requires minimum <= maximum.");
-
 public sealed class TirInterpreter
 {
     public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000) =>

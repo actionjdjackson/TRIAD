@@ -338,7 +338,7 @@ are available at the TIR level now.
 `TRIAD.Float.FloatArithmetic` now implements exact-then-rounded addition,
 subtraction, multiplication, and division, including NaN, infinities, canonical
 zero, and both existing tie policies. See [semantics and C# usage](docs/floating-point.md).
-Typed TIR integration and initial source float syntax are implemented; native integration remains pending.
+Typed TIR integration, source float syntax, and Apple Silicon NativeAOT execution are implemented.
 
 ### Typed float TIR
 
@@ -348,8 +348,8 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/float-thirds.tir -
 
 Prints `1 : tf<18,9>` using exact radix-three thirds. TIR supports typed float
 constants, arithmetic, explicit conversions, classification, and NaN-aware Boolean
-predicates. See [instructions and semantics](docs/tir-floats.md). Native targets
-still reject floats rather than substituting binary floating-point behavior.
+predicates. See [instructions and semantics](docs/tir-floats.md). Apple Silicon builds
+use exact software ternary arithmetic through NativeAOT; REBEL6/RV32I still reject floats.
 
 ### Source float syntax
 
@@ -364,3 +364,35 @@ func main() -> tf<18,9> {
 Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/float-thirds.triad`.
 See [source floats](docs/source-floats.md) for exact literals, lexical rounding,
 comparisons, and current limits.
+
+
+### Float conversions and native builds
+
+```triad
+let wide: tf<18,9> = 5.0;
+let narrow: tf<2,2> = tf<2,2>(wide);
+let integer: ti<12> = TruncateToInt<ti<12>>(narrow);
+let missing: bool = IsNaN(tf<18,9>.nan);
+```
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/float-thirds.triad --target MacOS_ARM64 -o ./float-thirds
+./float-thirds
+```
+
+Builds a standalone ARM64 executable with exact ternary float semantics. See
+[native float requirements and limits](docs/targets.md#native-ternary-floats).
+
+
+### Typed float buffers
+
+TIR now supports `buf<tf<P,E>>` with canonical zero initialization, exact typed
+loads/stores, aliasing, and checked bounds. Interpreter and Apple Silicon NativeAOT
+execution use the same semantics. Run:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/float-buffer-thirds.tir --tir
+```
+
+Output: `1 : tf<18,9>`. See [float buffer semantics](MEMORY.md#float-buffers).
+Source array syntax is still pending.

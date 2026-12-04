@@ -1,0 +1,197 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Xml.Linq;
+
+namespace Triad.Tir;
+
+/// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
+public static class NativeAotBackend
+{
+    public static bool UsesFloats(ValidatedProgram validated)
+    {
+        ArgumentNullException.ThrowIfNull(validated);
+        var p=validated.Program;
+        static bool FloatType(TirType t)=>t.IsFloat||t.ElementType is { IsFloat:true };
+        return FloatType(p.ReturnType)||p.Blocks.Values.Any(b=>b.Parameters.Any(p=>FloatType(p.Type))||b.Instructions.Any(i=>i switch
+        {
+            FloatConstOp or FloatSpecialOp or FloatBinaryOp or FloatCompareOp or FloatClassOp or FloatConvertOp=>true,
+            AllocOp a=>FloatType(a.ResultType),LoadOp a=>FloatType(a.ResultType),Select3Op a=>FloatType(a.ResultType),_=>false
+        }));
+    }
+    public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    {
+        ArgumentNullException.ThrowIfNull(validated);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
+        return new Emitter(validated.Program,maxInstructions,maxCells,maxAllocations).Emit();
+    }
+    // Export everything needed to compile independently of the repository. Runtime
+    // sources are embedded at build time, so installed CLI binaries also work.
+    public static void WriteProject(ValidatedProgram program,string directory,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    {
+        string source=EmitCSharp(program,maxInstructions,maxCells,maxAllocations);
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory,"Program.cs"),source);
+        var assembly=typeof(NativeAotBackend).Assembly;
+        foreach(string resource in assembly.GetManifestResourceNames().Where(n=>n.StartsWith("Triad.NativeRuntime.",StringComparison.Ordinal)))
+        {
+            using var stream=assembly.GetManifestResourceStream(resource)!;
+            using var reader=new StreamReader(stream);
+            File.WriteAllText(Path.Combine(directory,resource["Triad.NativeRuntime.".Length..]),reader.ReadToEnd());
+        }
+        // Explicit imports isolate generated projects from a destination's Directory.Build.*.
+        var project=new XElement("Project",
+            new XElement("PropertyGroup",new XElement("ImportDirectoryBuildProps","false"),new XElement("ImportDirectoryBuildTargets","false")),
+            new XElement("Import",new XAttribute("Project","Sdk.props"),new XAttribute("Sdk","Microsoft.NET.Sdk")),
+            new XElement("PropertyGroup",
+                new XElement("OutputType","Exe"),new XElement("TargetFramework","net10.0"),
+                new XElement("AssemblyName","triad-native"),new XElement("ImplicitUsings","enable"),new XElement("Nullable","enable"),
+                new XElement("CheckForOverflowUnderflow","true"),new XElement("PublishAot","true"),
+                new XElement("RuntimeIdentifier","osx-arm64"),new XElement("InvariantGlobalization","true"),
+                new XElement("UseSharedCompilation","false"),new XElement("NuGetAudit","false")),
+            new XElement("Import",new XAttribute("Project","Sdk.targets"),new XAttribute("Sdk","Microsoft.NET.Sdk")));
+        new XDocument(project).Save(Path.Combine(directory,"Native.csproj"));
+    }
+    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    {
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+            throw new NotSupportedException("NativeAOT float builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
+        output=Path.GetFullPath(output);
+        string parent=Path.GetDirectoryName(output)!;
+        if(!Directory.Exists(parent))throw new DirectoryNotFoundException(parent);
+        string directory=Path.Combine(parent,"triad-aot-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            WriteProject(program,directory,maxInstructions,maxCells,maxAllocations);
+            // The running runtime locates its corresponding dotnet host, not a guessed PATH entry.
+            string host=Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(),"..","..","..","dotnet"));
+            var info=new ProcessStartInfo(host){RedirectStandardError=true,RedirectStandardOutput=true,UseShellExecute=false,WorkingDirectory=directory};
+            foreach(string arg in new[]{"publish","Native.csproj","-c","Release","-m:1","--disable-build-servers","-o",Path.Combine(directory,"publish")})info.ArgumentList.Add(arg);
+            using var process=Process.Start(info)??throw new IOException("Could not start .NET NativeAOT compiler.");
+            var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();
+            if(!process.WaitForExit(300_000)){process.Kill(true);process.WaitForExit();throw new IOException("NativeAOT compilation timed out after 300 seconds.");}
+            string diagnostics=stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult();
+            if(process.ExitCode!=0)throw new IOException($"NativeAOT compilation failed ({process.ExitCode}). A .NET 10 SDK, its NativeAOT packages, and Apple Command Line Tools are required.\n{diagnostics.Trim()}");
+            File.Move(Path.Combine(directory,"publish","triad-native"),output,true);
+        }
+        finally {if(Directory.Exists(directory))Directory.Delete(directory,true);}
+    }
+    private sealed class Emitter(TirProgram program,int budget,long maxCells,long maxAllocations)
+    {
+        private readonly Dictionary<string,string> values=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,string> blocks=new(StringComparer.Ordinal);
+        private readonly StringBuilder text=new();
+        private int serial;
+        private void Line(string s)=>text.AppendLine(s);
+        private string V(string name)=>values[name];
+        private string N(string name)=>V(name)+".Number";
+        private string S(string name)=>V(name)+".Scalar";
+        private string F(string name)=>S(name)+".Float!";
+        private static string B(BigInteger n)=>$"BigInteger.Parse(\"{n.ToString(CultureInfo.InvariantCulture)}\", CultureInfo.InvariantCulture)";
+        private static string T(TirType t)=>t.Kind switch {"tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
+        private static string Create(TirType t,string expression)=>$"TirValue.Create({T(t)}, {expression})";
+        private void Step()=>Line("if(remaining-- == 0) throw new ExecutionLimitExceededException(limit);");
+        private void Edge(BranchTarget target)
+        {
+            Line("{");var captures=new List<string>();
+            foreach(string arg in target.Arguments){string name="edge"+serial++;captures.Add(name);Line($"var {name} = {V(arg)};");}
+            var parameters=program.Blocks[target.Block].Parameters;
+            for(int i=0;i<parameters.Count;i++)Line($"{V(parameters[i].Name)} = {captures[i]};");
+            Line($"goto {blocks[target.Block]};");Line("}");
+        }
+        private string Instruction(TirInstruction op)=>op switch
+        {
+            ConstOp a=>Create(a.Value.Type,B(a.Value.Number)),
+            FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",
+            FloatSpecialOp a=>$"FloatExecution.Special(new(\"\", {T(a.ResultType)}, FloatKind.{a.Kind}))",
+            FloatBinaryOp a=>$"FloatExecution.Binary(new(\"\", {T(a.ResultType)}, FloatBinaryKind.{a.Operation}, \"\", \"\", TieMode.{a.Rounding}), {F(a.Left)}, {F(a.Right)})",
+            FloatCompareOp a=>$"FloatExecution.Compare(FloatPredicate.{a.Predicate}, {F(a.Left)}, {F(a.Right)})",
+            FloatClassOp a=>$"FloatExecution.Classify(FloatClass.{a.Class}, {F(a.Operand)})",
+            FloatConvertOp a=>$"FloatExecution.Convert(new(\"\", {T(a.ResultType)}, FloatConversion.{a.Conversion}, \"\", TieMode.{a.Rounding}), {S(a.Operand)})",
+            AllocOp a=>$"memory.Allocate({T(a.ResultType)}, {N(a.Count)})",
+            LengthOp a=>$"MemoryState.Length({V(a.Buffer)}, {T(a.ResultType)})",
+            LoadOp a=>$"MemoryState.Load({V(a.Buffer)}, {N(a.Index)})",
+            AddOp a=>Create(a.ResultType,$"{N(a.Left)} + {N(a.Right)}"),
+            SubOp a=>Create(a.ResultType,$"{N(a.Left)} - {N(a.Right)}"),
+            MulOp a=>Create(a.ResultType,$"{N(a.Left)} * {N(a.Right)}"),
+            DivOp a=>Create(a.ResultType,$"{N(a.Left)} / {N(a.Right)}"),
+            RemOp a=>Create(a.ResultType,$"{N(a.Left)} % {N(a.Right)}"),
+            NegOp a=>Create(a.ResultType,$"-{N(a.Operand)}"),
+            ConvertOp a=>Create(a.ResultType,N(a.Operand)),
+            Select3Op a=>$"({N(a.Condition)}.Sign < 0 ? {V(a.Negative)} : ({N(a.Condition)}.IsZero ? {V(a.Zero)} : {V(a.Positive)}))",
+            Cmp3Op a=>Create(TirType.Trit,$"{N(a.Left)}.CompareTo({N(a.Right)})"),
+            CmpBandOp a=>$"CompareBand({S(a.Left)}, {S(a.Right)}, {S(a.Tolerance)})",
+            RangeOp a=>$"CompareRange({S(a.Value)}, {S(a.Minimum)}, {S(a.Maximum)})",
+            AbsOp a=>Create(a.ResultType,$"BigInteger.Abs({N(a.Operand)})"),
+            MinOp a=>Create(a.ResultType,$"BigInteger.Min({N(a.Left)}, {N(a.Right)})"),
+            MaxOp a=>Create(a.ResultType,$"BigInteger.Max({N(a.Left)}, {N(a.Right)})"),
+            TritwiseOp a=>$"Tritwise.Apply(TritwiseKind.{a.Operation}, {T(a.ResultType)}, {N(a.Left)}, {N(a.Right)})",
+            TritwiseNegOp a=>Create(a.ResultType,$"-{N(a.Operand)}"),
+            TritShiftOp a=>$"Tritwise.Shift(TritShiftKind.{a.Operation}, {T(a.ResultType)}, {N(a.Value)}, {N(a.Count)})",
+            TritExtractOp a=>$"Tritwise.Extract({S(a.Value)}, {N(a.Index)})",
+            TritInsertOp a=>$"Tritwise.Insert({S(a.Value)}, {N(a.Index)}, {N(a.Digit)})",
+            _=>throw new NotSupportedException($"NativeAOT does not support {op.GetType().Name}.")
+        };
+        public string Emit()
+        {
+            foreach(var (name,b) in program.Blocks)
+            {
+                blocks.Add(name,"block"+blocks.Count);
+                foreach(var p in b.Parameters)values.Add(p.Name,"v"+values.Count);
+                foreach(var op in b.Instructions)if(op.Dest is not null)values.Add(op.Dest,"v"+values.Count);
+            }
+            Line("using System; using System.Numerics; using System.Globalization; using Triad.Float; using Triad.Tir;");
+            Line("internal static class NativeProgram {");Line(MainAndHelpers);
+            Line($"internal static TirValue Run() {{ const long limit = {budget}; long remaining=limit;");
+            Line($"var memory = new MemoryState({maxCells}L, {maxAllocations}L);");
+            foreach(string name in values.Values)Line($"RuntimeValue {name} = null!;");
+            Line($"goto {blocks[program.Entry]};");
+            foreach(var (name,b) in program.Blocks)
+            {
+                Line(blocks[name]+": ;");
+                foreach(var op in b.Instructions)
+                {
+                    Step();
+                    if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
+                    else Line($"{V(op.Dest!)} = {Instruction(op)};");
+                }
+                Step();
+                switch(b.Terminator)
+                {
+                    case Return r:Line($"return {S(r.Value)};");break;
+                    case Branch branch:Edge(branch.Target);break;
+                    case Switch3 branch:
+                        Line($"if({N(branch.Condition)}.Sign < 0)");Edge(branch.Less);
+                        Line($"else if({N(branch.Condition)}.IsZero)");Edge(branch.Equal);
+                        Line("else");Edge(branch.Greater);break;
+                }
+            }
+            Line("} }");return text.ToString();
+        }
+    }
+    private const string MainAndHelpers="""
+        private static int Main() {
+            try { var value=Run(); Console.WriteLine(value.ToString()); return 0; }
+            catch(Exception e) when (Status(e) != 0) { int status=Status(e); Console.Error.WriteLine($"TRIAD runtime error: {e.Message} (status {status})"); return status; }
+        }
+        private static int Status(Exception e)=>e switch {
+            OverflowException=>1,ExecutionLimitExceededException=>2,InvalidToleranceException=>3,InvalidRangeException=>4,
+            DigitTrapException d=>d.Code=="InvalidDigitCount"?5:6,DivideByZeroException=>7,
+            MemoryTrapException m=>m.Code=="InvalidAllocationSize"?8:m.Code=="MemoryLimitExceeded"?9:10,
+            OutOfMemoryException=>11,InvalidFloatConversionException=>12,_=>0
+        };
+        private static TirValue CompareBand(TirValue a,TirValue b,TirValue t) {
+            if(t.Number.Sign<0)throw new InvalidToleranceException();
+            var difference=a.Number-b.Number;
+            return TirValue.Create(TirType.Trit,BigInteger.Abs(difference)<=t.Number?0:difference.Sign);
+        }
+        private static TirValue CompareRange(TirValue v,TirValue min,TirValue max) {
+            if(min.Number>max.Number)throw new InvalidRangeException();
+            return TirValue.Create(TirType.Trit,v.Number<min.Number?-1:v.Number>max.Number?1:0);
+        }
+        """;
+}

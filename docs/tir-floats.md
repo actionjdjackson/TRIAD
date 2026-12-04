@@ -107,8 +107,7 @@ use `fcmp.*` for numerical comparisons and unordered semantics.
 ## Current boundary
 
 This includes parser, validator, interpreter, and API support, plus
-[TRIAD source types, literals, and arithmetic](source-floats.md). Float buffers,
-float algebra customization, and native float code generation are not implemented yet. All native targets reject float-bearing programs explicitly;
-Apple Silicon binary floating-point instructions are not substituted for ternary
-rounding. Source conversions and classification remain pending, followed by a native runtime
-checked against this model.
+[TRIAD source syntax](source-floats.md) and [Apple Silicon NativeAOT execution](targets.md#native-ternary-floats).
+[Float buffers](../MEMORY.md#float-buffers) are supported with exact typed stores/loads and canonical zero initialization. Custom float algebra operators remain unsupported. REBEL6/RV32I
+still reject floats. NativeAOT embeds exact software ternary arithmetic;
+Apple Silicon binary floating-point instructions are not substituted for it.

@@ -2,9 +2,9 @@ using Triad.Language;
 using Triad.Tir;
 using Triad.Tir.Text;
 
-if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-llvm" or "build"))
+if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-csharp" or "emit-llvm" or "build"))
 {
-    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N]");
+    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N]");
     return 2;
 }
 try
@@ -52,7 +52,7 @@ try
     Compilation compilation;
     if(tir){var program=TirParser.Parse(source);compilation=new(program,TirValidator.Validate(program),source);}
     else compilation=TriadCompiler.Compile(source,args[1]);
-    TriadTarget? implied=args[0] switch { "emit-native"=>TriadTarget.REBEL6,"emit-r2r"=>TriadTarget.RV32I,"emit-c" or "emit-llvm"=>TriadTarget.MacOS_ARM64,_=>null };
+    TriadTarget? implied=args[0] switch { "emit-native"=>TriadTarget.REBEL6,"emit-r2r"=>TriadTarget.RV32I,"emit-c" or "emit-csharp" or "emit-llvm"=>TriadTarget.MacOS_ARM64,_=>null };
     if(implied is not null&&requested is not null&&implied!=requested)
         throw new ArgumentException("The emission command conflicts with --target.");
     requested??=implied;
@@ -65,6 +65,7 @@ try
         case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);Console.WriteLine($"{value.DisplayValue()} : {value.Type}");break;
         case "check":Console.WriteLine("TRIAD and generated TIR validated.");break;
         case "emit-tir":Console.Write(compilation.TirText);break;
+        case "emit-csharp":Console.Write(NativeAotBackend.EmitCSharp(compilation.Validated,limit,maxCells,maxAllocations));break;
         case "emit-c":Console.Write(MacOSArm64Backend.EmitC(compilation.Validated,limit,maxCells,maxAllocations));break;
         case "emit-llvm":Console.Write(MacOSArm64Backend.EmitLlvm(compilation.Validated,limit,maxCells,maxAllocations));break;
         case "build":

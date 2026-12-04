@@ -129,7 +129,7 @@ public sealed class FloatTirTests
         }
         Assert.IsFalse(new TirType("tf",2,null,10).IsValid);
         Assert.IsFalse(new TirType("ti",2,null,2).IsValid);
-        Assert.IsFalse(new TirType("buf",0,type).IsValid);
+        Assert.IsTrue(new TirType("buf",0,type).IsValid);
         Assert.ThrowsExactly<TirValidationException>(()=>TirValidator.Validate(new("entry",TirType.Ti(2),new Dictionary<string,TirBlock>{{"entry",new([], [new ConstOp("v",TirValue.FromFloat(type,TernaryFloat.NaN(type.FloatFormat)) with {Type=TirType.Ti(2)})],new Return("v"))}})));
     }
     [TestMethod]
@@ -140,7 +140,7 @@ public sealed class FloatTirTests
     [DataRow("%r: trit = fcmp.uno %a, %b ret %a")]
     [DataRow("%r: bool = fcmp.unknown %a, %b ret %a")]
     [DataRow("%r: bool = fis.unknown %a ret %a")]
-    [DataRow("%r: buf<tf<2,2>> = mem.alloc %n ret %a")]
+    [DataRow("%r: buf<tf<1,2>> = mem.alloc %n ret %a")]
     public void InvalidTextSyntaxHasParseDiagnostics(string body)=>Assert.ThrowsExactly<TirParseException>(()=>P(body));
     [TestMethod]
     public void FloatValidationDominanceSnapshotsAndStepOrder()

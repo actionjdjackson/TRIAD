@@ -1,0 +1,162 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Triad.Language;
+using Triad.Tir;
+using Triad.Tir.Text;
+
+namespace Tir.Tests;
+
+[TestClass]
+public sealed class NativeAotBackendTests
+{
+    private static Compilation C(string body,string type="tf<2,2>")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}");
+    private static ValidatedProgram P(string body,string type="tf<2,2>")=>TirParser.ParseAndValidate($"func @f() -> {type} {{ {body} }}");
+    private static string Host=>Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(),"..","..","..","dotnet"));
+    private static (int Code,string Output) Run(string executable,string directory,params string[] args)
+    {
+        var info=new ProcessStartInfo(executable){WorkingDirectory=directory,RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false};
+        foreach(string arg in args)info.ArgumentList.Add(arg);
+        using var process=Process.Start(info)!;
+        var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();
+        if(!process.WaitForExit(300_000)){process.Kill(true);Assert.Fail("NativeAOT test timed out.");}
+        return(process.ExitCode,stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult());
+    }
+    [TestMethod]
+    public void FloatTargetUsesDirectLoweringWhileResearchBackendsStillRejectIt()
+    {
+        var c=TriadCompiler.Compile("@target(MacOS_ARM64); func main() -> tf<18,9> { return 1.0 / 3.0; }");
+        Assert.IsTrue(NativeAotBackend.UsesFloats(c.Validated));
+        TriadTargets.Validate(c);
+        string text=NativeAotBackend.EmitCSharp(c.Validated);
+        StringAssert.Contains(text,"goto block0");
+        StringAssert.Contains(text,"FloatExecution.Binary");
+        Assert.DoesNotContain("TirInterpreter",text);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>NativeAotBackend.EmitCSharp(c.Validated,0));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>NativeAotBackend.EmitCSharp(c.Validated,maxCells:-1));
+        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(c.Validated));
+        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(c.Validated));
+        Assert.ThrowsExactly<NotSupportedException>(()=>MacOSArm64Backend.EmitC(c.Validated));
+    }
+    [TestMethod]
+    public void EmittedProjectIncludesRuntimeAndIsIndependentOfSourceTree()
+    {
+        string dir=Path.Combine(Path.GetTempPath(),"triad-export-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            NativeAotBackend.WriteProject(C("return 1.0;").Validated,dir);
+            foreach(string name in new[]{"Program.cs","Native.csproj","Ir.cs","Memory.cs","Tritwise.cs","FloatExecution.cs","RuntimeTraps.cs","FloatingPointTypes.cs","FloatRounder.cs","FloatArithmetic.cs"})
+                Assert.IsTrue(File.Exists(Path.Combine(dir,name)),name);
+            string project=File.ReadAllText(Path.Combine(dir,"Native.csproj"));
+            Assert.DoesNotContain("ProjectReference",project);
+            StringAssert.Contains(project,"<PublishAot>true</PublishAot>");
+            StringAssert.Contains(project,"<ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>");
+        }
+        finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
+    }
+    [TestMethod]
+    [TestCategory("NativeAOT")]
+    public void NativeCorpusMatchesInterpreterIncludingSpecialsLoopsMemoryAndTraps()
+    {
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+            Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
+        var cases=new List<(ValidatedProgram Program,int Steps,long Cells,long Allocations)>();
+        void Add(ValidatedProgram p,int steps=1000,long cells=1000,long allocations=100)=>cases.Add((p,steps,cells,allocations));
+        string[] operands=["-1, 1, evenrank","0, 1, evenrank","1, 1, evenrank","nan","pinf","ninf"];
+        foreach(string op in new[]{"fadd","fsub","fmul","fdiv"})foreach(string mode in new[]{"evenrank","towardzero"})
+        foreach(string a in operands)foreach(string b in operands)
+            Add(P($"entry: %a: tf<2,2> = fconst {a} %b: tf<2,2> = fconst {b} %r: tf<2,2> = {op} %a, %b, {mode} ret %r"));
+        foreach(string op in new[]{"eq","ne","lt","le","gt","ge","ord","uno"})foreach(string a in operands)
+            Add(P($"entry: %a: tf<2,2> = fconst {a} %b: tf<2,2> = fconst nan %r: bool = fcmp.{op} %a, %b ret %r","bool"));
+        foreach(string op in new[]{"nan","inf","finite","zero","normal","subnormal"})foreach(string a in operands.Append("1, 243, evenrank"))
+            Add(P($"entry: %a: tf<2,2> = fconst {a} %r: bool = fis.{op} %a ret %r","bool"));
+        foreach(string mode in new[]{"evenRank","nearestTiesTowardZero"})foreach(string body in new[]{
+            "return 5.0;", "return 4.0 + 1.0;", "let n: ti<12> = 5; return tf<2,2>(n);", "return tf<2,2>(tf<18,9>(5.0));",
+            "return -tf<2,2>.infinity;", "let t: trit = -1; return t : 3.0 : 2.0 : 1.0;"})
+            Add(TriadCompiler.Compile($"@rounding({mode}); func main() -> tf<2,2> {{ {body} }}").Validated);
+        foreach(string body in new[]{"return TruncateToInt<ti<1>>(tf<18,9>(2));","return TruncateToInt<ti<1>>(tf<2,2>.nan);","return TruncateToInt<ti<1>>(tf<2,2>.infinity);","return TruncateToInt<ti<1>>(-tf<18,9>(1.75));"})
+            Add(C(body,"ti<1>").Validated);
+        Add(C("return 9007199254740993.0;","tf<100,9>").Validated);
+        Add(C("return 1e-10000;","tf<18,9>").Validated);
+        Add(C("return 1e10000;","tf<18,9>").Validated);
+        Add(C("var n: ti<12> = 0; var sum: tf<18,9> = 0; while n < 3 { sum += 1.0 / 3.0; n++; } if sum == 1.0 { return sum; } else { return 0; }","tf<18,9>").Validated);
+        // Parallel block argument binding, including repeated self-loop visits.
+        Add(P("""
+            entry: %a: tf<2,2> = fconst 1, 1, evenrank %b: tf<2,2> = fconst 2, 1, evenrank
+            %n: ti<12> = const 3 %one: ti<12> = const 1 %zero: ti<12> = const 0 br loop(%a, %b, %n)
+            loop(%x: tf<2,2>, %y: tf<2,2>, %i: ti<12>):
+            %j: ti<12> = tsub.checked %i, %one %c: trit = tcmp3 %j, %zero switch3 %c, done, done, loop(%y, %x, %j)
+            done: ret %x
+            """));
+        var infinite=C("var x: tf<2,2> = 1; while true { x += 1.0; } return x;").Validated;
+        Add(infinite,12);
+        var memory=P("""
+            entry: %n: ti<12> = const 1 %z: ti<12> = const 0
+            %b: buf<ti<12>> = mem.alloc %n %a: buf<ti<12>> = tselect3 %ztrit, %b, %b, %b
+            ret %n
+            """.Replace("%b: buf", "%ztrit: trit = const 0 %b: buf"),"ti<12>");
+        Add(memory);Add(memory,cells:0);Add(memory,allocations:0);
+        Add(P("entry: %n: ti<12> = const -1 %b: buf<ti<12>> = mem.alloc %n ret %n","ti<12>"));
+        Add(P("entry: %n: ti<12> = const 1 %b: buf<ti<12>> = mem.alloc %n %v: ti<12> = mem.load %b, %n ret %v","ti<12>"));
+        Add(P("entry: %n: ti<12> = const 1 %z: ti<12> = const 0 %b: buf<ti<12>> = mem.alloc %n mem.store %b, %z, %n %v: ti<12> = mem.load %b, %z %f: tf<2,2> = itof %v, evenrank ret %f"));
+        // All remaining scalar instructions are exercised by the checked-in TIR corpus.
+        foreach(string path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"examples"),"*.tir"))
+        {
+            try {Add(TirParser.ParseAndValidate(File.ReadAllText(path)));}
+            catch(TirParseException) { }
+            catch(TirValidationException) { }
+        }
+        cases.AddRange(FloatMemoryTests.NativeCases());
+        string dir=Path.Combine(Path.GetTempPath(),"triad-native checks-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            NativeAotBackend.WriteProject(cases[0].Program,dir);
+            var source=new StringBuilder();var calls=new StringBuilder();
+            for(int i=0;i<cases.Count;i++)
+            {
+                var c=cases[i];string expected;
+                try {expected=new TirInterpreter().Run(c.Program,c.Steps,c.Cells,c.Allocations).ToString();}
+                catch(Exception e) {expected="trap:"+TrapCode(e);}
+                source.AppendLine($"namespace Case{i} {{ {NativeAotBackend.EmitCSharp(c.Program,c.Steps,c.Cells,c.Allocations)} }}");
+                calls.AppendLine($"Check({i}, Case{i}.NativeProgram.Run, {JsonSerializer.Serialize(expected)});");
+            }
+            File.WriteAllText(Path.Combine(dir,"Program.cs"),source.ToString());
+            File.WriteAllText(Path.Combine(dir,"Checks.cs"),"""
+                using System; using Triad.Tir;
+                internal static class Checks {
+                    static string Trap(Exception e)=>e switch {
+                        OverflowException=>"1",ExecutionLimitExceededException=>"2",InvalidToleranceException=>"3",InvalidRangeException=>"4",
+                        DigitTrapException d=>d.Code=="InvalidDigitCount"?"5":"6",DivideByZeroException=>"7",
+                        MemoryTrapException m=>m.Code=="InvalidAllocationSize"?"8":m.Code=="MemoryLimitExceeded"?"9":"10",
+                        InvalidFloatConversionException=>"12",_=>throw new Exception("Unexpected trap",e)
+                    };
+                    static void Check(int n,Func<TirValue> run,string expected) {
+                        for(int repeat=0;repeat<2;repeat++) {
+                            string actual; try {actual=run().ToString();}catch(Exception e){actual="trap:"+Trap(e);}
+                            if(actual!=expected)throw new Exception($"Case {n}: expected {expected}, got {actual}");
+                        }
+                    }
+                    public static int Main() {
+                """+calls+$"Console.WriteLine(\"Passed {cases.Count} native cases twice\"); return 0; }} }}");
+            string projectPath=Path.Combine(dir,"Native.csproj");var project=XDocument.Load(projectPath);
+            project.Root!.Elements("PropertyGroup").Last().Add(new XElement("StartupObject","Checks"));project.Save(projectPath);
+            var build=Run(Host,dir,"publish","Native.csproj","-c","Release","-m:1","--disable-build-servers","-o","publish");
+            Assert.AreEqual(0,build.Code,build.Output);
+            var result=Run(Path.Combine(dir,"publish","triad-native"),dir);
+            Assert.AreEqual(0,result.Code,result.Output);
+            StringAssert.Contains(result.Output,$"Passed {cases.Count} native cases twice");
+            Console.WriteLine(result.Output);
+        }
+        finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
+    }
+    private static int TrapCode(Exception e)=>e switch
+    {
+        OverflowException=>1,ExecutionLimitExceededException=>2,InvalidToleranceException=>3,InvalidRangeException=>4,
+        DigitTrapException d=>d.Code=="InvalidDigitCount"?5:6,DivideByZeroException=>7,
+        MemoryTrapException m=>m.Code=="InvalidAllocationSize"?8:m.Code=="MemoryLimitExceeded"?9:10,
+        InvalidFloatConversionException=>12,_=>throw new InvalidOperationException("Unexpected interpreter error",e)
+    };
+}

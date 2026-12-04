@@ -1,10 +1,10 @@
 # Minimal typed memory
 
-TIR now supports fixed-length, zero-initialized buffers. This is sequential interpreter memory, not a hardware address space. No packed layout, physical address, or performance guarantee is implied.
+TIR now supports fixed-length, zero-initialized buffers. The interpreter and Apple Silicon native backends implement this sequential memory model; buffers are not a specified hardware address space. No packed layout, physical address, or performance guarantee is implied.
 
 ## Types and instructions
 
-A `buf<T>` handle refers to one mutable allocation whose length and element type cannot change. `T` must be numerical `trit` or `ti<N>` (1–256 trits). Nested buffers and buffer-valued cells are rejected.
+A `buf<T>` handle refers to one mutable allocation whose length and element type cannot change. `T` must be `bool`, numerical `trit`, `ti<N>` (1–256 trits), or `tf<P,E>` (P=2..256, E=2..9). Nested buffers and buffer-valued cells are rejected.
 
 ```text
 func @memory_demo() -> ti<12> {
@@ -62,7 +62,7 @@ Counts and indices are checked as `BigInteger` before narrowing to host indices.
 
 Allocation checks negative counts first, then budgets, then the host array-length cap. `mem.len` uses `OverflowException` when its result type cannot hold the length. Memory traps produce CLI exit code 1; static validation and syntax errors produce exit code 2. `--check` validates without allocating memory.
 
-Budgets are logical cells/allocations, not bytes. The interpreter stores scalar cells using `BigInteger`; host memory exhaustion is still possible if callers configure unrealistic limits, and is not converted into a deterministic TIR trap. No free, resize, raw pointers, address arithmetic, null buffer handles, cross-run handles, concurrency, or nested buffers are supported.
+Budgets are logical cells/allocations, not bytes. The interpreter and NativeAOT backend store typed `TirValue` cells containing `BigInteger` integers or immutable `TernaryFloat` values; host memory exhaustion is still possible if callers configure unrealistic limits, and is not converted into a deterministic TIR trap. No free, resize, raw pointers, address arithmetic, null buffer handles, cross-run handles, concurrency, or nested buffers are supported.
 
 ## C# API notes
 
@@ -74,7 +74,7 @@ var store = new StoreOp("%items", "%index", "%value");
 var load = new LoadOp("%answer", TirType.Ti(12), "%items", "%index");
 ```
 
-`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. `IsScalar` distinguishes numerical types from buffers. `TirValue` remains scalar-only; runtime handles are private to the interpreter. `TirInstruction.Dest` is now nullable, with `null` used only for `StoreOp`. Consumers that inspect arbitrary instructions must account for stores having no result. The validator rejects stores with a manually supplied destination.
+`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. For compatibility, `IsScalar` denotes integer/trit/bool values; `IsFloat` denotes floats. Both are valid element types; buffers are neither. `TirValue` remains scalar-only; runtime handles are private to the interpreter. `TirInstruction.Dest` is now nullable, with `null` used only for `StoreOp`. Consumers that inspect arbitrary instructions must account for stores having no result. The validator rejects stores with a manually supplied destination.
 
 ## Examples and tree workload
 
@@ -90,3 +90,36 @@ The tree example builds fixed buffers for characters, left/middle/right links, p
 Node index **0** is the tree's empty-link sentinel; actual nodes start at 1. Zero initialization therefore supplies empty child links automatically. The memory model itself still considers index 0 a normal in-bounds cell. The sample returns -1 for missing keys, a sample-specific convention rather than a general optional-value type. This is prebuilt lookup with three-character queries, not a complete reusable tree library; that file remains a fixed fixture. The newer `tree-insert.tir` and `WorkloadPrograms.Tree` add fixed-pool insertion and variable-length queries; prefix enumeration remains future work. See [ALGORITHMS.md](ALGORITHMS.md).
 
 Memory tests additionally cover every scalar width, zero initialization, exact stored bounds, store order, length conversion, aliasing through parameters and selections, fresh loop allocations, cumulative budgets, empty-buffer loops, repeated runs, huge indices/counts, malformed types/instructions, and SSA/dominance failures.
+
+
+## Float buffers
+
+`buf<tf<P,E>>` uses the same four memory instructions, aliasing rules, bounds,
+allocation budgets, and SSA validation as integer buffers. Every cell initially
+contains canonical zero in exactly its declared float format. A store replaces
+one cell without changing any other cell or re-rounding the value; a load preserves
+its encoding. Finite values, subnormals, NaN, and both infinities are permitted.
+Both precision and exponent width must match: `tf<18,9>` cannot be stored in
+`buf<tf<18,8>>` or `buf<tf<12,9>>` without an explicit `fconvert` first.
+
+```text
+%items: buf<tf<18,9>> = mem.alloc %count
+mem.store %items, %index, %third
+%value: tf<18,9> = mem.load %items, %index
+```
+
+Run the complete three-thirds example from the repository root:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/float-buffer-thirds.tir --tir
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/float-buffer-thirds.tir --tir --target MacOS_ARM64 -o ./float-buffer-thirds
+./float-buffer-thirds
+```
+
+Both executions return `1 : tf<18,9>`. Any float-buffer allocation selects the
+NativeAOT backend, even when the program only queries its length and returns an
+integer. The C/LLVM backend and REBEL6/RV32I still reject float buffers. This is
+TIR support; source-language array syntax is the next layer, not part of this step.
+Logical cell budgets count a float cell as one cell regardless of its format;
+they are not byte or BigInteger-work limits. Sharing immutable initial zero values
+does not alias the mutable cells of separate buffers.

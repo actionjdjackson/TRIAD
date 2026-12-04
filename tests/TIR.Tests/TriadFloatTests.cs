@@ -95,6 +95,48 @@ public sealed class TriadFloatTests
     }
 
     [TestMethod]
+    public void ExplicitConversionsUseDestinationFormatAndLexicalRounding()
+    {
+        Equal(6,Run(Wrap("let i: ti<12> = 5; return tf<2,2>(i);","tf<2,2>")));
+        Equal(4,Run("@rounding(nearestTiesTowardZero);"+Wrap("let i: ti<12> = 5; return tf<2,2>(i);","tf<2,2>")));
+        Equal(6,Run(Wrap("let wide: tf<18,9> = 5.0; return tf<2,2>(wide);","tf<2,2>")));
+        Equal(4,Run("@rounding(nearestTiesTowardZero);"+Wrap("let wide: tf<18,9> = 5.0; return tf<2,2>(wide);","tf<2,2>")));
+        Assert.AreEqual(new BigInteger(-3),Run(Wrap("return TruncateToInt<ti<12>>(tf<18,9>(-3.75));","ti<12>")).Number);
+        Assert.AreEqual(BigInteger.One,Run(Wrap("return tf<18,9>(0.1) < tf<18,9>(0.2);","bool")).Number);
+        Assert.ThrowsExactly<OverflowException>(()=>Run(Wrap("return TruncateToInt<ti<1>>(tf<18,9>(2));","ti<1>")));
+        Assert.ThrowsExactly<InvalidFloatConversionException>(()=>Run(Wrap("return TruncateToInt<ti<12>>(tf<18,9>.nan);","ti<12>")));
+        Assert.ThrowsExactly<InvalidFloatConversionException>(()=>Run(Wrap("return TruncateToInt<ti<12>>(-tf<18,9>.infinity);","ti<12>")));
+    }
+
+    [TestMethod]
+    public void SpecialValuesAndClassificationHaveTypedSourceForms()
+    {
+        foreach(string test in new[]{"IsNaN(tf<18,9>.nan)","IsInfinity(tf<18,9>.infinity)","IsInfinity(-tf<18,9>.infinity)","IsFinite(tf<18,9>(1.0))","IsZero(tf<18,9>(0.0))","IsNormal(tf<18,9>(1.0))","IsSubnormal(tf<2,2>(0.004))","IsNaN(tf<2,2>(tf<18,9>.nan))"})
+            Assert.AreEqual(BigInteger.One,Run(Wrap("return "+test+";","bool")).Number,test);
+        Assert.AreEqual(BigInteger.Zero,Run(Wrap("return IsFinite(tf<18,9>.infinity);","bool")).Number);
+        Assert.AreEqual("-inf",Run(Wrap("return tf<18,9>(-tf<2,2>.infinity);")).DisplayValue());
+    }
+
+    [TestMethod]
+    public void FloatCallArgumentsUseCallerRoundingAndReturnRestoresIt()
+    {
+        Equal(6,Run("@rounding(nearestTiesTowardZero) func identity(x: tf<2,2>) -> tf<2,2> { return x; }"+Wrap("return identity(5.0);","tf<2,2>")));
+        Equal(6,Run("@rounding(nearestTiesTowardZero) func one() -> tf<2,2> { return 1; }"+Wrap("return one() + 4.0;","tf<2,2>")));
+    }
+
+    [TestMethod]
+    [DataRow("return tf<2,2>(true);", "tf<2,2>")]
+    [DataRow("let t: trit = 1; return tf<2,2>(t);", "tf<2,2>")]
+    [DataRow("return TruncateToInt<ti<12>>(1);", "ti<12>")]
+    [DataRow("return TruncateToInt<bool>(tf<2,2>(1));", "bool")]
+    [DataRow("return IsNaN(1.0);", "bool")]
+    [DataRow("return IsNaN(tf<2,2>(1), tf<2,2>(2));", "bool")]
+    [DataRow("return tf<2,2>.unknown;", "tf<2,2>")]
+    [DataRow("return tf<2,2>();", "tf<2,2>")]
+    [DataRow("return tf<2,2>.nan;", "tf<3,2>")]
+    public void RejectsMalformedConversionsAndClassification(string body,string type)=>Assert.ThrowsExactly<TriadException>(()=>C(Wrap(body,type)));
+
+    [TestMethod]
     [DataRow("func main() -> tf<1,2> { return 0; }")]
     [DataRow("func main() -> tf<18,10> { return 0; }")]
     [DataRow("func main() -> float { return 0; }")]

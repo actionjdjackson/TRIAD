@@ -68,7 +68,7 @@ target      := identifier [ "(" [ arguments ] ")" ]
 arguments   := value ("," value)*
 value       := "%" identifier
 type        := scalar-type | "buf" "<" scalar-type ">"
-scalar-type := "bool" | "trit" | "ti" "<" width ">"
+scalar-type := "bool" | "trit" | "ti" "<" width ">" | "tf" "<" precision "," exponent-width ">"
 identifier  := [A-Za-z_][A-Za-z0-9_.]*
 integer     := [+-]?[0-9]+
 width       := [0-9]+  // numeric value 1 through 256
@@ -163,7 +163,7 @@ mem.store %items, %index, %value
 ```
 
 `mem.store` is the first instruction without a result assignment. All other operations
-retain explicit result types. Buffer elements must be scalar; nested buffers are rejected.
+retain explicit result types. Buffer elements may be bool, trit, ti<N>, or tf<P,E>; nested buffers are rejected. Float stores/loads preserve the exact value and require matching precision and exponent width.
 Counts/indices are `ti<N>` values; load/store types exactly match the element type.
 Function return types remain scalar. See [MEMORY.md](MEMORY.md) for aliasing,
 initialization, runtime bounds, and the `--max-cells` / `--max-allocations` options.

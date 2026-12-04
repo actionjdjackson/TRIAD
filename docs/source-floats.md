@@ -89,16 +89,62 @@ block attributes are combined by nesting blocks. Float arithmetic is provided by
 `std`; a custom algebra must inherit `std` or explicitly enter `@algebra(std)` to
 use it. Custom float operator definitions remain unsupported.
 
+## Explicit conversions and special values
+
+```triad
+let count: ti<12> = 5;
+let wide: tf<18,9> = tf<18,9>(count);
+let narrow: tf<2,2> = tf<2,2>(wide);
+let integer: ti<12> = TruncateToInt<ti<12>>(narrow);
+
+let missing: tf<18,9> = tf<18,9>.nan;
+let positive: tf<18,9> = tf<18,9>.infinity;
+let negative: tf<18,9> = -tf<18,9>.infinity;
+```
+
+`tf<P,E>(value)` converts an integer or another float to the explicit destination
+format using the active rounding mode. A literal-only argument gets its format
+from the destination, so `tf<18,9>(0.1) < tf<18,9>(0.2)` is valid. Typed arguments
+retain their own type while being evaluated; conversion happens afterward.
+Bool and numerical trit operands are rejected. Cross-format conversion preserves
+NaN and infinity. Integer variables still require an explicit conversion.
+
+`TruncateToInt<ti<N>>(value)` truncates a typed finite float toward zero, then
+checks the integer range. It ignores the nearest-rounding tie policy. NaN and
+infinity trap; an out-of-range integer result also traps. A decimal argument needs
+a float context, e.g. `TruncateToInt<ti<12>>(tf<18,9>(-3.75))` yields −3.
+
+The following reserved one-argument intrinsics return bool: `IsNaN`, `IsInfinity`,
+`IsFinite`, `IsZero`, `IsSubnormal`, and `IsNormal`. Each requires a typed float
+operand and lowers directly to its matching `fis.*` instruction. They do not
+convert numerical trits or integers. See `float-conversions.triad` and
+`float-specials.triad` in `examples/triad`.
+
+## Native execution on Apple Silicon
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/float-thirds.triad --target MacOS_ARM64 -o ./float-thirds
+./float-thirds
+```
+
+This produces a standalone ARM64 executable printing `1 : tf<18,9>`. Float-bearing
+programs are lowered to C# locals and branches, then compiled by .NET NativeAOT.
+The exact BigInteger arithmetic runtime is compiled into the executable; the
+result needs no installed .NET runtime and does not run the TIR interpreter.
+This is software ternary arithmetic on a binary CPU, not hardware ternary float
+instructions. See [native float details](targets.md#native-ternary-floats).
+
 ## Current limits
 
-This runs in the TIR interpreter. All three native targets still reject floats;
-there is no silent substitution of Apple Silicon binary floating-point behavior.
-Explicit source conversions, named NaN/infinity literals, classification intrinsics
-(such as `IsNaN`), float buffers, and a default float alias are not implemented.
-TIR already has explicit conversions, special constants, and classification.
-Arithmetic can produce NaN/infinity (for example `0.0 / 0.0` and `1.0 / 0.0`).
-Float division by zero follows those special-value rules rather than the integer
-trap rule. There are no signed zeros, NaN payloads, or exception flags.
+REBEL6 and RV32I float lowering remains unsupported. TIR float buffers work in the
+interpreter and NativeAOT backend; source array syntax is still pending. Custom
+float algebra operators and a default float alias are not implemented. Apple
+Silicon float programs use NativeAOT; `emit-c`, `emit-llvm`, and `emit-asm` remain
+limited to the existing Clang path. Use `emit-csharp` to inspect float lowering.
+
+Float division by zero follows the NaN/infinity rules rather than the integer
+trap rule. There are no signed zeros, NaN payloads, or exception flags. Float
+`<=>` remains disabled. No `float` alias/default format has been chosen.
 
 CLI output remains an exact rational (or `nan`, `+inf`, `-inf`), not a rounded
 decimal display. Execution limits count emitted TIR instructions and terminators;

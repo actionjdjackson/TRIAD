@@ -1,0 +1,11 @@
+func main() -> bool {
+    let missing: tf<18,9> = tf<18,9>.nan;
+    let positive: tf<18,9> = tf<18,9>.infinity;
+    let negative: tf<18,9> = -tf<18,9>.infinity;
+    if IsNaN(missing) {
+        if IsInfinity(positive) {
+            return negative < positive;
+        }
+    }
+    return false;
+}

@@ -69,7 +69,6 @@ public static class TirParser
                 Expect("<");
                 // A scalar parser prevents recursive/nested buffer types.
                 var element = ScalarType(); Expect(">");
-                if(element.IsFloat)throw Error("Float buffer elements are not implemented yet.");
                 return TirType.Buffer(element);
             }
             return ScalarType();

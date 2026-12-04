@@ -12,8 +12,8 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     public static TirType Trit { get; } = new("trit", 1);
     public static TirType Ti(int width) => width is >= 1 and <= 256
         ? new("ti", width) : throw new ArgumentOutOfRangeException(nameof(width));
-    public static TirType Buffer(TirType element) => element is not null && element.IsScalar
-        ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be scalar.", nameof(element));
+    public static TirType Buffer(TirType element) => element is not null && (element.IsScalar || element.IsFloat)
+        ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be integer, bool, trit, or float values.", nameof(element));
     public static TirType Tf(int precision,int exponentWidth) => precision is >=2 and <=256 && exponentWidth is >=2 and <=9
         ? new("tf",precision,null,exponentWidth) : throw new ArgumentOutOfRangeException(nameof(precision),"TIR float formats require P=2..256 and E=2..9.");
     public bool IsFloat => Kind=="tf" && ElementType is null && Width is >=2 and <=256 && ExponentWidth is >=2 and <=9;
@@ -22,7 +22,7 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     // Existing integer/bool-only APIs intentionally remain distinct from floats.
     public bool IsScalar => IsNumeric || (ExponentWidth==0 && ElementType is null && Kind == "bool" && Width == 1);
     public BigInteger MinValue => Kind == "bool" && IsScalar ? BigInteger.Zero : -MaxValue;
-    public bool IsValid => IsScalar || IsFloat || (ExponentWidth==0 && Kind == "buf" && Width == 0 && ElementType is { IsScalar: true });
+    public bool IsValid => IsScalar || IsFloat || (ExponentWidth==0 && Kind == "buf" && Width == 0 && ElementType is { } element && (element.IsScalar || element.IsFloat));
     public BigInteger MaxValue => IsScalar
         ? (BigInteger.Pow(3, Width) - 1) / 2
         : throw new ArgumentException("Not an integer/bool type.");

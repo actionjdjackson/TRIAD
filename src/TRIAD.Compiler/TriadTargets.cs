@@ -28,7 +28,11 @@ public static class TriadTargets
     public static void Validate(Compilation compilation,TriadTarget? requested=null,int maxInstructions=100_000)
     {
         var target=Resolve(compilation,requested);
-        if(target==TriadTarget.MacOS_ARM64)_=MacOSArm64Backend.EmitC(compilation.Validated,maxInstructions);
+        if(target==TriadTarget.MacOS_ARM64)
+        {
+            if(NativeAotBackend.UsesFloats(compilation.Validated))_=NativeAotBackend.EmitCSharp(compilation.Validated,maxInstructions);
+            else _=MacOSArm64Backend.EmitC(compilation.Validated,maxInstructions);
+        }
         else if(target is not null)_=EmitAssembly(compilation,target,maxInstructions);
     }
     public static string EmitAssembly(Compilation compilation,TriadTarget? requested=null,int maxInstructions=100_000)

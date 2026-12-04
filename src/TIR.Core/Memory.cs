@@ -1,4 +1,5 @@
 using System.Numerics;
+using Triad.Float;
 
 namespace Triad.Tir;
 
@@ -14,10 +15,21 @@ internal sealed record RuntimeValue(TirValue Scalar, RuntimeBuffer? Buffer = nul
     public static implicit operator RuntimeValue(TirValue value) => new(value);
 }
 
-internal sealed class RuntimeBuffer(TirType elementType, int length)
+internal sealed class RuntimeBuffer
 {
-    internal TirType ElementType { get; } = elementType;
-    internal BigInteger[] Cells { get; } = new BigInteger[length];
+    internal TirType ElementType { get; }
+    internal TirValue[] Cells { get; }
+    internal RuntimeBuffer(TirType elementType, int length)
+    {
+        ElementType=elementType;
+        Cells=new TirValue[length];
+        // Values and TernaryFloat payloads are immutable. Sharing the initial zero
+        // is safe; a store replaces just one cell and never rounds its value.
+        var zero=elementType.IsFloat
+            ? TirValue.FromFloat(elementType,TernaryFloat.Finite(elementType.FloatFormat,0,elementType.FloatFormat.Emin))
+            : TirValue.Create(elementType,0);
+        Array.Fill(Cells,zero);
+    }
 }
 
 internal sealed class MemoryState(long maxCells, long maxAllocations)
@@ -49,12 +61,12 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     internal static TirValue Load(RuntimeValue value, BigInteger index)
     {
         var buffer = value.Buffer!;
-        return TirValue.Create(buffer.ElementType, buffer.Cells[Index(buffer, index)]);
+        return buffer.Cells[Index(buffer, index)];
     }
     internal static void Store(RuntimeValue value, BigInteger index, TirValue element)
     {
         var buffer = value.Buffer!;
-        buffer.Cells[Index(buffer, index)] = element.Number;
+        buffer.Cells[Index(buffer, index)] = element;
     }
     internal static TirValue Length(RuntimeValue value, TirType resultType) =>
         TirValue.Create(resultType, value.Buffer!.Cells.Length);

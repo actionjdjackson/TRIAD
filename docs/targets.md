@@ -199,9 +199,10 @@ with `-std=c11 -O2 -target arm64-apple-macos11`. Xcode or Command Line Tools is
 required for build/LLVM/assembly emission. Source validation and C emission do not
 launch Clang and can run without that toolchain. Clang has a 60-second timeout.
 
-The scalar subset is still bool, trit and ti<1..12>, with typed buffers of those
-elements. Source-level array/string syntax, floating-point integration, and larger
-integer widths remain unsupported here. All values and
+The Clang scalar subset is bool, trit and ti<1..12>, with typed buffers of those
+elements. Source-level array/string syntax and larger integer widths remain
+unsupported on this path. Float-bearing programs use the separate NativeAOT path
+described below. All values and
 intermediates use signed 64-bit arithmetic, whose range safely covers products
 and temporary shifts of the admitted types. Explicit checks preserve narrower
 TIR bounds and catch zero divisors before C division. The budget is embedded at
@@ -284,3 +285,62 @@ Native tests compare aliases, empty buffers, repeated allocations, cumulative
 budgets, narrowed lengths, loads/stores, and the tree lookup against the interpreter.
 They run under AddressSanitizer and UndefinedBehaviorSanitizer and invoke each
 compiled program repeatedly to check fresh-run behavior.
+
+
+## Native ternary floats
+
+`MacOS_ARM64` now supports float-bearing programs through NativeAOT. The backend
+lowers the validated SSA graph to C# locals, labels, and direct branches; parallel
+edge argument capture preserves loop/block-parameter semantics. The emitted
+program calls the same exact arithmetic primitives as the reference interpreter,
+with no TIR parser, value dictionary, or instruction-dispatch loop at runtime.
+.NET NativeAOT compiles this program and its BigInteger runtime to ARM64 machine
+code. The standalone executable does not require a .NET installation.
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/float-thirds.triad --target MacOS_ARM64 -o ./float-thirds
+./float-thirds
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/float-conversions.triad --target MacOS_ARM64 -o ./float-conversions
+./float-conversions
+dotnet run --project src/TRIAD.Cli -c Release -- emit-csharp examples/triad/float-thirds.triad
+```
+
+The examples return `1 : tf<18,9>` and `6 : ti<12>`. `@target(MacOS_ARM64);` can
+replace the command-line target. The same build path accepts float TIR with
+`--tir`. The build chooses NativeAOT when the validated program contains floats;
+integer-only builds retain the existing C11/Clang backend and its width limits.
+The NativeAOT path supports TIR float formats P=2..256, E=2..9, the integer types
+through ti<256>, all existing scalar operations, and integer/bool/float typed buffers. Float-buffer allocations select this path
+even without any float arithmetic or float return value.
+
+Build prerequisites: an ARM64 .NET 10 SDK on macOS, Apple Xcode Command Line Tools,
+and the SDK's NativeAOT compiler packages. The first build may restore packages
+from configured NuGet sources. Compilation has a 300-second timeout and stages
+its output beside the destination, publishing only after success. Compiler errors
+leave an existing destination intact. Run-time instructions and memory budgets
+are embedded at build time and match the interpreter. BigInteger helper work is
+not separately charged. The executable includes an AOT runtime/garbage collector;
+this prioritizes correctness over code size or float performance.
+
+Native exit statuses 1–11 retain their meanings; status **12** means conversion
+of NaN/infinity to an integer. The exact-rational output format also matches the
+interpreter. There is no signed zero, NaN payload, or binary-double substitution.
+REBEL6/RV32I still reject floats; their float ISA compatibility is not established.
+
+`emit-csharp` shows the generated program and implies MacOS_ARM64. Its runtime
+helpers are required to compile that source. The C# API
+`NativeAotBackend.WriteProject(validated, directory, ...)` exports a complete
+standalone project with embedded runtime sources, independent of the TRIAD source
+tree; use a new output directory. Compile the exported `Native.csproj` with
+`dotnet publish -c Release`. `EmitCSharp` and project export require no native
+toolchain. Existing `emit-c`, `emit-llvm`, and `emit-asm` are Clang-path commands and
+explicitly reject float programs with a diagnostic pointing to `build` and
+`emit-csharp`; NativeAOT machine-code disassembly is not exposed as a CLI stage.
+
+NativeAOT integration tests compile a combined corpus of 453 cases and execute each case twice,
+comparing results/traps with the interpreter. They cover all four float operations
+and both tie policies, NaN/infinities, classification, conversions, wide integers,
+subnormal/extreme literals, SSA loops and merges, typed memory, instruction/memory
+budgets, and the valid checked-in TIR examples. These validate lowering and runtime
+integration; the independent arithmetic oracle remains in `TRIAD.Float.Tests`.
+NativeAOT tests run only on ARM64 macOS and may restore the SDK's compiler packages.

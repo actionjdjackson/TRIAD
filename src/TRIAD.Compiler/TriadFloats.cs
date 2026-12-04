@@ -6,6 +6,11 @@ namespace Triad.Language;
 
 public static partial class TriadCompiler
 {
+    private static string? FloatClassName(string name)=>name switch
+    {
+        "IsNaN"=>"nan", "IsInfinity"=>"inf", "IsFinite"=>"finite",
+        "IsZero"=>"zero", "IsSubnormal"=>"subnormal", "IsNormal"=>"normal", _=>null
+    };
     private sealed partial class Compiler
     {
         // Bound the decimal power before allocating a BigInteger. No binary floating
