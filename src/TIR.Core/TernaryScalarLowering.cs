@@ -27,6 +27,7 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
     internal static TirType? ResultType(TirInstruction op)=>op switch
     {
         CmpBandOp or RangeOp or TritExtractOp=>TirType.Trit,
+        MulOp a=>a.ResultType, DivOp a=>a.ResultType, RemOp a=>a.ResultType,
         AbsOp a=>a.ResultType, MinOp a=>a.ResultType, MaxOp a=>a.ResultType,
         TritwiseNegOp a=>a.ResultType, TritwiseOp a=>a.ResultType,
         TritShiftOp a=>a.ResultType, TritInsertOp a=>a.ResultType,
@@ -72,6 +73,9 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
         string R(string name)=>register(name);
         switch(op)
         {
+            case MulOp a: Multiply(d,R(a.Left),R(a.Right),a.ResultType);return true;
+            case DivOp a: Divide(d,R(a.Left),R(a.Right),false);return true;
+            case RemOp a: Divide(d,R(a.Left),R(a.Right),true);return true;
             case CmpBandOp a:
                 Lt(R(a.Tolerance),"zero","invalid_tolerance");
                 // |left-right| <= 531440 for supported 12-trit operands. Both
@@ -116,6 +120,54 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
             case TritShiftOp a: Shift(a,d);return true;
             default:return false;
         }
+    }
+    private void Magnitude(string d,string value)
+    {
+        Move(d,value);string done=fresh();
+        Lt("zero",d,done);Sub(d,"zero",d);Label(done);
+    }
+    private void ProductSign(string d,string left,string right)
+    {
+        string leftNegative=fresh(),negate=fresh(),done=fresh();
+        Lt(left,"zero",leftNegative);Lt(right,"zero",negate);Jump(done);
+        Label(leftNegative);Lt(right,"zero",done);
+        Label(negate);Sub(d,"zero",d);Label(done);
+    }
+    private void Multiply(string d,string left,string right,TirType result)
+    {
+        // Accumulate positive chunks. Never form a full machine-width product:
+        // every doubled chunk / partial sum is checked before it can exceed
+        // 2*MaxValue (531440 at width 12), safely inside both target registers.
+        // t4 = remaining multiplier; t5 = chunk; t6 = chunk multiplicity.
+        Magnitude("t4",right);Li(d,0);Li("t3",result.MaxValue);
+        string outer=fresh(),inner=fresh(),consume=fresh(),done=fresh();
+        Label(outer);Eq("t4","zero",done);
+        Magnitude("t5",left);Li("t6",1);
+        Label(inner);Sub("t4","t4","t6");Lt("t4","t6",consume);
+        Add("t4","t4","t6");Add("t6","t6","t6");Add("t5","t5","t5");
+        Lt("t3","t5","overflow");Jump(inner);
+        Label(consume);Add(d,d,"t5");Lt("t3",d,"overflow");Jump(outer);
+        Label(done);ProductSign(d,left,right);
+    }
+    private void Divide(string d,string left,string right,bool remainder)
+    {
+        Eq(right,"zero","division_by_zero");
+        // Truncation toward zero: divide magnitudes, then restore signs.
+        // t3 = residual magnitude; t4 = divisor; t5/t6 = doubled chunk/weight.
+        // A chunk doubles only when twice it is <= the residual, so every
+        // intermediate and quotient fits the symmetric source integer range.
+        Magnitude("t3",left);Magnitude("t4",right);Li(d,0);
+        string outer=fresh(),inner=fresh(),consume=fresh(),done=fresh();
+        Label(outer);Lt("t3","t4",done);Move("t5","t4");Li("t6",1);
+        Label(inner);Sub("t3","t3","t5");Lt("t3","t5",consume);
+        Add("t3","t3","t5");Add("t5","t5","t5");Add("t6","t6","t6");Jump(inner);
+        Label(consume);Add(d,d,"t6");Jump(outer);Label(done);
+        if(remainder)
+        {
+            Move(d,"t3");string positive=fresh();
+            Lt("zero",left,positive);Sub(d,"zero",d);Label(positive);
+        }
+        else ProductSign(d,left,right);
     }
     private void MinMax(string d,string a,string b,bool maximum)
     {

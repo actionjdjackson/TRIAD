@@ -10,7 +10,7 @@ func main() -> trit {
 }
 ```
 
-The exact, case-sensitive names are `REBEL6` and `RV32I`. `RISCV` is not an alias:
+The exact, case-sensitive names are `REBEL6`, `RV32I`, and `MacOS_ARM64`. `RISCV` is not an alias:
 this implementation supports a bounded RV32I input dialect for the existing R2R
 toolchain, not every RISC-V profile or a general operating-system ABI.
 `REBEL6` selects direct assembly for the pinned Workbench ISA. Native assembly
@@ -30,7 +30,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- emit-asm examples/triad/diamond
 ```
 
 Files without the annotation remain portable. Assembly emission requires a source
-target or `--target REBEL6|RV32I`. Matching selections are accepted; conflicting
+target or `--target REBEL6|RV32I|MacOS_ARM64`. Matching selections are accepted; conflicting
 selections fail. Existing `emit-native` and `emit-r2r` commands remain shorthand for
 REBEL6 and RV32I and enforce the same conflict checks. The optional positional
 instruction budget remains supported alongside `--target`.
@@ -50,11 +50,12 @@ automatic fallback to another architecture.
 
 ## Instruction coverage
 
-Both targets now support these operations for scalar widths up to 12 trits:
+All three targets support these operations for scalar widths up to 12 trits:
 
 | TIR operation | Lowering / behavior |
 |---|---|
 | `const`, checked add/subtract/negate/convert | Register arithmetic with destination bounds checks |
+| `tmul.checked`, `tdiv.checked`, `trem` | Checked integer product; quotient truncates toward zero; remainder has the dividend's sign; zero divisor traps |
 | `tcmp3`, `tselect3`, branches and block arguments | Signed comparisons and parallel edge copies |
 | `tcmp.band` | Exact difference in a wider machine register; inclusive band; rejects negative tolerance |
 | `tcmp.range` | Inclusive endpoints; rejects minimum greater than maximum |
@@ -87,16 +88,48 @@ bounded to 12 trits, including counts and indices.
 The RV32I backend reserves two extra scratch registers when tritwise binary
 operations occur, leaving 19 SSA/parallel-copy registers instead of 21. Native
 REBEL6 uses two extended scratch registers and retains its 21-register allocation
-limit. Both retain the 400-line assembly cap. Larger programs are rejected before
+limit. Both research backends retain the 400-line assembly cap; MacOS_ARM64 delegates register allocation and branch layout to LLVM and does not have these caps. Larger programs are rejected before
 output; register allocation with spilling and larger branch layouts remain future work.
 
-Ordinary integer multiply/divide/remainder, typed memory, and widths above 12 trits
-remain unsupported by these assembly backends and produce explicit errors.
+Typed memory and widths above 12 trits remain unsupported by these assembly
+backends and produce explicit errors.
 `trit.mul` is a per-digit logical operation, distinct from integer `tmul.checked`.
+
+## Checked scalar arithmetic
+
+Both backends lower `*`, `/`, `%` and their compound assignments through existing
+TIR `tmul.checked`, `tdiv.checked`, and `trem` instructions. They use software
+add/subtract/branch sequences, requiring no RISC-V multiply/divide extension.
+
+Multiplication accumulates doubled positive chunks and checks each chunk and sum
+against the destination's maximum magnitude. An overflowing mathematical product
+traps before a machine register could overflow; the intermediate is at most twice
+the destination maximum. The final sign follows the operands. Zero and negative
+operands retain ordinary integer behavior.
+
+Division and remainder divide magnitudes using doubled divisor chunks. The quotient
+truncates toward zero, and a nonzero remainder has the dividend's sign, with
+`a = (a / b) * b + (a % b)`. For example, `-7 / 3` is `-2` and `-7 % 3` is `-1`.
+Both operations trap on zero divisor. Balanced integers have symmetric bounds,
+so minimum divided by -1 is representable. The quotient and remainder cannot
+exceed the input magnitude for a valid nonzero divisor.
+
+The chunk loops use only the four existing scratch registers and logarithmically
+sized doubling runs, rather than one iteration per multiplier or quotient unit.
+They preserve the one-step-per-TIR-instruction budget rule, including trap ordering
+and untaken branches. The existing register and assembly-size caps still apply.
+
+[scalar-arithmetic.triad](../examples/triad/scalar-arithmetic.triad) computes a
+factorial in a loop, then divides and takes a remainder, returning `-3`:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/scalar-arithmetic.triad
+dotnet run --project src/TRIAD.Cli -c Release -- emit-asm examples/triad/scalar-arithmetic.triad --target RV32I
+```
 
 ## Runtime status and verification
 
-R2R returns status in `gp` and value in `a1`. Native REBEL6 uses `a2` and `a1`,
+The following register conventions apply to the research backends. R2R returns status in `gp` and value in `a1`. Native REBEL6 uses `a2` and `a1`,
 with its exit status also copied to `a0`. A trapped result is zero.
 
 | Status | Meaning |
@@ -108,6 +141,7 @@ with its exit status also copied to `a0`. A trapped result is zero.
 | 4 | Invalid range |
 | 5 | Negative digit shift/rotation count |
 | 6 | Digit index outside the value width |
+| 7 | Division or remainder by zero |
 
 Traps occur only on executed paths, after the instruction-budget check. Unit
 checks compare emitted instruction semantics with the interpreter, including
@@ -119,9 +153,72 @@ execution remains unverified. The retained report is
 
 ## Apple Silicon
 
-The appropriate native architecture for an Apple Silicon Mac is ARM64 with the
-macOS ABI. A future TRIAD profile should describe both, for example
-`@target(MacOS_ARM64);` (proposed, not implemented). This is a separate backend
-from REBEL6 and RV32I. See Apple's [Apple silicon documentation](https://developer.apple.com/documentation/apple-silicon).
-Until that backend exists, use `triad run` with an ARM64 .NET runtime for local
-reference execution; assembly emitted for REBEL6/RV32I is cross-target output.
+`@target(MacOS_ARM64);` is implemented. It targets ARM64 macOS 11 or later through
+Apple Clang/LLVM and links an actual Mach-O executable using the macOS C runtime.
+The current path is **TRIAD → validated TIR → generated C11 → LLVM → ARM64**.
+Generated C is an inspectable intermediate, not an interpreter or source-language
+translation that bypasses TIR validation. Each SSA definition is mapped to a local;
+edge arguments are captured before block parameters are assigned. LLVM constructs
+its own SSA, allocates registers, and lays out branches. No .NET runtime is needed
+to execute the resulting binary.
+
+Build and run the included source from the repository directory:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/target-macos-arm64.triad -o ./reaction-direction
+./reaction-direction
+```
+
+Expected output: `1 : trit`. A portable file can choose the target at build time:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/reaction-direction.triad --target MacOS_ARM64 -o ./reaction-direction
+```
+
+The output directory must exist. A successful build replaces the requested output;
+a failed compilation leaves an existing output untouched. The CLI rejects using
+the source path as the executable path. Paths with spaces are passed as separate
+process arguments without shell interpolation. `build` currently supports only
+MacOS_ARM64. Assembly-only emission for the research targets remains available.
+
+Inspect the intermediate forms:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- emit-c examples/triad/target-macos-arm64.triad > reaction.c
+dotnet run --project src/TRIAD.Cli -c Release -- emit-llvm examples/triad/target-macos-arm64.triad > reaction.ll
+dotnet run --project src/TRIAD.Cli -c Release -- emit-asm examples/triad/target-macos-arm64.triad > reaction.s
+xcrun clang -target arm64-apple-macos11 reaction.ll -o reaction-from-llvm
+./reaction-from-llvm
+```
+
+The C, LLVM, and assembly outputs each include the executable's entry point and
+scalar helpers. `emit-c` and `emit-llvm` imply MacOS_ARM64 and reject a conflicting
+source or command-line target. Compilation uses the installed `/usr/bin/xcrun clang`,
+with `-std=c11 -O2 -target arm64-apple-macos11`. Xcode or Command Line Tools is
+required for build/LLVM/assembly emission. Source validation and C emission do not
+launch Clang and can run without that toolchain. Clang has a 60-second timeout.
+
+The scalar subset is still bool, trit and ti<1..12>; memory, strings, floating-point
+integration, and larger integer widths remain unsupported here. All values and
+intermediates use signed 64-bit arithmetic, whose range safely covers products
+and temporary shifts of the admitted types. Explicit checks preserve narrower
+TIR bounds and catch zero divisors before C division. The budget is embedded at
+build time (optional positional `max-steps`), with one unit per executed TIR
+instruction or terminator, excluding internal helper steps. The ARM64 budget
+accepts positive 32-bit integers. `run` continues to use the reference interpreter;
+run the built executable directly for native execution.
+
+A successful executable prints `<value> : <type>` (bool as `true`/`false`) and exits
+0. Runtime traps print a diagnostic to stderr and return the status in the table
+above (1–7). This differs from the `triad run` CLI, which maps runtime traps to exit
+code 1. Generated C also exposes `int triad_run(int64_t *out)`; define
+`TRIAD_NO_MAIN` when compiling C to omit the CLI entry point. It sets `*out` to zero
+on traps and returns the same status. This is a small scalar host interface, not
+a general source-language foreign-function interface.
+
+The native integration tests execute a scalar corpus at `-O0` and `-O2`, compare
+against the interpreter, and link emitted LLVM and assembly back into executables.
+`tools/backend/check_macos.py` additionally checks source examples, runtime diagnostics,
+architecture, and CLI conflicts. See the retained
+[macOS ARM64 report](../tools/backend/macos-arm64-report.json).
+Actual ARM64 execution has been verified; native REBEL6 execution remains unverified.

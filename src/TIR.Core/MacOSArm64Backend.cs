@@ -1,0 +1,218 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+
+namespace Triad.Tir;
+
+/// <summary>Validated scalar TIR to C11, LLVM, and native arm64 macOS code via Apple Clang.</summary>
+public static class MacOSArm64Backend
+{
+    public static string EmitC(TirProgram program,int maxInstructions=100_000)=>EmitC(TirValidator.Validate(program),maxInstructions);
+    public static string EmitC(ValidatedProgram validated,int maxInstructions=100_000)
+    {
+        ArgumentNullException.ThrowIfNull(validated);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
+        return new Emitter(validated.Program,maxInstructions).Emit();
+    }
+    public static string EmitLlvm(ValidatedProgram program,int maxInstructions=100_000)=>CompileText(EmitC(program,maxInstructions),true);
+    public static string EmitAssembly(ValidatedProgram program,int maxInstructions=100_000)=>CompileText(EmitC(program,maxInstructions),false);
+    private static string CompileText(string source,bool llvm)
+    {
+        using var files=new TemporaryFiles();
+        string input=Path.Combine(files.Directory,"program.c"),output=Path.Combine(files.Directory,llvm?"program.ll":"program.s");
+        File.WriteAllText(input,source);
+        var args=new List<string>{"-std=c11","-O2","-target","arm64-apple-macos11","-S"};
+        if(llvm)args.Add("-emit-llvm");
+        args.AddRange([input,"-o",output]);Clang(args);
+        return File.ReadAllText(output);
+    }
+    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000)
+    {
+        string source=EmitC(program,maxInstructions);
+        output=Path.GetFullPath(output);
+        string parent=Path.GetDirectoryName(output)!;
+        if(!System.IO.Directory.Exists(parent))throw new DirectoryNotFoundException(parent);
+        // Compile beside the destination; only publish after Clang succeeds.
+        using var files=new TemporaryFiles(parent);
+        string input=Path.Combine(files.Directory,"program.c"),binary=Path.Combine(files.Directory,"program");
+        File.WriteAllText(input,source);
+        Clang(["-std=c11","-O2","-target","arm64-apple-macos11",input,"-o",binary]);
+        File.Move(binary,output,true);
+    }
+    private static void Clang(IEnumerable<string> arguments)
+    {
+        if(!OperatingSystem.IsMacOS())throw new NotSupportedException("MacOS_ARM64 native compilation requires macOS with Xcode or Command Line Tools (xcrun clang).");
+        var info=new ProcessStartInfo("/usr/bin/xcrun") { RedirectStandardError=true,RedirectStandardOutput=true,UseShellExecute=false };
+        info.ArgumentList.Add("clang");foreach(string arg in arguments)info.ArgumentList.Add(arg);
+        using var process=Process.Start(info)??throw new IOException("Could not start Apple Clang.");
+        var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();
+        if(!process.WaitForExit(60_000)){process.Kill(true);process.WaitForExit();throw new IOException("Apple Clang timed out after 60 seconds.");}
+        string diagnostics=stderr.GetAwaiter().GetResult()+stdout.GetAwaiter().GetResult();
+        if(process.ExitCode!=0)throw new IOException($"Apple Clang failed ({process.ExitCode}): {diagnostics.Trim()}");
+    }
+    private sealed class TemporaryFiles : IDisposable
+    {
+        public string Directory { get; }
+        public TemporaryFiles(string? parent=null)
+        {
+            Directory=Path.Combine(parent??Path.GetTempPath(),"triad-arm64-"+Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(Directory);
+        }
+        public void Dispose()=>System.IO.Directory.Delete(Directory,true);
+    }
+    private sealed class Emitter(TirProgram program,int budget)
+    {
+        private readonly Dictionary<string,string> values=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,TirType> types=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,string> blocks=new(StringComparer.Ordinal);
+        private readonly StringBuilder text=new();
+        private int serial;
+        private void Line(string s)=>text.AppendLine(s);
+        private static string N(System.Numerics.BigInteger n)=>n.ToString(CultureInfo.InvariantCulture)+"LL";
+        private string V(string name)=>values[name];
+        private static void Type(TirType t)
+        {
+            if(!t.IsScalar||t.Width>12)throw new NotSupportedException($"MacOS_ARM64 supports bool, trit and ti<1..12>; found {t}.");
+        }
+        private static TirType Result(TirInstruction op)=>op switch
+        {
+            ConstOp a=>a.Value.Type,AddOp a=>a.ResultType,SubOp a=>a.ResultType,
+            MulOp a=>a.ResultType,DivOp a=>a.ResultType,RemOp a=>a.ResultType,
+            NegOp a=>a.ResultType,ConvertOp a=>a.ResultType,Select3Op a=>a.ResultType,
+            Cmp3Op or CmpBandOp or RangeOp or TritExtractOp=>TirType.Trit,
+            AbsOp a=>a.ResultType,MinOp a=>a.ResultType,MaxOp a=>a.ResultType,
+            TritwiseOp a=>a.ResultType,TritwiseNegOp a=>a.ResultType,
+            TritShiftOp a=>a.ResultType,TritInsertOp a=>a.ResultType,
+            _=>throw new NotSupportedException($"MacOS_ARM64 does not support {op.GetType().Name}.")
+        };
+        private void Define(string name,TirType t){Type(t);values.Add(name,"v"+values.Count);types.Add(name,t);}
+        private void Step()=>Line("if (remaining == 0) return 2; --remaining;");
+        private void Check(string value,TirType type)=>Line($"if ({value} < {N(type.MinValue)} || {value} > {N(type.MaxValue)}) return 1;");
+        private void Edge(BranchTarget edge)
+        {
+            // Locals represent SSA definitions across dynamic block visits. Capture
+            // every edge argument before overwriting any destination block parameter.
+            Line("{");var captured=new List<string>();
+            foreach(string arg in edge.Arguments){string temp="e"+serial++;captured.Add(temp);Line($"int64_t {temp} = {V(arg)};");}
+            var parameters=program.Blocks[edge.Block].Parameters;
+            for(int i=0;i<parameters.Count;i++)Line($"{V(parameters[i].Name)} = {captured[i]};");
+            Line($"goto {blocks[edge.Block]};");Line("}");
+        }
+        public string Emit()
+        {
+            Type(program.ReturnType);
+            foreach(var (name,b) in program.Blocks)
+            {
+                blocks.Add(name,"b"+blocks.Count);
+                foreach(var p in b.Parameters)Define(p.Name,p.Type);
+                foreach(var op in b.Instructions)Define(op.Dest!,Result(op));
+            }
+            Line(Runtime);
+            Line("int triad_run(int64_t *out) {");Line("*out = 0;");
+            Line($"int64_t remaining = {budget.ToString(CultureInfo.InvariantCulture)}LL;");
+            foreach(string value in values.Values)Line($"int64_t {value};");
+            Line($"goto {blocks[program.Entry]};");
+            foreach(var (name,b) in program.Blocks)
+            {
+                Line(blocks[name]+": ;");
+                foreach(var op in b.Instructions)
+                {
+                    Step();string d=V(op.Dest!);string expression;
+                    switch(op)
+                    {
+                        case ConstOp a:expression=N(a.Value.Number);break;
+                        case AddOp a:expression=$"{V(a.Left)} + {V(a.Right)}";break;
+                        case SubOp a:expression=$"{V(a.Left)} - {V(a.Right)}";break;
+                        case MulOp a:expression=$"{V(a.Left)} * {V(a.Right)}";break;
+                        case DivOp a:Line($"if ({V(a.Right)} == 0) return 7;");expression=$"{V(a.Left)} / {V(a.Right)}";break;
+                        case RemOp a:Line($"if ({V(a.Right)} == 0) return 7;");expression=$"{V(a.Left)} % {V(a.Right)}";break;
+                        case NegOp a:expression=$"-{V(a.Operand)}";break;
+                        case TritwiseNegOp a:expression=$"-{V(a.Operand)}";break;
+                        case ConvertOp a:expression=V(a.Operand);break;
+                        case Cmp3Op a:expression=$"({V(a.Left)} > {V(a.Right)}) - ({V(a.Left)} < {V(a.Right)})";break;
+                        case CmpBandOp a:
+                            Line($"if ({V(a.Tolerance)} < 0) return 3;");
+                            expression=$"band({V(a.Left)}, {V(a.Right)}, {V(a.Tolerance)})";break;
+                        case RangeOp a:
+                            Line($"if ({V(a.Minimum)} > {V(a.Maximum)}) return 4;");
+                            expression=$"({V(a.Value)} < {V(a.Minimum)} ? -1 : ({V(a.Value)} > {V(a.Maximum)} ? 1 : 0))";break;
+                        case AbsOp a:expression=$"({V(a.Operand)} < 0 ? -{V(a.Operand)} : {V(a.Operand)})";break;
+                        case MinOp a:expression=$"min64({V(a.Left)}, {V(a.Right)})";break;
+                        case MaxOp a:expression=$"max64({V(a.Left)}, {V(a.Right)})";break;
+                        case Select3Op a:expression=$"({V(a.Condition)} < 0 ? {V(a.Negative)} : ({V(a.Condition)} == 0 ? {V(a.Zero)} : {V(a.Positive)}))";break;
+                        case TritwiseOp a:expression=$"tritwise({(int)a.Operation}, {V(a.Left)}, {V(a.Right)}, {a.ResultType.Width})";break;
+                        case TritShiftOp a:
+                            Line($"if ({V(a.Count)} < 0) return 5;");
+                            expression=$"shift({(int)a.Operation}, {V(a.Value)}, {V(a.Count)}, {a.ResultType.Width})";break;
+                        case TritExtractOp a:
+                            Line($"if ({V(a.Index)} < 0 || {V(a.Index)} >= {types[a.Value].Width}) return 6;");
+                            expression=$"extract({V(a.Value)}, (int){V(a.Index)})";break;
+                        case TritInsertOp a:
+                            Line($"if ({V(a.Index)} < 0 || {V(a.Index)} >= {a.ResultType.Width}) return 6;");
+                            expression=$"{V(a.Value)} + ({V(a.Digit)} - extract({V(a.Value)}, (int){V(a.Index)})) * pow3((int){V(a.Index)})";break;
+                        default:throw new NotSupportedException(op.GetType().Name);
+                    }
+                    Line($"{d} = {expression};");Check(d,types[op.Dest!]);
+                }
+                Step();
+                switch(b.Terminator)
+                {
+                    case Return r:Line($"*out = {V(r.Value)}; return 0;");break;
+                    case Branch a:Edge(a.Target);break;
+                    case Switch3 a:
+                        Line($"if ({V(a.Condition)} < 0)");Edge(a.Less);
+                        Line($"else if ({V(a.Condition)} == 0)");Edge(a.Equal);Line("else");Edge(a.Greater);break;
+                }
+            }
+            Line("}");
+            Line("#ifndef TRIAD_NO_MAIN\nint main(void) { int64_t value; int status = triad_run(&value);");
+            Line("if (status) { fprintf(stderr, \"TRIAD runtime error: %s (status %d)\\n\", errors[status], status); return status; }");
+            if(program.ReturnType==TirType.Bool)Line("printf(\"%s : bool\\n\", value ? \"true\" : \"false\");");
+            else Line($"printf(\"%lld : {program.ReturnType}\\n\", (long long)value);");
+            Line("return 0; }\n#endif");return text.ToString();
+        }
+    }
+    // With width <= 12, all raw products and shift intermediates fit signed i64.
+    // Left shifts at/above width use an out-of-range sentinel, checked by caller.
+    private const string Runtime="""
+        #include <stdint.h>
+        #include <stdio.h>
+        static const char *errors[] = {"success", "checked overflow", "execution limit", "negative tolerance", "invalid range", "negative digit count", "digit index out of bounds", "division by zero"};
+        static int64_t min64(int64_t a,int64_t b) { return a<b?a:b; }
+        static int64_t max64(int64_t a,int64_t b) { return a>b?a:b; }
+        static int64_t pow3(int n) { int64_t p=1; while(n--) p*=3; return p; }
+        static int64_t band(int64_t a,int64_t b,int64_t e) { int64_t d=a-b; return d < -e ? -1 : d > e ? 1 : 0; }
+        static int digit(int64_t *v) {
+            int d=(int)(*v % 3); *v/=3;
+            if(d>1) {d-=3; ++*v;} else if(d < -1) {d+=3; --*v;}
+            return d;
+        }
+        static int extract(int64_t v,int i) { while(i--) digit(&v); return digit(&v); }
+        static int64_t tritwise(int op,int64_t a,int64_t b,int width) {
+            int64_t result=0,place=1;
+            for(int i=0;i<width;++i) {
+                int x=digit(&a),y=digit(&b),z=0;
+                switch(op) {
+                    case 0:z=(int)min64(x,y);break; case 1:z=(int)max64(x,y);break;
+                    case 2:z=-x*y;break; case 3:z=x==y?x:0;break;
+                    case 4:z=x+y; if(z==2)z=-1;else if(z==-2)z=1;break;
+                    case 5:z=x*y;break; case 6:z=(int)max64(-x,y);break;
+                }
+                result+=z*place;place*=3;
+            }
+            return result;
+        }
+        static int64_t shift(int op,int64_t value,int64_t count,int width) {
+            if(op==0) return count>=width ? (value==0?0:pow3(width)) : value*pow3((int)count);
+            if(op==1 && count>=width) return 0;
+            int n=(int)(count%width),digits[12];
+            for(int i=0;i<width;++i)digits[i]=digit(&value);
+            int64_t result=0,place=1;
+            for(int i=0;i<width;++i) {
+                int d=op==1?(i+n<width?digits[i+n]:0):op==2?digits[(i-n+width)%width]:digits[(i+n)%width];
+                result+=d*place;place*=3;
+            }
+            return result;
+        }
+        """;
+}

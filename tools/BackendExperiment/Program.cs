@@ -19,6 +19,7 @@ try
     int status = 0;
     string value = "0";
     try { value = new TirInterpreter().Run(program, limit).Number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+    catch (DivideByZeroException) { status = 7; }
     catch (OverflowException) { status = 1; }
     catch (ExecutionLimitExceededException) { status = 2; }
     catch (InvalidToleranceException) { status = 3; }

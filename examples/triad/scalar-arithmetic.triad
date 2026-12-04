@@ -1,0 +1,13 @@
+// Portable source: emit with --target REBEL6 or --target RV32I.
+func main() -> ti<12> {
+    var value: ti<12> = 1;
+    var i: ti<12> = 1;
+    while i <= 6 {
+        value *= i;
+        i++;
+    }
+    // 720 / -7 truncates toward zero to -102; -102 % 11 is -3.
+    value /= -7;
+    value %= 11;
+    return value;
+}

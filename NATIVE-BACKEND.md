@@ -38,11 +38,11 @@ This is a standalone **single-hart, M-mode semihosting** program, targeting the 
 - SSA values and branch-copy temporaries use X32–X52. Their combined requirement is limited to 21 registers; there are no spills or register reuse across distinct SSA definitions.
 - `t0` (X5) holds the budget; `t3` (X28) is bounds scratch.
 - `a1` (X11) contains the successful result, or zero on a trap.
-- `a2` (X12) contains status: 0 success, 1 overflow, 2 execution limit.
+- `a2` (X12) contains status: 0 success, 1 overflow, 2 execution limit, 3 negative tolerance, 4 invalid range, 5 negative digit count, 6 invalid digit index, 7 division/remainder by zero.
 - At exit, status is copied to `a0`, `a7` is set to 93, and `ECALL.T` requests termination. Result inspection will require register access in the future simulator harness; the process exit status carries only the status, not the numerical result.
 - X3 is reserved by the native ABI and is not allocated; `gp` is retired. X4 (`tp`) and all negative/system registers are also untouched.
 
-Budgets are 1–1,000,000 TIR operations. Generated checks and copies do not consume additional TIR budget units. Programs exceeding 400 assembly lines are rejected, conservatively bounding branch reach. Buffers, wider types, multiplication/division, tritwise operations, and other unsupported instructions are rejected explicitly. These limits keep the native experiment aligned with the existing baseline's supported subset; they are not limits of the full ISA.
+Budgets are 1–1,000,000 TIR operations. Generated checks and copies do not consume additional TIR budget units. Programs exceeding 400 assembly lines are rejected, conservatively bounding branch reach. Buffers and wider types are rejected explicitly. Scalar multiplication/division/remainder and ternary digit operations now have software lowerings; see [current target coverage](docs/targets.md). Tritwise binary operations additionally use scratch registers X53–X54. These limits keep the native experiment aligned with the existing baseline's supported subset; they are not limits of the full ISA.
 
 ## Check with Workbench
 

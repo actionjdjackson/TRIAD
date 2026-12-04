@@ -58,7 +58,7 @@ public static partial class TriadCompiler
                     var at=Take();Take();Expect("(");var name=Name();Expect(")");Expect(";");
                     if(functions.Count!=0||algebras.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
                     if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
-                    if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6 or RV32I.");
+                    if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
                     target=parsed;continue;
                 }
                 if(Current.Text=="@")

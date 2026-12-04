@@ -297,11 +297,24 @@ The frontend now supports distinct `bool`/`trit` values, `<=>`, bool-valued comp
 
 ### Algebra attributes and updates
 
-Use `@algebra(std)` or `@algebra(Consensus)` for lexical operator selection. Custom algebra declarations support single inheritance and validated overrides; functions retain their defining algebra. Statement `i++`/`i--` and compound assignment are implemented. Run `examples/triad/algebra.triad` and `examples/triad/updates.triad`; see [attribute design, semantics, and limits](docs/algebras.md). Other proposed @ attributes are not yet implemented.
+Use `@algebra(std)` or `@algebra(Consensus)` for lexical operator selection. Custom algebra declarations support single inheritance and validated overrides; functions retain their defining algebra. Statement `i++`/`i--` and compound assignment are implemented. Run `examples/triad/algebra.triad` and `examples/triad/updates.triad`; see [attribute design, semantics, and limits](docs/algebras.md). Other attributes, apart from the compilation targets below, remain proposals.
 
 ## Source compilation targets
 
-Use `@target(REBEL6);` or `@target(RV32I);` before declarations and `triad emit-asm`
+Use `@target(REBEL6);`, `@target(RV32I);`, or `@target(MacOS_ARM64);` before declarations and `triad emit-asm`
 to select an existing assembly backend. Portable files can instead use `--target`.
 See [target selection and limits](docs/targets.md), including conflict checks and
 the distinction between interpreter execution and native assembly emission.
+
+## Native Apple Silicon executable
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/target-macos-arm64.triad -o ./reaction-direction
+./reaction-direction
+```
+
+Prints `1 : trit` from a native ARM64 Mach-O executable. Requires macOS and Apple
+Clang (Xcode or Command Line Tools); the resulting program needs no .NET runtime.
+The compiler uses validated TIR, a C11 intermediate, and LLVM code generation.
+`emit-c`, `emit-llvm`, and `emit-asm` expose the intermediate artifacts. See
+[ARM64 usage, semantics, and limits](docs/targets.md#apple-silicon).

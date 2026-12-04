@@ -3,11 +3,683 @@
   "workbenchRevision": "4ed77bb8f2123a1556ae6f321a1f7e7c41286a62",
   "r2rBinarySha256": "08797b671a37990ccf514bf3daa1ef65d76a9faa784a173ca75ffff1d0fe9f66",
   "backendSha256": {
-    "R2RBackend.cs": "de47566ea33f0ccd71afc24f19f0fa73dfe2a390c9bbb7175b39cdb6e4126e00",
-    "NativeRebel6Backend.cs": "53cd527351bf779fa336afa0806dd391de9f882ba8b95fdde6dc2c9635eef877",
-    "TernaryScalarLowering.cs": "d30c46cdbc2abe7a3f04492a4d94ed4601ec9f6041b76e1bfd15b42618d6c0ac"
+    "R2RBackend.cs": "e05d513cae1b4babe278fce5d0fc664ccc6600594263045c089334ded7b23364",
+    "NativeRebel6Backend.cs": "22d7c8a281c810dc1dfe6746a8d33e796505ce09e60200149d6570e1d456e0c6",
+    "TernaryScalarLowering.cs": "e77e7fb0824d92f5b886c40a97a944901651c0e27977fdc5c9ba8190af7dfc6a"
   },
   "cases": [
+    {
+      "name": "tmul.checked-7-3",
+      "sourceSha256": "84706baafcd0dae8ebd56fc4aaaebd3635b9834584b68cca08d253aa37863875",
+      "expected": {
+        "status": 0,
+        "value": "21",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked--7-3",
+      "sourceSha256": "638a542e96cd8e40ac54fd2861e2ede33ef41db3454da3d9437709f7929c4f16",
+      "expected": {
+        "status": 0,
+        "value": "-21",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-7--3",
+      "sourceSha256": "e3bd8b668c221ab242d36292c36f7469cd5c6c0b71438b658fa57d770402873a",
+      "expected": {
+        "status": 0,
+        "value": "-21",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked--7--3",
+      "sourceSha256": "77d78bcd6e69d4073b368dcb9972668c1ed2cc1bc50759ecb9c71229d568d58e",
+      "expected": {
+        "status": 0,
+        "value": "21",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-0-0",
+      "sourceSha256": "4e3230df5c1c024f910add9243d5204fc04ee542707c8e4f39a93fdf47697952",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-1-0",
+      "sourceSha256": "fbb47c82483bb2886cbe7a305e6faa8ac17b4a95301375b86b409791b3821487",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked--265720--1",
+      "sourceSha256": "46b21a214fe2e08f06cbf0a307a939f770d76a8aa6ee4cd895f74d7f41b4c530",
+      "expected": {
+        "status": 0,
+        "value": "265720",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-265720-1",
+      "sourceSha256": "ac7a666e5ee3b5ca686cbc65af864496ed4702e9cf6a8fa4749a4f53a57487a3",
+      "expected": {
+        "status": 0,
+        "value": "265720",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-265720-265720",
+      "sourceSha256": "01b86bcb89fc706096f2e72cb1f75ee745d2d3aa74515f5f491a0386066fb8a1",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-132860-2",
+      "sourceSha256": "c522815690e5832d6b21fa90a45c21764fcf358e985cf346380e677eb67983f1",
+      "expected": {
+        "status": 0,
+        "value": "265720",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-132861-2",
+      "sourceSha256": "20c45a097a90149aa7b77a279d3443685f3bfcc0627b88c43d296d5e971cb841",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-515-515",
+      "sourceSha256": "fa1648afd1e8e4ae0cdf946d5885c673cd786896a2cd24c4ce9a6bc7b3ae343e",
+      "expected": {
+        "status": 0,
+        "value": "265225",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-516-516",
+      "sourceSha256": "e0da772f335a2fa08608e61679955ba16bc9197ff1fe4df74bfed26325bfaf5e",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-budget-2",
+      "sourceSha256": "01b86bcb89fc706096f2e72cb1f75ee745d2d3aa74515f5f491a0386066fb8a1",
+      "expected": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 2
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-budget-3",
+      "sourceSha256": "01b86bcb89fc706096f2e72cb1f75ee745d2d3aa74515f5f491a0386066fb8a1",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 3
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tmul.checked-budget-4",
+      "sourceSha256": "01b86bcb89fc706096f2e72cb1f75ee745d2d3aa74515f5f491a0386066fb8a1",
+      "expected": {
+        "status": 1,
+        "value": "0",
+        "maxSteps": 4
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-7-3",
+      "sourceSha256": "a5257cf5cbd0b6b1ed2310e35b2c3a3838fcc37e8152b1cbec541e2e8508a119",
+      "expected": {
+        "status": 0,
+        "value": "2",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked--7-3",
+      "sourceSha256": "61898813149d58faad4fdf3098ad551f7f5d5bfa45926b4b0260c1bf5cf242b8",
+      "expected": {
+        "status": 0,
+        "value": "-2",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-7--3",
+      "sourceSha256": "4607788ab9eb18343b9d3936cd259ddcaa77a8d51ef8a703a5ae2775793c617b",
+      "expected": {
+        "status": 0,
+        "value": "-2",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked--7--3",
+      "sourceSha256": "e80519577a91a4095fe1e74a8d1931c907e890014481f3fab3d4d5eceb2c51ce",
+      "expected": {
+        "status": 0,
+        "value": "2",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-0-0",
+      "sourceSha256": "44067cf97b0ac85adc7346503f53138ade57b24d1bacbde8085bd3845fe03717",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-1-0",
+      "sourceSha256": "1baa9d5fb4dec2c455397b7e2d1087ff3321018a213590ee864169418f3d2dce",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked--265720--1",
+      "sourceSha256": "e1ed971298f825efd5edbc43bc4b58816ee5f4bdfe3bf0940ce32bb2fe7cb435",
+      "expected": {
+        "status": 0,
+        "value": "265720",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-265720-1",
+      "sourceSha256": "667a2a7aa8e6553fe78c39211fa1cb3fcc693c11a3dedde2a0dfb4d543e497ff",
+      "expected": {
+        "status": 0,
+        "value": "265720",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-265720-265720",
+      "sourceSha256": "d0ebc836f80964b2b973f0e62b177da5372335d642b9ccf55b99ceb199b08224",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-132860-2",
+      "sourceSha256": "ceb7ea44b040169d2f64fc5e810987dc4766f12552117d52cb8709d8c8f90fed",
+      "expected": {
+        "status": 0,
+        "value": "66430",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-132861-2",
+      "sourceSha256": "c221cfabf239bc3768726f5d1f5ef4eb53d3120a7d459a08e90add9fe4563bd5",
+      "expected": {
+        "status": 0,
+        "value": "66430",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-515-515",
+      "sourceSha256": "59aeaab7803b9e5722dc73092a4bfda504a318b4e06094290f4a5bea7ef7c160",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-516-516",
+      "sourceSha256": "46832eb7301ba3f13caa6d2327fc2ed18e5a38e2381058417fdabe8d09130fea",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-budget-2",
+      "sourceSha256": "89c68d53cd0c06fab804c0e77a557444c6a77b6fba3a1f9f55163cdacc9563c4",
+      "expected": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 2
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-budget-3",
+      "sourceSha256": "89c68d53cd0c06fab804c0e77a557444c6a77b6fba3a1f9f55163cdacc9563c4",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 3
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "tdiv.checked-budget-4",
+      "sourceSha256": "89c68d53cd0c06fab804c0e77a557444c6a77b6fba3a1f9f55163cdacc9563c4",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 4
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-7-3",
+      "sourceSha256": "531385e5646553edd90fde33d0db71d1b9399532627e9ef5deb8546c2682f8b9",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem--7-3",
+      "sourceSha256": "5cfcebb112658ae32a8f50fae62f04bf1bceed0079da24ea3a55b8852d555cf6",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-7--3",
+      "sourceSha256": "f9eb2a56924f2720131fa449fd8d4d0008add0c304072a6de7ca27b5e0ab300d",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem--7--3",
+      "sourceSha256": "90fc68bad20233f1fb69c30c562cb9ec1dc0a9ff623af6f8132715be77923525",
+      "expected": {
+        "status": 0,
+        "value": "-1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-0-0",
+      "sourceSha256": "8b7d2a204ae76bced744d8a1c29af9586225a6ea19de7db17227ae9b24208f1e",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-1-0",
+      "sourceSha256": "dc7e45c547d335bdc7cd70af9704bf899485f9a85547a0440a8aa25f3acfdda5",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem--265720--1",
+      "sourceSha256": "ba723a734268f06d0a9940f3ca08ca80fff1f33eec227598f2c7b9a0ba373a32",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-265720-1",
+      "sourceSha256": "f995814caecbd48c90e0ab21ab0dbeabf50d2ab75987572bc67ccc81cb6c90e0",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-265720-265720",
+      "sourceSha256": "b964163cfecac08efc67d0e4f39cb0deba35767404638c35acf917b9218f6300",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-132860-2",
+      "sourceSha256": "d10e6078073c9e64ff26e00680458d6cd5f40e84d1b5b222a821456f1aeb80cb",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-132861-2",
+      "sourceSha256": "a03f1f4acf32dff4db5d4dfbbe703109278549b2c817f08174b1261a293b8297",
+      "expected": {
+        "status": 0,
+        "value": "1",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-515-515",
+      "sourceSha256": "958c23c31e89937e88a7a74f90718bcec9cc4eec84ffe91116c59666e0bf4509",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-516-516",
+      "sourceSha256": "df294d136e7b6afb49b4d08f8d4e2db1d71b231c40bf4290b1182e74581460a9",
+      "expected": {
+        "status": 0,
+        "value": "0",
+        "maxSteps": 20
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-budget-2",
+      "sourceSha256": "f200170394531f504ba48dcb873269999495d41b33d011856bb9c327bd000f58",
+      "expected": {
+        "status": 2,
+        "value": "0",
+        "maxSteps": 2
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-budget-3",
+      "sourceSha256": "f200170394531f504ba48dcb873269999495d41b33d011856bb9c327bd000f58",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 3
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "trem-budget-4",
+      "sourceSha256": "f200170394531f504ba48dcb873269999495d41b33d011856bb9c327bd000f58",
+      "expected": {
+        "status": 7,
+        "value": "0",
+        "maxSteps": 4
+      },
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
     {
       "name": "band-103-100-2",
       "sourceSha256": "17c70dee5e098b787bd8f0287103a88fd5a815a13992e6b62f258358459a84dd",

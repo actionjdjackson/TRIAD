@@ -29,7 +29,7 @@ def main():
         if not path.is_file():
             raise RuntimeError(f"Build the documented backend tools first: missing {path}")
     sources = [(name, (ROOT / f"examples/triad/{name}.triad").read_text(), value)
-               for name, value in [("sum", 55), ("diamond", -1), ("polarity", 7), ("lazy-selection", 1), ("boolean", 1), ("algebra", -1), ("updates", 55), ("reaction-direction", 1)]]
+               for name, value in [("sum", 55), ("diamond", -1), ("polarity", 7), ("lazy-selection", 1), ("boolean", 1), ("algebra", -1), ("updates", 55), ("reaction-direction", 1), ("scalar-arithmetic", -3)]]
     for sign in [-1, 0, 1]:
         sources.append((f"select-{sign}", f"func main() -> ti<2> {{ let s: trit = {sign}; return s : -4 : 0 : +4; }}", sign * 4))
         sources.append((f"activate-{sign}", f"func main() -> bool {{ let s: trit = {sign}; var b: bool = false; if s {{ b = true; }} return b; }}", int(sign != 0)))

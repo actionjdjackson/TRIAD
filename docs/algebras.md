@@ -95,7 +95,7 @@ Compound forms are `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, and `^=` when the u
 
 ## What else could use @?
 
-`@target(REBEL6);` and `@target(RV32I);` are now implemented as file-level selections; see [targets](targets.md).
+`@target(REBEL6);`, `@target(RV32I);`, and `@target(MacOS_ARM64);` are now implemented as file-level selections; see [targets](targets.md).
 
 The remaining attributes below are **future design candidates**, not implemented:
 

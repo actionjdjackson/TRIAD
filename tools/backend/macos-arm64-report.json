@@ -1,0 +1,110 @@
+{
+  "host": "macOS-26.4.1-x86_64-i386-64bit-Mach-O",
+  "nativeArchitecture": "arm64",
+  "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "backendSha256": "facd799ca03b06398e721d8a48e4fe6a628e6e345d840ea1347b2f40bfee01ae",
+  "llvmRoundTripExecuted": true,
+  "cliFailureChecks": 4,
+  "cases": [
+    {
+      "name": "sum",
+      "sourceSha256": "7f0ed1d34c2214ab6a868228f05cd7492c58d3a3fc578c772fea0fb6838ba393",
+      "result": "55 : ti<12>",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "diamond",
+      "sourceSha256": "6ab0c80c584e30d730bf2f026e553679609f911593fcc24d4574657cd1203470",
+      "result": "-1 : ti<12>",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "polarity",
+      "sourceSha256": "8559a90d3e050019b6b38f96f7744a5a67108048bf7e2214861b930489b1c703",
+      "result": "7 : ti<12>",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "lazy-selection",
+      "sourceSha256": "b0fd6936b10435dd978e5c6186d1ca114fd706d7ccfcad455154a946bec76201",
+      "result": "1 : ti<2>",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "boolean",
+      "sourceSha256": "a58ae91fd6da6db34f17e6a625f738d6f53513cc852a4e9771de653ae98d2c34",
+      "result": "true : bool",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "algebra",
+      "sourceSha256": "93e4dd1e6eb3a58e80d5f88cf950b93f32c9ccda7604c005fd0d458a1b45188b",
+      "result": "-1 : trit",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "updates",
+      "sourceSha256": "31604a9e308f3065a14747c0ac88ebc7a0e04b656328cd189040baad7fc89d5d",
+      "result": "55 : ti<12>",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "reaction-direction",
+      "sourceSha256": "d41bfb9141439b65e98c8c1a2436aaadcfed20b055943fe900e2175ea40767b0",
+      "result": "1 : trit",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "scalar-arithmetic",
+      "sourceSha256": "067d3b5206f33b7bdb55f54918c8d64f346df5498cb5342abf4bd18fc697e74f",
+      "result": "-3 : ti<12>",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "target-macos-arm64",
+      "sourceSha256": "b03f29f22e3df6b690fec3167779bdac0de5952e524c900ceaa9f3eb91491dcd",
+      "result": "1 : trit",
+      "nativeExecuted": true,
+      "architecture": "Mach-O 64-bit executable arm64"
+    },
+    {
+      "name": "overflow",
+      "nativeExecuted": true,
+      "status": 1,
+      "diagnostic": "TRIAD runtime error: checked overflow (status 1)"
+    },
+    {
+      "name": "divide-zero",
+      "nativeExecuted": true,
+      "status": 7,
+      "diagnostic": "TRIAD runtime error: division by zero (status 7)"
+    },
+    {
+      "name": "negative-tolerance",
+      "nativeExecuted": true,
+      "status": 3,
+      "diagnostic": "TRIAD runtime error: negative tolerance (status 3)"
+    },
+    {
+      "name": "budget",
+      "nativeExecuted": true,
+      "status": 2,
+      "diagnostic": "TRIAD runtime error: execution limit (status 2)"
+    },
+    {
+      "name": "loop-budget",
+      "nativeExecuted": true,
+      "status": 2,
+      "diagnostic": "TRIAD runtime error: execution limit (status 2)"
+    }
+  ]
+}

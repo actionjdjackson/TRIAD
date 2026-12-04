@@ -47,6 +47,7 @@ public sealed class TernaryBackendTests
     {
         long value=0,status=0;
         try{value=(long)new TirInterpreter().Run(program,budget).Number;}
+        catch(DivideByZeroException){status=7;}
         catch(OverflowException){status=1;}
         catch(ExecutionLimitExceededException){status=2;}
         catch(InvalidToleranceException){status=3;}
@@ -162,6 +163,69 @@ public sealed class TernaryBackendTests
             done: ret %flipped
             }
             """));
+    }
+
+    private static TirProgram Arithmetic(int a,int b,int width,int operation)
+    {
+        var t=TirType.Ti(width);
+        TirInstruction op=operation switch
+        {
+            0=>new MulOp("r",t,"a","b"),
+            1=>new DivOp("r",t,"a","b"),
+            _=>new RemOp("r",t,"a","b")
+        };
+        return Program(t,C("a",t,a),C("b",t,b),op);
+    }
+    [TestMethod]
+    public void ScalarArithmeticExhaustiveSmallWidths()
+    {
+        for(int width=1;width<=3;width++)
+        {
+            int max=(int)TirType.Ti(width).MaxValue;
+            for(int a=-max;a<=max;a++)for(int b=-max;b<=max;b++)for(int op=0;op<3;op++)
+                Check(Arithmetic(a,b,width,op));
+        }
+    }
+    [TestMethod]
+    public void ScalarArithmeticExtremesEveryWidthAndRandomInputs()
+    {
+        for(int width=1;width<=12;width++)
+        {
+            int max=(int)TirType.Ti(width).MaxValue;
+            foreach(int a in new[]{-max,-1,0,1,max})foreach(int b in new[]{-max,-1,0,1,max})
+                for(int op=0;op<3;op++)Check(Arithmetic(a,b,width,op));
+        }
+        var random=new Random(7219);
+        for(int i=0;i<150;i++)for(int op=0;op<3;op++)
+            Check(Arithmetic(random.Next(-265720,265721),random.Next(-265720,265721),12,op));
+        foreach(var (a,b) in new[]{(515,515),(516,515),(516,516),(132860,2),(132861,2),(-132860,-2),(-132861,2)})
+            Check(Arithmetic(a,b,12,0));
+    }
+    [TestMethod]
+    public void ScalarArithmeticBudgetLazyTrapsAndLoops()
+    {
+        for(int op=0;op<3;op++)for(int budget=1;budget<=5;budget++)
+        {
+            Check(Arithmetic(4,op==0?4:0,2,op),budget);
+            Check(Arithmetic(4,1,2,op),budget);
+        }
+        foreach(string op in new[]{"tmul.checked","tdiv.checked","trem"})
+            Check(TirParser.Parse($$"""
+                func @f() -> ti<2> {
+                entry: %a: ti<2> = const 4 %b: ti<2> = const {{(op=="tmul.checked"?4:0)}} %c: trit = const -1
+                switch3 %c, good, bad, bad
+                good: ret %a
+                bad: %r: ti<2> = {{op}} %a, %b ret %r
+                }
+                """));
+        Check(Triad.Language.TriadCompiler.Compile("""
+            func main() -> ti<12> {
+                var x: ti<12> = 1; var i: ti<12> = 1;
+                while i <= 6 { x *= i; i++; }
+                x /= -7; x %= 11;
+                return x;
+            }
+            """).Program);
     }
 
 }

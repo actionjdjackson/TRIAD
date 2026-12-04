@@ -131,6 +131,8 @@ public sealed class TriadCompilerTests
         Assert.AreEqual(C("return 2 + 3;").TirText,C("return 2 + 3;").TirText);
         var c=C("return 2 * 3;");
         Assert.AreEqual(new BigInteger(6),new TirInterpreter().Run(c.Validated).Number);
-        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(c.Validated));
+        _=NativeRebel6Backend.Emit(c.Validated);
+        _=R2RBackend.Emit(c.Validated);
+        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(C("return 1;","ti<13>").Validated));
     }
 }

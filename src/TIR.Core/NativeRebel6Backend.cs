@@ -126,7 +126,7 @@ public static class NativeRebel6Backend
                         Edge(s.Greater); Line(less+":"); Edge(s.Less); Line(equal+":"); Edge(s.Equal); break;
                 }
             }
-            foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6)})
+            foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7)})
             {
                 Line(label+":");Li("a2",status);Li("a1",0);Jump("finish");
             }

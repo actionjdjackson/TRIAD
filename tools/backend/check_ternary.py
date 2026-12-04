@@ -15,6 +15,11 @@ def cases():
         result = result or f"ti<{width}>"
         declarations = " ".join(f"%{name}: {ty or f'ti<{width}>'} = const {value}" for name, value, ty in values)
         return f"func @f() -> {result} {{entry: {declarations} %r: {result} = {op} ret %r}}"
+    for op in ["tmul.checked","tdiv.checked","trem"]:
+        for a,b in [(7,3),(-7,3),(7,-3),(-7,-3),(0,0),(1,0),(-265720,-1),(265720,1),(265720,265720),(132860,2),(132861,2),(515,515),(516,516)]:
+            yield f"{op}-{a}-{b}",program(f"{op} %a, %b",[("a",a,None),("b",b,None)]),20
+        for budget in [2,3,4]:
+            yield f"{op}-budget-{budget}",program(f"{op} %a, %b",[("a",265720,None),("b",265720 if op=="tmul.checked" else 0,None)]),budget
     for a,b,e in [(103,100,2),(102,100,2),(98,100,2),(97,100,2),(265720,-265720,265720),(-265720,265720,265720),(1,0,-1),(0,0,0)]:
         yield f"band-{a}-{b}-{e}",program("tcmp.band %a, %b, %e",[("a",a,None),("b",b,None),("e",e,None)],result="trit"),20
     for v,lo,hi in [(-4,-2,2),(-2,-2,2),(2,-2,2),(4,-2,2),(0,2,-2)]:

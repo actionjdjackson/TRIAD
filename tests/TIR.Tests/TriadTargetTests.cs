@@ -40,7 +40,7 @@ public sealed class TriadTargetTests
     [DataRow("RV32I")]
     public void TargetChecksRejectUnsupportedWidthsAndInstructions(string target)
     {
-        foreach(string body in new[]{"func main() -> ti<13> { return 1; }", "func main() -> ti<12> { return 2 * 3; }"})
+        foreach(string body in new[]{"func main() -> ti<13> { return 1; }"})
         {
             var error=Assert.ThrowsExactly<NotSupportedException>(()=>TriadCompiler.Compile($"@target({target});"+body));
             StringAssert.Contains(error.Message,$"Target {target}:");

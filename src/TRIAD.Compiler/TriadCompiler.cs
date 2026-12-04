@@ -459,7 +459,7 @@ public static partial class TriadCompiler
             }
             output.AppendLine("}");string text=output.ToString();var program=TirParser.Parse(text,source+" (generated TIR)");
             var compilation=new Compilation(program,TirValidator.Validate(program),text) { Target=target };
-            if(target is not null)TriadTargets.EmitAssembly(compilation);
+            if(target is not null)TriadTargets.Validate(compilation);
             return compilation;
         }
     }

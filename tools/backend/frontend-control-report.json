@@ -3,9 +3,9 @@
   "workbenchRevision": "4ed77bb8f2123a1556ae6f321a1f7e7c41286a62",
   "r2rBinarySha256": "08797b671a37990ccf514bf3daa1ef65d76a9faa784a173ca75ffff1d0fe9f66",
   "compilerSha256": {
-    "TriadAlgebras.cs": "244d12a83bb18d7ab147ccbd3f4a6165dd780c1d68995548cfbe564742a5aa18",
-    "TriadCompiler.cs": "e50475a534b8a987173f4e23ec84fa554c02d030b6e22b8a54df201d339597bd",
-    "TriadTargets.cs": "a288b6ba2d5aa6feea6b356907bf50dd844ef91d101a1239552bed69dc5c2399"
+    "TriadAlgebras.cs": "091c10689bf11394aeeecaf199bfc5cafad6a29d8c5cc0b541b3653e7957dbc9",
+    "TriadCompiler.cs": "b13501af37b26df342da084055abeee45d3fe8ffa7e3e15a8e5889d76f61e87f",
+    "TriadTargets.cs": "1636eb9b7bb7082fe61612ef9e188ba9fc334fd25f3bed4e83498978a63e45e6"
   },
   "cases": [
     {
@@ -82,6 +82,16 @@
       "name": "reaction-direction",
       "sourceSha256": "d41bfb9141439b65e98c8c1a2436aaadcfed20b055943fe900e2175ea40767b0",
       "reference": "1 : trit",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "scalar-arithmetic",
+      "sourceSha256": "067d3b5206f33b7bdb55f54918c8d64f346df5498cb5342abf4bd18fc697e74f",
+      "reference": "-3 : ti<12>",
       "rv32iMatched": true,
       "r2rRebel6Matched": true,
       "nativeAssembled": true,

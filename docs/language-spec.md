@@ -101,9 +101,14 @@ dotnet run --project src/TRIAD.Cli -c Release --no-build -- emit-native examples
 dotnet run --project src/TRIAD.Cli -c Release --no-build -- emit-r2r examples/triad/sum.triad
 ```
 
-Each command accepts an optional final positive `max-steps` argument (default 100,000). Assembly backends additionally restrict this to at most 1,000,000. Emission writes to standard output; redirect it to a file if desired. Shell redirection can truncate an existing file before compilation runs, so choose a fresh destination.
+Each command accepts an optional final positive `max-steps` argument (default 100,000). The REBEL6 and RV32I research backends additionally restrict this to at most 1,000,000; MacOS_ARM64 accepts any positive 32-bit budget. Emission writes to standard output; redirect it to a file if desired. Shell redirection can truncate an existing file before compilation runs, so choose a fresh destination.
 
-Exit codes: 0 success, 1 runtime trap, 2 invalid source/options or unsupported backend feature. `run` executes compiled TIR in the reference interpreter. It does not execute native machine code. The scalar backends support a smaller subset than the frontend, so valid programs using multiplication, division, remainder, or wider integers can run in the interpreter while being rejected by assembly emission. See [the baseline backend](../BACKEND.md) and [native emission](../NATIVE-BACKEND.md).
+Exit codes: 0 success, 1 runtime trap, 2 invalid source/options or unsupported backend feature. `run` executes compiled TIR in the reference interpreter. It does not execute native machine code. The scalar backends support a smaller subset than the frontend, so valid programs using integers wider than 12 trits can run in the interpreter while being rejected by assembly emission. Integer multiplication, division, and remainder now lower to all three targets with checked TIR semantics; see [target coverage](targets.md). See [the baseline backend](../BACKEND.md) and [native emission](../NATIVE-BACKEND.md).
+
+`@target(MacOS_ARM64);` selects native Apple Silicon compilation. `build` requires
+`-o executable`; it compiles through generated C11 and Apple Clang/LLVM, then links
+a macOS ARM64 executable. `emit-c`, `emit-llvm`, and `emit-asm` expose its stages.
+See [native build commands and runtime exit codes](targets.md#apple-silicon).
 
 ## Floating-point integration status
 
