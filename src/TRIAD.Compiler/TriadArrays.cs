@@ -1,0 +1,124 @@
+using Triad.Tir;
+
+namespace Triad.Language;
+
+public static partial class TriadCompiler
+{
+    private static readonly TirType CountType=TirType.Ti(40);
+    private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
+    private sealed partial class Compiler
+    {
+        private TirType? ArrayNatural(Expr e,Dictionary<string,Binding> env,int nesting)
+        {
+            if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if(e.At.Text=="#array")
+            {
+                var element=e.Arguments!.Select(a=>Natural(a,env,nesting+1)).FirstOrDefault(t=>t is not null);
+                if(element?.Kind=="buf")throw Error(e.At,"Nested arrays are not supported.");
+                return element is null?null:TirType.Buffer(element);
+            }
+            var receiver=Natural(e.Left!,env,nesting+1);
+            return e.At.Text switch {".count"=>CountType,"#index"=>receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
+        }
+        private Bound BindIndex(Expr e,Dictionary<string,Binding> env,int nesting)
+        {
+            var value=Bind(e,env,Natural(e,env,nesting)??CountType,nesting);
+            if(value.Type.Kind!="ti")throw Error(e.At,"Array indices and pop counts require ti<N> values.");
+            return value;
+        }
+        private Bound BindArray(Expr e,Dictionary<string,Binding> env,TirType? expected,int nesting)
+        {
+            if(e.At.Text=="#array")
+            {
+                var type=expected??ArrayNatural(e,env,nesting)??TirType.Buffer(TirType.Ti(12));
+                if(type.Kind!="buf")throw Error(e.At,"An array literal requires an array type.");
+                return new(e.At,type,"array-literal",Choices:e.Arguments!.Select(a=>Bind(a,env,type.ElementType,nesting)).ToArray());
+            }
+            var receiver=Bind(e.Left!,env,null,nesting);
+            if(receiver.Type.Kind!="buf")throw Error(e.At,"Array operations require an array receiver.");
+            if(e.At.Text=="#index")return new(e.At,receiver.Type.ElementType!,"array-index",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
+            if(e.At.Text==".count")
+            {
+                if(e.Arguments is not null)throw Error(e.At,"Use array.count without parentheses.");
+                return new(e.At,CountType,"array-count",Left:receiver);
+            }
+            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, push, or pop.");
+            if(receiver.Operation!="name"||!env[receiver.Name!].Mutable)throw Error(e.At,"push/pop require a named mutable array declared with var.");
+            if(e.At.Text==".push")
+            {
+                if(e.Arguments is not {Length:1})throw Error(e.At,"push expects one element or matching array.");
+                var argument=e.Arguments[0];var type=Natural(argument,env,nesting);
+                bool array=argument.At.Text=="#array"||type?.Kind=="buf";
+                var value=Bind(argument,env,array?receiver.Type:receiver.Type.ElementType,nesting);
+                return new(e.At,receiver.Type,"array-push",Name:receiver.Name,Left:receiver,Right:value);
+            }
+            if(e.Arguments is {Length:>1})throw Error(e.At,"pop accepts zero or one count argument.");
+            bool many=e.Arguments is {Length:1};
+            return new(e.At,many?receiver.Type:receiver.Type.ElementType!,many?"array-pop-many":"array-pop",Name:receiver.Name,Left:receiver,
+                Right:many?BindIndex(e.Arguments![0],env,nesting):null);
+        }
+        private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
+        private string CopyIfArray(TirType type,string value,Block current)=>type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
+        private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
+        {
+            if(e.Operation=="array-literal")
+            {
+                string length=Const(current,CountType,e.Choices!.Length),buffer=Emit(current,e.Type,$"mem.alloc {length}");
+                for(int i=0;i<e.Choices.Length;i++)
+                {
+                    string value=Value(e.Choices[i],env,ref current),index=Const(current,CountType,i);
+                    Effect(current,$"mem.store {buffer}, {index}, {value}");
+                }
+                return buffer;
+            }
+            if(e.Operation is "array-count" or "array-index")
+            {
+                string buffer=Value(e.Left!,env,ref current);
+                if(e.Operation=="array-count")return Emit(current,CountType,$"mem.len {buffer}");
+                string index=Value(e.Right!,env,ref current);
+                return Emit(current,e.Type,$"mem.load {buffer}, {index}");
+            }
+            // Arguments execute first. A nested pop/push updates the receiver before
+            // this mutation, so a.push(a.pop) removes and then re-appends its last item.
+            string? argument=e.Right is null?null:Value(e.Right,env,ref current);
+            var binding=env[e.Name!];string source=binding.Value;
+            if(e.Operation=="array-push")
+            {
+                if(e.Right!.Type.Kind!="buf")
+                {
+                    string one=Const(current,CountType,1),single=Emit(current,binding.Type,$"mem.alloc {one}"),zero=Const(current,CountType,0);
+                    Effect(current,$"mem.store {single}, {zero}, {argument}");argument=single;
+                }
+                string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
+                env[e.Name!]=binding with {Value=combined};return combined;
+            }
+            string lengthValue=Emit(current,CountType,$"mem.len {source}");
+            string count=argument is null?Const(current,CountType,1):e.Right!.Type==CountType?argument:Emit(current,CountType,$"tconvert.checked {argument}");
+            string remaining=Emit(current,CountType,$"tsub.checked {lengthValue}, {count}");
+            string removed=e.Operation=="array-pop"?Emit(current,e.Type,$"mem.load {source}, {remaining}")
+                :Emit(current,binding.Type,$"mem.slice {source}, {remaining}, {count}");
+            string start=Const(current,CountType,0);
+            string shortened=Emit(current,binding.Type,$"mem.slice {source}, {start}, {remaining}");
+            env[e.Name!]=binding with {Value=shortened};return removed;
+        }
+        private Block? LowerFor(Statement statement,Dictionary<string,Binding> env,Block current)
+        {
+            if(env.ContainsKey(statement.Name!))throw Error(statement.At,"Loop variable cannot shadow an existing name.");
+            var iterable=Bind(statement.Value!,env);
+            if(iterable.Type.Kind!="buf")throw Error(statement.At,"for-in requires an array.");
+            string value=Value(iterable,env,ref current),snapshot=CopyIfArray(iterable.Type,value,current);
+            string id=Fresh(),arrayName="#array"+id,indexName="#index"+id;
+            var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(CountType,true,Const(current,CountType,0))};
+            Token At(string s)=>statement.At with {Text=s};
+            Expr NameExpr(string s)=>new(At(s));
+            var array=NameExpr(arrayName);var index=NameExpr(indexName);
+            var condition=new Expr(At("<"),index,new(At(".count"),Left:array));
+            var body=new List<Statement>{new(At("let"),statement.Name,iterable.Type.ElementType,Value:new(At("#index"),Left:array,Right:index)),
+                new(At("@"),Algebra:"std",Body:[new(At(indexName),indexName,Value:new(At("+"),index,new(At("1"))),Update:"=")])};
+            body.AddRange(statement.Body!);
+            var lowered=Lower([new(At("while"),Value:condition,Body:body)],scoped,current);
+            if(lowered.End is not null)foreach(string name in env.Keys.ToArray())env[name]=lowered.Env[name];
+            return lowered.End;
+        }
+    }
+}

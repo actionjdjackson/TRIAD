@@ -51,6 +51,32 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         return new(default, buffer);
     }
 
+    internal RuntimeValue Copy(RuntimeValue value)=>Slice(value,0,value.Buffer!.Cells.Length);
+    internal RuntimeValue Slice(RuntimeValue value,BigInteger start,BigInteger count)
+    {
+        var source=value.Buffer!;
+        if(start.Sign<0||count.Sign<0||start>source.Cells.Length||count>source.Cells.Length-start)
+            throw new MemoryTrapException("IndexOutOfBounds","Array slice/pop range is outside the array.");
+        var result=Allocate(TirType.Buffer(source.ElementType),count);
+        Array.Copy(source.Cells,(int)start,result.Buffer!.Cells,0,(int)count);
+        return result;
+    }
+    internal RuntimeValue Concat(RuntimeValue left,RuntimeValue right)
+    {
+        var a=left.Buffer!;var b=right.Buffer!;
+        var result=Allocate(TirType.Buffer(a.ElementType),(BigInteger)a.Cells.Length+b.Cells.Length);
+        Array.Copy(a.Cells,0,result.Buffer!.Cells,0,a.Cells.Length);
+        Array.Copy(b.Cells,0,result.Buffer.Cells,a.Cells.Length,b.Cells.Length);
+        return result;
+    }
+    internal static void Print(RuntimeValue value,TextWriter output)
+    {
+        if(value.Buffer is not { } buffer){output.WriteLine(value.Scalar.DisplayValue());return;}
+        output.Write('[');
+        for(int i=0;i<buffer.Cells.Length;i++){if(i!=0)output.Write(", ");output.Write(buffer.Cells[i].DisplayValue());}
+        output.WriteLine(']');
+    }
+
     private static int Index(RuntimeBuffer buffer, BigInteger index)
     {
         if (index.Sign < 0 || index >= buffer.Cells.Length)

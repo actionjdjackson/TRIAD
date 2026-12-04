@@ -2,10 +2,10 @@ namespace Triad.Tir;
 
 public sealed class TirInterpreter
 {
-    public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000) =>
-        Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations);
+    public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
+        Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations, output);
 
-    public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000)
+    public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null)
     {
         ArgumentNullException.ThrowIfNull(validated);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
@@ -34,6 +34,7 @@ public sealed class TirInterpreter
             foreach (var instruction in block.Instructions)
             {
                 CountStep();
+                if(instruction is PrintOp print){MemoryState.Print(values[print.Value],output??Console.Out);continue;}
                 if (instruction is StoreOp store)
                 {
                     MemoryState.Store(values[store.Buffer], values[store.Index].Number, values[store.Value].Scalar);
@@ -47,6 +48,9 @@ public sealed class TirInterpreter
                     FloatCompareOp a=>FloatExecution.Compare(a.Predicate,values[a.Left].Scalar.Float!,values[a.Right].Scalar.Float!),
                     FloatClassOp a=>FloatExecution.Classify(a.Class,values[a.Operand].Scalar.Float!),
                     FloatConvertOp a=>FloatExecution.Convert(a,values[a.Operand].Scalar),
+                    BufferCopyOp a=>memory.Copy(values[a.Buffer]),
+                    BufferConcatOp a=>memory.Concat(values[a.Left],values[a.Right]),
+                    BufferSliceOp a=>memory.Slice(values[a.Buffer],values[a.Start].Number,values[a.Count].Number),
                     ConstOp c => c.Value,
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),

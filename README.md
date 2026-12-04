@@ -329,7 +329,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- build examples/tree-lookup.tir 
 ./tree-lookup
 ```
 
-Returns `22 : ti<12>`. Source-level array/string syntax is the next layer;
+Returns `22 : ti<12>`. Source arrays are now supported; strings remain a future layer;
 [typed-memory semantics and budget options](docs/targets.md#native-typed-memory)
 are available at the TIR level now.
 
@@ -395,4 +395,20 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/float-buffer-third
 ```
 
 Output: `1 : tf<18,9>`. See [float buffer semantics](MEMORY.md#float-buffers).
-Source array syntax is still pending.
+Source arrays now expose these buffers; see [arrays and output](docs/arrays.md).
+
+
+### Source arrays, push/pop, and iteration
+
+```triad
+var items: [ti<12>] = [1, 2, 3];
+items.push([4, 5]);
+let removed: [ti<12>] = items.pop(2); // [4, 5]
+let last: ti<12> = items.pop;        // 3
+for item in items { print(item); }
+```
+
+Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.triad`.
+Array assignment copies values; `let` protects contents; iteration uses a snapshot.
+The interpreter and Apple Silicon NativeAOT support these operations. See
+[the array guide](docs/arrays.md) for syntax, semantics, budgets, and current limits.

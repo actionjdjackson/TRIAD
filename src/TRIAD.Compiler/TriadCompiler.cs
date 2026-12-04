@@ -30,7 +30,7 @@ public static partial class TriadCompiler
         BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
-        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null);
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null);
     private sealed record Binding(TirType Type, bool Mutable, string Value);
     private sealed class Block(string name)
     {
@@ -54,7 +54,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=1,column=1;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[{}();:,.@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 var m=pattern.Match(text,i);
@@ -72,12 +72,18 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","override","infix","prefix"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
         private TirType Type()
         {
+            if(Match("["))
+            {
+                Enter();var at=Current;var element=Type();Expect("]");depth--;
+                if(element.Kind=="buf")throw Error(at,"Nested arrays are not supported yet.");
+                return TirType.Buffer(element);
+            }
             if(Match("trit"))return TirType.Trit;
             if(Match("bool"))return TirType.Bool;
             if(Match("tf"))
@@ -138,6 +144,20 @@ public static partial class TriadCompiler
                 }
                 result=new(at,Value:condition,Body:body,Else:other,Arms:arms);
             }
+            else if(Match("for"))
+            {
+                var name=Name();Expect("in");var iterable=Expression();result=new(at,name.Text,Value:iterable,Body:Body());
+            }
+            else if(Match("print"))
+            {
+                Expect("(");var value=Expression();Expect(")");Expect(";");result=new(at,Value:value);
+            }
+            else if(Current.Text is not ("<eof>" or "return") && tokens[position+1].Text is "." or "[")
+            {
+                var destination=Expression();
+                if(Match("=")){var value=Expression();Expect(";");result=new(at with {Text="#set-index"},Value:value,Destination:destination);}
+                else {Expect(";");result=new(at with {Text="#expression"},Value:destination);}
+            }
             else if(Match("return")){var value=Expression();Expect(";");result=new(at,Value:value);}
             else
             {
@@ -162,6 +182,12 @@ public static partial class TriadCompiler
             Enter();Expr left;
             if(Current.Text is "-" or "+" or "!"){var at=Take();left=new(at,Right:Expression(9));}
             else if(Match("(")){left=Expression() with {Parenthesized=true};Expect(")");}
+            else if(Current.Text=="[")
+            {
+                var at=Take();var elements=new List<Expr>();
+                if(!Match("]")){do {elements.Add(Expression());}while(Match(","));Expect("]");}
+                left=new(at with {Text="#array"},Arguments:elements.ToArray());
+            }
             else if(Current.Text=="tf")
             {
                 var at=Current;var type=Type();
@@ -196,6 +222,20 @@ public static partial class TriadCompiler
                     left=left with {Arguments=args.ToArray()};
                 }
             }
+            while(Current.Text is "[" or ".")
+            {
+                var at=Take();
+                if(at.Text=="["){var index=Expression();Expect("]");left=new(at with {Text="#index"},Left:left,Right:index);}
+                else
+                {
+                    var member=Name();Expr[]? args=null;
+                    if(Match("("))
+                    {
+                        var list=new List<Expr>();if(!Match(")")){do{list.Add(Expression());}while(Match(","));Expect(")");}args=list.ToArray();
+                    }
+                    left=new(member with {Text="."+member.Text},Left:left,Arguments:args);
+                }
+            }
             while(Precedence(Current.Text)>=minimum)
             {
                 var at=Take();left=new(at,left,Expression(Precedence(at.Text)+1));
@@ -217,6 +257,7 @@ public static partial class TriadCompiler
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if(IsArrayExpression(e))return ArrayNatural(e,env,nesting+1);
             if(e.ExplicitType is not null)return e.ExplicitType;
             if(e.Arguments is not null&&FloatClassName(e.At.Text) is not null)return TirType.Bool;
             if(e.Arguments is not null)return e.At.Text=="BandedComparison"?TirType.Trit:GetFunction(e.At).ReturnType;
@@ -229,6 +270,12 @@ public static partial class TriadCompiler
         private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if(IsArrayExpression(e))
+            {
+                var bound=BindArray(e,env,expected,nesting+1);
+                if(expected is not null&&bound.Type!=expected)throw Error(e.At,$"Expected {expected}, found {bound.Type}; implicit conversions are not allowed.");
+                return bound;
+            }
             Bound result;
             TirType Context()=>expected??Natural(e,env)??TirType.Ti(12);
             Bound Child(Expr x,TirType? type=null)=>Bind(x,env,type,nesting+1);
@@ -321,6 +368,7 @@ public static partial class TriadCompiler
             {
                 var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
                 var a=Child(e.Left,operandType);var b=Child(e.Right!,operandType);
+                if(operandType.Kind=="buf")throw Error(e.At,"Array comparisons are not supported; compare elements or counts.");
                 if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
                 if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
                 result=new(e.At,e.At.Text=="<=>"?TirType.Trit:TirType.Bool,e.At.Text,Left:a,Right:b);
@@ -339,6 +387,7 @@ public static partial class TriadCompiler
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation.StartsWith("array-",StringComparison.Ordinal))return ArrayValue(e,env,ref current);
             if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
             if(e.Operation is "fconvert" or "itof" or "ftoi.checked" or "classify")
             {
@@ -358,19 +407,25 @@ public static partial class TriadCompiler
             if(e.Operation=="call")
             {
                 var values=new List<string>();
-                foreach(var arg in e.Choices!)values.Add(Value(arg,env,ref current));
+                foreach(var arg in e.Choices!){string value=Value(arg,env,ref current);values.Add(CopyIfArray(arg.Type,value,current));}
                 return Inline(e.Function!,values.ToArray(),ref current);
             }
             if(e.Operation=="select")
             {
                 string selector=Value(e.Left!,env,ref current);
-                var arms=new[]{NewBlock(),NewBlock(),NewBlock()};var join=NewBlock();
-                string result=Fresh();join.Parameters.Add($"{result}: {e.Type}");
+                var arms=new[]{NewBlock(),NewBlock(),NewBlock()};
                 current.Terminator=$"switch3 {selector}, {arms[0].Name}, {arms[1].Name}, {arms[2].Name}";
+                var paths=new List<(Block? End,Dictionary<string,Binding> Env)>();var results=new List<string>();
                 for(int i=0;i<3;i++)
                 {
-                    var tail=arms[i];string v=Value(e.Choices![i],env,ref tail);
-                    tail.Terminator="br "+Target(join,[v]);
+                    var tail=arms[i];var armEnv=new Dictionary<string,Binding>(env);
+                    results.Add(Value(e.Choices![i],armEnv,ref tail));paths.Add((tail,armEnv));
+                }
+                var join=Join(env,paths)!;string result=Fresh();join.Parameters.Add($"{result}: {e.Type}");
+                for(int i=0;i<3;i++)
+                {
+                    string edge=paths[i].End!.Terminator!;
+                    paths[i].End!.Terminator=edge[..^1]+(edge.EndsWith("()",StringComparison.Ordinal)?"":", ")+results[i]+")";
                 }
                 current=join;return result;
             }
@@ -469,12 +524,36 @@ public static partial class TriadCompiler
                         finally {activeAlgebra=previous;activeRounding=previousRounding;}
                         break;
                     }
+                    case "print":
+                    {
+                        string value=Value(Bind(s.Value!,env),env,ref active);Effect(active,$"print {value}");current=active;break;
+                    }
+                    case "#expression":
+                    {
+                        var expression=Bind(s.Value!,env);
+                        if(expression.Operation is not ("array-push" or "array-pop" or "array-pop-many"))throw Error(s.At,"Only push/pop may be used as an array expression statement.");
+                        _=Value(expression,env,ref active);current=active;break;
+                    }
+                    case "#set-index":
+                    {
+                        var destination=s.Destination!;
+                        if(destination.At.Text!="#index"||destination.Left is not {Left:null,Right:null,Arguments:null} receiver||!env.TryGetValue(receiver.At.Text,out var array)||array.Type.Kind!="buf")
+                            throw Error(s.At,"Indexed assignment requires a named array.");
+                        if(!array.Mutable)throw Error(s.At,"Cannot modify an immutable array.");
+                        var bound=Bind(destination,env);
+                        string buffer=Value(bound.Left!,env,ref active),index=Value(bound.Right!,env,ref active);
+                        string value=Value(Bind(s.Value!,env,array.Type.ElementType!),env,ref active);
+                        Effect(active,$"mem.store {buffer}, {index}, {value}");current=active;break;
+                    }
+                    case "for":current=LowerFor(s,env,active);break;
                     case "let":case "var":
                         if(env.ContainsKey(s.Name!))throw Error(s.At,$"Variable '{s.Name}' is already declared; shadowing is not supported.");
                         string initial=Value(Bind(s.Value!,env,s.Type!),env,ref active);
+                        initial=CopyIfArray(s.Type!,initial,active);
                         env.Add(s.Name!,new(s.Type!,s.Mutable,initial));current=active;break;
                     case "return":
                         string returned=Value(Bind(s.Value!,env,returnType),env,ref active);
+                        returned=CopyIfArray(returnType,returned,active);
                         active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,[returned]);current=null;break;
                     case "if":
                     {
@@ -522,6 +601,7 @@ public static partial class TriadCompiler
                         if(!binding.Mutable)throw Error(s.At,$"Variable '{s.Name}' is immutable; declare it with 'var'.");
                         if(s.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(s.At,"Statement increment/decrement requires a mutable ti<N> variable.");
                         string assigned=Value(Bind(s.Value!,env,binding.Type),env,ref active);
+                        assigned=CopyIfArray(binding.Type,assigned,active);
                         env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }
             }
@@ -531,10 +611,11 @@ public static partial class TriadCompiler
         {
             ParseDeclarations();ValidateAlgebras();
             if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0)throw Error(tokens[^1],"A parameterless main function is required.");
+            if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             // Check even unused definitions; emitted validation graphs are discarded.
             foreach(var function in functions.Values.Concat(algebras.Values.SelectMany(a=>a.Operators.Values)))
             {
-                blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>Const(check,p.Type,0)).ToArray(),ref check);
+                blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>p.Type.Kind=="buf"?Emit(check,p.Type,$"mem.alloc {Const(check,CountType,0)}"):Const(check,p.Type,0)).ToArray(),ref check);
             }
             blocks.Clear();serial=0;returnType=main.ReturnType;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
             var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());

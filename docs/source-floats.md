@@ -137,7 +137,8 @@ instructions. See [native float details](targets.md#native-ternary-floats).
 ## Current limits
 
 REBEL6 and RV32I float lowering remains unsupported. TIR float buffers work in the
-interpreter and NativeAOT backend; source array syntax is still pending. Custom
+interpreter and NativeAOT backend. [Source arrays](arrays.md) support `[tf<P,E>]`,
+copying, push/pop, indexing, iteration, and printing. Custom
 float algebra operators and a default float alias are not implemented. Apple
 Silicon float programs use NativeAOT; `emit-c`, `emit-llvm`, and `emit-asm` remain
 limited to the existing Clang path. Use `emit-csharp` to inspect float lowering.

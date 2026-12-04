@@ -14,7 +14,7 @@ public static class MacOSArm64Backend
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
-        if(NativeAotBackend.UsesFloats(validated))throw new NotSupportedException("MacOS_ARM64 float programs use NativeAOT: use build or emit-csharp. C/LLVM/Clang assembly emission supports integer/bool programs only.");
+        if(NativeAotBackend.RequiresNativeAot(validated))throw new NotSupportedException("MacOS_ARM64 float/array/output programs use NativeAOT: use build or emit-csharp. C/LLVM/Clang assembly emission supports integer/bool programs only.");
         return new Emitter(validated.Program,maxInstructions,maxCells,maxAllocations).Emit();
     }
     public static string EmitLlvm(ValidatedProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>CompileText(EmitC(program,maxInstructions,maxCells,maxAllocations),true);
@@ -31,7 +31,7 @@ public static class MacOSArm64Backend
     }
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
-        if(NativeAotBackend.UsesFloats(program))
+        if(NativeAotBackend.RequiresNativeAot(program))
         {
             NativeAotBackend.Build(program,output,maxInstructions,maxCells,maxAllocations);return;
         }

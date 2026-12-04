@@ -190,3 +190,12 @@ Both assembly backends represent bool as 0/1 and check the destination's lower b
 supported by the parser and interpreter. See [the complete float instruction
 reference](docs/tir-floats.md) and `examples/float-thirds.tir`. Float buffers and
 native emission are not yet supported.
+
+
+## Array copying and output
+
+`mem.copy %buffer`, `mem.concat %left, %right`, and
+`mem.slice %buffer, %start, %count` produce a new typed `buf<T>` result. The
+buffer element types must match exactly; slice start/count must be integers.
+`print %value` has no result and accepts a scalar or buffer. See
+[copying and output contracts](MEMORY.md#copy-concatenate-slice-and-print).

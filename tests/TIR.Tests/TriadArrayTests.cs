@@ -1,0 +1,175 @@
+using System.Numerics;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Triad.Language;
+using Triad.Tir;
+using Triad.Tir.Text;
+
+namespace Tir.Tests;
+
+[TestClass]
+public sealed class TriadArrayTests
+{
+    internal static string Source(string body)=>$"func main() -> ti<12> {{ {body} return 0; }}";
+    internal const string UserExample="""
+        var myArray: [ti<12>] = [1, 1, 2, 3, 5, 8];
+        let myOtherArray: [ti<12>] = [1, 3, 5, 7, 11, 13];
+        print(myArray.count);
+        myArray.push(13);
+        var mySecondArray: [ti<12>] = myArray.push(13);
+        var a: ti<12> = myArray.pop;
+        var b: ti<12> = myArray[4];
+        print(a); print(b); print(myArray); print(mySecondArray);
+        myArray.push(myOtherArray);
+        let removed: [ti<12>] = myArray.pop(3);
+        print(removed); print(myOtherArray);
+        for num in myArray { print(num); }
+        """;
+    internal static IEnumerable<string> NativeBodies()=>new[] {
+        UserExample,
+        "var a: [ti<12>] = []; a.push(1); print(a.pop); print(a); print(a.pop(0));",
+        "var a: [ti<12>] = [1,2]; a.push(a); print(a); print(a.pop(4)); print(a);",
+        "var a: [ti<12>] = [1,2]; a.push(a.pop); print(a);",
+        "var a: [ti<12>] = [1,2]; var b: [ti<12>] = a; let c: [ti<12>] = b; b[0] = 9; a = b; b[1] = 8; print(a); print(b); print(c);",
+        "var a: [ti<12>] = [1,2,3]; for n in a { print(n); a.pop; a.push(9); a[0] = 8; } print(a);",
+        "var a: [ti<12>] = [1,2]; let s: trit = 0; let v: ti<12> = s : a.pop : a.pop : a.pop; print(v); print(a);",
+        "var a: [ti<12>] = [1,2,3]; while a.count > 0 { print(a.pop); } print(a);",
+        "var a: [tf<18,9>] = [1.0 / 3.0, tf<18,9>.nan]; a.push(tf<18,9>.infinity); print(a); let x: [tf<18,9>] = a.pop(2); print(x); print(a);",
+        "var a: [bool] = [true,false]; a.push(true); print(a); var t: [trit] = [-1,0,1]; print(t.pop(2));",
+        "var a: [ti<12>] = []; print(a.pop);",
+        "var a: [ti<12>] = [1]; print(a.pop(2));",
+        "var a: [ti<12>] = [1]; print(a.pop(-1));",
+        "var a: [ti<12>] = [1]; print(a[-1]);",
+        "var a: [ti<12>] = [1]; a[1] = 2;",
+        "var a: [ti<12>] = [1]; while a.pop == 0 { a.push(2); } print(a);",
+        "let array: [ti<12>] = [1]; let index: ti<12> = 0; var expression: ti<12> = 0; expression = array[index]; print(expression);"
+    };
+    private static (TirValue Result,string Output) Run(string body)
+    {
+        var c=TriadCompiler.Compile(Source(body));using var output=new StringWriter();
+        var result=new TirInterpreter().Run(c.Validated,output:output);
+        return(result,output.ToString().Replace("\r\n","\n"));
+    }
+    private static void Output(string expected,string body)=>Assert.AreEqual(expected,Run(body).Output);
+    [TestMethod]
+    public void UserExampleMatchesCopyPushPopAndIterationContract()=>Output("""
+        6
+        13
+        5
+        [1, 1, 2, 3, 5, 8, 13]
+        [1, 1, 2, 3, 5, 8, 13, 13]
+        [7, 11, 13]
+        [1, 3, 5, 7, 11, 13]
+        1
+        1
+        2
+        3
+        5
+        8
+        13
+        1
+        3
+        5
+        """+"\n",UserExample);
+    [TestMethod]
+    public void CopiesProtectImmutableArraysAndAssignmentIsIndependent()=>Output("[9, 2]\n[9, 8]\n[1, 2]\n",NativeBodies().ElementAt(4));
+    [TestMethod]
+    public void PushCanAppendSelfAndPopReturnsSuffixInOriginalOrder()=>Output("[1, 2, 1, 2]\n[1, 2, 1, 2]\n[]\n",NativeBodies().ElementAt(2));
+    [TestMethod]
+    public void AssignedPushAndBulkPopResultsAreIndependentCopies()
+    {
+        Output("[1, 2, 3]\n[9, 2, 3]\n[1]\n[8, 3]\n", "var a: [ti<12>] = [1,2]; var b: [ti<12>] = a.push(3); b[0] = 9; print(a); print(b); var removed: [ti<12>] = a.pop(2); removed[0] = 8; print(a); print(removed);");
+        Output("[1, 2, 3]\n", "var a: [ti<12>] = [1,2,3]; a.push(a.pop(2)); print(a);");
+    }
+    [TestMethod]
+    public void ForBookkeepingIgnoresCustomAlgebraOverrides()
+    {
+        var source="""
+            algebra Odd extends std for ti<40> {
+                override infix + (a: ti<40>, b: ti<40>) -> ti<40> { return a; }
+            }
+            @algebra(Odd)
+            func main() -> ti<12> { let a: [ti<12>] = [1,2]; for n in a { print(n); } return 0; }
+            """;
+        using var output=new StringWriter();new TirInterpreter().Run(TriadCompiler.Compile(source).Validated,100,output:output);
+        Assert.AreEqual("1\n2\n",output.ToString().Replace("\r\n","\n"));
+    }
+    [TestMethod]
+    public void EmptyArrayAndZeroPopAreValid()=>Output("1\n[]\n[]\n",NativeBodies().ElementAt(1));
+    [TestMethod]
+    public void ArgumentsMutateBeforeReceiverUpdate()=>Output("[1, 2]\n",NativeBodies().ElementAt(3));
+    [TestMethod]
+    public void IterationUsesSnapshotAndImmutableIterationVariables()=>Output("1\n2\n3\n[8, 2, 9]\n",NativeBodies().ElementAt(5));
+    [TestMethod]
+    public void LazySelectionMergesArrayMutationOnlyOnTakenArm()=>Output("2\n[1]\n",NativeBodies().ElementAt(6));
+    [TestMethod]
+    public void MutatingWhileConditionsAndBodiesCarryUpdatedArrayHandles()
+    {
+        Output("3\n2\n1\n[]\n",NativeBodies().ElementAt(7));
+        Output("[]\n",NativeBodies().ElementAt(15));
+    }
+    [TestMethod]
+    public void FloatBoolAndTritArraysRetainExactTypesAndValues()
+    {
+        Output("[1/3, nan, +inf]\n[nan, +inf]\n[1/3]\n",NativeBodies().ElementAt(8));
+        Output("[true, false, true]\n[0, 1]\n",NativeBodies().ElementAt(9));
+    }
+    [TestMethod]
+    public void OrdinaryNamesCannotCollideWithInternalArrayNodes()=>Output("1\n",NativeBodies().ElementAt(16));
+    [TestMethod]
+    public void ArrayParametersAndReturnsHaveCopySemantics()
+    {
+        var source="""
+            func copy(input: [ti<12>]) -> [ti<12>] {
+                var local: [ti<12>] = input;
+                local[0] = 9;
+                return local;
+            }
+            func make() -> [ti<12>] { return [3,4]; }
+            """+Source("let a: [ti<12>] = [1,2]; var b: [ti<12>] = copy(a); b[1] = 8; print(a); print(b); print(make());");
+        using var output=new StringWriter();new TirInterpreter().Run(TriadCompiler.Compile(source).Validated,output:output);
+        Assert.AreEqual("[1, 2]\n[9, 8]\n[3, 4]\n",output.ToString().Replace("\r\n","\n"));
+    }
+    [TestMethod]
+    public void NestedIterationAndEarlyReturnWork()
+    {
+        var c=TriadCompiler.Compile("func main() -> ti<12> { let a: [ti<12>] = [1,2]; var sum: ti<12> = 0; for x in a { for y in a { sum += x * y; } } return sum; }");
+        Assert.AreEqual(new BigInteger(9),new TirInterpreter().Run(c.Validated).Number);
+        c=TriadCompiler.Compile("func main() -> ti<12> { let a: [ti<12>] = [1,2]; for x in a { return x; } return 0; }");
+        Assert.AreEqual(BigInteger.One,new TirInterpreter().Run(c.Validated).Number);
+    }
+    [TestMethod]
+    public void ArrayLoweringRoundTripsAndRespectsBudgets()
+    {
+        var c=TriadCompiler.Compile(Source("var a: [ti<12>] = [1,2]; a.push(3); print(a.pop(2));"));
+        using var output=new StringWriter();new TirInterpreter().Run(TirParser.ParseAndValidate(c.TirText),output:output);
+        Assert.AreEqual("[2, 3]\n",output.ToString().Replace("\r\n","\n"));
+        Assert.ThrowsExactly<MemoryTrapException>(()=>new TirInterpreter().Run(c.Validated,maxCells:2));
+        Assert.ThrowsExactly<ExecutionLimitExceededException>(()=>new TirInterpreter().Run(c.Validated,1));
+    }
+    [TestMethod]
+    [DataRow("var a: [ti<12>] = []; let x: ti<12> = a.pop;")]
+    [DataRow("var a: [ti<12>] = [1]; let x: [ti<12>] = a.pop(2);")]
+    [DataRow("var a: [ti<12>] = [1]; a.pop(-1);")]
+    [DataRow("var a: [ti<12>] = [1]; a[1] = 3;")]
+    [DataRow("let a: [ti<12>] = [1]; print(a[-1]);")]
+    public void InvalidArrayBoundsTrap(string body)=>Assert.ThrowsExactly<MemoryTrapException>(()=>Run(body));
+    [TestMethod]
+    [DataRow("let a: [ti<12>] = [1]; a.push(2);")]
+    [DataRow("let a: [ti<12>] = [1]; a.pop;")]
+    [DataRow("let a: [ti<12>] = [1]; a[0] = 2;")]
+    [DataRow("var a: [ti<12>] = [1]; a.push(true);")]
+    [DataRow("var a: [ti<12>] = [1]; let b: [ti<13>] = [2]; a.push(b);")]
+    [DataRow("var a: [tf<18,9>] = [1.0]; let b: [tf<12,9>] = [2.0]; a.push(b);")]
+    [DataRow("let a: [ti<12>] = [true];")]
+    [DataRow("let a: [[ti<12>]] = [[1]];")]
+    [DataRow("var a: [ti<12>] = [1]; a.pop(true);")]
+    [DataRow("var a: [ti<12>] = [1]; a.push();")]
+    [DataRow("var a: [ti<12>] = [1]; a.pop(1,2);")]
+    [DataRow("let a: [ti<12>] = [1]; print(a.count());")]
+    [DataRow("let a: [ti<12>] = [1]; print(a[true]);")]
+    [DataRow("let a: [ti<12>] = [1]; for x in a { x = 2; }")]
+    [DataRow("let a: [ti<12>] = [1]; for x in a {} print(x);")]
+    [DataRow("for x in 2 { print(x); }")]
+    [DataRow("let a: [ti<12>] = [1]; print(a == a);")]
+    public void InvalidArrayProgramsFailStatically(string body)=>Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(Source(body)));
+}

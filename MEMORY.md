@@ -119,7 +119,40 @@ dotnet run --project src/TRIAD.Cli -c Release -- build examples/float-buffer-thi
 Both executions return `1 : tf<18,9>`. Any float-buffer allocation selects the
 NativeAOT backend, even when the program only queries its length and returns an
 integer. The C/LLVM backend and REBEL6/RV32I still reject float buffers. This is
-TIR support; source-language array syntax is the next layer, not part of this step.
+TIR support also backs [source arrays](docs/arrays.md), whose assignments copy values.
 Logical cell budgets count a float cell as one cell regardless of its format;
 they are not byte or BigInteger-work limits. Sharing immutable initial zero values
 does not alias the mutable cells of separate buffers.
+
+
+## Copy, concatenate, slice, and print
+
+Source arrays use these additional validated TIR operations:
+
+```text
+%copy: buf<ti<12>> = mem.copy %source
+%combined: buf<ti<12>> = mem.concat %left, %right
+%suffix: buf<ti<12>> = mem.slice %source, %start, %count
+print %combined
+```
+
+Each buffer operation returns a fresh allocation; its result element type must
+exactly match every input buffer. `mem.slice` accepts integer start/count operands
+and requires `0 <= start <= length` and `0 <= count <= length - start` before
+allocation. Negative/invalid ranges raise `IndexOutOfBounds`. Zero-length slices
+are valid, including at the end. BigInteger bounds are checked before host-index
+narrowing. Copy/concat/slice charge their new cells and allocation to cumulative
+budgets. Internal cell copies preserve exact values and do not round floats.
+
+`print %value` is a no-result effect accepting any scalar or buffer. It writes
+one newline-terminated value without a type suffix. Buffers use bracketed,
+comma-separated elements. Validation checks names, dominance, and the absence of
+a destination before any output occurs. Each of these operations counts as one
+TIR step; internal copying/printing is not separately budgeted. Output already
+written before a later runtime trap is retained.
+
+`TirInterpreter.Run(..., output: writer)` directs output to a supplied `TextWriter`;
+when omitted, output goes to `Console.Out`. NativeAOT uses standard output. Programs
+with these operations select NativeAOT on Apple Silicon; other native emission
+paths reject them. See [source array semantics](docs/arrays.md) for value copying,
+resizing, mutability, and snapshot iteration.

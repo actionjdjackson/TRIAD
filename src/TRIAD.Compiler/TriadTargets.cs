@@ -30,7 +30,7 @@ public static class TriadTargets
         var target=Resolve(compilation,requested);
         if(target==TriadTarget.MacOS_ARM64)
         {
-            if(NativeAotBackend.UsesFloats(compilation.Validated))_=NativeAotBackend.EmitCSharp(compilation.Validated,maxInstructions);
+            if(NativeAotBackend.RequiresNativeAot(compilation.Validated))_=NativeAotBackend.EmitCSharp(compilation.Validated,maxInstructions);
             else _=MacOSArm64Backend.EmitC(compilation.Validated,maxInstructions);
         }
         else if(target is not null)_=EmitAssembly(compilation,target,maxInstructions);

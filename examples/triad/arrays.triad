@@ -1,0 +1,24 @@
+func main() -> ti<12> {
+    var myArray: [ti<12>] = [1, 1, 2, 3, 5, 8];
+    let myOtherArray: [ti<12>] = [1, 3, 5, 7, 11, 13];
+
+    print(myArray.count); // 6
+    myArray.push(13);
+    var mySecondArray: [ti<12>] = myArray.push(13); // append again, then copy
+    var a: ti<12> = myArray.pop; // 13, removed from myArray
+    var b: ti<12> = myArray[4];  // 5
+    print(a);
+    print(b);
+    print(myArray);
+    print(mySecondArray);
+
+    myArray.push(myOtherArray); // append all elements; myOtherArray stays unchanged
+    let removed: [ti<12>] = myArray.pop(3); // [7, 11, 13], in original order
+    print(removed);
+    print(myOtherArray);
+
+    for num in myArray {
+        print(num);
+    }
+    return 0;
+}

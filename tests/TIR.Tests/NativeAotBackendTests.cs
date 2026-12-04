@@ -110,6 +110,10 @@ public sealed class NativeAotBackendTests
             catch(TirValidationException) { }
         }
         cases.AddRange(FloatMemoryTests.NativeCases());
+        Add(TriadCompiler.Compile("func copy(a: [ti<12>]) -> [ti<12>] { var b: [ti<12>] = a; b[0] = 9; return b; } "+TriadArrayTests.Source("let a: [ti<12>] = [1,2]; print(copy(a)); print(a);")).Validated);
+        foreach(string body in TriadArrayTests.NativeBodies())Add(TriadCompiler.Compile(TriadArrayTests.Source(body)).Validated);
+        Add(TriadCompiler.Compile(TriadArrayTests.Source("var a: [ti<12>] = [1,2]; a.push(3); print(a);")).Validated,cells:4);
+        Add(TriadCompiler.Compile(TriadArrayTests.Source("var a: [ti<12>] = [1,2]; a.push(3); print(a);")).Validated,steps:1);
         string dir=Path.Combine(Path.GetTempPath(),"triad-native checks-"+Guid.NewGuid().ToString("N"));
         try
         {
@@ -118,8 +122,10 @@ public sealed class NativeAotBackendTests
             for(int i=0;i<cases.Count;i++)
             {
                 var c=cases[i];string expected;
-                try {expected=new TirInterpreter().Run(c.Program,c.Steps,c.Cells,c.Allocations).ToString();}
+                using var printed=new StringWriter();
+                try {expected=new TirInterpreter().Run(c.Program,c.Steps,c.Cells,c.Allocations,printed).ToString();}
                 catch(Exception e) {expected="trap:"+TrapCode(e);}
+                expected=printed.ToString()+"=>"+expected;
                 source.AppendLine($"namespace Case{i} {{ {NativeAotBackend.EmitCSharp(c.Program,c.Steps,c.Cells,c.Allocations)} }}");
                 calls.AppendLine($"Check({i}, Case{i}.NativeProgram.Run, {JsonSerializer.Serialize(expected)});");
             }
@@ -135,7 +141,11 @@ public sealed class NativeAotBackendTests
                     };
                     static void Check(int n,Func<TirValue> run,string expected) {
                         for(int repeat=0;repeat<2;repeat++) {
-                            string actual; try {actual=run().ToString();}catch(Exception e){actual="trap:"+Trap(e);}
+                            using var printed=new System.IO.StringWriter();var original=Console.Out;Console.SetOut(printed);
+                            string actual;
+                            try {try {actual=run().ToString();}catch(Exception e){actual="trap:"+Trap(e);}}
+                            finally {Console.SetOut(original);}
+                            actual=printed.ToString()+"=>"+actual;
                             if(actual!=expected)throw new Exception($"Case {n}: expected {expected}, got {actual}");
                         }
                     }

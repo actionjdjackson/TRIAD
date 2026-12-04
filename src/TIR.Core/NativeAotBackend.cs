@@ -10,6 +10,7 @@ namespace Triad.Tir;
 /// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
 public static class NativeAotBackend
 {
+    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
     public static bool UsesFloats(ValidatedProgram validated)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -105,6 +106,9 @@ public static class NativeAotBackend
         }
         private string Instruction(TirInstruction op)=>op switch
         {
+            BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
+            BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
+            BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
             ConstOp a=>Create(a.Value.Type,B(a.Value.Number)),
             FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",
             FloatSpecialOp a=>$"FloatExecution.Special(new(\"\", {T(a.ResultType)}, FloatKind.{a.Kind}))",
@@ -156,7 +160,8 @@ public static class NativeAotBackend
                 foreach(var op in b.Instructions)
                 {
                     Step();
-                    if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
+                    if(op is PrintOp print)Line($"MemoryState.Print({V(print.Value)}, Console.Out);");
+                    else if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
                     else Line($"{V(op.Dest!)} = {Instruction(op)};");
                 }
                 Step();

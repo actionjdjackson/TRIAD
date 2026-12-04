@@ -1,0 +1,124 @@
+# TRIAD arrays and output
+
+Arrays are resizable, homogeneous values. Their element type is written `[T]`:
+
+```triad
+func main() -> ti<12> {
+    var myArray: [ti<12>] = [1, 1, 2, 3, 5, 8];
+    let myOtherArray: [ti<12>] = [1, 3, 5, 7, 11, 13];
+    print(myArray.count); // 6
+    myArray.push(13);
+    var mySecondArray: [ti<12>] = myArray.push(13);
+    var a: ti<12> = myArray.pop; // 13
+    var b: ti<12> = myArray[4];  // 5
+    myArray.push(myOtherArray);
+    let removed: [ti<12>] = myArray.pop(3); // [7, 11, 13]
+    print(removed);
+    for num in myArray { print(num); }
+    return 0;
+}
+```
+
+The two `push(13)` calls each append. The assigned call updates `myArray` and
+copies its resulting contents into `mySecondArray`. Later changes to either
+array do not affect the other. Run the complete example:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.triad
+```
+
+## Types, mutability, and copies
+
+Elements may be `bool`, numerical `trit`, `ti<N>`, or `tf<P,E>`. The type of every
+element must match exactly, including both float format parameters. An array
+literal uses its expected element type; `[]` is a valid empty initializer. In an
+unconstrained expression, typed elements infer the element type; otherwise the
+existing integer default `ti<12>` applies. Use typed locals for float literals
+when no other context supplies a format. Nested arrays are not supported.
+
+`var` permits assignment, indexed writes, `push`, and `pop`. `let` prohibits all
+of them; immutability includes array contents. Both `var` and `let` initialization
+copy array values. Ordinary assignment also copies:
+
+```triad
+var original: [ti<12>] = [1, 2];
+var copy: [ti<12>] = original;
+copy[0] = 9; // original remains [1, 2]
+```
+
+Function array arguments are copies and parameters are immutable, like existing
+scalar parameters. A function can create a mutable local copy. Array-valued
+function returns are supported and copied; `main` still returns a scalar. There
+is no reference alias or borrowing syntax. Raw TIR buffers retain their existing
+aliasing behavior; source array copying is compiler-enforced.
+
+## Access, append, and removal
+
+| Expression | Result and effect |
+|---|---|
+| `items.count` | Current element count as `ti<40>`; no parentheses |
+| `items[index]` | Read one element; index may be any `ti<N>` |
+| `items[index] = value;` | Replace one element of a named mutable array |
+| `items.push(value)` | Append one matching scalar; array result is the updated contents |
+| `items.push(otherArray)` | Append all elements in order; argument is unchanged |
+| `items.pop` or `items.pop()` | Remove and return the last scalar element |
+| `items.pop(n)` | Remove the final n elements and return them as an array in their original order |
+
+Assigning a push result creates an independent copy. A standalone push/pop performs
+the mutation and discards its result; it does not print automatically. Bulk pop
+returns an array even for `pop(1)`. `pop(0)` returns an empty array without changing
+the contents. Empty scalar pop, negative counts, excessive counts, and out-of-bounds
+indices trap. No truncation of an excessive pop count is performed. `pop(n)` accepts
+integer counts and checks any narrowing to the internal `ti<40>` count type.
+
+Mutation receivers must be named `var` arrays. Method arguments evaluate before
+the receiver update, left to right. Consequently `items.push(items.pop)` removes
+then re-appends the last item, and `items.push(items)` doubles the contents once.
+Assignment targets evaluate their array handle and index before evaluating the
+right-hand side. If the right-hand side replaces that array, the write still applies to the
+captured handle. Indexed compound assignment and element `++` are not yet
+supported. Use a scalar temporary and ordinary indexed assignment.
+
+## Iteration and output
+
+`for element in array { ... }` evaluates the iterable once and takes a copy of its
+contents. It visits that snapshot in order. Changes to the original inside the
+loop do not affect the visited values or iteration count. The loop variable is
+an immutable scalar local. Nested loops and returns from loop bodies work;
+`break`, `continue`, and shadowing existing names remain unsupported. Internal
+iteration counting always uses standard arithmetic regardless of algebra scope.
+
+`print(expression);` evaluates once and writes a newline. Scalars use their usual
+value display without a type suffix; arrays print `[1, 2, 3]`, booleans use
+`true`/`false`, and floats use exact rationals or `nan`, `+inf`, `-inf`. Strings and
+custom formatting remain unsupported. `print` is a statement, not a value-returning
+function. The CLI and standalone executable also print main's final value and type
+as before, so `return 0;` produces a final `0 : ti<12>` line.
+
+## Implementation and native execution
+
+The compiler lowers arrays to typed TIR buffers plus fresh-copy operations:
+`mem.copy`, `mem.concat`, and `mem.slice`. Appending/removing creates replacement
+buffers and rebinds the source local. No capacity reuse or copy-on-write optimization
+is implemented yet; repeated pushes may take quadratic copying work. All allocated
+cells count cumulatively toward the existing memory budgets, including copies,
+iteration snapshots, and temporary results. No cells are refunded during a run.
+An allocation/copy or output operation consumes one TIR execution step; internal
+copying/printing work is not separately charged. This is not a wall-clock/output
+size bound.
+
+Array mutation state is carried through SSA block parameters, including conditional
+merges and loops. Lazy three-way selection evaluates only the chosen arm and merges
+any array mutations from that arm. All branches are statically validated before
+execution or printing begins.
+
+Apple Silicon array/output programs use NativeAOT, including integer-only arrays:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/arrays.triad --target MacOS_ARM64 -o ./arrays
+./arrays
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/float-arrays.triad
+```
+
+`emit-csharp` shows the lowering. The Clang C/LLVM path and REBEL6/RV32I do not
+support the new copy/slice/output instructions and reject these programs explicitly.

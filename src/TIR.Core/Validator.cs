@@ -36,15 +36,16 @@ public static class TirValidator
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is StoreOp)
+                if (op is StoreOp or PrintOp)
                 {
-                    if (op.Dest is not null) Fail("InvalidDestination", "mem.store has no result.");
+                    if (op.Dest is not null) Fail("InvalidDestination", "Effect instructions have no result.");
                     continue;
                 }
                 TirType type = op switch
                 {
                     FloatConstOp a=>a.ResultType,FloatSpecialOp a=>a.ResultType,FloatBinaryOp a=>a.ResultType,
                     FloatConvertOp a=>a.ResultType,FloatCompareOp or FloatClassOp=>TirType.Bool,
+                    BufferCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
                     ConstOp c => c.Value.Type,
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
@@ -168,6 +169,16 @@ public static class TirValidator
                             FloatConversion.ToInteger=>input.IsFloat&&a.ResultType.Kind=="ti",_=>false};
                         if(!valid)Fail("TypeMismatch","Invalid float conversion operand or destination type.");
                         if(!Enum.IsDefined(a.Rounding)||a.Conversion==FloatConversion.ToInteger&&a.Rounding!=TieMode.TowardZero)Fail("InvalidRounding","Float-to-integer truncates toward zero; other conversions require a valid tie policy.");
+                        break;
+                    case PrintOp a:Use(a.Value,i);break;
+                    case BufferCopyOp a:
+                        if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType)Fail("TypeMismatch","mem.copy requires a matching buffer type.");
+                        break;
+                    case BufferConcatOp a:
+                        if(a.ResultType.Kind!="buf"||Use(a.Left,i)!=a.ResultType||Use(a.Right,i)!=a.ResultType)Fail("TypeMismatch","mem.concat requires two matching buffer types.");
+                        break;
+                    case BufferSliceOp a:
+                        if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType||Use(a.Start,i).Kind!="ti"||Use(a.Count,i).Kind!="ti")Fail("TypeMismatch","mem.slice requires a matching buffer and integer start/count.");
                         break;
                     case AllocOp a:
                         if (Use(a.Count, i).Kind != "ti" || a.ResultType.Kind != "buf")

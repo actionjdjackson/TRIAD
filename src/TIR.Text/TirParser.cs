@@ -131,7 +131,7 @@ public static class TirParser
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];
-                while (At("%") || At("mem.store")) instructions.Add(Instruction());
+                while (At("%") || At("mem.store") || At("print")) instructions.Add(Instruction());
                 var terminator = Terminator();
                 blocks.Add(name, new(parameters, instructions, terminator));
             }
@@ -141,6 +141,7 @@ public static class TirParser
         }
         private TirInstruction Instruction()
         {
+            if (Match("print"))return new PrintOp(ValueName());
             if (Match("mem.store"))
             {
                 var buffer = ValueName(); Expect(","); var index = ValueName(); Expect(",");
@@ -183,6 +184,9 @@ public static class TirParser
                     "fis.normal"=>FloatClass.Normal,_=>throw new TirParseException(op.Location,"Unknown float classification.")};
                 return new FloatClassOp(dest,classification,ValueName());
             }
+            if(op.Text=="mem.copy")return new BufferCopyOp(dest,type,ValueName());
+            if(op.Text=="mem.concat"){var firstBuffer=ValueName();Expect(",");return new BufferConcatOp(dest,type,firstBuffer,ValueName());}
+            if(op.Text=="mem.slice"){var buffer=ValueName();Expect(",");var start=ValueName();Expect(",");return new BufferSliceOp(dest,type,buffer,start,ValueName());}
             if (op.Text == "mem.alloc") return new AllocOp(dest, type, ValueName());
             if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());
             if (op.Text == "mem.load")

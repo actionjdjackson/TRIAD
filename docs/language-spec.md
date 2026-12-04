@@ -22,7 +22,7 @@ This returns `55`. See `examples/triad/sum.triad` and `diamond.triad` for comple
 
 ## Syntax and types
 
-One parameterless `func main() -> type { ... }` is required. Additional named functions with typed parameters and scalar return values are supported through bounded inlining; see [algebra attributes and calls](algebras.md). The frontend accepts `bool`, numerical `trit`, `ti<N>` for N from 1 through 256, and `tf<P,E>` with P=2..256 and E=2..9. These are distinct types, including `bool` versus `trit` and `trit` versus `ti<1>`. Boolean literals are `false` and `true`; integers cannot initialize bool. Names are case-sensitive ASCII identifiers; `//` starts a line comment. Statements end with semicolons, and control-flow bodies require braces.
+One parameterless `func main() -> type { ... }` is required. Additional named functions with typed parameters and scalar return values are supported through bounded inlining; see [algebra attributes and calls](algebras.md). The frontend accepts scalar types `bool`, numerical `trit`, `ti<N>` for N from 1 through 256, and `tf<P,E>` with P=2..256 and E=2..9. These are distinct types, including `bool` versus `trit` and `trit` versus `ti<1>`. Boolean literals are `false` and `true`; integers cannot initialize bool. Names are case-sensitive ASCII identifiers; `//` starts a line comment. Statements end with semicolons, and control-flow bodies require braces.
 
 Declarations require an explicit type and initializer:
 
@@ -126,7 +126,7 @@ The implementation sequence is immutable constant data and an explicit reference
 
 ## Verification
 
-The compiler/TIR suite has 478 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 528 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 453 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
+The compiler/TIR suite has 531 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 581 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 473 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
 
 The source-language sum and diamond examples return 55 and −1 respectively. Both were also emitted through R2R and matched on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench. Native execution remains pending access to the matching newer simulator. Local artifacts are in `TestResults/triad`.
 
@@ -135,3 +135,15 @@ The offline `tools/backend/check_frontend.py` check runs 14 source programs thro
 ## Algebra scopes and functions
 
 The selected spelling is `@algebra(Name)`, including lexical blocks, function annotations, and a semicolon-terminated file default for subsequent functions. User-defined operators, single inheritance, override validation, and defining-context function calls are implemented within the bounded subset documented in [algebras.md](algebras.md). The working draft is preserved as historical input; its `@Name` shorthand is superseded by this explicit user decision. `@rounding` and file-level `@target` are also implemented; other attributes remain proposals.
+
+
+## Arrays, iteration, and print
+
+`[T]` declares a homogeneous array of any supported scalar type. Literals,
+zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
+`push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,
+arguments, and array-valued function returns copy storage; `let` prevents content
+mutation. `for item in array` visits an immutable snapshot in order. `print(value);`
+writes scalars or bracketed array contents. `main` still returns a scalar and the
+CLI prints that final result after explicit output. See [arrays and output](arrays.md)
+for the full contract, argument evaluation, budget costs, and native support.
