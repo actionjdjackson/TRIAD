@@ -318,3 +318,24 @@ Clang (Xcode or Command Line Tools); the resulting program needs no .NET runtime
 The compiler uses validated TIR, a C11 intermediate, and LLVM code generation.
 `emit-c`, `emit-llvm`, and `emit-asm` expose the intermediate artifacts. See
 [ARM64 usage, semantics, and limits](docs/targets.md#apple-silicon).
+
+### Native typed buffers
+
+The ARM64 backend now compiles TIR allocations, loads, stores, and lengths with
+checked indices, cumulative memory budgets, and cleanup at run end. For example:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/tree-lookup.tir --tir --target MacOS_ARM64 -o ./tree-lookup
+./tree-lookup
+```
+
+Returns `22 : ti<12>`. Source-level array/string syntax is the next layer;
+[typed-memory semantics and budget options](docs/targets.md#native-typed-memory)
+are available at the TIR level now.
+
+### Floating-point arithmetic reference
+
+`TRIAD.Float.FloatArithmetic` now implements exact-then-rounded addition,
+subtraction, multiplication, and division, including NaN, infinities, canonical
+zero, and both existing tie policies. See [semantics and C# usage](docs/floating-point.md).
+Source-language, TIR, and native floating-point integration are still pending.

@@ -4,18 +4,20 @@ using System.Text;
 
 namespace Triad.Tir;
 
-/// <summary>Validated scalar TIR to C11, LLVM, and native arm64 macOS code via Apple Clang.</summary>
+/// <summary>Validated scalar and buffer TIR to C11, LLVM, and native arm64 macOS code via Apple Clang.</summary>
 public static class MacOSArm64Backend
 {
-    public static string EmitC(TirProgram program,int maxInstructions=100_000)=>EmitC(TirValidator.Validate(program),maxInstructions);
-    public static string EmitC(ValidatedProgram validated,int maxInstructions=100_000)
+    public static string EmitC(TirProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>EmitC(TirValidator.Validate(program),maxInstructions,maxCells,maxAllocations);
+    public static string EmitC(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
-        return new Emitter(validated.Program,maxInstructions).Emit();
+        ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
+        return new Emitter(validated.Program,maxInstructions,maxCells,maxAllocations).Emit();
     }
-    public static string EmitLlvm(ValidatedProgram program,int maxInstructions=100_000)=>CompileText(EmitC(program,maxInstructions),true);
-    public static string EmitAssembly(ValidatedProgram program,int maxInstructions=100_000)=>CompileText(EmitC(program,maxInstructions),false);
+    public static string EmitLlvm(ValidatedProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>CompileText(EmitC(program,maxInstructions,maxCells,maxAllocations),true);
+    public static string EmitAssembly(ValidatedProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>CompileText(EmitC(program,maxInstructions,maxCells,maxAllocations),false);
     private static string CompileText(string source,bool llvm)
     {
         using var files=new TemporaryFiles();
@@ -26,9 +28,9 @@ public static class MacOSArm64Backend
         args.AddRange([input,"-o",output]);Clang(args);
         return File.ReadAllText(output);
     }
-    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000)
+    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
-        string source=EmitC(program,maxInstructions);
+        string source=EmitC(program,maxInstructions,maxCells,maxAllocations);
         output=Path.GetFullPath(output);
         string parent=Path.GetDirectoryName(output)!;
         if(!System.IO.Directory.Exists(parent))throw new DirectoryNotFoundException(parent);
@@ -60,7 +62,7 @@ public static class MacOSArm64Backend
         }
         public void Dispose()=>System.IO.Directory.Delete(Directory,true);
     }
-    private sealed class Emitter(TirProgram program,int budget)
+    private sealed class Emitter(TirProgram program,int budget,long maxCells,long maxAllocations)
     {
         private readonly Dictionary<string,string> values=new(StringComparer.Ordinal);
         private readonly Dictionary<string,TirType> types=new(StringComparer.Ordinal);
@@ -72,10 +74,12 @@ public static class MacOSArm64Backend
         private string V(string name)=>values[name];
         private static void Type(TirType t)
         {
-            if(!t.IsScalar||t.Width>12)throw new NotSupportedException($"MacOS_ARM64 supports bool, trit and ti<1..12>; found {t}.");
+            if(t.Kind=="buf" && t.ElementType is not null){Type(t.ElementType);return;}
+            if(!t.IsScalar||t.Width>12)throw new NotSupportedException($"MacOS_ARM64 supports bool, trit, ti<1..12> and buffers of those elements; found {t}.");
         }
         private static TirType Result(TirInstruction op)=>op switch
         {
+            AllocOp a=>a.ResultType,LengthOp a=>a.ResultType,LoadOp a=>a.ResultType,
             ConstOp a=>a.Value.Type,AddOp a=>a.ResultType,SubOp a=>a.ResultType,
             MulOp a=>a.ResultType,DivOp a=>a.ResultType,RemOp a=>a.ResultType,
             NegOp a=>a.ResultType,ConvertOp a=>a.ResultType,Select3Op a=>a.ResultType,
@@ -87,13 +91,15 @@ public static class MacOSArm64Backend
         };
         private void Define(string name,TirType t){Type(t);values.Add(name,"v"+values.Count);types.Add(name,t);}
         private void Step()=>Line("if (remaining == 0) return 2; --remaining;");
-        private void Check(string value,TirType type)=>Line($"if ({value} < {N(type.MinValue)} || {value} > {N(type.MaxValue)}) return 1;");
+        private void Check(string value,TirType type){if(type.Kind=="buf")return;Line($"if ({value} < {N(type.MinValue)} || {value} > {N(type.MaxValue)}) return 1;");}
+        private static string CType(TirType type)=>type.Kind=="buf"?"Buffer *":"int64_t";
+        private void Index(string buffer,string index)=>Line($"if ({V(index)} < 0 || {V(index)} >= {V(buffer)}->length) return 10;");
         private void Edge(BranchTarget edge)
         {
             // Locals represent SSA definitions across dynamic block visits. Capture
             // every edge argument before overwriting any destination block parameter.
             Line("{");var captured=new List<string>();
-            foreach(string arg in edge.Arguments){string temp="e"+serial++;captured.Add(temp);Line($"int64_t {temp} = {V(arg)};");}
+            foreach(string arg in edge.Arguments){string temp="e"+serial++;captured.Add(temp);Line($"{CType(types[arg])} {temp} = {V(arg)};");}
             var parameters=program.Blocks[edge.Block].Parameters;
             for(int i=0;i<parameters.Count;i++)Line($"{V(parameters[i].Name)} = {captured[i]};");
             Line($"goto {blocks[edge.Block]};");Line("}");
@@ -105,21 +111,33 @@ public static class MacOSArm64Backend
             {
                 blocks.Add(name,"b"+blocks.Count);
                 foreach(var p in b.Parameters)Define(p.Name,p.Type);
-                foreach(var op in b.Instructions)Define(op.Dest!,Result(op));
+                foreach(var op in b.Instructions)if(op is not StoreOp)Define(op.Dest!,Result(op));
             }
             Line(Runtime);
-            Line("int triad_run(int64_t *out) {");Line("*out = 0;");
+            Line("static int triad_body(int64_t *out, Heap *heap) {");Line("*out = 0;");
             Line($"int64_t remaining = {budget.ToString(CultureInfo.InvariantCulture)}LL;");
-            foreach(string value in values.Values)Line($"int64_t {value};");
+            foreach(var (name,value) in values)Line($"{CType(types[name])} {value};");
             Line($"goto {blocks[program.Entry]};");
             foreach(var (name,b) in program.Blocks)
             {
                 Line(blocks[name]+": ;");
                 foreach(var op in b.Instructions)
                 {
-                    Step();string d=V(op.Dest!);string expression;
+                    Step();
+                    if(op is StoreOp store)
+                    {
+                        Index(store.Buffer,store.Index);
+                        Line($"{V(store.Buffer)}->cells[{V(store.Index)}] = {V(store.Value)};");continue;
+                    }
+                    string d=V(op.Dest!);string expression;
                     switch(op)
                     {
+                        case AllocOp a:
+                            Line($"if ({V(a.Count)} < 0) return 8;");
+                            Line($"if (heap->allocations >= {N(maxAllocations)} || {V(a.Count)} > {N(maxCells)} - heap->cells) return 9;");
+                            Line($"{d} = allocate(heap, {V(a.Count)}); if (!{d}) return 11;");continue;
+                        case LengthOp a:expression=$"{V(a.Buffer)}->length";break;
+                        case LoadOp a:Index(a.Buffer,a.Index);expression=$"{V(a.Buffer)}->cells[{V(a.Index)}]";break;
                         case ConstOp a:expression=N(a.Value.Number);break;
                         case AddOp a:expression=$"{V(a.Left)} + {V(a.Right)}";break;
                         case SubOp a:expression=$"{V(a.Left)} - {V(a.Right)}";break;
@@ -165,6 +183,7 @@ public static class MacOSArm64Backend
                 }
             }
             Line("}");
+            Line("int triad_run(int64_t *out) { Heap heap = {0}; int status = triad_body(out, &heap); release(&heap); return status; }");
             Line("#ifndef TRIAD_NO_MAIN\nint main(void) { int64_t value; int status = triad_run(&value);");
             Line("if (status) { fprintf(stderr, \"TRIAD runtime error: %s (status %d)\\n\", errors[status], status); return status; }");
             if(program.ReturnType==TirType.Bool)Line("printf(\"%s : bool\\n\", value ? \"true\" : \"false\");");
@@ -177,7 +196,22 @@ public static class MacOSArm64Backend
     private const string Runtime="""
         #include <stdint.h>
         #include <stdio.h>
-        static const char *errors[] = {"success", "checked overflow", "execution limit", "negative tolerance", "invalid range", "negative digit count", "digit index out of bounds", "division by zero"};
+        #include <stdlib.h>
+        static const char *errors[] = {"success", "checked overflow", "execution limit", "negative tolerance", "invalid range", "negative digit count", "digit index out of bounds", "division by zero", "invalid allocation size", "memory limit exceeded", "memory index out of bounds", "host allocation failed"};
+        typedef struct Buffer { int64_t length; int64_t *cells; struct Buffer *next; } Buffer;
+        typedef struct Heap { Buffer *head; int64_t cells, allocations; } Heap;
+        static Buffer *allocate(Heap *heap,int64_t length) {
+            Buffer *buffer = malloc(sizeof(*buffer));
+            if(!buffer) return NULL;
+            buffer->cells = length ? calloc((size_t)length,sizeof(int64_t)) : NULL;
+            if(length && !buffer->cells) {free(buffer);return NULL;}
+            buffer->length=length;buffer->next=heap->head;heap->head=buffer;
+            heap->cells+=length;++heap->allocations;return buffer;
+        }
+        static void release(Heap *heap) {
+            Buffer *buffer=heap->head;
+            while(buffer) {Buffer *next=buffer->next;free(buffer->cells);free(buffer);buffer=next;}
+        }
         static int64_t min64(int64_t a,int64_t b) { return a<b?a:b; }
         static int64_t max64(int64_t a,int64_t b) { return a>b?a:b; }
         static int64_t pow3(int n) { int64_t p=1; while(n--) p*=3; return p; }

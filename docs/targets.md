@@ -91,8 +91,9 @@ REBEL6 uses two extended scratch registers and retains its 21-register allocatio
 limit. Both research backends retain the 400-line assembly cap; MacOS_ARM64 delegates register allocation and branch layout to LLVM and does not have these caps. Larger programs are rejected before
 output; register allocation with spilling and larger branch layouts remain future work.
 
-Typed memory and widths above 12 trits remain unsupported by these assembly
-backends and produce explicit errors.
+Typed memory remains unsupported by REBEL6 and RV32I. MacOS_ARM64 now supports
+typed buffers as described below. Scalar widths above 12 trits remain unsupported
+by all three native targets.
 `trit.mul` is a per-digit logical operation, distinct from integer `tmul.checked`.
 
 ## Checked scalar arithmetic
@@ -198,8 +199,9 @@ with `-std=c11 -O2 -target arm64-apple-macos11`. Xcode or Command Line Tools is
 required for build/LLVM/assembly emission. Source validation and C emission do not
 launch Clang and can run without that toolchain. Clang has a 60-second timeout.
 
-The scalar subset is still bool, trit and ti<1..12>; memory, strings, floating-point
-integration, and larger integer widths remain unsupported here. All values and
+The scalar subset is still bool, trit and ti<1..12>, with typed buffers of those
+elements. Source-level array/string syntax, floating-point integration, and larger
+integer widths remain unsupported here. All values and
 intermediates use signed 64-bit arithmetic, whose range safely covers products
 and temporary shifts of the admitted types. Explicit checks preserve narrower
 TIR bounds and catch zero divisors before C division. The budget is embedded at
@@ -222,3 +224,63 @@ against the interpreter, and link emitted LLVM and assembly back into executable
 architecture, and CLI conflicts. See the retained
 [macOS ARM64 report](../tools/backend/macos-arm64-report.json).
 Actual ARM64 execution has been verified; native REBEL6 execution remains unverified.
+
+## Native typed memory
+
+MacOS_ARM64 supports TIR `mem.alloc`, `mem.len`, `mem.load`, and `mem.store`.
+Buffers hold bool, numerical trit, or ti<1..12> elements. Their handle is a typed
+native pointer internally; TIR cannot fabricate one or convert it to an integer.
+Static validation enforces element types, dominance, and branch argument types.
+
+Allocations are zero-initialized and distinct, including empty allocations.
+`tselect3` and block parameters preserve aliasing. All edge arguments are captured
+before assigning parameters, including pointer swaps on self-edges. Repeated visits
+to an allocation instruction create fresh buffers; all allocations remain live
+until the run ends. Each `triad_run` owns a fresh heap and frees it on success,
+bounds errors, overflow, budget traps, and allocation failure. No manual free or
+pointer arithmetic is exposed to TIR.
+
+Negative counts, negative indices, and indices at or beyond the length trap.
+`mem.len` checks that the result fits its declared integer width. Loads/stores and
+allocation/length operations each consume one TIR instruction step. Budget checking
+precedes operation-specific checks, matching interpreter error order. Every admitted
+count is at most 265720, so host array-size narrowing cannot truncate it.
+
+Default budgets match the interpreter: 1,000,000 scalar cells and 10,000 allocations.
+They are cumulative for the run; empty allocations consume the allocation budget.
+Use `--max-cells N` and `--max-allocations N` for the interpreter or native ARM64
+emission/build. Limits are nonnegative 64-bit integers and are embedded in the
+native program. The corresponding backend API parameters have the same defaults.
+The logical cell budget counts elements, not allocated bytes or allocator overhead.
+
+Build the existing ternary search tree example directly from TIR:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/tree-lookup.tir --tir
+dotnet run --project src/TRIAD.Cli -c Release -- build examples/tree-lookup.tir --tir --target MacOS_ARM64 -o ./tree-lookup
+./tree-lookup
+```
+
+Both executions return `22 : ti<12>`. `--tir` explicitly selects the TIR parser;
+without it the CLI expects TRIAD source. It also works with `check`, `emit-c`,
+`emit-llvm`, and the other emission commands. This enables native buffer programs
+before the source frontend exposes array or string syntax.
+
+Additional native ARM64 exit statuses:
+
+| Status | Meaning |
+|---|---|
+| 8 | Negative allocation size |
+| 9 | Cell or allocation budget exceeded |
+| 10 | Buffer index out of bounds |
+| 11 | Host allocator failed |
+
+Status 11 describes actual host exhaustion, distinct from deterministic TIR budgets;
+the interpreter can likewise fail due to host memory exhaustion. Trap outputs are
+zero, and the standalone executable prints its diagnostic to stderr. REBEL6/RV32I
+still reject buffers instead of pretending to support them.
+
+Native tests compare aliases, empty buffers, repeated allocations, cumulative
+budgets, narrowed lengths, loads/stores, and the tree lookup against the interpreter.
+They run under AddressSanitizer and UndefinedBehaviorSanitizer and invoke each
+compiled program repeatedly to check fresh-run behavior.

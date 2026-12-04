@@ -2,7 +2,7 @@
   "host": "macOS-26.4.1-x86_64-i386-64bit-Mach-O",
   "nativeArchitecture": "arm64",
   "clang": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
-  "backendSha256": "facd799ca03b06398e721d8a48e4fe6a628e6e345d840ea1347b2f40bfee01ae",
+  "backendSha256": "96442d5d11428d887a64694533863f10f308034247b5ada1ae1b151e6520330e",
   "llvmRoundTripExecuted": true,
   "cliFailureChecks": 4,
   "cases": [
@@ -105,6 +105,35 @@
       "nativeExecuted": true,
       "status": 2,
       "diagnostic": "TRIAD runtime error: execution limit (status 2)"
+    },
+    {
+      "name": "tree-lookup",
+      "nativeExecuted": true,
+      "result": "22 : ti<12>"
+    },
+    {
+      "name": "negative-allocation",
+      "nativeExecuted": true,
+      "status": 8,
+      "diagnostic": "TRIAD runtime error: invalid allocation size (status 8)"
+    },
+    {
+      "name": "empty-index",
+      "nativeExecuted": true,
+      "status": 10,
+      "diagnostic": "TRIAD runtime error: memory index out of bounds (status 10)"
+    },
+    {
+      "name": "cell-budget",
+      "nativeExecuted": true,
+      "status": 9,
+      "diagnostic": "TRIAD runtime error: memory limit exceeded (status 9)"
+    },
+    {
+      "name": "allocation-budget",
+      "nativeExecuted": true,
+      "status": 9,
+      "diagnostic": "TRIAD runtime error: memory limit exceeded (status 9)"
     }
   ]
 }

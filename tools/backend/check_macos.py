@@ -45,6 +45,23 @@ def main():
         result=run([binary],status)
         if result.stdout or f"status {status}" not in result.stderr:raise AssertionError(name)
         cases.append({"name":name,"nativeExecuted":True,"status":status,"diagnostic":result.stderr.strip()})
+    # Native TIR memory: tree lookup and deterministic memory traps.
+    source=ROOT/"examples/tree-lookup.tir";binary=output/"tree-lookup"
+    expected=run([args.dotnet,cli,"run",source,"--tir"]).stdout
+    run([args.dotnet,cli,"build",source,"--tir","--target","MacOS_ARM64","-o",binary])
+    if run([binary]).stdout!=expected:raise AssertionError("Native tree lookup mismatch")
+    cases.append({"name":"tree-lookup","nativeExecuted":True,"result":expected.strip()})
+    for name,text,flags,status in [
+        ("negative-allocation","func @f() -> ti<12> {entry: %n: ti<12> = const -1 %b: buf<trit> = mem.alloc %n ret %n}",[],8),
+        ("empty-index","func @f() -> trit {entry: %n: ti<12> = const 0 %b: buf<trit> = mem.alloc %n %r: trit = mem.load %b, %n ret %r}",[],10),
+        ("cell-budget","func @f() -> ti<12> {entry: %n: ti<12> = const 1 %b: buf<trit> = mem.alloc %n ret %n}",["--max-cells","0"],9),
+        ("allocation-budget","func @f() -> ti<12> {entry: %n: ti<12> = const 0 %b: buf<trit> = mem.alloc %n ret %n}",["--max-allocations","0"],9)]:
+        source=output/(name+".tir");source.write_text(text);binary=output/name
+        run([args.dotnet,cli,"run",source,"--tir",*flags],1)
+        run([args.dotnet,cli,"build",source,"--tir",*flags,"--target","MacOS_ARM64","-o",binary])
+        result=run([binary],status)
+        if result.stdout or f"status {status}" not in result.stderr:raise AssertionError(name)
+        cases.append({"name":name,"nativeExecuted":True,"status":status,"diagnostic":result.stderr.strip()})
     # Selection conflicts and invalid CLI requests must not replace an existing output.
     protected=output/"protected";protected.write_text("keep this output")
     source=ROOT/"examples/triad/target-macos-arm64.triad"

@@ -9,7 +9,7 @@ using Triad.Tir.Text;
 namespace Tir.Tests;
 
 [TestClass]
-public sealed class MacOSArm64BackendTests
+public sealed partial class MacOSArm64BackendTests
 {
     private static TirProgram Parse(string body,string result="ti<12>")=>TirParser.Parse($"func @f() -> {result} {{ {body} }}");
     private static (int Code,string Out,string Error) Run(string executable,params string[] args)
@@ -45,7 +45,7 @@ public sealed class MacOSArm64BackendTests
         TriadTargets.Validate(c);
         Assert.ThrowsExactly<ArgumentException>(()=>TriadTargets.Resolve(c,TriadTarget.RV32I));
         Assert.ThrowsExactly<NotSupportedException>(()=>MacOSArm64Backend.EmitC(Parse("entry: %a: ti<13> = const 1 ret %a","ti<13>")));
-        Assert.ThrowsExactly<NotSupportedException>(()=>MacOSArm64Backend.EmitC(Parse("entry: %n: ti<12> = const 1 %b: buf<trit> = mem.alloc %n ret %n")));
+        Assert.ThrowsExactly<NotSupportedException>(()=>MacOSArm64Backend.EmitC(Parse("entry: %n: ti<12> = const 1 %b: buf<ti<13>> = mem.alloc %n ret %n")));
         Assert.ThrowsExactly<TirValidationException>(()=>MacOSArm64Backend.EmitC(Parse("entry: ret %missing")));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>MacOSArm64Backend.EmitC(c.Validated,0));
         Assert.AreEqual(MacOSArm64Backend.EmitC(c.Program),MacOSArm64Backend.EmitC(c.Validated));
@@ -149,7 +149,7 @@ public sealed class MacOSArm64BackendTests
             var source=new StringBuilder("#define TRIAD_NO_MAIN\n");var checks=new StringBuilder();int count=0;
             foreach(var (p,budget) in Cases())
             {
-                string prefix="case"+count;string[] names=["triad_run","errors","min64","max64","pow3","band","digit","extract","tritwise","shift"];
+                string prefix="case"+count;string[] names=["Buffer","Heap","allocate","release","triad_body","triad_run","errors","min64","max64","pow3","band","digit","extract","tritwise","shift"];
                 foreach(string name in names)source.AppendLine($"#define {name} {prefix}_{name}");
                 source.AppendLine(MacOSArm64Backend.EmitC(p,budget));
                 foreach(string name in names)source.AppendLine($"#undef {name}");

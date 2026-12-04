@@ -112,9 +112,9 @@ See [native build commands and runtime exit codes](targets.md#apple-silicon).
 
 ## Floating-point integration status
 
-The existing `TRIAD.Float` library provides `FloatFormat`, exact `Rational` values, validated `TernaryFloat` construction, special values, and rounding. `TieMode.EvenRank` and `TieMode.TowardZero` select the tie rule for nearest rounding; the latter is not a general directed-round-toward-zero mode. The four methods in `FloatArithmetic.cs` currently throw `NotImplementedException`.
+The existing `TRIAD.Float` library provides `FloatFormat`, exact `Rational` values, validated `TernaryFloat` construction, special values, and rounding. `TieMode.EvenRank` and `TieMode.TowardZero` select the tie rule for nearest rounding; the latter is not a general directed-round-toward-zero mode. `FloatArithmetic` now implements same-format addition, subtraction, multiplication, and division using exact rationals with one rounding step, including explicit NaN/infinity/zero rules. See [floating-point arithmetic](floating-point.md).
 
-The frontend and TIR currently accept no `tf<P,E>` types or floating-point literals. Integration should follow arithmetic implementation and tests, then add explicit TIR floating-point types, operations, rounding-policy semantics, and validation. The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
+The frontend and TIR currently accept no `tf<P,E>` types or floating-point literals. With reference arithmetic implemented and tested, integration can now add explicit TIR floating-point types, operations, rounding-policy semantics, and validation. The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
 
 ## Characters and strings: design intent, not implemented syntax
 
