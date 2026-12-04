@@ -156,7 +156,7 @@ public class FloatingPointV04Tests
             {
                 foreach (int sign in new[] { -1, 1 })
                 {
-                    var original = new TernaryFloat(
+                    var original = TernaryFloat.Finite(
                         Small, sign * m, exponent);
 
                     var restored = R(
