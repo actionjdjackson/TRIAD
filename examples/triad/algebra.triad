@@ -1,0 +1,21 @@
+algebra Consensus extends std for trit {
+    override infix & (a: trit, b: trit) -> trit {
+        if a == b { return a; }
+        return 0;
+    }
+}
+
+@algebra(std)
+func ordered(a: trit, b: trit) -> trit {
+    return a & b;
+}
+
+func main() -> trit {
+    var result: trit = +1;
+    @algebra(Consensus) {
+        result = -1 & +1;
+        // This call retains its defining std algebra and returns -1.
+        result = ordered(result, -1);
+    }
+    return result;
+}

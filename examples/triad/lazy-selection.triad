@@ -1,0 +1,6 @@
+func main() -> ti<2> {
+    let state: trit = 0;
+    let maximum: ti<2> = 4;
+    // Neither overflowing arm executes.
+    return state : maximum + 1 : 1 : maximum + 1;
+}

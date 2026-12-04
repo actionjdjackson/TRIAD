@@ -1,0 +1,877 @@
+TRIAD Programming Language
+Language Specification v0.3 — Working Draft
+
+TRIAD is a statically typed, compiled, ternary-first programming language designed for native three-state computing, mathematical experimentation, and portable hardware-software co-design.
+
+Its syntax draws on Swift, Ruby, and C++, while introducing three distinctive capabilities:
+1. Native ternary values and control flow, including balanced trits, three-way comparisons, and polarity-based branching.
+2. Algebra-scoped computation, allowing operators to have different mathematical meanings in explicitly selected contexts.
+3. Extensible mathematical algebras, supporting inheritance, selective operator overriding, and eventual user-defined numeric systems.
+This specification establishes the first implementable subset of TRIAD, suitable for a C# reference interpreter and a typed intermediate representation (TIR).
+Specification status
+
+December 3, 2026
+
+Language version0.3
+
+Reference implementationC# / TIR
+
+
+
+Status: Research draft, not a finalized standard.
+
+Established decisions: ternary branching, distinct bool and trit, custom algebra contexts, operator overriding, inheritance, and non-exhaustive conditional statements.
+
+Provisional details: precedence, exact algebra-definition syntax, default integer width, overflow rules, custom logical truth tables, and several type-system features.
+
+1. Fundamental type system
+1.1 Primitive types
+Type	Description	Values or representation
+trit	Balanced ternary digit	−1, 0, +1
+bool	Binary logical value	false, true
+ti<N>	Signed balanced ternary integer	N trits
+float	Default floating-point type	Format TBD
+void	No returned value	—
+string	Text	Unicode representation TBD
+
+The ti<N> type is a fixed-width, signed balanced-ternary integer.
+
+Its range is:
+\[
+-\frac{3^N-1}{2}\leq x\leq \frac{3^N-1}{2}
+\]
+
+For instance, ti<12> represents integers between −265,720 and +265,720.
+
+The exact binary-backed representation used in the initial interpreter is an implementation detail, not part of the language's observable behavior.
+1.2 Type safety
+trit and bool are distinct and cannot be implicitly converted.
+var direction: trit = -1;
+var enabled: bool = true;
+
+enabled = direction;       // ERROR
+enabled = direction != 0;  // VALID
+
+
+Integer literals such as -1, 0, and 1 may initialize a trit when their values are representable. Other integer literals may not.
+
+The compiler must reject any constant assignment outside the destination type's range.
+1.3 Variables and mutability
+let maximum: ti<12> = 100;  // Immutable
+var counter: ti<12> = 0;    // Mutable
+
+
+let creates an immutable binding; var creates a mutable binding.
+
+Local variable type inference is permitted:
+var counter = 0;
+var temperature = 37.5;
+
+
+The default inferred integer width and floating-point format remain to be specified.
+
+2. Three-way comparisons
+The spaceship operator <=> performs a three-way comparison.
+\[
+a\mathbin{\texttt{<=>}}b =
+\begin{cases}
+-1 & a<b\\
+0 & a=b\\
++1 & a>b
+\end{cases}
+\]
+
+Its return type is trit.
+var result: trit = 10 <=> 20;  // -1
+
+
+Conventional comparison operators return bool:
+10 < 20;   // true
+10 == 20;  // false
+10 >= 20;  // false
+
+
+The standard meaning of <=> cannot be overridden by an algebra in v0.3. This guarantees that its ordering semantics remain stable.
+
+For floating-point types, unordered values such as NaN require a separate specification before <=> is enabled for those types.
+3. Ternary conditional statements
+TRIAD supports a compact polarity-branch notation:
+var sensorState: trit = -1;
+
+if sensorState {
+    -=> print("Negative");
+    0=> print("Neutral");
+    +=> print("Positive");
+}
+
+
+The three labels represent −1, 0, and +1 respectively.
+3.1 Execution behavior
+Condition	Executed branch
+−1	-=>
+0	0=>
++1	+=>
+
+If a branch is missing, nothing executes for that value, unless an else fallback exists.
+if sensorState {
+    -=> reverse();
+    +=> forward();
+}
+
+
+When sensorState equals zero, execution continues after the if.
+3.2 Optional fallback
+if sensorState {
+    -=> reverse();
+    +=> forward();
+} else {
+    stop();
+}
+
+
+The else block executes for any unmatched trit value.
+
+An explicitly supplied 0=> branch takes priority over else, and a duplicate or unreachable fallback is a compilation error.
+3.3 Ordinary conditional statements
+An unlabeled if accepts either bool or trit.
+if enabled {
+    print("Enabled");
+}
+
+if sensorState {
+    print("Nonzero activation");
+}
+
+
+For a trit, the body executes for −1 or +1, but not zero.
+
+For a bool, the body executes only for true.
+
+Polarity-labeled branches require a trit selector. Mixing labeled and unlabeled statements within the same conditional body is prohibited.
+3.4 Blocks
+Branches may contain multiple statements by using braces:
+if sensorState {
+    -=> {
+        reverse();
+        print("Reversing");
+    }
+    +=> {
+        forward();
+        print("Moving forward");
+    }
+}
+
+
+The condition is evaluated once, only the selected body executes, and evaluation proceeds in source order.
+
+4. Three-way expressions
+TRIAD's colon operator selects one of three expressions.
+var n = (sensorState) :
+    -Math.PI :
+    0.0 :
+    Math.PI;
+
+
+Its syntax is:
+selector : negative-expression : zero-expression : positive-expression
+
+
+Only the selected expression is evaluated.
+
+Unlike conditional statements, all three alternatives are mandatory because the expression must produce a value for every possible selector.
+
+The selector must have type trit.
+
+In the initial implementation, the three alternatives must have identical types after permitted, non-lossy conversions.
+
+Parentheses around a compound selector such as (a <=> b) are required in v0.3. This keeps parsing unambiguous while the operator grammar develops.
+
+5. Logical negation and polarity inversion
+TRIAD supports both unary - and ! for trit.
+Input	-x	!x
+−1	+1	+1
+0	0	0
++1	−1	−1
+
+For bool, ! retains conventional logical negation.
+var direction: trit = -1;
+
+direction = -direction; // +1
+direction = !direction; // -1
+
+var enabled = true;
+enabled = !enabled;     // false
+
+
+This is the built-in behavior under @std.
+
+A custom algebra may explicitly override eligible trit logical operators, including !, but cannot redefine Boolean negation in v0.3. Unary - retains its arithmetic meaning for the built-in numeric types.
+
+6. Algebra-scoped computation
+This is TRIAD's most distinctive proposed abstraction beyond ternary control flow.
+
+An algebra is a named collection of operator implementations associated with one or more types.
+
+An algebra context specifies which implementations are used for eligible expressions.
+6.1 Standard algebra
+@std is the default context.
+@std {
+    var result = a * b;
+}
+
+
+The meaning of * is obtained from the standard algebra for the operand types.
+6.2 Custom algebra
+@Experimental {
+    var result = a * b;
+}
+
+
+The meaning of * is obtained from Experimental if that algebra provides a matching operator. Otherwise, its inherited definitions are considered.
+6.3 Lexical scoping
+Algebra contexts are lexical and statically resolved.
+@std {
+    var x = a * b;
+
+    @Experimental {
+        var y = a * b;
+    }
+
+    var z = a * b;
+}
+
+
+The first and third expressions use std. The second uses Experimental.
+
+An algebra context does not change a variable's type or the representation of its values.
+6.4 Nested algebra contexts
+The most specific active algebra takes priority for applicable operator signatures. If it does not provide an override, inherited definitions are considered.
+
+An algebra scope does not automatically import unrelated operators from a previously enclosing algebra. This prevents ambiguous combinations of operator definitions.
+6.5 Function calls
+Ordinary functions retain the algebra context in which their bodies were defined.
+@std
+func multiply(a: trit, b: trit) -> trit {
+    return a * b;
+}
+
+@Experimental {
+    var result = multiply(-1, +1);
+}
+
+
+The call uses the implementation compiled into multiply, not the caller's algebra.
+
+Algebra-parametric functions are a future extension. Their algebra parameter must be explicit so that a call cannot silently change the meaning of an existing function.
+7. Algebra definitions and inheritance
+7.1 Basic definition
+algebra Experimental for trit {
+    infix & (a: trit, b: trit) -> trit {
+        if a == b {
+            return a;
+        }
+
+        return 0;
+    }
+}
+
+
+This defines an implementation of & for two trit operands.
+
+The declaration contains an operator's fixity, symbol, typed parameters, return type, and body.
+
+The initial implementation permits operator bodies to use ordinary TRIAD functions and control flow.
+7.2 Inheritance
+An algebra can extend another algebra:
+algebra Consensus extends std for trit {
+    override infix & (a: trit, b: trit) -> trit {
+        if a == b {
+            return a;
+        }
+
+        return 0;
+    }
+}
+
+
+Here, Consensus inherits all applicable operators defined by std, replacing only the trit & trit implementation.
+
+An inherited operator remains unchanged unless explicitly overridden.
+7.3 Override rules
+For v0.3, I recommend the following compiler-enforced rules:
+- Algebra inheritance has one parent per algebra declaration.
+- Inheritance graphs must not contain cycles.
+- override is mandatory when replacing an inherited operator.
+- An override must match the inherited operand types, return type, and fixity.
+- Two identical operator signatures cannot be defined within the same algebra.
+- A declaration marked override is an error if no corresponding inherited operator exists.
+- Operator definitions are resolved statically, not dynamically.
+These rules can be relaxed later if research demonstrates a compelling use case for multiple inheritance or more complex operator resolution.
+7.4 Operators that can be overridden
+Operator category	Examples	v0.3
+Arithmetic	+, -, *, /, %	Allowed for eligible types
+Logical/algebraic	&, \|, ^, !	Allowed
+Custom operators	User-declared symbols	Reserved for later extension
+Comparison	<, >, ==, <=>	Fixed for built-in types
+Assignment	=, +=, -=	Fixed core semantics
+Branching	-=>, 0=>, +=>	Fixed
+Type declarations	:, ->	Fixed
+
+Compound assignment needs a particularly important rule. I recommend that a += b mean the current algebra's a + b, followed by assignment to a, with the left-hand storage location evaluated once.
+
+This means redefining + can change the arithmetic performed by +=, without allowing the algebra to redefine assignment itself.
+8. Algebra laws and optimization safety
+The compiler must not assume that a user-defined algebra possesses mathematical properties simply because it inherited from another algebra.
+
+For example, overriding multiplication may invalidate associativity:
+\[
+(a*b)*c \ne a*(b*c)
+\]
+
+It may also invalidate distributivity.
+
+I recommend eventually introducing verified algebraic traits, such as:
+@requires(associative, commutative)
+algebra Experimental extends std for trit {
+    // Definitions
+}
+
+
+But for v0.3, these declarations should not yet enable optimizations. Formal proofs or verified exhaustive tests are needed before the compiler may depend on them.
+
+For finite trit operations, exhaustive verification is especially practical: there are only nine ordered operand pairs for a binary operator and 27 ordered triples for associativity.
+
+For arbitrary numeric types, testing alone generally cannot establish an algebraic law universally.
+
+9. Grammar — implementable core
+This is an EBNF-style grammar for TRIAD v0.3's central syntax. It is intentionally a subset rather than a complete grammar for every future language feature.
+
+program        = { declaration } ;
+
+declaration    = import-decl
+               | function-decl
+               | algebra-decl
+               | variable-decl ;
+
+import-decl    = "import" identifier ;
+
+function-decl  = { algebra-annotation }
+                 "func" identifier
+                 "(" [ parameters ] ")"
+                 "->" type block ;
+
+variable-decl  = ("let" | "var") identifier
+                 [ ":" type ]
+                 "=" expression ";" ;
+
+type           = identifier
+               | "ti" "<" integer-literal ">" ;
+
+block          = "{" { statement } "}" ;
+
+statement      = variable-decl
+               | if-statement
+               | while-statement
+               | return-statement
+               | algebra-block
+               | expression ";" ;
+
+if-statement   = "if" expression
+                 ( ordinary-body | polarity-body )
+                 [ "else" block ] ;
+
+ordinary-body  = block ;
+
+polarity-body  = "{"
+                 { polarity-arm }
+                 "}" ;
+
+polarity-arm   = polarity-label "=>" arm-body ;
+
+polarity-label = "-=>" | "0=>" | "+=>" ;
+
+arm-body       = block | statement ;
+
+while-statement = "while" expression block ;
+
+return-statement = "return" [ expression ] ";" ;
+
+algebra-block  = "@" identifier block ;
+
+algebra-annotation = "@" identifier ;
+
+algebra-decl   = "algebra" identifier
+                 [ "extends" identifier ]
+                 "for" type
+                 "{"
+                 { operator-decl }
+                 "}" ;
+
+operator-decl  = [ "override" ]
+                 ("infix" | "prefix")
+                 operator-symbol
+                 "(" parameters ")"
+                 "->" type block ;
+
+parameters     = parameter { "," parameter } ;
+
+parameter      = identifier ":" type ;
+
+expression     = assignment-expression ;
+
+assignment-expression =
+                 selection-expression
+                 [ assignment-op assignment-expression ] ;
+
+selection-expression =
+                 logical-expression
+                 [ ":" logical-expression
+                   ":" logical-expression
+                   ":" logical-expression ] ;
+
+
+
+Two qualifications matter for the implementer.
+
+First, the expression productions above are incomplete. The full grammar must define conventional expression precedence, function calls, member access, unary expressions, literals, and parenthesized expressions. These can follow established Pratt-parser techniques.
+
+Second, the lexer must recognize -=>, 0=>, and +=> as dedicated tokens. Numeric forms such as -1 => and +1 => can be accepted later as aliases, but are not necessary for the first parser.
+Proposed precedence
+From highest to lowest:
+Precedence	Operators
+1	Function calls, member access, parentheses
+2	Prefix !, unary -, unary +
+3	*, /, %
+4	+, -
+5	<=>, <, >, <=, >=
+6	==, !=
+7	&, ^, \| (with individually defined precedence)
+8	&&, \|\| (Boolean only)
+9	Three-way : selection
+10	Assignment
+
+This is a starting proposal, not a finalized precedence standard.
+
+For simplicity, custom algebras cannot change operator precedence in v0.3. They change operator implementation, not how source text is parsed.
+
+10. Operator-resolution algorithm
+Given an operator expression, the compiler must determine the exact implementation before generating TIR.
+1. Parse the expression using TRIAD's fixed operator precedence.
+2. Resolve operand types and verify their compatibility.
+3. Determine the active algebra, selecting the innermost lexical algebra annotation, or std by default.
+4. Look up a matching operator signature in that algebra. If necessary, follow its parent chain.
+5. Apply permitted type conversions and reject ambiguous or missing overloads.
+6. Bind the expression to the selected implementation and produce a typed abstract syntax tree.
+7. Lower the bound operation to TIR, preserving evaluation order and side effects.
+
+The compiler's output must identify the operator implementation explicitly. The backend must not have to rediscover which algebra was active in the source.
+Example TIR lowering
+TRIAD source:
+@Consensus {
+    var result = a & b;
+}
+
+
+Illustrative TIR:
+%result = call @Consensus.trit_and(%a, %b)
+
+
+For conditional branching:
+if a <=> b {
+    -=> handleLess();
+    0=> handleEqual();
+    +=> handleGreater();
+}
+
+
+Illustrative TIR:
+%cmp = cmp3 %a, %b
+
+br3 %cmp,
+    less_block,
+    equal_block,
+    greater_block
+
+
+For a non-exhaustive branch, the missing target becomes a fall-through destination.
+
+br3 is a semantic TIR operation, not a promise that every processor will contain a physical three-way branch instruction.
+
+This separation is essential to TRIAD's long-term portability across the C# interpreter, REBEL-6, binary processors, and future native ternary architectures.
+11. Reference interpreter conformance tests
+The first interpreter should implement a small, deterministic semantic core before the full parser.
+
+For testing, we need two categories:
+
+Semantic tests check that the interpreter's underlying operations behave correctly.
+
+Language conformance tests compile and execute TRIAD source programs, verifying that parsing, type checking, algebra lookup, and execution agree with the specification.
+
+The following C# code implements a minimal semantic reference and MSTest test suite. It is executable independently of the future TRIAD parser.
+
+using System;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace Triad.Spec.V03;
+
+// Minimal reference semantics, not the complete interpreter.
+public static class TriadSemantics
+{
+    public static sbyte Trit(int value)
+    {
+        if (value < -1 || value > 1)
+            throw new ArgumentOutOfRangeException(nameof(value));
+
+        return (sbyte)value;
+    }
+
+    public static sbyte Compare3(int a, int b)
+        => (sbyte)Math.Sign(a.CompareTo(b));
+
+    public static sbyte Negate(sbyte value)
+        => Trit(-value);
+
+    public static bool IsActive(sbyte value)
+        => Trit(value) != 0;
+
+    public static void Branch3(
+        sbyte selector,
+        Action? negative = null,
+        Action? zero = null,
+        Action? positive = null,
+        Action? otherwise = null)
+    {
+        switch (Trit(selector))
+        {
+            case -1:
+                (negative ?? otherwise)?.Invoke();
+                break;
+            case 0:
+                (zero ?? otherwise)?.Invoke();
+                break;
+            case 1:
+                (positive ?? otherwise)?.Invoke();
+                break;
+        }
+    }
+
+    public static T Select3<T>(
+        sbyte selector,
+        Func<T> negative,
+        Func<T> zero,
+        Func<T> positive)
+    {
+        return Trit(selector) switch
+        {
+            -1 => negative(),
+             0 => zero(),
+             1 => positive(),
+             _ => throw new InvalidOperationException()
+        };
+    }
+}
+
+public interface ITritAlgebra
+{
+    sbyte And(sbyte a, sbyte b);
+}
+
+public sealed class StandardAlgebra : ITritAlgebra
+{
+    // Provisional ordered ternary algebra.
+    public sbyte And(sbyte a, sbyte b)
+        => TriadSemantics.Trit(Math.Min(
+            TriadSemantics.Trit(a),
+            TriadSemantics.Trit(b)));
+}
+
+public sealed class ConsensusAlgebra : ITritAlgebra
+{
+    private readonly ITritAlgebra parent;
+
+    public ConsensusAlgebra(ITritAlgebra parent)
+        => this.parent = parent;
+
+    // Overrides the inherited And operation.
+    public sbyte And(sbyte a, sbyte b)
+    {
+        a = TriadSemantics.Trit(a);
+        b = TriadSemantics.Trit(b);
+        return a == b ? a : (sbyte)0;
+    }
+}
+
+[TestClass]
+public class TriadV03Tests
+{
+    [DataTestMethod]
+    [DataRow(-1)]
+    [DataRow(0)]
+    [DataRow(1)]
+    public void TritAcceptsValidValues(int value)
+    {
+        Assert.AreEqual((sbyte)value,
+            TriadSemantics.Trit(value));
+    }
+
+    [TestMethod]
+    public void TritRejectsInvalidValues()
+    {
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => TriadSemantics.Trit(2));
+    }
+
+    [TestMethod]
+    public void ComparisonReturnsThreeStates()
+    {
+        Assert.AreEqual((sbyte)-1,
+            TriadSemantics.Compare3(10, 20));
+        Assert.AreEqual((sbyte)0,
+            TriadSemantics.Compare3(20, 20));
+        Assert.AreEqual((sbyte)1,
+            TriadSemantics.Compare3(30, 20));
+    }
+
+    [TestMethod]
+    public void TritNegationReversesPolarity()
+    {
+        Assert.AreEqual((sbyte)1,
+            TriadSemantics.Negate(-1));
+        Assert.AreEqual((sbyte)0,
+            TriadSemantics.Negate(0));
+        Assert.AreEqual((sbyte)-1,
+            TriadSemantics.Negate(1));
+    }
+
+    [TestMethod]
+    public void NonzeroTritsAreActive()
+    {
+        Assert.IsTrue(TriadSemantics.IsActive(-1));
+        Assert.IsFalse(TriadSemantics.IsActive(0));
+        Assert.IsTrue(TriadSemantics.IsActive(1));
+    }
+
+    [TestMethod]
+    public void MissingBranchDoesNothing()
+    {
+        int count = 0;
+
+        TriadSemantics.Branch3(
+            0,
+            negative: () => count++,
+            positive: () => count++);
+
+        Assert.AreEqual(0, count);
+    }
+
+    [TestMethod]
+    public void ElseHandlesUnmatchedCases()
+    {
+        string? result = null;
+
+        TriadSemantics.Branch3(
+            -1,
+            positive: () => result = "positive",
+            otherwise: () => result = "fallback");
+
+        Assert.AreEqual("fallback", result);
+    }
+
+    [TestMethod]
+    public void ExplicitZeroBranchPrecedesFallback()
+    {
+        string? result = null;
+
+        TriadSemantics.Branch3(
+            0,
+            zero: () => result = "zero",
+            otherwise: () => result = "fallback");
+
+        Assert.AreEqual("zero", result);
+    }
+
+    [TestMethod]
+    public void ThreeWaySelectionIsLazy()
+    {
+        int evaluated = 0;
+
+        int value = TriadSemantics.Select3(
+            -1,
+            negative: () => { evaluated++; return -5; },
+            zero: () => { evaluated++; return 0; },
+            positive: () => { evaluated++; return 5; });
+
+        Assert.AreEqual(-5, value);
+        Assert.AreEqual(1, evaluated);
+    }
+
+    [TestMethod]
+    public void AlgebraOverrideChangesResult()
+    {
+        ITritAlgebra standard = new StandardAlgebra();
+        ITritAlgebra consensus = new ConsensusAlgebra(standard);
+
+        Assert.AreEqual((sbyte)-1,
+            standard.And(-1, 1));
+
+        Assert.AreEqual((sbyte)0,
+            consensus.And(-1, 1));
+    }
+}
+
+
+
+To run these tests in a new .NET MSTest project:
+dotnet new mstest -n Triad.Spec.Tests
+cd Triad.Spec.Tests
+
+
+Replace the generated test file with the code above, then execute:
+dotnet test
+
+
+These tests demonstrate the core semantics, including the proposed @std versus @Consensus behavior. They do not yet test the actual parsing of @ blocks or compile-time error reporting. The ConsensusAlgebra example models an override but does not implement general inheritance resolution.
+Additional compiler conformance cases
+Once the source interpreter is available, the following programs should be tested:
+Test case	Expected result
+Duplicate -=> labels	Compile-time error
+Polarity labels on a bool	Compile-time error
+trit assigned directly to bool	Compile-time error
+Missing branch in a three-way expression	Compile-time error
+Algebra override without matching parent operation	Compile-time error
+Algebra inheritance cycle	Compile-time error
+Nested algebra scope	Innermost applicable algebra selected
+Function called from another algebra	Function retains its defining algebra
+Custom operator with incorrect return type	Compile-time error
+Unmatched trit branch	No action, unless fallback exists
+Three-way expression with side effects	Only selected branch executes
+
+
+12. Complete TRIAD v0.3 example
+Here is an example bringing together the major language features we've agreed upon.
+
+import Math
+
+// An alternative algebra for trit operations.
+algebra Consensus extends std for trit {
+
+    override infix & (a: trit, b: trit) -> trit {
+        if a == b {
+            return a;
+        }
+
+        return 0;
+    }
+}
+
+func main() -> ti<12> {
+    var total: ti<12> = 0;
+    var i: ti<12> = 1;
+
+    let sensorState: trit = -1;
+
+    while i <= 10 {
+        total += i;
+        i++;
+    }
+
+    // Native three-way comparison
+    if total <=> 50 {
+        -=> print("Less Than");
+        0=> print("Equal");
+        +=> print("Greater Than");
+    }
+
+    // Polarity-sensitive branching
+    if sensorState {
+        -=> print("Negative activation");
+        +=> print("Positive activation");
+    } else {
+        print("Inactive");
+    }
+
+    // Standard algebra
+    @std {
+        let a: trit = -1;
+        let b: trit = +1;
+
+        print(a & b);  // -1 (provisional std rule)
+    }
+
+    // Alternative inherited algebra
+    @Consensus {
+        let a: trit = -1;
+        let b: trit = +1;
+
+        print(a & b);  // 0
+    }
+
+    // Three-way value selection
+    let n = (sensorState) :
+        -Math.PI :
+        0.0 :
+        Math.PI;
+
+    return total;
+}
+
+
+
+The expected return value is 55. This example is a proposed source-level conformance target; support for every construct remains to be implemented.
+13. Implementation roadmap
+I would organize implementation into five milestones, each with a measurable success criterion.
+1. Lexing and parsing
+   
+   Implement tokens, expressions, declarations, if, polarity branches, and @Algebra blocks.
+   
+   Success: The parser produces a correct AST for the example program.
+2. Type checking and semantic analysis
+   
+   Implement trit, bool, ti<N>, mutability, comparison typing, and branch validation.
+   
+   Success: Invalid programs are rejected with useful diagnostics.
+3. Algebra registry and operator resolution
+   
+   Add algebra definitions, inheritance, override validation, lexical contexts, and statically bound operators.
+   
+   Success: Identical expressions resolve to different operator implementations in different algebra scopes.
+4. TIR and C# interpreter
+   
+   Lower bound expressions into typed operations and control-flow blocks.
+   
+   Success: Interpreter execution matches the TRIAD conformance tests.
+5. Backend portability
+   
+   Introduce an architecture-neutral backend interface, then investigate REBEL-6 and other targets.
+   
+   Success: The same TIR program produces equivalent observable behavior across targets.
+
+14. Open specification decisions
+Although we now have a coherent working draft, some decisions must be finalized before calling TRIAD v0.3 a complete language standard.
+Topic	Current proposal	Status
+trit values	−1, 0, +1	Established
+bool distinct from trit	Yes	Established
+if trit	Nonzero activates	Established
+Polarity labels	-=>, 0=>, +=>	Established
+else	Unmatched fallback	Established
+Three-way selection	Lazy, all branches required	Established
+Algebra scope	Lexical, static	Established
+Inheritance	Single parent, selective override	Established
+! for trit	Polarity inversion by default	Established
+Default &, \|, ^ algebra	Custom algebra TBD	Open
+Integer overflow	Checked by default suggested	Open
+Default integer width	TBD	Open
+Floating-point representation	TBD	Open
+Algebra operator purity	Pure by default suggested	Open
+Algebra-parametric generics	Explicit parameterization suggested	Future
+
+One other distinction deserves attention: user-defined mathematical operations need not obey the usual arithmetic laws. A custom multiplication might be nonassociative or noncommutative. The compiler must preserve the programmer's specified evaluation order unless an optimization is proven valid for that algebra.
+
+My recommendation for the next milestone
+We now have the foundations of a language worth implementing experimentally.
+
+I would make the next concrete milestone TRIAD v0.3 Phase 1: the lexer, parser, typed AST, and interpreter, implemented in C# with .NET and MSTest.
+
+I'd also keep the language specification separate from the reference implementation. That way, the compiler, TIR interpreter, and future native ternary hardware implementations can all be measured against the same semantic contract.
+
+The feature I would protect most carefully is algebra scoping. It can make TRIAD useful as both a native ternary systems language and a mathematical experimentation platform—including your three-dimensional fractal research—without binding the language to a particular physical processor or one preferred system of algebra.

@@ -68,7 +68,7 @@ public static class TirValidator
                 };
                 Define(op.Dest!, type, i);
                 if (op is ConstOp && !type.IsScalar) Fail("TypeMismatch", "Constants must be scalar.");
-                if (op is ConstOp constant && System.Numerics.BigInteger.Abs(constant.Value.Number) > type.MaxValue)
+                if (op is ConstOp constant && (constant.Value.Number < type.MinValue || constant.Value.Number > type.MaxValue))
                     Fail("ConstantOutOfRange", $"Constant '{op.Dest}' does not fit {type}.");
             }
             foreach (var edge in Edges(block.Terminator))
@@ -173,7 +173,7 @@ public static class TirValidator
                             Fail("TypeMismatch", $"tneg.checked '{a.Dest}' requires its exact ti<N> result type.");
                         break;
                     case ConvertOp a:
-                        // Only scalar values participate in numerical conversions.
+                        // Explicit representation conversion only; bool is constrained to 0/1 at runtime.
                         if (!Use(a.Operand, i).IsScalar || !a.ResultType.IsScalar)
                             Fail("TypeMismatch", "tconvert.checked only converts scalar values.");
                         break;
@@ -197,31 +197,31 @@ public static class TirValidator
                         var shiftedType = Use(a.Value, i);
                         var countType = Use(a.Count, i);
                         if (!Enum.IsDefined(a.Operation)) Fail("UnknownOperation", "Unknown trit shift operation.");
-                        if (!a.ResultType.IsScalar || shiftedType != a.ResultType || countType.Kind != "ti")
+                        if (!a.ResultType.IsNumeric || shiftedType != a.ResultType || countType.Kind != "ti")
                             Fail("TypeMismatch", "Trit shifts/rotations require a matching scalar result and a ti<N> count.");
                         break;
                     case TritExtractOp a:
                         var extractedType = Use(a.Value, i);
                         var extractedIndexType = Use(a.Index, i);
-                        if (!extractedType.IsScalar || extractedIndexType.Kind != "ti")
+                        if (!extractedType.IsNumeric || extractedIndexType.Kind != "ti")
                             Fail("TypeMismatch", "trit.extract requires a scalar value and a ti<N> index.");
                         break;
                     case TritInsertOp a:
                         var insertedType = Use(a.Value, i);
                         var insertedIndexType = Use(a.Index, i);
                         var insertedDigitType = Use(a.Digit, i);
-                        if (!a.ResultType.IsScalar || insertedType != a.ResultType || insertedIndexType.Kind != "ti" || insertedDigitType != TirType.Trit)
+                        if (!a.ResultType.IsNumeric || insertedType != a.ResultType || insertedIndexType.Kind != "ti" || insertedDigitType != TirType.Trit)
                             Fail("TypeMismatch", "trit.insert requires a matching scalar result, ti<N> index, and trit replacement.");
                         break;
                     case TritwiseOp a:
                         var digitLeft = Use(a.Left, i);
                         var digitRight = Use(a.Right, i);
                         if (!Enum.IsDefined(a.Operation)) Fail("UnknownOperation", "Unknown tritwise operation.");
-                        if (!a.ResultType.IsScalar || digitLeft != a.ResultType || digitRight != a.ResultType)
+                        if (!a.ResultType.IsNumeric || digitLeft != a.ResultType || digitRight != a.ResultType)
                             Fail("TypeMismatch", "Tritwise operands must exactly match the scalar result type.");
                         break;
                     case TritwiseNegOp a:
-                        if (!a.ResultType.IsScalar || Use(a.Operand, i) != a.ResultType)
+                        if (!a.ResultType.IsNumeric || Use(a.Operand, i) != a.ResultType)
                             Fail("TypeMismatch", "trit.neg requires its exact scalar result type.");
                         break;
                     case AbsOp a:

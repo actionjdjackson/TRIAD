@@ -12,4 +12,5 @@
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/TIR.Text/TIR.Text.csproj" /></ItemGroup>
   <ItemGroup><None Include="../../examples/*.tir" Link="examples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <ItemGroup><None Include="../../examples/triad/reaction-direction.triad" Link="examples/triad/reaction-direction.triad" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

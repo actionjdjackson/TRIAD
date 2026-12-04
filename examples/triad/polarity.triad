@@ -1,0 +1,11 @@
+func main() -> ti<12> {
+    let state: trit = 10 <=> 20;
+    var result: ti<12> = 0;
+    if state {
+        -=> result = 7;
+        +=> result = 9;
+    } else {
+        result = 8;
+    }
+    return result;
+}

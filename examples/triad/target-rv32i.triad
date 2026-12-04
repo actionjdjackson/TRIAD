@@ -1,0 +1,5 @@
+@target(RV32I);
+
+func main() -> trit {
+    return 103 <=> 100;
+}

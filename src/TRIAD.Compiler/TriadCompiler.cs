@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -8,9 +9,12 @@ namespace Triad.Language;
 
 public sealed class TriadException(string source, int line, int column, string message)
     : Exception($"{source}({line},{column}): {message}");
-public sealed record Compilation(TirProgram Program, ValidatedProgram Validated, string TirText);
+public sealed record Compilation(TirProgram Program, ValidatedProgram Validated, string TirText)
+{
+    public TriadTarget? Target { get; init; }
+}
 
-public static class TriadCompiler
+public static partial class TriadCompiler
 {
     public static Compilation Compile(string text, string source = "<input>")
     {
@@ -19,9 +23,14 @@ public static class TriadCompiler
     }
 
     private sealed record Token(string Text, int Line, int Column);
-    private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null);
+    private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
+        Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null);
+    // Every expression is fully typed before emission, including unselected arms.
+    private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
+        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
-        Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null);
+        Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null);
     private sealed record Binding(TirType Type, bool Mutable, string Value);
     private sealed class Block(string name)
     {
@@ -30,7 +39,7 @@ public static class TriadCompiler
         public List<string> Instructions = [];
         public string? Terminator;
     }
-    private sealed class Compiler
+    private sealed partial class Compiler
     {
         private readonly string source;
         private readonly List<Token> tokens = [];
@@ -42,16 +51,17 @@ public static class TriadCompiler
         public Compiler(string text, string source)
         {
             this.source=source;
-            if (text.Length > 100_000) throw new TriadException(source,1,1,"Source exceeds the v0.1 limit of 100,000 characters.");
+            if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=1,column=1;
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|->|<=|>=|==|!=|[{}();:,+*/%<>=\-])");
+            // Polarity labels precede numbers and signs: 0=> is one token.
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[{}();:,@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 var m=pattern.Match(text,i);
-                if(!m.Success) throw new TriadException(source,line,column,$"Unexpected character '{text[i]}'. Character and string literals are not implemented yet.");
+                if(!m.Success)throw new TriadException(source,line,column,$"Unexpected character '{text[i]}'.");
                 string s=m.Value;
-                if(!char.IsWhiteSpace(s[0]) && !s.StartsWith("//")) tokens.Add(new(s,line,column));
-                foreach(char c in s) { if(c=='\n'){line++;column=1;} else column++; }
+                if(!char.IsWhiteSpace(s[0])&&!s.StartsWith("//"))tokens.Add(new(s,line,column));
+                foreach(char c in s){if(c=='\n'){line++;column=1;}else column++;}
                 i+=s.Length;
             }
             tokens.Add(new("<eof>",line,column));
@@ -62,164 +72,384 @@ public static class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$") || new[]{"fn","let","mut","if","else","while","return","trit","ti","char","string","true","false"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","char","string","true","false","algebra","extends","for","override","infix","prefix"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
         private TirType Type()
         {
             if(Match("trit"))return TirType.Trit;
+            if(Match("bool"))return TirType.Bool;
             Expect("ti");Expect("<");var width=Take();
             if(!int.TryParse(width.Text,out int n)||n is <1 or >256)throw Error(width,"Type width must be 1..256.");
             Expect(">");return TirType.Ti(n);
         }
-        private void Enter(){if(++depth>128)throw Error(Current,"Nesting exceeds the v0.1 limit of 128.");}
+        private void Enter(){if(++depth>128)throw Error(Current,"Nesting exceeds 128.");}
+        private static bool IsLabel(string s)=>s is "-=>" or "0=>" or "+=>";
         private List<Statement> Body()
         {
             Enter();Expect("{");var result=new List<Statement>();
-            while(!Match("}"))
+            while(!Match("}"))result.Add(ParseStatement());
+            depth--;return result;
+        }
+        private Statement ParseStatement()
+        {
+            Enter();var at=Current;Statement result;
+            if(IsLabel(at.Text))throw Error(at,"Polarity labels cannot be mixed with ordinary statements.");
+            if(Current.Text=="@")
             {
-                var at=Current;
-                if(Match("let"))
+                string algebra=Annotation();result=new(at,Body:Body(),Algebra:algebra);
+            }
+            else if(Match("let")||Match("var"))
+            {
+                bool mutable=at.Text=="var";string name=Name().Text;Expect(":");var type=Type();Expect("=");var value=Expression();Expect(";");
+                result=new(at,name,type,mutable,value);
+            }
+            else if(Match("if")||Match("while"))
+            {
+                var condition=Expression();List<Statement>? body=null,other=null;
+                Dictionary<int,List<Statement>>? arms=null;
+                if(at.Text=="if"&&Current.Text=="{"&&IsLabel(tokens[position+1].Text))
                 {
-                    bool mutable=Match("mut");string name=Name().Text;Expect(":");var type=Type();Expect("=");var value=Expression();Expect(";");
-                    result.Add(new(at,name,type,mutable,value));
+                    Expect("{");arms=[];
+                    while(!Match("}"))
+                    {
+                        var label=Take();
+                        if(!IsLabel(label.Text))throw Error(label,"Expected a polarity arm; mixed labeled/unlabeled bodies are prohibited.");
+                        int sign=label.Text=="-=>"?-1:label.Text=="0=>"?0:1;
+                        if(arms.ContainsKey(sign))throw Error(label,"Duplicate polarity arm.");
+                        arms.Add(sign,Current.Text=="{"?Body():[ParseStatement()]);
+                    }
                 }
-                else if(Match("if")||Match("while"))
+                else body=Body();
+                if(at.Text=="if"&&Match("else"))
                 {
-                    var condition=Expression();var body=Body();List<Statement>? other=null;
-                    if(at.Text=="if"&&Match("else"))other=Body();
-                    result.Add(new(at,Value:condition,Body:body,Else:other));
+                    if(arms?.Count==3)throw Error(at,"Fallback is unreachable: all three polarities are covered.");
+                    other=Body();
                 }
-                else if(Match("return")){var value=Expression();Expect(";");result.Add(new(at,Value:value));}
-                else {string name=Name().Text;Expect("=");var value=Expression();Expect(";");result.Add(new(at,name,Value:value));}
+                result=new(at,Value:condition,Body:body,Else:other,Arms:arms);
+            }
+            else if(Match("return")){var value=Expression();Expect(";");result=new(at,Value:value);}
+            else
+            {
+                var name=Name();var update=Take();Expr value;
+                if(update.Text is "++" or "--")
+                    value=new(new(update.Text=="++"?"+":"-",update.Line,update.Column),new(name),new(new("1",update.Line,update.Column)));
+                else
+                {
+                    if(update.Text is not ("=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^="))
+                        throw Error(update,"Expected assignment, compound assignment, or statement increment/decrement.");
+                    value=Expression();
+                    if(update.Text!="=")value=new(new(update.Text[..^1],update.Line,update.Column),new(name),value);
+                }
+                Expect(";");result=new(at,name.Text,Value:value,Update:update.Text);
             }
             depth--;return result;
         }
-        private static int Precedence(string op)=>op switch {"==" or "!=" or "<" or "<=" or ">" or ">="=>1,"+" or "-"=>2,"*" or "/" or "%"=>3,_=>0};
+        private static int Precedence(string op)=>op switch
+        {"|"=>2,"^"=>3,"&"=>4,"==" or "!="=>5,"<=>" or "<" or "<=" or ">" or ">="=>6,"+" or "-"=>7,"*" or "/" or "%"=>8,_=>0};
         private Expr Expression(int minimum=1)
         {
             Enter();Expr left;
-            if(Current.Text=="-"){var at=Take();left=new(at,Right:Expression(4));}
-            else if(Match("(")){left=Expression();Expect(")");}
+            if(Current.Text is "-" or "+" or "!"){var at=Take();left=new(at,Right:Expression(9));}
+            else if(Match("(")){left=Expression() with {Parenthesized=true};Expect(")");}
             else
             {
                 var t=Take();
                 if(!Regex.IsMatch(t.Text,@"^([0-9]+|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
                 left=new(t);
+                if(Current.Text=="(")
+                {
+                    Expect("(");var args=new List<Expr>();
+                    if(!Match(")")){do {args.Add(Expression());}while(Match(","));Expect(")");}
+                    left=left with {Arguments=args.ToArray()};
+                }
             }
             while(Precedence(Current.Text)>=minimum)
             {
                 var at=Take();left=new(at,left,Expression(Precedence(at.Text)+1));
             }
+            if(minimum==1&&Match(":"))
+            {
+                if(!left.Parenthesized&&(left.Left is not null||left.Right is not null||left.Choices is not null))
+                    throw Error(left.At,"Parenthesize a compound three-way selector.");
+                var negative=Expression(2);Expect(":");var zero=Expression(2);Expect(":");var positive=Expression(2);
+                left=new(new(":",left.At.Line,left.At.Column),Left:left,Choices:[negative,zero,positive]);
+            }
             depth--;return left;
         }
         private string Fresh()=>"%v"+serial++;
-        private Block NewBlock(){var b=new Block("b"+blocks.Count);blocks.Add(b);return b;}
-        private string Emit(Block b,TirType type,string op){string v=Fresh();b.Instructions.Add($"{v}: {type} = {op}");return v;}
-        private TirType? Hint(Expr e,Dictionary<string,Binding> env)
+        private Block NewBlock(){Work();var b=new Block("b"+blocks.Count);blocks.Add(b);return b;}
+        private string Emit(Block b,TirType type,string op){Work();string v=Fresh();b.Instructions.Add($"{v}: {type} = {op}");return v;}
+        private static bool Comparison(string op)=>op is "<=>" or "<" or "<=" or ">" or ">=" or "==" or "!=";
+        // Intrinsic expression type, with null for unconstrained integer literals.
+        private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
-            // Iterative walk keeps long left-associated arithmetic expressions stack-safe.
-            var pending=new Stack<Expr>();pending.Push(e);
-            while(pending.Count>0){var x=pending.Pop();if(x.Left is null&&x.Right is null&&env.TryGetValue(x.At.Text,out var binding))return binding.Type;if(x.Right is not null)pending.Push(x.Right);if(x.Left is not null)pending.Push(x.Left);}
-            return null;
+            if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if(e.Arguments is not null)return e.At.Text=="BandedComparison"?TirType.Trit:GetFunction(e.At).ReturnType;
+            if(e.Choices is not null)return e.Choices.Select(x=>Natural(x,env,nesting+1)).FirstOrDefault(t=>t is not null);
+            if(e.At.Text=="<=>")return TirType.Trit;
+            if(Comparison(e.At.Text)||e.At.Text is "true" or "false")return TirType.Bool;
+            if(e.Left is null&&e.Right is null)return env.TryGetValue(e.At.Text,out var v)?v.Type:null;
+            return (e.Left is null?null:Natural(e.Left,env,nesting+1))??Natural(e.Right!,env,nesting+1);
         }
-        private string Value(Expr e,TirType type,Dictionary<string,Binding> env,Block b,int nesting=0)
+        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0)
         {
-            if(nesting>128)throw Error(e.At,"Expression exceeds the v0.1 lowering depth limit of 128.");
-            if(e.Left is null && e.Right is null)
+            if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            Bound result;
+            TirType Context()=>expected??Natural(e,env)??TirType.Ti(12);
+            Bound Child(Expr x,TirType? type=null)=>Bind(x,env,type,nesting+1);
+            Bound Literal(BigInteger n)
             {
-                if(BigInteger.TryParse(e.At.Text,out var number))
+                var type=Context();
+                if(!type.IsNumeric)throw Error(e.At,"Integer literals cannot initialize bool; use true or false.");
+                if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
+                return new(e.At,type,"const",Number:n);
+            }
+            if(e.Arguments is not null)
+            {
+                if(e.At.Text=="BandedComparison")
                 {
-                    if(number>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
-                    return Emit(b,type,$"const {number}");
+                    if(e.Arguments.Length!=3)throw Error(e.At,"BandedComparison expects three arguments.");
+                    var type=e.Arguments.Select(x=>Natural(x,env)).FirstOrDefault(t=>t is not null)??TirType.Ti(12);
+                    if(type.Kind!="ti")throw Error(e.At,"BandedComparison requires three matching ti<N> operands.");
+                    result=new(e.At,TirType.Trit,"band",Choices:e.Arguments.Select(x=>Child(x,type)).ToArray());
                 }
-                if(!env.TryGetValue(e.At.Text,out var binding))throw Error(e.At,$"Unknown variable '{e.At.Text}'.");
-                if(binding.Type!=type)throw Error(e.At,$"Expected {type}, found {binding.Type}; implicit conversions are not allowed.");
-                return binding.Value;
+                else
+                {
+                    var function=GetFunction(e.At);
+                    if(e.Arguments.Length!=function.Parameters.Length)throw Error(e.At,$"Function '{function.Name}' expects {function.Parameters.Length} arguments.");
+                    var args=e.Arguments.Select((x,i)=>Child(x,function.Parameters[i].Type)).ToArray();
+                    result=new(e.At,function.ReturnType,"call",Choices:args,Function:function);
+                }
             }
-            if(e.Left is null && e.Right is { Left: null, Right: null } && BigInteger.TryParse(e.Right.At.Text,out var magnitude))
+            else if(e.Choices is not null)
             {
-                if(magnitude>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
-                return Emit(b,type,$"const {-magnitude}");
+                var selector=Child(e.Left!,TirType.Trit);var type=Context();
+                result=new(e.At,type,"select",Left:selector,Choices:e.Choices.Select(x=>Child(x,type)).ToArray());
             }
-            if(type.Kind!="ti")throw Error(e.At,"Arithmetic requires ti<N>; numerical trit is distinct.");
-            if(e.Left is null)return Emit(b,type,$"tneg.checked {Value(e.Right!,type,env,b,nesting+1)}");
-            string op=e.At.Text switch {"+"=>"tadd.checked","-"=>"tsub.checked","*"=>"tmul.checked","/"=>"tdiv.checked","%"=>"trem",_=>throw Error(e.At,"Comparisons are only supported as if/while conditions.")};
-            string a=Value(e.Left,type,env,b,nesting+1),c=Value(e.Right!,type,env,b,nesting+1);
-            return Emit(b,type,$"{op} {a}, {c}");
+            else if(e.Left is null&&e.Right is null)
+            {
+                if(e.At.Text is "true" or "false")result=new(e.At,TirType.Bool,"const",Number:e.At.Text=="true"?1:0);
+                else if(BigInteger.TryParse(e.At.Text,out var n))result=Literal(n);
+                else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text);
+                else throw Error(e.At,$"Unknown variable '{e.At.Text}'.");
+            }
+            else if(e.Left is null)
+            {
+                if(e.At.Text is "+" or "-" && e.Right is {Left:null,Right:null,Choices:null,Arguments:null} && BigInteger.TryParse(e.Right.At.Text,out var n))
+                    result=Literal(e.At.Text=="-"?-n:n);
+                else
+                {
+                    var operand=Child(e.Right!,Context());
+                    if(e.At.Text=="!" ? operand.Type!=TirType.Bool&&operand.Type!=TirType.Trit : !operand.Type.IsNumeric)
+                        throw Error(e.At,"! requires bool or trit; unary +/- requires a numeric value.");
+                    var implementation=e.At.Text=="!"&&operand.Type==TirType.Trit?Resolve(e.At,operand.Type,1):null;
+                    result=implementation is null?new(e.At,operand.Type,e.At.Text,Right:operand):new(e.At,operand.Type,"call",Choices:[operand],Function:implementation);
+                }
+            }
+            else if(Comparison(e.At.Text))
+            {
+                var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
+                var a=Child(e.Left,operandType);var b=Child(e.Right!,operandType);
+                if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
+                result=new(e.At,e.At.Text=="<=>"?TirType.Trit:TirType.Bool,e.At.Text,Left:a,Right:b);
+            }
+            else
+            {
+                var type=Context();
+                var implementation=Resolve(e.At,type,2);
+                var left=Child(e.Left,type);var right=Child(e.Right!,type);
+                result=implementation is null?new(e.At,type,e.At.Text,Left:left,Right:right):new(e.At,type,"call",Choices:[left,right],Function:implementation);
+            }
+            if(expected is not null&&result.Type!=expected)throw Error(e.At,$"Expected {expected}, found {result.Type}; implicit conversions are not allowed.");
+            return result;
         }
-        private void Condition(Expr e,Dictionary<string,Binding> env,Block b,Block yes,Block no)
+        private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,"const "+number.ToString(CultureInfo.InvariantCulture));
+        private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
+        private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
-            if(e.Left is null||e.Right is null||Precedence(e.At.Text)!=1)throw Error(e.At,"A condition must be a numeric comparison; trits are not Boolean conditions.");
-            var type=Hint(e,env)??TirType.Ti(12);
-            string a=Value(e.Left,type,env,b),c=Value(e.Right,type,env,b);
-            // TIR compares ti<N> values. Both source operands have already been
-            // checked as the same type; this internal conversion is lossless.
-            if(type==TirType.Trit)
+            if(e.Operation=="const")return Const(current,e.Type,e.Number);
+            if(e.Operation=="name")return env[e.Name!].Value;
+            if(e.Operation=="band")
             {
-                a=Emit(b,TirType.Ti(1),$"tconvert.checked {a}");
-                c=Emit(b,TirType.Ti(1),$"tconvert.checked {c}");
+                var values=new List<string>();
+                foreach(var arg in e.Choices!)values.Add(Value(arg,env,ref current));
+                return Emit(current,TirType.Trit,$"tcmp.band {string.Join(", ",values)}");
             }
-            string cmp=Emit(b,TirType.Trit,$"tcmp3 {a}, {c}");
-            bool less=e.At.Text is "<" or "<=" or "!=",equal=e.At.Text is "==" or "<=" or ">=",greater=e.At.Text is ">" or ">=" or "!=";
-            b.Terminator=$"switch3 {cmp}, {(less?yes:no).Name}, {(equal?yes:no).Name}, {(greater?yes:no).Name}";
+            if(e.Operation=="call")
+            {
+                var values=new List<string>();
+                foreach(var arg in e.Choices!)values.Add(Value(arg,env,ref current));
+                return Inline(e.Function!,values.ToArray(),ref current);
+            }
+            if(e.Operation=="select")
+            {
+                string selector=Value(e.Left!,env,ref current);
+                var arms=new[]{NewBlock(),NewBlock(),NewBlock()};var join=NewBlock();
+                string result=Fresh();join.Parameters.Add($"{result}: {e.Type}");
+                current.Terminator=$"switch3 {selector}, {arms[0].Name}, {arms[1].Name}, {arms[2].Name}";
+                for(int i=0;i<3;i++)
+                {
+                    var tail=arms[i];string v=Value(e.Choices![i],env,ref tail);
+                    tail.Terminator="br "+Target(join,[v]);
+                }
+                current=join;return result;
+            }
+            if(e.Left is null)
+            {
+                string v=Value(e.Right!,env,ref current);
+                if(e.Operation=="+")return v;
+                if(e.Type==TirType.Bool)
+                {
+                    string selector=AsTrit(v,e.Type,current),yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
+                    return Emit(current,TirType.Bool,$"tselect3 {selector}, {no}, {yes}, {no}");
+                }
+                if(e.Type==TirType.Trit)
+                {
+                    string integer=Emit(current,TirType.Ti(1),$"tconvert.checked {v}");
+                    string inverse=Emit(current,TirType.Ti(1),$"tneg.checked {integer}");
+                    return Emit(current,TirType.Trit,$"tconvert.checked {inverse}");
+                }
+                return Emit(current,e.Type,$"tneg.checked {v}");
+            }
+            string a=Value(e.Left,env,ref current),b=Value(e.Right!,env,ref current);
+            if(e.Operation=="&")
+            {
+                string x=Emit(current,TirType.Ti(1),$"tconvert.checked {a}");
+                string y=Emit(current,TirType.Ti(1),$"tconvert.checked {b}");
+                string cmp=Emit(current,TirType.Trit,$"tcmp3 {x}, {y}");
+                return Emit(current,TirType.Trit,$"tselect3 {cmp}, {a}, {a}, {b}");
+            }
+            if(Comparison(e.Operation))
+            {
+                if(e.Left.Type.Kind!="ti")
+                {
+                    a=Emit(current,TirType.Ti(1),$"tconvert.checked {a}");
+                    b=Emit(current,TirType.Ti(1),$"tconvert.checked {b}");
+                }
+                string cmp=Emit(current,TirType.Trit,$"tcmp3 {a}, {b}");
+                if(e.Operation=="<=>")return cmp;
+                string yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
+                bool less=e.Operation is "<" or "<=" or "!=",equal=e.Operation is "==" or "<=" or ">=",greater=e.Operation is ">" or ">=" or "!=";
+                return Emit(current,TirType.Bool,$"tselect3 {cmp}, {(less?yes:no)}, {(equal?yes:no)}, {(greater?yes:no)}");
+            }
+            string op=e.Operation switch {"+"=>"tadd.checked","-"=>"tsub.checked","*"=>"tmul.checked","/"=>"tdiv.checked","%"=>"trem",_=>throw new InvalidOperationException("Unknown bound operation.")};
+            return Emit(current,e.Type,$"{op} {a}, {b}");
+        }
+        private Bound Selector(Expr e,Dictionary<string,Binding> env,bool polarity=false)
+        {
+            var bound=Bind(e,env);
+            if(polarity?bound.Type!=TirType.Trit:bound.Type!=TirType.Trit&&bound.Type!=TirType.Bool)
+                throw Error(e.At,polarity?"Polarity branches require a trit selector.":"Conditions require bool or trit; integers have no implicit truthiness.");
+            return bound;
         }
         private static string Target(Block b,IEnumerable<string> args)=>$"{b.Name}({string.Join(", ",args)})";
+        private Block? Join(Dictionary<string,Binding> outer,List<(Block? End,Dictionary<string,Binding> Env)> paths)
+        {
+            var live=paths.Where(p=>p.End is not null).ToArray();
+            if(live.Length==0)return null;
+            var join=NewBlock();var keys=outer.Keys.ToArray();
+            var changed=keys.Where(k=>live.Select(p=>p.Env[k].Value).Distinct().Count()>1).ToArray();
+            foreach(string k in keys)
+            {
+                if(changed.Contains(k)){string v=Fresh();join.Parameters.Add($"{v}: {outer[k].Type}");outer[k]=outer[k] with {Value=v};}
+                else outer[k]=live[0].Env[k];
+            }
+            foreach(var p in live)p.End!.Terminator="br "+Target(join,changed.Select(k=>p.Env[k].Value));
+            return join;
+        }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
         {
             foreach(var s in statements)
             {
                 if(current is null)throw Error(s.At,"Unreachable statement after return.");
+                Block active=current;
                 switch(s.At.Text)
                 {
-                    case "let":
+                    case "@":
+                    {
+                        EnsureAlgebra(s.Algebra!,s.At);string previous=activeAlgebra;
+                        try
+                        {
+                            activeAlgebra=s.Algebra!;
+                            var scoped=Lower(s.Body!,new(env),active);
+                            if(scoped.End is not null)foreach(string key in env.Keys.ToArray())env[key]=scoped.Env[key];
+                            current=scoped.End;
+                        }
+                        finally {activeAlgebra=previous;}
+                        break;
+                    }
+                    case "let":case "var":
                         if(env.ContainsKey(s.Name!))throw Error(s.At,$"Variable '{s.Name}' is already declared; shadowing is not supported.");
-                        env.Add(s.Name!,new(s.Type!,s.Mutable,Value(s.Value!,s.Type!,env,current)));break;
-                    case "return":current.Terminator="ret "+Value(s.Value!,returnType,env,current);current=null;break;
+                        string initial=Value(Bind(s.Value!,env,s.Type!),env,ref active);
+                        env.Add(s.Name!,new(s.Type!,s.Mutable,initial));current=active;break;
+                    case "return":
+                        string returned=Value(Bind(s.Value!,env,returnType),env,ref active);
+                        active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,[returned]);current=null;break;
                     case "if":
                     {
-                        var yes=NewBlock();var no=NewBlock();Condition(s.Value!,env,current,yes,no);
-                        var a=Lower(s.Body!,new(env),yes);var b=Lower(s.Else??[],new(env),no);
-                        if(a.End is null&&b.End is null){current=null;break;}
-                        var join=NewBlock();var keys=env.Keys.ToArray();
-                        // Only live paths contribute merge values; branch-local names stay local.
-                        var changed=keys.Where(k=>a.End is not null&&b.End is not null&&a.Env[k].Value!=b.Env[k].Value).ToArray();
-                        foreach(string k in keys)
+                        var selector=Selector(s.Value!,env,s.Arms is not null);
+                        string value=Value(selector,env,ref active);value=AsTrit(value,selector.Type,active);
+                        var paths=new List<(Block? End,Dictionary<string,Binding> Env)>();
+                        if(s.Arms is not null)
                         {
-                            if(changed.Contains(k)){string v=Fresh();join.Parameters.Add($"{v}: {env[k].Type}");env[k]=env[k] with {Value=v};}
-                            else env[k]=(a.End is not null?a.Env:b.Env)[k];
+                            var targets=new Dictionary<int,Block>();
+                            foreach(var arm in s.Arms)
+                            {
+                                var start=NewBlock();targets.Add(arm.Key,start);
+                                paths.Add(Lower(arm.Value,new(env),start));
+                            }
+                            if(targets.Count<3)
+                            {
+                                var fallback=NewBlock();paths.Add(Lower(s.Else??[],new(env),fallback));
+                                foreach(int sign in new[]{-1,0,1})targets.TryAdd(sign,fallback);
+                            }
+                            active.Terminator=$"switch3 {value}, {targets[-1].Name}, {targets[0].Name}, {targets[1].Name}";
                         }
-                        if(a.End is not null)a.End.Terminator="br "+Target(join,changed.Select(k=>a.Env[k].Value));
-                        if(b.End is not null)b.End.Terminator="br "+Target(join,changed.Select(k=>b.Env[k].Value));
-                        current=join;break;
+                        else
+                        {
+                            var yes=NewBlock();var no=NewBlock();
+                            active.Terminator=$"switch3 {value}, {yes.Name}, {no.Name}, {yes.Name}";
+                            paths.Add(Lower(s.Body!,new(env),yes));paths.Add(Lower(s.Else??[],new(env),no));
+                        }
+                        current=Join(env,paths);break;
                     }
                     case "while":
                     {
                         var header=NewBlock();var body=NewBlock();var exit=NewBlock();
-                        // Capture the incoming versions before installing loop-header parameters.
                         var keys=env.Where(kv=>kv.Value.Mutable).Select(kv=>kv.Key).ToArray();
-                        current.Terminator="br "+Target(header,keys.Select(k=>env[k].Value));
+                        active.Terminator="br "+Target(header,keys.Select(k=>env[k].Value));
                         foreach(string k in keys){string v=Fresh();header.Parameters.Add($"{v}: {env[k].Type}");env[k]=env[k] with {Value=v};}
-                        Condition(s.Value!,env,header,body,exit);
+                        var selector=Selector(s.Value!,env);var tailCondition=header;
+                        string value=Value(selector,env,ref tailCondition);value=AsTrit(value,selector.Type,tailCondition);
+                        tailCondition.Terminator=$"switch3 {value}, {body.Name}, {exit.Name}, {body.Name}";
                         var tail=Lower(s.Body!,new(env),body);
                         if(tail.End is not null)tail.End.Terminator="br "+Target(header,keys.Select(k=>tail.Env[k].Value));
                         current=exit;break;
                     }
                     default:
                         if(!env.TryGetValue(s.Name!,out var binding))throw Error(s.At,$"Unknown variable '{s.Name}'.");
-                        if(!binding.Mutable)throw Error(s.At,$"Variable '{s.Name}' is immutable; declare it with 'let mut'.");
-                        env[s.Name!]=binding with {Value=Value(s.Value!,binding.Type,env,current)};break;
+                        if(!binding.Mutable)throw Error(s.At,$"Variable '{s.Name}' is immutable; declare it with 'var'.");
+                        if(s.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(s.At,"Statement increment/decrement requires a mutable ti<N> variable.");
+                        string assigned=Value(Bind(s.Value!,env,binding.Type),env,ref active);
+                        env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }
             }
             return (current,env);
         }
         public Compilation Compile()
         {
-            Expect("fn");Expect("main");Expect("(");Expect(")");Expect("->");returnType=Type();
-            var body=Body();Expect("<eof>");
-            var result=Lower(body,new(StringComparer.Ordinal),NewBlock());
-            if(result.End is not null)throw Error(tokens[^1],"Not every path returns a value.");
+            ParseDeclarations();ValidateAlgebras();
+            if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0)throw Error(tokens[^1],"A parameterless main function is required.");
+            // Check even unused definitions; emitted validation graphs are discarded.
+            foreach(var function in functions.Values.Concat(algebras.Values.SelectMany(a=>a.Operators.Values)))
+            {
+                blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>Const(check,p.Type,0)).ToArray(),ref check);
+            }
+            blocks.Clear();serial=0;returnType=main.ReturnType;returnJoin=null;activeAlgebra=main.Algebra;
+            var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());
+            if(result.End is not null)throw Error(main.At,"Not every path returns a value.");
             var output=new StringBuilder($"func @main() -> {returnType} {{\n");
             foreach(var b in blocks)
             {
@@ -228,7 +458,9 @@ public static class TriadCompiler
                 output.AppendLine("    "+(b.Terminator??throw new InvalidOperationException("Unterminated compiler block.")));
             }
             output.AppendLine("}");string text=output.ToString();var program=TirParser.Parse(text,source+" (generated TIR)");
-            return new(program,TirValidator.Validate(program),text);
+            var compilation=new Compilation(program,TirValidator.Validate(program),text) { Target=target };
+            if(target is not null)TriadTargets.EmitAssembly(compilation);
+            return compilation;
         }
     }
 }

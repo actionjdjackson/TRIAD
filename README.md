@@ -190,13 +190,40 @@ it assumes that precondition instead of trapping on negative values.
 Inputs are integer ticks in one shared scale (for example, 1 tick = 1/729 units).
 This is an exact scaled-integer variant, not a bit-for-bit port of `FloatT` or its default
 1e-9 tolerance. The zero result means “inside the configured no-change band” under this
-model; it does not itself establish chemical equilibrium. This is an interpreter-level
-instruction, not yet a hardware opcode.
+model; it does not itself establish chemical equilibrium. It lowers to software comparisons and branches in both experimental assembly
+backends; it is not a new hardware opcode.
 
 Tests enumerate all 10,206 combinations of three-trit operands and nonnegative
 three-trit tolerances, compare compact/expanded examples on 726 input combinations,
 check extremes at every width through 256, and cover negative tolerances, signatures,
 SSA names, parsing, branching, and instruction budgets.
+
+### TRIAD source version
+
+[examples/triad/reaction-direction.triad](examples/triad/reaction-direction.triad)
+implements the same inclusive band using `BandedComparison(forward, reverse, tolerance)`,
+which lowers directly to TIR `tcmp.band`:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/reaction-direction.triad
+```
+
+The example returns `1 : trit`. Change the forward rate to `102` or `98` for
+`0 : trit`, or to `97` for `-1 : trit` (reverse rate `100`, tolerance `2`).
+`@algebra(std)` fixes the function's arithmetic regardless of its caller's algebra.
+
+`BandedComparison(left, right, tolerance)` accepts three matching `ti<N>` operands
+and returns numerical `trit`. Integer literals infer their width from typed arguments;
+with only literals the default is `ti<12>`. The result context does not select operand
+width. The intrinsic is independent of algebra scopes and its function name is reserved.
+Arguments evaluate once, left to right. The internal difference is exact, including
+opposite signed extremes; negative tolerance raises `InvalidToleranceException` when
+executed. Untaken branches do not execute it. No new TIR opcode is required.
+
+Zero denotes the configured no-change band, not proof of chemical equilibrium.
+This example uses scaled integers; it does not calculate rates or reproduce
+floating-point `FloatT` rounding. Source tests cover 726 rate/tolerance combinations,
+both inclusive endpoints, and maximum-width nonnegative rates.
 
 ## Three-way selection example
 
@@ -248,3 +275,33 @@ See [BACKEND.md](BACKEND.md) for the supported subset, reproduction commands, me
 ## Direct native REBEL-6 assembly
 
 Use `tools/BackendExperiment --native` to emit the supported scalar subset directly as native `.T` instructions. The pinned Workbench assembler checks all 98 corpus programs, including encoding round trips. **Native runtime execution remains unverified** pending access to the matching simulator. See [NATIVE-BACKEND.md](NATIVE-BACKEND.md) for commands, output conventions, and limitations.
+
+## TRIAD source-language frontend
+
+TRIAD now compiles a small source language into validated TIR: explicit integer/trit types, mutable and immutable locals, checked arithmetic, comparisons, if/else, while loops, and returns.
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/sum.triad
+# 55 : ti<12>
+```
+
+The CLI also provides `check`, `emit-tir`, `emit-r2r`, and `emit-native`. See [the implemented language subset](docs/language-spec.md) for syntax, commands, SSA lowering, limitations, and character/string design intent.
+
+The separate `TRIAD.Float` reference library and its 44 passing tests are included in the solution. Floating-point arithmetic methods remain placeholders; floating-point source syntax and TIR integration are pending. The compiler/TIR suite has 341 passing cases. Native assembly validation is not native execution validation.
+
+The supplied [TRIAD v0.3 working draft](docs/triad-v0.3-working-draft.txt) is now preserved separately from the implementation guide. The [conformance audit](docs/v0.3-conformance.md) records missing source features, semantic differences, and the implementation sequence; the current frontend is not yet v0.3-conformant.
+
+### Typed Boolean and three-way source control flow
+
+The frontend now supports distinct `bool`/`trit` values, `<=>`, bool-valued comparisons, ordinary bool/trit conditions, polarity arms with fallthrough/fallback, unary inversion, and lazy three-way `:` expressions. Run `examples/triad/polarity.triad`, `boolean.triad`, or `lazy-selection.triad` with the TRIAD CLI. Boolean results print as `true : bool` or `false : bool`. Algebra scopes and statement updates are now implemented; local inference remains pending. The updated [conformance checklist](docs/v0.3-conformance.md) records the exact boundary.
+
+### Algebra attributes and updates
+
+Use `@algebra(std)` or `@algebra(Consensus)` for lexical operator selection. Custom algebra declarations support single inheritance and validated overrides; functions retain their defining algebra. Statement `i++`/`i--` and compound assignment are implemented. Run `examples/triad/algebra.triad` and `examples/triad/updates.triad`; see [attribute design, semantics, and limits](docs/algebras.md). Other proposed @ attributes are not yet implemented.
+
+## Source compilation targets
+
+Use `@target(REBEL6);` or `@target(RV32I);` before declarations and `triad emit-asm`
+to select an existing assembly backend. Portable files can instead use `--target`.
+See [target selection and limits](docs/targets.md), including conflict checks and
+the distinction between interpreter execution and native assembly emission.

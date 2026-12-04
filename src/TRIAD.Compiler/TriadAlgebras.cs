@@ -1,0 +1,180 @@
+using Triad.Tir;
+
+namespace Triad.Language;
+
+public static partial class TriadCompiler
+{
+    private sealed record Parameter(string Name,TirType Type);
+    private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
+        List<Statement> Body,string Algebra,bool Override=false);
+    private sealed record OperatorKey(string Symbol,int Arity,TirType Type);
+    private sealed record Algebra(Token At,string Name,string? Parent,TirType Type,
+        Dictionary<OperatorKey,Function> Operators);
+
+    private sealed partial class Compiler
+    {
+        private readonly Dictionary<string,Function> functions=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,Algebra> algebras=new(StringComparer.Ordinal);
+        private readonly HashSet<Function> expanding=[];
+        private string activeAlgebra="std";
+        private TriadTarget? target;
+        private Block? returnJoin;
+        private int work;
+        private readonly List<(string Name,Token At)> moduleAnnotations=[];
+
+        private void Work()
+        {
+            if(++work>100_000)throw Error(Current,"Compilation expansion exceeds 100,000 instructions/blocks, including definition checking.");
+        }
+        private string Annotation()
+        {
+            Expect("@");var name=Take();
+            if(name.Text!="algebra")throw Error(name,$"Unknown attribute '@{name.Text}'. @algebra(Name) is allowed here; @target(Name); is file-level only.");
+            Expect("(");string algebra=Name().Text;Expect(")");return algebra;
+        }
+        private Parameter[] Parameters()
+        {
+            Expect("(");var result=new List<Parameter>();
+            if(!Match(")"))
+            {
+                do
+                {
+                    var name=Name();Expect(":");var type=Type();
+                    if(result.Any(p=>p.Name==name.Text))throw Error(name,"Duplicate parameter name.");
+                    result.Add(new(name.Text,type));
+                }while(Match(","));
+                Expect(")");
+            }
+            return result.ToArray();
+        }
+        private void ParseDeclarations()
+        {
+            string moduleAlgebra="std";
+            while(Current.Text!="<eof>")
+            {
+                string? annotation=null;
+                if(Current.Text=="@" && tokens[position+1].Text=="target")
+                {
+                    var at=Take();Take();Expect("(");var name=Name();Expect(")");Expect(";");
+                    if(functions.Count!=0||algebras.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
+                    if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
+                    if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6 or RV32I.");
+                    target=parsed;continue;
+                }
+                if(Current.Text=="@")
+                {
+                    annotation=Annotation();
+                    // A semicolon explicitly distinguishes a module default from a function attribute.
+                    if(Match(";")){moduleAlgebra=annotation;moduleAnnotations.Add((annotation,tokens[position-1]));continue;}
+                }
+                if(Match("func"))
+                {
+                    var name=Name();
+                    if(name.Text=="BandedComparison")throw Error(name,"BandedComparison is a reserved intrinsic function name.");
+                    var parameters=Parameters();Expect("->");var type=Type();var body=Body();
+                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra)))
+                        throw Error(name,$"Duplicate function '{name.Text}'.");
+                }
+                else if(annotation is null&&Match("algebra"))
+                {
+                    var name=Name();
+                    if(name.Text=="std"||algebras.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
+                    string? parent=Match("extends")?Name().Text:null;
+                    Expect("for");var type=Type();
+                    if(!type.IsNumeric)throw Error(name,"Custom algebras require a numerical trit or ti<N> target; bool operators are fixed.");
+                    Expect("{");var operators=new Dictionary<OperatorKey,Function>();
+                    while(!Match("}"))
+                    {
+                        bool replace=Match("override");var fixity=Take();
+                        if(fixity.Text is not ("infix" or "prefix"))throw Error(fixity,"Expected infix or prefix operator definition.");
+                        var symbol=Take();
+                        if(fixity.Text=="prefix"?symbol.Text!="!"||type!=TirType.Trit:symbol.Text is not ("+" or "-" or "*" or "/" or "%" or "&" or "|" or "^"))
+                            throw Error(symbol,"This operator/fixity is fixed or unsupported; comparisons, assignment, and numeric unary +/- cannot be overridden.");
+                        if(symbol.Text is "&" or "|" or "^" && type!=TirType.Trit)throw Error(symbol,"Logical algebra operators currently require trit operands.");
+                        var parameters=Parameters();int arity=fixity.Text=="prefix"?1:2;
+                        if(parameters.Length!=arity||parameters.Any(p=>p.Type!=type))throw Error(symbol,"Operator parameters must match its fixity and algebra target type.");
+                        Expect("->");var resultType=Type();
+                        if(resultType!=type)throw Error(symbol,"This implementation requires an operator to return its algebra target type.");
+                        var body=Body();var key=new OperatorKey(symbol.Text,arity,type);
+                        if(!operators.TryAdd(key,new(symbol,$"{name.Text}.{fixity.Text}{symbol.Text}",parameters,resultType,body,name.Text,replace)))
+                            throw Error(symbol,"Duplicate operator signature.");
+                    }
+                    algebras.Add(name.Text,new(name,name.Text,parent,type,operators));
+                }
+                else throw Error(Current,"Expected a function or algebra declaration.");
+            }
+            EnsureAlgebra(moduleAlgebra,Current);
+        }
+        private void EnsureAlgebra(string name,Token at)
+        {
+            if(name!="std"&&!algebras.ContainsKey(name))throw Error(at,$"Unknown algebra '{name}'.");
+        }
+        private Function GetFunction(Token name)=>functions.TryGetValue(name.Text,out var function)?function:throw Error(name,$"Unknown function '{name.Text}'.");
+        private static bool Builtin(OperatorKey key)=>key.Arity==1
+            ? key.Type==TirType.Trit&&key.Symbol=="!"
+            : (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
+        private (bool Found,Function? Function) Find(string? name,OperatorKey key)
+        {
+            while(name is not null)
+            {
+                if(name=="std")return (Builtin(key),null);
+                var algebra=algebras[name];
+                if(algebra.Operators.TryGetValue(key,out var function))return (true,function);
+                name=algebra.Parent;
+            }
+            return (false,null);
+        }
+        private Function? Resolve(Token op,TirType type,int arity)
+        {
+            var found=Find(activeAlgebra,new(op.Text,arity,type));
+            if(!found.Found)throw Error(op,$"No matching operator '{op.Text}' for {type} in algebra '{activeAlgebra}' or its parent chain.");
+            return found.Function;
+        }
+        private void ValidateAlgebras()
+        {
+            foreach(var algebra in algebras.Values)
+            {
+                var seen=new HashSet<string>(StringComparer.Ordinal);string? name=algebra.Name;
+                while(name is not null&&name!="std")
+                {
+                    EnsureAlgebra(name,algebra.At);
+                    if(!seen.Add(name))throw Error(algebra.At,"Algebra inheritance cycle.");
+                    var current=algebras[name];
+                    if(current.Type!=algebra.Type)throw Error(algebra.At,"Parent algebra target type must match the child target type.");
+                    name=current.Parent;
+                }
+            }
+            foreach(var algebra in algebras.Values)foreach(var (key,function) in algebra.Operators)
+            {
+                var inherited=Find(algebra.Parent,key);
+                if(inherited.Found!=function.Override)
+                    throw Error(function.At,inherited.Found?"Replacing an inherited operator requires override.":"override has no matching inherited operator.");
+                if(inherited.Function is not null&&inherited.Function.ReturnType!=function.ReturnType)
+                    throw Error(function.At,"Override return type must match its parent.");
+            }
+            foreach(var function in functions.Values)EnsureAlgebra(function.Algebra,function.At);
+            foreach(var annotation in moduleAnnotations)EnsureAlgebra(annotation.Name,annotation.At);
+        }
+        // Calls are expanded into ordinary typed SSA blocks. No runtime algebra state
+        // or new TIR call opcode is required. Recursive expansion is rejected.
+        private string Inline(Function function,string[] values,ref Block current)
+        {
+            if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
+            string previousAlgebra=activeAlgebra;var previousReturnType=returnType;var previousJoin=returnJoin;
+            try
+            {
+                activeAlgebra=function.Algebra;returnType=function.ReturnType;
+                var join=NewBlock();string result=Fresh();join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
+                var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
+                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i]));
+                var tail=Lower(function.Body,env,current);
+                if(tail.End is not null)throw Error(function.At,$"Not every path in '{function.Name}' returns a value.");
+                current=join;return result;
+            }
+            finally
+            {
+                activeAlgebra=previousAlgebra;returnType=previousReturnType;returnJoin=previousJoin;expanding.Remove(function);
+            }
+        }
+    }
+}

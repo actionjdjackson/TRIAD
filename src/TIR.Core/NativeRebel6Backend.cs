@@ -24,6 +24,8 @@ public static class NativeRebel6Backend
         private readonly Dictionary<string,string> registers = new(StringComparer.Ordinal);
         private readonly Dictionary<string,string> labels = new(StringComparer.Ordinal);
         private readonly StringBuilder text = new();
+        private readonly Dictionary<string,TirType> types = new(StringComparer.Ordinal);
+        private int Capacity => Registers.Length;
         private int serial;
         private string Fresh() => $"L{serial++}";
         private string R(string value) => registers[value];
@@ -39,7 +41,7 @@ public static class NativeRebel6Backend
         private static void Type(TirType type)
         {
             if (!type.IsScalar || type.Width > 12)
-                throw new NotSupportedException($"Native REBEL-6 backend supports only numerical trit and ti<1..12>, not {type}.");
+                throw new NotSupportedException($"Native REBEL-6 backend supports only bool, numerical trit and ti<1..12>, not {type}.");
         }
         private static TirType ResultType(TirInstruction op) => op switch
         {
@@ -48,17 +50,18 @@ public static class NativeRebel6Backend
             NegOp a => a.ResultType, ConvertOp a => a.ResultType,
             Cmp3Op => TirType.Trit,
             Select3Op a => a.ResultType,
-            _ => throw new NotSupportedException($"Native REBEL-6 backend does not support {op.GetType().Name}.")
+            _ => TernaryScalarLowering.ResultType(op) ?? throw new NotSupportedException($"Native REBEL-6 backend does not support {op.GetType().Name}.")
         };
         private void Define(string name, TirType type)
         {
             Type(type);
-            if (registers.Count == Registers.Length) throw new NotSupportedException("Native REBEL-6 register capacity exceeded (SSA definitions plus branch-copy temporaries must fit 21 registers).");
+            if (registers.Count == Capacity) throw new NotSupportedException("Native REBEL-6 register capacity exceeded (SSA definitions plus branch-copy temporaries must fit 21 registers).");
+            types.Add(name,type);
             registers.Add(name, $"x{Registers[registers.Count]}");
         }
         private void Check(string register, TirType type)
         {
-            Li("t3", -type.MaxValue);
+            Li("t3", type.MinValue);
             Line($"blt.t {register}, t3, overflow");
             Li("t3", type.MaxValue);
             Line($"blt.t t3, {register}, overflow");
@@ -73,6 +76,7 @@ public static class NativeRebel6Backend
         }
         public string Emit()
         {
+            var scalar = new TernaryScalarLowering(true,Line,Fresh,R,name=>types[name]);
             Type(program.ReturnType);
             foreach (var (name, block) in program.Blocks)
             {
@@ -80,7 +84,7 @@ public static class NativeRebel6Backend
                 foreach (var p in block.Parameters) Define(p.Name, p.Type);
                 foreach (var op in block.Instructions) Define(op.Dest!, ResultType(op));
             }
-            if (registers.Count + program.Blocks.Values.Max(b => b.Parameters.Count) > Registers.Length)
+            if (registers.Count + program.Blocks.Values.Max(b => b.Parameters.Count) > Capacity)
                 throw new NotSupportedException("Native REBEL-6 register capacity exceeded by simultaneous block-argument copies.");
             Line(".text"); Line("_start:"); Line("main:");
             Li("t0", budget); Li("a0", 0); Li("a2", 0); Jump(labels[program.Entry]);
@@ -91,6 +95,7 @@ public static class NativeRebel6Backend
                 {
                     Step();
                     string d = R(op.Dest!);
+                    if(scalar.Emit(op,d))continue;
                     switch (op)
                     {
                         case ConstOp c: Li(d, c.Value.Number); break;
@@ -120,6 +125,10 @@ public static class NativeRebel6Backend
                         Line($"beq.t {R(s.Condition)}, zero, {equal}");
                         Edge(s.Greater); Line(less+":"); Edge(s.Less); Line(equal+":"); Edge(s.Equal); break;
                 }
+            }
+            foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6)})
+            {
+                Line(label+":");Li("a2",status);Li("a1",0);Jump("finish");
             }
             Line("overflow:"); Li("a2",1); Li("a1",0); Jump("finish");
             Line("limit:"); Li("a2",2); Li("a1",0);

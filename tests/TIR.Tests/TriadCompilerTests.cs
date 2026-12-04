@@ -9,13 +9,13 @@ namespace Tir.Tests;
 [TestClass]
 public sealed class TriadCompilerTests
 {
-    private static Compilation C(string body,string type="ti<12>")=>TriadCompiler.Compile($"fn main() -> {type} {{ {body} }}","test.triad");
+    private static Compilation C(string body,string type="ti<12>")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","test.triad");
     private static BigInteger Run(string body,string type="ti<12>")=>new TirInterpreter().Run(C(body,type).Validated).Number;
 
     [TestMethod]
     public void SumLoopReturns55AndBothBackendsAcceptIt()
     {
-        var c=C("let mut total: ti<12> = 0; let mut i: ti<12> = 1; while i <= 10 { total = total + i; i = i + 1; } return total;");
+        var c=C("var total: ti<12> = 0; var i: ti<12> = 1; while i <= 10 { total = total + i; i = i + 1; } return total;");
         Assert.AreEqual(new BigInteger(55),new TirInterpreter().Run(c.Validated).Number);
         Assert.AreEqual(new BigInteger(55),new TirInterpreter().Run(TirParser.ParseAndValidate(c.TirText)).Number);
         Assert.IsGreaterThan(0,c.Program.Blocks.Values.Sum(b=>b.Parameters.Count));
@@ -28,7 +28,7 @@ public sealed class TriadCompilerTests
         for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)
         {
             bool truth=op switch {"<"=>a<b,"<="=>a<=b,">"=>a>b,">="=>a>=b,"=="=>a==b,_=>a!=b};
-            Assert.AreEqual(new BigInteger(truth?7:9),Run($"let mut r: ti<12> = 0; if {a} {op} {b} {{ r = 7; }} else {{ r = 9; }} return r;"));
+            Assert.AreEqual(new BigInteger(truth?7:9),Run($"var r: ti<12> = 0; if {a} {op} {b} {{ r = 7; }} else {{ r = 9; }} return r;"));
         }
     }
     [TestMethod]
@@ -39,10 +39,10 @@ public sealed class TriadCompilerTests
             int expected=0;
             for(int i=0;i<n;i++)for(int j=0;j<i;j++)expected+=i==3?2:1;
             Assert.AreEqual(new BigInteger(expected),Run($$"""
-                let mut total: ti<12> = 0;
-                let mut i: ti<12> = 0;
+                var total: ti<12> = 0;
+                var i: ti<12> = 0;
                 while i < {{n}} {
-                    let mut j: ti<12> = 0;
+                    var j: ti<12> = 0;
                     while j < i {
                         if i == 3 { total = total + 2; } else { total = total + 1; }
                         j = j + 1;
@@ -54,19 +54,19 @@ public sealed class TriadCompilerTests
         }
     }
     [TestMethod]
-    public void ZeroIterationLoopPreservesInitialValue()=>Assert.AreEqual(new BigInteger(7),Run("let mut x: ti<12> = 7; while x < 0 { x = x + 1; } return x;"));
+    public void ZeroIterationLoopPreservesInitialValue()=>Assert.AreEqual(new BigInteger(7),Run("var x: ti<12> = 7; while x < 0 { x = x + 1; } return x;"));
     [TestMethod]
     public void OneReturningArmAndNoElseKeepLivePath()
     {
-        Assert.AreEqual(new BigInteger(4),Run("let mut x: ti<12> = 1; if x == 0 { return 9; } else { x = 4; } return x;"));
-        Assert.AreEqual(new BigInteger(1),Run("let mut x: ti<12> = 1; if x == 0 { x = 9; } return x;"));
+        Assert.AreEqual(new BigInteger(4),Run("var x: ti<12> = 1; if x == 0 { return 9; } else { x = 4; } return x;"));
+        Assert.AreEqual(new BigInteger(1),Run("var x: ti<12> = 1; if x == 0 { x = 9; } return x;"));
         Assert.AreEqual(new BigInteger(8),Run("if 1 == 1 { return 8; } else { return 9; }"));
     }
     [TestMethod]
     public void ReturnInsideLoopAndSequentialUpdates()
     {
-        Assert.AreEqual(new BigInteger(3),Run("let mut x: ti<12> = 0; while x < 10 { if x == 3 { return x; } x = x + 1; } return 99;"));
-        Assert.AreEqual(new BigInteger(6),Run("let mut x: ti<12> = 2; x = x + 1; x = x + x; return x;"));
+        Assert.AreEqual(new BigInteger(3),Run("var x: ti<12> = 0; while x < 10 { if x == 3 { return x; } x = x + 1; } return 99;"));
+        Assert.AreEqual(new BigInteger(6),Run("var x: ti<12> = 2; x = x + 1; x = x + x; return x;"));
     }
     [TestMethod]
     public void ArithmeticPrecedenceUnaryAndRemainder()
@@ -95,13 +95,12 @@ public sealed class TriadCompilerTests
     [TestMethod]
     [DataRow("return missing;")]
     [DataRow("let x: ti<12> = 1; x = 2; return x;")]
-    [DataRow("let mut x: ti<12> = 1; let x: ti<12> = 2; return x;")]
+    [DataRow("var x: ti<12> = 1; let x: ti<12> = 2; return x;")]
     [DataRow("let x: ti<12> = 1; if x == 1 { let x: ti<12> = 2; } return x;")]
     [DataRow("if 1 == 1 { let y: ti<12> = 2; } return y;")]
     [DataRow("let x: ti<2> = 1; return x;")]
     [DataRow("let x: trit = 1; let y: ti<1> = x; return 0;")]
     [DataRow("let x: ti<2> = 5; return 0;")]
-    [DataRow("let x: trit = 1; if x { return 1; } return 0;")]
     [DataRow("return 1 < 2;")]
     [DataRow("let a: trit = 1; let b: ti<1> = 1; if a == b { return 1; } return 0;")]
     [DataRow("if 1 < 2 < 3 { return 1; } return 0;")]
@@ -117,7 +116,7 @@ public sealed class TriadCompilerTests
     [TestMethod]
     public void DiagnosticsIncludeOriginalSourceLocation()
     {
-        var e=Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile("fn main() -> ti<12> {\n return missing;\n}","sample.triad"));
+        var e=Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile("func main() -> ti<12> {\n return missing;\n}","sample.triad"));
         StringAssert.Contains(e.Message,"sample.triad(2,9)");
     }
     [TestMethod]

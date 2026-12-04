@@ -21,6 +21,9 @@ try
     try { value = new TirInterpreter().Run(program, limit).Number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
     catch (OverflowException) { status = 1; }
     catch (ExecutionLimitExceededException) { status = 2; }
+    catch (InvalidToleranceException) { status = 3; }
+    catch (InvalidRangeException) { status = 4; }
+    catch (DigitTrapException e) { status = e.Code == "InvalidDigitCount" ? 5 : 6; }
     File.WriteAllText(args[1], assembly);
     Console.WriteLine(JsonSerializer.Serialize(new { status, value, maxSteps = limit }));
     return 0;

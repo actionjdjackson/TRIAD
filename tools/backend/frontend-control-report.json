@@ -1,0 +1,162 @@
+{
+  "r2rRevision": "b83a384804da7fd30cb35410a6a7a9adeec8a78a",
+  "workbenchRevision": "4ed77bb8f2123a1556ae6f321a1f7e7c41286a62",
+  "r2rBinarySha256": "08797b671a37990ccf514bf3daa1ef65d76a9faa784a173ca75ffff1d0fe9f66",
+  "compilerSha256": {
+    "TriadAlgebras.cs": "244d12a83bb18d7ab147ccbd3f4a6165dd780c1d68995548cfbe564742a5aa18",
+    "TriadCompiler.cs": "e50475a534b8a987173f4e23ec84fa554c02d030b6e22b8a54df201d339597bd",
+    "TriadTargets.cs": "a288b6ba2d5aa6feea6b356907bf50dd844ef91d101a1239552bed69dc5c2399"
+  },
+  "cases": [
+    {
+      "name": "sum",
+      "sourceSha256": "7f0ed1d34c2214ab6a868228f05cd7492c58d3a3fc578c772fea0fb6838ba393",
+      "reference": "55 : ti<12>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "diamond",
+      "sourceSha256": "6ab0c80c584e30d730bf2f026e553679609f911593fcc24d4574657cd1203470",
+      "reference": "-1 : ti<12>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "polarity",
+      "sourceSha256": "8559a90d3e050019b6b38f96f7744a5a67108048bf7e2214861b930489b1c703",
+      "reference": "7 : ti<12>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "lazy-selection",
+      "sourceSha256": "b0fd6936b10435dd978e5c6186d1ca114fd706d7ccfcad455154a946bec76201",
+      "reference": "1 : ti<2>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "boolean",
+      "sourceSha256": "a58ae91fd6da6db34f17e6a625f738d6f53513cc852a4e9771de653ae98d2c34",
+      "reference": "true : bool",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "algebra",
+      "sourceSha256": "93e4dd1e6eb3a58e80d5f88cf950b93f32c9ccda7604c005fd0d458a1b45188b",
+      "reference": "-1 : trit",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "updates",
+      "sourceSha256": "31604a9e308f3065a14747c0ac88ebc7a0e04b656328cd189040baad7fc89d5d",
+      "reference": "55 : ti<12>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "reaction-direction",
+      "sourceSha256": "d41bfb9141439b65e98c8c1a2436aaadcfed20b055943fe900e2175ea40767b0",
+      "reference": "1 : trit",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select--1",
+      "sourceSha256": "9dffd4903b047fc8efbb058f98047eeb99d76ef17413326ecbf912858220f9ce",
+      "reference": "-4 : ti<2>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "activate--1",
+      "sourceSha256": "dac6b5279aab5563225348cf0d920ed402969363a76245d35ba2e177a06686d1",
+      "reference": "true : bool",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select-0",
+      "sourceSha256": "922d1ff77d2af84a570db31913d13f35379fdc6732a134d297808909806ccd15",
+      "reference": "0 : ti<2>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "activate-0",
+      "sourceSha256": "e0d92c58bf37db073c1004c451f6f0931ae48c46f27cc85767132cde392e6abc",
+      "reference": "false : bool",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "select-1",
+      "sourceSha256": "0d018e3f359d741ce224471279eacf33a82d3fc97c72457d3ee7b0fa04b56caa",
+      "reference": "4 : ti<2>",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "activate-1",
+      "sourceSha256": "8e1d22a248e0bbf42ee6a87998ac1b25245f822dc13a8924a19e84ad48e440c8",
+      "reference": "true : bool",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    },
+    {
+      "name": "bool-equal",
+      "sourceSha256": "d3c161d5db194e064e6bda47b8edec594c3331f6b13fd2d9adb187871286ca76",
+      "reference": "false : bool",
+      "rv32iMatched": true,
+      "r2rRebel6Matched": true,
+      "nativeAssembled": true,
+      "nativeEncodingRoundTrip": true,
+      "nativeExecuted": false
+    }
+  ]
+}

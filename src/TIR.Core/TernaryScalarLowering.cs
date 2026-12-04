@@ -1,0 +1,191 @@
+using System.Numerics;
+
+namespace Triad.Tir;
+
+// Common software lowerings use only add/subtract and signed branches. In
+// particular, binary bitwise instructions do NOT implement balanced tritwise ops.
+// Scratch registers never alias SSA values. Each lowering consumes one TIR step;
+// its finite internal loops do not consume additional TIR instruction-budget units.
+internal sealed class TernaryScalarLowering(bool native, Action<string> line,
+    Func<string> fresh, Func<string,string> register, Func<string,TirType> type)
+{
+    private string S => native ? ".t" : "";
+    private string A => native ? "x53" : "x26";
+    private string B => native ? "x54" : "x27";
+    private void Op(string op,string args)=>line($"{op}{S} {args}");
+    private void Li(string r,BigInteger n)=>Op("li",$"{r}, {n}");
+    private void Move(string d,string s)=>Op("addi",$"{d}, {s}, 0");
+    private void Add(string d,string a,string b)=>Op("add",$"{d}, {a}, {b}");
+    private void Sub(string d,string a,string b)=>Op("sub",$"{d}, {a}, {b}");
+    private void Inc(string r,int n)=>Op("addi",$"{r}, {r}, {n}");
+    private void Lt(string a,string b,string label)=>Op("blt",$"{a}, {b}, {label}");
+    private void Eq(string a,string b,string label)=>Op("beq",$"{a}, {b}, {label}");
+    private void Jump(string label)=>Op("jal",$"zero, {label}");
+    private void Label(string label)=>line(label+":");
+    private void Triple(string r,string temporary){Add(temporary,r,r);Add(r,temporary,r);}
+
+    internal static TirType? ResultType(TirInstruction op)=>op switch
+    {
+        CmpBandOp or RangeOp or TritExtractOp=>TirType.Trit,
+        AbsOp a=>a.ResultType, MinOp a=>a.ResultType, MaxOp a=>a.ResultType,
+        TritwiseNegOp a=>a.ResultType, TritwiseOp a=>a.ResultType,
+        TritShiftOp a=>a.ResultType, TritInsertOp a=>a.ResultType,
+        _=>null
+    };
+
+    // Balanced quotient/remainder: input = 3*q + digit, digit in {-1,0,1}.
+    // Uses two independent output registers only. The input may alias digit.
+    // This bounded software division is deliberately simple, not optimized.
+    private void Divide3(string input,string digit,string q)
+    {
+        Move(digit,input);Li(q,0);
+        string loop=fresh(),pos=fresh(),neg=fresh(),done=fresh();Label(loop);
+        Inc(digit,-1);Lt("zero",digit,pos);
+        Inc(digit,2);Lt(digit,"zero",neg);
+        Inc(digit,-1);Jump(done);
+        Label(pos);Inc(digit,-2);Inc(q,1);Jump(loop);
+        Label(neg);Inc(digit,2);Inc(q,-1);Jump(loop);Label(done);
+    }
+    private void WeightedAdd(string result,string digit,string place)
+    {
+        string neg=fresh(),done=fresh();Eq(digit,"zero",done);Lt(digit,"zero",neg);
+        Add(result,result,place);Jump(done);Label(neg);Sub(result,result,place);Label(done);
+    }
+    private void Range(string d,string v,string lo,string hi)
+    {
+        string neg=fresh(),pos=fresh(),done=fresh();
+        Lt(v,lo,neg);Lt(hi,v,pos);Li(d,0);Jump(done);
+        Label(neg);Li(d,-1);Jump(done);Label(pos);Li(d,1);Label(done);
+    }
+    private void Bound(string d,TirType t)
+    {
+        Li("t3",t.MinValue);Lt(d,"t3","overflow");
+        Li("t3",t.MaxValue);Lt("t3",d,"overflow");
+    }
+    private void Index(string index,int width)
+    {
+        Lt(index,"zero","digit_index");Li("t6",width);
+        string valid=fresh();Lt(index,"t6",valid);Jump("digit_index");Label(valid);
+    }
+    internal bool Emit(TirInstruction op,string d)
+    {
+        string R(string name)=>register(name);
+        switch(op)
+        {
+            case CmpBandOp a:
+                Lt(R(a.Tolerance),"zero","invalid_tolerance");
+                // |left-right| <= 531440 for supported 12-trit operands. Both
+                // target register formats have headroom; no ti<12> check here.
+                Sub("t4",R(a.Left),R(a.Right));Sub("t5","zero",R(a.Tolerance));
+                Range(d,"t4","t5",R(a.Tolerance));return true;
+            case RangeOp a:
+                Lt(R(a.Maximum),R(a.Minimum),"invalid_range");
+                Range(d,R(a.Value),R(a.Minimum),R(a.Maximum));return true;
+            case AbsOp a:
+                Move(d,R(a.Operand));string done=fresh();Lt("zero",d,done);
+                Sub(d,"zero",d);Label(done);return true;
+            case MinOp a: MinMax(d,R(a.Left),R(a.Right),false);return true;
+            case MaxOp a: MinMax(d,R(a.Left),R(a.Right),true);return true;
+            case TritwiseNegOp a: Sub(d,"zero",R(a.Operand));return true;
+            case TritwiseOp a:
+                Move("t3",R(a.Left));Move("t4",R(a.Right));Li("t5",1);Li(d,0);
+                string loop=fresh();Label(loop);
+                Divide3("t3",A,"t6");Move("t3","t6");
+                Divide3("t4",B,"t6");Move("t4","t6");
+                DigitOperation(a.Operation);WeightedAdd(d,A,"t5");
+                Triple("t5","t6");Li("t6",BigInteger.Pow(3,a.ResultType.Width));Lt("t5","t6",loop);return true;
+            case TritExtractOp a:
+                Index(R(a.Index),type(a.Value).Width);
+                Move("t5",R(a.Index));Move(d,R(a.Value));
+                string extract=fresh(),extracted=fresh();Label(extract);
+                Divide3(d,"t3","t4");Eq("t5","zero",extracted);
+                Move(d,"t4");Inc("t5",-1);Jump(extract);
+                Label(extracted);Move(d,"t3");return true;
+            case TritInsertOp a:
+                Index(R(a.Index),a.ResultType.Width);
+                Move("t5",R(a.Index));Move(d,R(a.Value));Li("t6",1);
+                string insert=fresh(),inserted=fresh();Label(insert);
+                Divide3(d,"t3","t4");Eq("t5","zero",inserted);
+                Move(d,"t4");Triple("t6","t3");Inc("t5",-1);Jump(insert);
+                Label(inserted);Sub("t3",R(a.Digit),"t3");Move(d,R(a.Value));
+                // Difference is -2..2; add/subtract one place until exhausted.
+                string adjust=fresh(),negative=fresh(),end=fresh();Label(adjust);
+                Eq("t3","zero",end);Lt("t3","zero",negative);
+                Add(d,d,"t6");Inc("t3",-1);Jump(adjust);
+                Label(negative);Sub(d,d,"t6");Inc("t3",1);Jump(adjust);Label(end);return true;
+            case TritShiftOp a: Shift(a,d);return true;
+            default:return false;
+        }
+    }
+    private void MinMax(string d,string a,string b,bool maximum)
+    {
+        string takeA=fresh(),done=fresh();
+        Lt(maximum?b:a,maximum?a:b,takeA);Move(d,b);Jump(done);Label(takeA);Move(d,a);Label(done);
+    }
+    private void DigitOperation(TritwiseKind kind)
+    {
+        string done=fresh(),other=fresh();
+        switch(kind)
+        {
+            case TritwiseKind.Min: MinMax(A,A,B,false);break;
+            case TritwiseKind.Max: MinMax(A,A,B,true);break;
+            case TritwiseKind.Implication: Sub(A,"zero",A);MinMax(A,A,B,true);break;
+            case TritwiseKind.Consensus:
+                Eq(A,B,done);Li(A,0);Label(done);break;
+            case TritwiseKind.Multiply:
+            case TritwiseKind.Xor:
+                Eq(A,"zero",done);Lt(A,"zero",other);Move(A,B);Jump(done);
+                Label(other);Sub(A,"zero",B);Label(done);
+                if(kind==TritwiseKind.Xor)Sub(A,"zero",A);break;
+            case TritwiseKind.Sum:
+                Add(A,A,B);Li("t6",2);Eq(A,"t6",other);Li("t6",-2);
+                string minus=fresh();Eq(A,"t6",minus);Jump(done);
+                Label(other);Li(A,-1);Jump(done);Label(minus);Li(A,1);Label(done);break;
+            default:throw new NotSupportedException($"Unsupported tritwise operation {kind}.");
+        }
+    }
+    private void Shift(TritShiftOp a,string d)
+    {
+        string count=register(a.Count),value=register(a.Value);
+        int width=a.ResultType.Width;
+        Lt(count,"zero","digit_count");Move("t5",count);Move(d,value);
+        string loop=fresh(),done=fresh(),small=fresh();Li("t6",width);
+        if(a.Operation is TritShiftKind.RotateLeft or TritShiftKind.RotateRight)
+        {
+            string reduce=fresh();Label(reduce);Lt("t5","t6",small);
+            Sub("t5","t5","t6");Jump(reduce);Label(small);
+        }
+        else
+        {
+            Lt("t5","t6",small);
+            if(a.Operation==TritShiftKind.LeftChecked){Eq(d,"zero",done);Jump("overflow");}
+            else {Li(d,0);Jump(done);}
+            Label(small);
+        }
+        Label(loop);Eq("t5","zero",done);
+        if(a.Operation==TritShiftKind.LeftChecked)
+        {
+            Triple(d,"t4");Bound(d,a.ResultType);
+        }
+        else if(a.Operation is TritShiftKind.Right or TritShiftKind.RotateRight)
+        {
+            Divide3(d,"t3","t4");Move(d,"t4");
+            if(a.Operation==TritShiftKind.RotateRight)
+            {
+                Li("t6",BigInteger.Pow(3,width-1));WeightedAdd(d,"t3","t6");
+            }
+        }
+        else
+        {
+            // Remove the high balanced digit, triple the remainder, append it.
+            BigInteger place=BigInteger.Pow(3,width-1),half=(place-1)/2;
+            string positive=fresh(),negative=fresh(),join=fresh();
+            Li("t6",half);Lt("t6",d,positive);Li("t6",-half);Lt(d,"t6",negative);
+            Li("t3",0);Jump(join);
+            Label(positive);Li("t6",place);Sub(d,d,"t6");Li("t3",1);Jump(join);
+            Label(negative);Li("t6",place);Add(d,d,"t6");Li("t3",-1);
+            Label(join);Triple(d,"t4");Add(d,d,"t3");
+        }
+        Inc("t5",-1);Jump(loop);Label(done);
+    }
+}

@@ -1,0 +1,5 @@
+@target(REBEL6);
+
+func main() -> trit {
+    return 103 <=> 100;
+}

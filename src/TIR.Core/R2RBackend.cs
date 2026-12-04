@@ -24,6 +24,8 @@ public static class R2RBackend
         private readonly Dictionary<string,string> registers = new(StringComparer.Ordinal);
         private readonly Dictionary<string,string> labels = new(StringComparer.Ordinal);
         private readonly StringBuilder text = new();
+        private readonly Dictionary<string,TirType> types = new(StringComparer.Ordinal);
+        private int Capacity => program.Blocks.Values.SelectMany(b=>b.Instructions).Any(op=>op is TritwiseOp) ? Registers.Length-2 : Registers.Length;
         private int serial;
         private string Fresh() => $"L{serial++}";
         private string R(string value) => registers[value];
@@ -39,7 +41,7 @@ public static class R2RBackend
         private static void Type(TirType type)
         {
             if (!type.IsScalar || type.Width > 12)
-                throw new NotSupportedException($"R2R backend supports only numerical trit and ti<1..12>, not {type}.");
+                throw new NotSupportedException($"R2R backend supports only bool, numerical trit and ti<1..12>, not {type}.");
         }
         private static TirType ResultType(TirInstruction op) => op switch
         {
@@ -48,17 +50,18 @@ public static class R2RBackend
             NegOp a => a.ResultType, ConvertOp a => a.ResultType,
             Cmp3Op => TirType.Trit,
             Select3Op a => a.ResultType,
-            _ => throw new NotSupportedException($"R2R backend does not support {op.GetType().Name}.")
+            _ => TernaryScalarLowering.ResultType(op) ?? throw new NotSupportedException($"R2R backend does not support {op.GetType().Name}.")
         };
         private void Define(string name, TirType type)
         {
             Type(type);
-            if (registers.Count == Registers.Length) throw new NotSupportedException("R2R register capacity exceeded (SSA definitions plus branch-copy temporaries must fit 21 registers).");
+            if (registers.Count == Capacity) throw new NotSupportedException($"R2R register capacity exceeded (SSA definitions plus branch-copy temporaries must fit {Capacity} registers).");
+            types.Add(name,type);
             registers.Add(name, $"x{Registers[registers.Count]}");
         }
         private void Check(string register, TirType type)
         {
-            Li("t3", -type.MaxValue);
+            Li("t3", type.MinValue);
             Line($"blt {register}, t3, overflow");
             Li("t3", type.MaxValue);
             Line($"blt t3, {register}, overflow");
@@ -73,6 +76,7 @@ public static class R2RBackend
         }
         public string Emit()
         {
+            var scalar = new TernaryScalarLowering(false,Line,Fresh,R,name=>types[name]);
             Type(program.ReturnType);
             foreach (var (name, block) in program.Blocks)
             {
@@ -80,7 +84,7 @@ public static class R2RBackend
                 foreach (var p in block.Parameters) Define(p.Name, p.Type);
                 foreach (var op in block.Instructions) Define(op.Dest!, ResultType(op));
             }
-            if (registers.Count + program.Blocks.Values.Max(b => b.Parameters.Count) > Registers.Length)
+            if (registers.Count + program.Blocks.Values.Max(b => b.Parameters.Count) > Capacity)
                 throw new NotSupportedException("R2R register capacity exceeded by simultaneous block-argument copies.");
             Line(".text"); Line(".globl main"); Line("main:");
             Li("tp", budget); Li("a0", 0); Li("gp", 0); Jump(labels[program.Entry]);
@@ -91,6 +95,7 @@ public static class R2RBackend
                 {
                     Step();
                     string d = R(op.Dest!);
+                    if(scalar.Emit(op,d))continue;
                     switch (op)
                     {
                         case ConstOp c: Li(d, c.Value.Number); break;
@@ -122,6 +127,10 @@ public static class R2RBackend
                         Line($"beq {R(s.Condition)}, zero, {equal}");
                         Edge(s.Greater); Line(less+":"); Edge(s.Less); Line(equal+":"); Edge(s.Equal); break;
                 }
+            }
+            foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6)})
+            {
+                Line(label+":");Li("gp",status);Li("a1",0);Jump("finish");
             }
             Line("overflow:"); Li("gp",1); Li("a1",0); Jump("finish");
             Line("limit:"); Li("gp",2); Li("a1",0);

@@ -1,0 +1,207 @@
+1. My proposed syntax
+I'd support three levels of algebra selection.
+A. Block-level algebra
+@std {
+    var a: trit = -1;
+    var b: trit = +1;
+
+    var result = a & b;
+}
+
+@polarity {
+    var result = a & b;
+}
+
+
+The algebra applies only inside its braces. Once execution leaves the block, the previous algebra is restored.
+B. Function-level algebra
+@std
+func calculate(a: trit, b: trit) -> trit {
+    return a & b;
+}
+
+@polarity
+func detectAgreement(a: trit, b: trit) -> trit {
+    return a & b;
+}
+
+
+This could be especially useful for implementing mathematical libraries and simulation algorithms.
+C. Module-level algebra
+@std
+
+import Math
+
+func main() -> ti<12> {
+    // Standard algebra governs this module.
+}
+
+
+For module scope, I would eventually prefer an explicit declaration like @algebra(std) to avoid confusion with other annotations. But your shorthand @std is appealing.
+2. Algebra scope should be lexical, not dynamic
+This is an important semantic distinction.
+
+Consider:
+@std
+func calculate(a: trit, b: trit) -> trit {
+    return a & b;
+}
+
+@polarity {
+    var result = calculate(-1, +1);
+}
+
+
+I recommend that calculate() always use @std, because that's the algebra under which its body was defined.
+
+Calling it from @polarity should not silently change its behavior.
+
+By contrast:
+@polarity {
+    var result = -1 & +1;
+}
+
+
+This uses the polarity algebra because the expression itself appears within that lexical block.
+
+That gives us predictable behavior, prevents surprising changes across function boundaries, and makes compilation substantially easier.
+3. What exactly can an algebra redefine?
+I would initially restrict algebra scopes to explicitly designated operations on eligible types.
+Category	Example	Algebra-dependent?
+Trit conjunction	a & b	Yes
+Trit disjunction	a \| b	Yes
+Trit exclusive operation	a ^ b	Yes
+Trit negation	!a	Potentially
+Integer arithmetic	a + b	Not initially
+Three-way comparison	a <=> b	No
+Assignment	a = b	No
+Control-flow labels	-=>, 0=>, +=>	No
+
+Why this restriction?
+
+Because TRIAD needs a stable mathematical foundation that programmers can rely on. If arbitrary algebra scopes can redefine comparison, assignment, or control flow, even simple programs become difficult to reason about.
+
+In particular, I would keep the meanings of trit values (−1, 0, +1) fixed.
+4. An example with two algebras
+Suppose TRIAD provides two named algebras:
+- @std: ordered ternary operations, with a & b = min(a,b).
+- @agreement: consensus operation, where equal values are preserved and unequal values produce zero.
+Then:
+Algebra-scoped operation explorer
+
+@std@agreement
+
+Operand a
+−1
+
+0
+
++1
+
+
+Operand b
+−1
+
+0
+
++1
+
+
+
+Ordered ternary AND
+-1 & +1 = -1
+Computed using min(a, b)
+
+These are illustrative definitions, not yet finalized TRIAD algebras.
+5. Could programmers create their own algebras?
+I think they should eventually be able to.
+
+Imagine something like:
+algebra MyLogic for trit {
+    infix & (a: trit, b: trit) -> trit {
+        return a == b : 0 : a : 0;
+    }
+}
+
+
+Under your earlier three-way selection convention, this particular example is not ideal because Boolean equality can't directly serve as a trit selector. A clearer form would be:
+algebra MyLogic for trit {
+    infix & (a: trit, b: trit) -> trit {
+        if a == b {
+            return a;
+        }
+        return 0;
+    }
+}
+
+
+Then use it:
+@MyLogic {
+    var result = a & b;
+}
+
+
+However, there are several technical questions to settle before implementing this:
+- Can an algebra override built-in operations, or only designated customizable operators?
+- Must all operations be pure functions?
+- Can algebra definitions be generic over types?
+- Should algebra names come from imported modules?
+- Can a function declare that it accepts any compatible algebra?
+- Can the compiler verify algebraic laws such as associativity and commutativity?
+I would begin with built-in algebras, then add user-defined algebras once TIR has a stable representation for them.
+6. What this means for the compiler
+The most important implementation choice is that algebra selection should happen during semantic analysis, before lowering to TIR.
+
+For example:
+@agreement {
+    var result = a & b;
+}
+
+
+Could lower to:
+%result = call @agreement.trit_and(%a, %b)
+
+
+Whereas:
+@std {
+    var result = a & b;
+}
+
+
+Could lower to:
+%result = trit_min %a, %b
+
+
+This prevents the backend from needing to understand source-level algebra scopes.
+
+Later, a native ternary processor might have specialized hardware for one or more operations, while other operations lower to instruction sequences.
+
+Crucially, changing an algebra should change the selected operation, not the fundamental representation of the trit itself. That is how TRIAD can support hardware evolution without destabilizing the language.
+7. One additional syntax idea: nested algebra blocks
+@std {
+    var a: trit = -1;
+    var b: trit = +1;
+
+    var x = a & b;  // Standard algebra
+
+    @agreement {
+        var y = a & b;  // Agreement algebra
+    }
+
+    var z = a & b;  // Standard algebra again
+}
+
+
+I'd make the innermost algebra the active one, with no runtime switching overhead required.
+
+This also raises an important issue about whether algebra-specific types can cross block boundaries. I'd recommend that ordinary trit values can cross freely because their numeric meaning stays fixed, but user-defined types carrying algebra-specific invariants may require explicit conversions.
+
+My recommendation for TRIAD v0.2
+I'd add the following provisional language feature:
+Algebra context: TRIAD supports lexically scoped algebra annotations using @AlgebraName. An algebra context determines the interpretation of designated algebra-dependent operators within its scope. Nested contexts override outer contexts. Algebra selection is resolved statically by the compiler, and function bodies retain the algebra context in which they are defined.
+
+I would keep @std as the default and introduce @agreement as an experimental second algebra.
+
+There's one particularly important decision I'd like you to consider next: Should algebra blocks eventually be allowed to redefine arithmetic operators such as +, -, *, and /, or should they only govern ternary logical operators such as &, |, and ^?
+
+Because you're interested in mathematical structures, fractals, and new number systems, I lean toward eventually supporting algebra-dependent arithmetic too—but only for explicitly eligible types and with strict compiler checks. That would make TRIAD useful not only for ternary logic but for investigating entirely new mathematical algebras.

@@ -6,12 +6,15 @@ namespace Triad.Tir;
 // the trust boundary, including for values that bypass the Create helper.
 public sealed record TirType(string Kind, int Width, TirType? ElementType = null)
 {
+    public static TirType Bool { get; } = new("bool", 1);
     public static TirType Trit { get; } = new("trit", 1);
     public static TirType Ti(int width) => width is >= 1 and <= 256
         ? new("ti", width) : throw new ArgumentOutOfRangeException(nameof(width));
     public static TirType Buffer(TirType element) => element is not null && element.IsScalar
         ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be scalar.", nameof(element));
-    public bool IsScalar => ElementType is null && (Kind == "trit" ? Width == 1 : Kind == "ti" && Width is >= 1 and <= 256);
+    public bool IsNumeric => ElementType is null && (Kind == "trit" ? Width == 1 : Kind == "ti" && Width is >= 1 and <= 256);
+    public bool IsScalar => IsNumeric || (ElementType is null && Kind == "bool" && Width == 1);
+    public BigInteger MinValue => Kind == "bool" && IsScalar ? BigInteger.Zero : -MaxValue;
     public bool IsValid => IsScalar || (Kind == "buf" && Width == 0 && ElementType is { IsScalar: true });
     public BigInteger MaxValue => IsScalar
         ? (BigInteger.Pow(3, Width) - 1) / 2
@@ -24,7 +27,7 @@ public readonly record struct TirValue(TirType Type, BigInteger Number)
     public static TirValue Create(TirType type, BigInteger number)
     {
         if (type is null || !type.IsScalar) throw new ArgumentException("Invalid TIR type.", nameof(type));
-        if (BigInteger.Abs(number) > type.MaxValue)
+        if (number < type.MinValue || number > type.MaxValue)
             throw new OverflowException($"Value {number} does not fit {type}.");
         return new(type, number);
     }

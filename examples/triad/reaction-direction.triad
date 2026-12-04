@@ -1,0 +1,15 @@
+// Rates and tolerance use the same integer scale, e.g. 1 tick = 1/729 units.
+// Negative tolerance traps at runtime. The intrinsic also supports signed inputs.
+// The internal difference is exact, even at opposite ti<12> extremes.
+// Result: -1 reverse, 0 inside the inclusive stable band, +1 forward.
+@algebra(std)
+func reaction_direction(forward: ti<12>, reverse: ti<12>, tolerance: ti<12>) -> trit {
+    return BandedComparison(forward, reverse, tolerance);
+}
+
+func main() -> trit {
+    let forward: ti<12> = 103;
+    let reverse: ti<12> = 100;
+    let tolerance: ti<12> = 2;
+    return reaction_direction(forward, reverse, tolerance);
+}

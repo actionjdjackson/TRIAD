@@ -74,6 +74,7 @@ public static class TirParser
         }
         private TirType ScalarType()
         {
+            if (Match("bool")) return TirType.Bool;
             if (Match("trit")) return TirType.Trit;
             Expect("ti"); Expect("<");
             var width = Current;
