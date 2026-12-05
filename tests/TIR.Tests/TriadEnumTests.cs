@@ -16,6 +16,16 @@ public sealed class TriadEnumTests
         new TirInterpreter().Run(Compile(source,modules).Validated, output: TextWriter.Null).Number;
 
     [TestMethod]
+    public void ClosingBraceTerminatesSingleLineReturnWithoutSemicolon()
+    {
+        Assert.AreEqual(BigInteger.One, Run("""
+            enum Direction: ti<12> { stop, forward }
+            func identity(d: Direction) -> Direction { return d }
+            func main() -> Direction { return identity(Direction.forward) }
+            """));
+    }
+
+    [TestMethod]
     public void ImplicitValuesAreZeroOneTwo()
     {
         var source = """
@@ -24,13 +34,13 @@ public sealed class TriadEnumTests
                 one,
                 two
             }
-            func main() -> ti<12> { return myEnum.zero + myEnum.one + myEnum.two; }
+            func main() -> myEnum { return myEnum.two; }
             """;
-        Assert.AreEqual(new BigInteger(3), Run(source));
+        Assert.AreEqual(new BigInteger(2), Run(source));
     }
 
     [TestMethod]
-    public void EnumCanBeUsedAsUnderlyingTypeInV06()
+    public void EnumRetainsIdentityUntilLoweringToUnderlyingTirType()
     {
         var source = """
             enum Direction: ti<12> { reverse = -1, stop, forward }
@@ -46,6 +56,133 @@ public sealed class TriadEnumTests
     }
 
     [TestMethod]
+    public void EnumCannotBeInitializedByBackingInteger()
+    {
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { reverse = -1, stop, forward }
+            func main() -> ti<12> {
+                let d: Direction = 1
+                return 0
+            }
+            """));
+    }
+
+    [TestMethod]
+    public void EnumCannotImplicitlyConvertToBackingInteger()
+    {
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            func main() -> ti<12> { return Direction.forward }
+            """));
+    }
+
+    [TestMethod]
+    public void DifferentEnumsWithSameUnderlyingTypeAreDistinct()
+    {
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            enum State: ti<12> { idle, active }
+            func main() -> Direction {
+                let d: Direction = State.active
+                return d
+            }
+            """));
+    }
+
+    [TestMethod]
+    public void AssignmentPreservesNominalEnumIdentity()
+    {
+        Assert.AreEqual(new BigInteger(1), Run("""
+            enum Direction: ti<12> { stop, forward }
+            func main() -> Direction {
+                var d: Direction = Direction.stop
+                d = Direction.forward
+                return d
+            }
+            """));
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            func main() -> Direction {
+                var d: Direction = Direction.stop
+                d = 1
+                return d
+            }
+            """));
+    }
+
+    [TestMethod]
+    public void ReturnRejectsOtherEnumEvenIfBackingMatches()
+    {
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            enum State: ti<12> { idle, active }
+            func main() -> Direction { return State.active }
+            """));
+    }
+
+    [TestMethod]
+    public void EnumParameterAndReturnTypesAreChecked()
+    {
+        const string valid = """
+            enum Direction: ti<12> { stop, forward }
+            func identity(d: Direction) -> Direction { return d }
+            func main() -> Direction { return identity(Direction.forward) }
+            """;
+        Assert.AreEqual(BigInteger.One, Run(valid));
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            func identity(d: Direction) -> Direction { return d }
+            func main() -> Direction { return identity(1) }
+            """));
+    }
+
+    [TestMethod]
+    public void EnumEqualityRequiresSameNominalType()
+    {
+        Assert.AreEqual(BigInteger.One, Run("""
+            enum Direction: ti<12> { stop, forward }
+            func main() -> bool { return Direction.forward == Direction.forward }
+            """));
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            enum State: ti<12> { idle, active }
+            func main() -> bool { return Direction.forward == State.active }
+            """));
+    }
+
+    [TestMethod]
+    public void EnumArithmeticRequiresExplicitConversion()
+    {
+        Assert.ThrowsExactly<TriadException>(() => Compile("""
+            enum Direction: ti<12> { stop, forward }
+            func main() -> ti<12> { return Direction.forward + Direction.forward }
+            """));
+    }
+
+    [TestMethod]
+    public void ImportedEnumWorksAsNominalFunctionParameter()
+    {
+        var modules = new Dictionary<string,string>
+        {
+            ["Chemistry"] = """
+                public enum Reaction: ti<12> { reverse = -1, neutral, forward }
+                public func isForward(r: Reaction) -> bool { return r == Reaction.forward }
+                """
+        };
+        Assert.AreEqual(BigInteger.One,Run("""
+            import Chemistry
+            func main() -> bool {
+                let r: Chemistry.Reaction = Chemistry.Reaction.forward
+                return Chemistry.isForward(r)
+            }
+            """,modules));
+        Assert.ThrowsExactly<TriadException>(()=>Compile("""
+            import Chemistry
+            func main() -> bool { return Chemistry.isForward(1) }
+            """,modules));
+    }
+
+    [TestMethod]
     public void ImportedPublicEnumMembersResolve()
     {
         var modules = new Dictionary<string,string>
@@ -53,26 +190,7 @@ public sealed class TriadEnumTests
             ["Chemistry"] = "public enum Reaction: ti<12> { reverse = -1, neutral, forward }"
         };
         Assert.AreEqual(BigInteger.One,Run(
-            "import Chemistry\nfunc main() -> ti<12> { return Chemistry.Reaction.forward; }",modules));
-    }
-
-    [TestMethod]
-    public void QualifiedCallsAndEnumMembersCoexist()
-    {
-        var modules = new Dictionary<string,string>
-        {
-            ["Chemistry"] = """
-                public enum Reaction: ti<12> { reverse = -1, neutral, forward }
-                public func Identity(x: ti<12>) -> ti<12> { return x; }
-                """
-        };
-        Assert.AreEqual(new BigInteger(2), Run(
-            """
-            import Chemistry
-            func main() -> ti<12> {
-                return Chemistry.Identity(Chemistry.Reaction.forward) + Chemistry.Reaction.forward;
-            }
-            """, modules));
+            "import Chemistry\nfunc main() -> bool { return Chemistry.Reaction.forward == Chemistry.Reaction.forward; }",modules));
     }
 
     [TestMethod]

@@ -28,11 +28,11 @@ public static partial class TriadCompiler
         Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null, string? Text = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
-        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null);
+        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
-        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null);
-    private sealed record Binding(TirType Type, bool Mutable, string Value);
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, EnumDefinition? Nominal = null);
+    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null);
     private sealed class Block(string name)
     {
         public string Name = name;
@@ -46,6 +46,7 @@ public static partial class TriadCompiler
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
         private TirType returnType = TirType.Ti(12);
+        private EnumDefinition? returnNominal;
         private readonly List<Block> blocks = [];
         private Token Current => tokens[position];
         private TriadException Error(Token t, string message) => new(t.Source??activeModule?.source??source,t.Line,t.Column,message);
@@ -85,7 +86,7 @@ public static partial class TriadCompiler
         private void EndStatement(bool required=false)
         {
             if(Match(";"))return;
-            if(!required && (NewLine || Current.Text=="<eof>"))return;
+            if(!required && (NewLine || Current.Text is "<eof>" or "}"))return;
             throw Error(Current,"Expected ';' or a newline after the statement.");
         }
         private bool Match(string s){if(Current.Text!=s)return false;Take();return true;}
@@ -97,12 +98,15 @@ public static partial class TriadCompiler
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
-        private TirType Type(bool allowVoid=false)
+        private TirType Type(bool allowVoid=false) => Type(out _, allowVoid);
+        private TirType Type(out EnumDefinition? nominal, bool allowVoid=false)
         {
+            nominal = null;
             if(allowVoid&&Match("void"))return TirType.Void;
             if(Match("["))
             {
-                Enter();var at=Current;var element=Type();Expect("]");depth--;
+                Enter();var at=Current;var element=Type(out var elementEnum);Expect("]");depth--;
+                if(elementEnum is not null)throw Error(at,"Arrays of nominal enums are not yet supported.");
                 if(element.Kind=="buf")throw Error(at,"Nested arrays are not supported yet.");
                 return TirType.Buffer(element);
             }
@@ -120,10 +124,30 @@ public static partial class TriadCompiler
                     throw Error(exponent,"Float exponent width must be 2..9.");
                 return TirType.Tf(p,e);
             }
-            if (enums.TryGetValue(Current.Text, out var enumType))
+            // Enum names are nominal at source level, but lower to ti<N> in TIR.
+            // Qualified enum types require an explicit import in the defining module.
+            if (Current.Text is not ("ti" or "<eof>"))
             {
-                Take();
-                return enumType.Type; // v0.6: enum types lower to their declared ti<N> backing type.
+                var name = Current;
+                var owner = this;
+                string typeName = name.Text;
+                if (tokens[Math.Min(position + 1, tokens.Count - 1)].Text == ".")
+                {
+                    if (!imports.TryGetValue(typeName, out var imported))
+                        throw Error(name, $"Module '{typeName}' must be explicitly imported in this file.");
+                    owner = imported;
+                    Take(); Expect("."); typeName = Name().Text;
+                }
+                else if (enums.ContainsKey(typeName)) Take();
+                if (owner.enums.TryGetValue(typeName, out var declaration))
+                {
+                    if (owner != this && !declaration.Public)
+                        throw Error(name, $"Enum '{typeName}' is private.");
+                    nominal = declaration;
+                    return declaration.Type;
+                }
+                if (owner != this || name.Text != typeName || name.Text != Current.Text)
+                    throw Error(name, $"Unknown enum type '{typeName}'.");
             }
             Expect("ti");Expect("<");var width=Take();
             if(!int.TryParse(width.Text,out int n)||n is <1 or >256)throw Error(width,"Type width must be 1..256.");
@@ -147,8 +171,8 @@ public static partial class TriadCompiler
             }
             else if(Match("let")||Match("var"))
             {
-                bool mutable=at.Text=="var";string name=Name().Text;Expect(":");var type=Type();Expect("=");var value=Expression();EndStatement(header);
-                result=new(at,name,type,mutable,value);
+                bool mutable=at.Text=="var";string name=Name().Text;Expect(":");var type=Type(out var nominal);Expect("=");var value=Expression();EndStatement(header);
+                result=new(at,name,type,mutable,value,Nominal:nominal);
             }
             else if(Match("if")||Match("while"))
             {
@@ -324,7 +348,7 @@ public static partial class TriadCompiler
             if(e.Left is null&&e.Right is null)return env.TryGetValue(e.At.Text,out var v)?v.Type:null;
             return (e.Left is null?null:Natural(e.Left,env,nesting+1))??Natural(e.Right!,env,nesting+1);
         }
-        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false)
+        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false,EnumDefinition? expectedNominal=null)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
             e=QualifiedMember(e,env);
@@ -332,11 +356,12 @@ public static partial class TriadCompiler
             {
                 var bound=BindArray(e,env,expected,nesting+1);
                 if(expected is not null&&bound.Type!=expected)throw Error(e.At,$"Expected {expected}, found {bound.Type}; implicit conversions are not allowed.");
+                RequireEnumCompatibility(e.At,bound,expected,expectedNominal);
                 return bound;
             }
             Bound result;
             TirType Context()=>expected??Natural(e,env)??TirType.Ti(12);
-            Bound Child(Expr x,TirType? type=null)=>Bind(x,env,type,nesting+1);
+            Bound Child(Expr x,TirType? type=null,EnumDefinition? nominal=null)=>Bind(x,env,type,nesting+1,expectedNominal:nominal);
             Bound Literal(BigInteger n)
             {
                 var type=Context();
@@ -395,14 +420,14 @@ public static partial class TriadCompiler
                 {
                     var function=GetFunction(e.At);
                     if(e.Arguments.Length!=function.Parameters.Length)throw Error(e.At,$"Function '{function.Name}' expects {function.Parameters.Length} arguments.");
-                    var args=e.Arguments.Select((x,i)=>Child(x,function.Parameters[i].Type)).ToArray();
-                    result=new(e.At,function.ReturnType,"call",Choices:args,Function:function);
+                    var args=e.Arguments.Select((x,i)=>Child(x,function.Parameters[i].Type,function.Parameters[i].Nominal)).ToArray();
+                    result=new(e.At,function.ReturnType,"call",Choices:args,Function:function,Nominal:function.ReturnNominal);
                 }
             }
             else if(e.Choices is not null)
             {
                 var selector=Child(e.Left!,TirType.Trit);var type=Context();
-                result=new(e.At,type,"select",Left:selector,Choices:e.Choices.Select(x=>Child(x,type)).ToArray());
+                result=new(e.At,type,"select",Left:selector,Choices:e.Choices.Select(x=>Child(x,type,expectedNominal)).ToArray(),Nominal:expectedNominal);
             }
             else if(e.Left is null&&e.Right is null)
             {
@@ -415,7 +440,7 @@ public static partial class TriadCompiler
                     var rational=DecimalLiteral(e.At);
                     result=new(e.At,type,"fconst",Number:rational.Numerator,Denominator:rational.Denominator);
                 }
-                else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text);
+                else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text,Nominal:v.Nominal);
                 else if(TryGetConstant(e.At,env,out _))result=BindConstant(e.At);
                 else throw Error(e.At,$"Unknown variable '{e.At.Text}'.");
             }
@@ -426,6 +451,7 @@ public static partial class TriadCompiler
                 else
                 {
                     var operand=Child(e.Right!,Context());
+                    if(operand.Nominal is not null)throw Error(e.At,"Unary operators on enum values require explicit conversion.");
                     if(e.At.Text=="!" ? operand.Type!=TirType.Bool&&operand.Type!=TirType.Trit : !operand.Type.IsNumeric&&!operand.Type.IsFloat)
                         throw Error(e.At,"! requires bool or trit; unary +/- requires a numeric value.");
                     var implementation=e.At.Text=="!"&&operand.Type==TirType.Trit?Resolve(e.At,operand.Type,1):null;
@@ -435,7 +461,17 @@ public static partial class TriadCompiler
             else if(Comparison(e.At.Text))
             {
                 var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
-                var a=Child(e.Left,operandType);var b=Child(e.Right!,operandType);
+                // Preserve nominal identity in enum equality rather than contextually
+                // erasing both operands to the shared integer backing type.
+                bool enumComparison = EnumOfExpression(e.Left,env) is not null || EnumOfExpression(e.Right!,env) is not null;
+                var a=enumComparison?Child(e.Left):Child(e.Left,operandType);
+                var b=enumComparison?Child(e.Right!):Child(e.Right!,operandType);
+                if(a.Type!=b.Type)throw Error(e.At,"Comparison operands must have matching types.");
+                if(a.Nominal is not null || b.Nominal is not null)
+                {
+                    if(!ReferenceEquals(a.Nominal,b.Nominal) || e.At.Text is not ("==" or "!="))
+                        throw Error(e.At,"Enum comparison requires two values of the same enum type and == or !=.");
+                }
                 if(operandType.Kind=="buf")throw Error(e.At,"Array comparisons are not supported; compare elements or counts.");
                 if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
                 if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
@@ -450,13 +486,30 @@ public static partial class TriadCompiler
                 {
                 var implementation=Resolve(e.At,type,2);
                 var left=Child(e.Left,type);var right=Child(e.Right!,type);
+                if(left.Nominal is not null || right.Nominal is not null)
+                    throw Error(e.At,"Arithmetic on enum values requires an explicit conversion to the backing ti<N> type.");
                 result=implementation is null?new(e.At,type,e.At.Text,Left:left,Right:right):new(e.At,type,"call",Choices:[left,right],Function:implementation);
                 }
             }
             if(result.Type==TirType.Void&&!allowVoid)throw Error(e.At,"A void call has no value; use it as a standalone statement.");
             if(expected is not null&&result.Type!=expected)throw Error(e.At,$"Expected {expected}, found {result.Type}; implicit conversions are not allowed.");
+            RequireEnumCompatibility(e.At,result,expected,expectedNominal);
             return result;
         }
+        private EnumDefinition? EnumOfExpression(Expr e,Dictionary<string,Binding> env)
+        {
+            e=QualifiedMember(e,env);
+            if(e.Left is not null || e.Right is not null || e.Arguments is not null)return null;
+            if(env.TryGetValue(e.At.Text,out var value))return value.Nominal;
+            return LookupEnumMember(e.At);
+        }
+        private void RequireEnumCompatibility(Token at, Bound value, TirType? expected, EnumDefinition? nominal)
+        {
+            if(expected is null && nominal is null)return;
+            if(!ReferenceEquals(value.Nominal, nominal))
+                throw Error(at, $"Nominal enum mismatch: expected {EnumName(nominal) ?? expected?.ToString()}, found {EnumName(value.Nominal) ?? value.Type.ToString()}; explicit conversion required.");
+        }
+        private static string? EnumName(EnumDefinition? definition) => definition?.At.Text;
         private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,type.IsText?$"text.const {TextLiterals.Quote(type==TirType.Char?"\0":"",type==TirType.Char)}":type.IsFloat?$"fconst {number.ToString(CultureInfo.InvariantCulture)}, 1, {activeRounding}":"const "+number.ToString(CultureInfo.InvariantCulture));
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
@@ -584,7 +637,7 @@ public static partial class TriadCompiler
             if(!env.TryGetValue(statement.Name!,out var binding))throw Error(statement.At,$"Unknown variable '{statement.Name}'.");
             if(!binding.Mutable)throw Error(statement.At,$"Variable '{statement.Name}' is immutable; declare it with 'var'.");
             if(statement.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(statement.At,"Statement increment/decrement requires a mutable ti<N> variable.");
-            return Bind(statement.Value!,env,binding.Type);
+            return Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal);
         }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
         {
@@ -641,9 +694,9 @@ public static partial class TriadCompiler
                     }
                     case "let":case "var":
                         if(env.ContainsKey(s.Name!))throw Error(s.At,$"Variable '{s.Name}' is already declared; shadowing is not supported.");
-                        string initial=Value(Bind(s.Value!,env,s.Type!),env,ref active);
+                        string initial=Value(Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal),env,ref active);
                         initial=CopyIfArray(s.Type!,initial,active);
-                        env.Add(s.Name!,new(s.Type!,s.Mutable,initial));current=active;break;
+                        env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal));current=active;break;
                     case "return":
                         if(returnType==TirType.Void)
                         {
@@ -651,7 +704,7 @@ public static partial class TriadCompiler
                             active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,[]);current=null;break;
                         }
                         if(s.Value is null)throw Error(s.At,"A value-returning function requires a return value on the same line as return.");
-                        string returned=Value(Bind(s.Value!,env,returnType),env,ref active);
+                        string returned=Value(Bind(s.Value!,env,returnType,expectedNominal:returnNominal),env,ref active);
                         returned=CopyIfArray(returnType,returned,active);
                         active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,[returned]);current=null;break;
                     case "if":
@@ -724,7 +777,7 @@ public static partial class TriadCompiler
             {
                 blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>p.Type.Kind=="buf"?Emit(check,p.Type,$"mem.alloc {Const(check,CountType,0)}"):Const(check,p.Type,0)).ToArray(),ref check);
             }
-            blocks.Clear();serial=0;returnType=main.ReturnType;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
+            blocks.Clear();serial=0;returnType=main.ReturnType;returnNominal=main.ReturnNominal;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
             var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());
             if(result.End is not null)
             {

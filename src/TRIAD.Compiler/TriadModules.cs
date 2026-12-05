@@ -34,6 +34,21 @@ public static partial class TriadCompiler
             return expression;
         }
 
+        // Preload dependencies before parsing declarations so imported enum types
+        // are available in parameter and return type annotations.
+        private IEnumerable<Token> ScanImports()
+        {
+            int braces=0;
+            for(int i=0;i<tokens.Count-1;i++)
+            {
+                string text=tokens[i].Text;
+                if(braces==0 && text=="import" && i+1<tokens.Count-1)
+                    yield return tokens[i+1];
+                if(text=="{")braces++;
+                else if(text=="}")braces--;
+            }
+        }
+
         private List<Compiler> LoadModules(Func<string,string>? resolver)
         {
             var all=new List<Compiler>();
@@ -44,10 +59,9 @@ public static partial class TriadCompiler
             void Visit(string name,Compiler module,int depth)
             {
                 if(depth>32)throw module.Error(module.Current,"Import depth exceeds 32.");
-                visiting.Add(name);all.Add(module);module.ParseDeclarations();
-                if(module!=this&&module.target is not null)
-                    throw module.Error(module.tokens[0],"@target belongs in the entry file, not an imported module.");
-                foreach(var declaration in module.importDeclarations)
+                visiting.Add(name);all.Add(module);
+                
+                foreach(var declaration in module.ScanImports())
                 {
                     string imported=declaration.Text;
                     if(visiting.Contains(imported))throw module.Error(declaration,$"Circular import involving '{imported}'.");
@@ -64,9 +78,24 @@ public static partial class TriadCompiler
                         dependency=new Compiler(text,moduleSource);loaded.Add(imported,dependency);
                         Visit(imported,dependency,depth+1);
                     }
+                    if(module.imports.ContainsKey(imported))
+                        throw module.Error(declaration,$"Duplicate import '{imported}'.");
                     module.imports.Add(imported,dependency);
                 }
+                module.ParseDeclarations();
                 visiting.Remove(name);
+
+                module.ParseDeclarations();
+
+                // Imported modules cannot select the compilation target.
+                // Check after parsing, when module.target is populated.
+                if (module != this && module.target is not null)
+                    throw module.Error(
+                        module.tokens[0],
+                        "@target belongs in the entry file, not an imported module.");
+
+                visiting.Remove(name);
+
             }
             Visit(rootName,this,0);
             return all;

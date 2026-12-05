@@ -4,9 +4,9 @@ namespace Triad.Language;
 
 public static partial class TriadCompiler
 {
-    private sealed record Parameter(string Name,TirType Type);
+    private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
-        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false)
+        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null)
     {
         public Compiler Owner { get; init; } = null!;
     }
@@ -52,9 +52,9 @@ public static partial class TriadCompiler
             {
                 do
                 {
-                    var name=Name();Expect(":");var type=Type();
+                    var name=Name();Expect(":");var type=Type(out var nominal);
                     if(result.Any(p=>p.Name==name.Text))throw Error(name,"Duplicate parameter name.");
-                    result.Add(new(name.Text,type));
+                    result.Add(new(name.Text,type,nominal));
                 }while(Match(","));
                 Expect(")");
             }
@@ -109,14 +109,16 @@ public static partial class TriadCompiler
                 {
                     var name=Name();
                     if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
-                    var parameters=Parameters();Expect("->");var type=Type(allowVoid:true);var body=Body();
+                    var parameters=Parameters();Expect("->");var type=Type(out var returnEnum,allowVoid:true);var body=Body();
                     if(constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
-                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported) {Owner=this}))
+                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported,ReturnNominal:returnEnum) {Owner=this}))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
                 else if(annotation is null&&Match("const"))
                 {
-                    var constantName=Name();Expect(":");var constantType=Type();Expect("=");
+                    var constantName=Name();Expect(":");var constantType=Type(out var constantEnum);
+                    if(constantEnum is not null)throw Error(constantName,"Nominal enum-typed compile-time constants are not supported yet.");
+                    Expect("=");
                     var initializer=Expression();EndStatement();
                     if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text))
                         throw Error(constantName,$"Duplicate declaration '{constantName.Text}'.");
@@ -132,7 +134,8 @@ public static partial class TriadCompiler
                     var name=Name();
                     if(name.Text=="std"||algebras.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
                     string? parent=Match("extends")?Name().Text:null;
-                    Expect("for");var type=Type();
+                    Expect("for");var type=Type(out var algebraEnum);
+                    if(algebraEnum is not null)throw Error(name,"Custom algebras for nominal enums are not supported yet.");
                     if(!type.IsNumeric)throw Error(name,"Custom algebras require a numerical trit or ti<N> target; bool operators are fixed.");
                     Expect("{");var operators=new Dictionary<OperatorKey,Function>();
                     while(!Match("}"))
@@ -222,14 +225,14 @@ public static partial class TriadCompiler
         private string Inline(Function function,string[] values,ref Block current)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousJoin=returnJoin;var previousModule=activeModule;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;
             try
             {
-                activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;
+                activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
                 var join=NewBlock();string result=function.ReturnType==TirType.Void?"":Fresh();
                 if(function.ReturnType!=TirType.Void)join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
-                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i]));
+                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i],function.Parameters[i].Nominal));
                 var tail=Lower(function.Body,env,current);
                 if(tail.End is not null)
                 {
@@ -240,7 +243,7 @@ public static partial class TriadCompiler
             }
             finally
             {
-                activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnJoin=previousJoin;expanding.Remove(function);
+                activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

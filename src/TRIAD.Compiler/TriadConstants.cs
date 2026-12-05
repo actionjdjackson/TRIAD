@@ -46,12 +46,28 @@ public static partial class TriadCompiler
             return constant is not null;
         }
 
+        private EnumDefinition? LookupEnumMember(Token at)
+        {
+            string[] parts=at.Text.Split('.');
+            if(parts.Length is not (2 or 3))return null;
+            var owner=Context;
+            int index=0;
+            if(parts.Length==3)
+            {
+                if(!owner.imports.TryGetValue(parts[0],out var imported))return null;
+                owner=imported;index=1;
+            }
+            return owner.enums.TryGetValue(parts[index],out var declaration) &&
+                   declaration.Members.ContainsKey(parts[index+1]) ? declaration : null;
+        }
+
         private Bound BindConstant(Token at)
         {
             var constant = LookupConstant(at, new Dictionary<string,Binding>())
                 ?? throw Error(at, $"Unknown constant '{at.Text}'.");
             var evaluated = EvaluateConstant(constant);
-            return evaluated with {At = at};
+            var member = LookupEnumMember(at);
+            return evaluated with {At = at, Nominal = member};
         }
 
         private Bound EvaluateConstant(TypedConstant constant)
