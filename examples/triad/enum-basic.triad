@@ -1,0 +1,10 @@
+enum myEnum: ti<12> {
+    zero,
+    one,
+    two
+}
+
+func main() -> ti<12> {
+    let choice: myEnum = myEnum.two
+    return choice
+}

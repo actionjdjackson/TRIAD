@@ -19,6 +19,7 @@ public static partial class TriadCompiler
         private readonly Dictionary<string,Function> functions=new(StringComparer.Ordinal);
         private readonly Dictionary<string,TypedConstant> constants=new(StringComparer.Ordinal);
         private readonly Dictionary<string,Algebra> algebras=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,EnumDefinition> enums=new(StringComparer.Ordinal);
         private readonly HashSet<Function> expanding=[];
         private string activeAlgebra="std";
         private string activeRounding="evenrank";
@@ -75,7 +76,7 @@ public static partial class TriadCompiler
                 if(Current.Text=="@" && tokens[position+1].Text=="target")
                 {
                     var at=Take();Take();Expect("(");var name=Name();Expect(")");EndStatement();
-                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
+                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
                     if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
                     if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
                     target=parsed;continue;
@@ -103,13 +104,13 @@ public static partial class TriadCompiler
                 }
                 if(fileDefault)continue;
                 bool exported=Match("public");
-                if(exported && Current.Text is not ("func" or "const"))throw Error(Current,"public must precede func or const; only functions and constants may be exported.");
+                if(exported && Current.Text is not ("func" or "const" or "enum"))throw Error(Current,"public must precede func or const; only functions, constants, and enums may be exported.");
                 if(Match("func"))
                 {
                     var name=Name();
                     if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
                     var parameters=Parameters();Expect("->");var type=Type(allowVoid:true);var body=Body();
-                    if(constants.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
+                    if(constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
                     if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported) {Owner=this}))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
@@ -117,10 +118,14 @@ public static partial class TriadCompiler
                 {
                     var constantName=Name();Expect(":");var constantType=Type();Expect("=");
                     var initializer=Expression();EndStatement();
-                    if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text))
+                    if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text))
                         throw Error(constantName,$"Duplicate declaration '{constantName.Text}'.");
                     var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this);
                     constants.Add(constantName.Text,constant);
+                }
+                else if(annotation is null&&rounding is null&&Match("enum"))
+                {
+                    ParseEnum(exported);
                 }
                 else if(annotation is null&&rounding is null&&Match("algebra"))
                 {

@@ -93,7 +93,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","void","float"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -119,6 +119,11 @@ public static partial class TriadCompiler
                 if(!int.TryParse(exponent.Text,out int e)||e is <2 or >9)
                     throw Error(exponent,"Float exponent width must be 2..9.");
                 return TirType.Tf(p,e);
+            }
+            if (enums.TryGetValue(Current.Text, out var enumType))
+            {
+                Take();
+                return enumType.Type; // v0.6: enum types lower to their declared ti<N> backing type.
             }
             Expect("ti");Expect("<");var width=Take();
             if(!int.TryParse(width.Text,out int n)||n is <1 or >256)throw Error(width,"Type width must be 1..256.");

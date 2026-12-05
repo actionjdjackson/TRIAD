@@ -19,11 +19,18 @@ public static partial class TriadCompiler
 
         private Expr QualifiedMember(Expr expression,Dictionary<string,Binding> env)
         {
-            // An in-scope value is a receiver; an otherwise bare name denotes a module.
+            // Flatten qualified names such as Direction.one and Chemistry.Direction.one.
+            // Do not flatten property accesses on an in-scope local value.
             if(expression.At.Text.StartsWith(".",StringComparison.Ordinal) &&
-                expression.Left is {Left:null,Right:null,Arguments:null,Choices:null} receiver &&
-                !IsTextLiteral(receiver.At) && !env.ContainsKey(receiver.At.Text))
-                return expression with {At=expression.At with {Text=receiver.At.Text+expression.At.Text},Left=null};
+               expression.Left is not null)
+            {
+                var receiver=QualifiedMember(expression.Left,env);
+                if(receiver.Left is null && receiver.Right is null && receiver.Arguments is null &&
+                   receiver.Choices is null && !IsTextLiteral(receiver.At) &&
+                   !env.ContainsKey(receiver.At.Text) &&
+                   !char.IsAsciiDigit(receiver.At.Text[0]))
+                    return expression with {At=expression.At with {Text=receiver.At.Text+expression.At.Text},Left=null};
+            }
             return expression;
         }
 

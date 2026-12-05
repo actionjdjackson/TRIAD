@@ -22,16 +22,19 @@ public static partial class TriadCompiler
             // Numeric decimal literals (e.g. 3.14159) are not module members.
             if (at.Text.Length == 0 || !(char.IsAsciiLetter(at.Text[0]) || at.Text[0] == '_')) return null;
             var parts = at.Text.Split('.');
-            if (parts.Length > 2) return null;
+            if (parts.Length > 3) return null;
             Compiler owner = Context;
-            if (parts.Length == 2)
+            if (parts.Length >= 2 && (parts.Length == 3 || !owner.enums.ContainsKey(parts[0])))
             {
                 if (!owner.imports.TryGetValue(parts[0], out var imported))
                     throw Error(at, $"Module '{parts[0]}' must be explicitly imported in this file.");
                 owner = imported;
             }
-            if (!owner.constants.TryGetValue(parts[^1], out var constant)) return null;
-            if (parts.Length == 2 && !constant.Public)
+            string symbol = parts.Length == 3 ? parts[1] + "." + parts[2]
+                : parts.Length == 2 && owner.enums.ContainsKey(parts[0])
+                    ? parts[0] + "." + parts[1] : parts[^1];
+            if (!owner.constants.TryGetValue(symbol, out var constant)) return null;
+            if (parts.Length >= 2 && !(parts.Length == 2 && owner == Context && owner.enums.ContainsKey(parts[0])) && !constant.Public)
                 throw Error(at, $"Constant '{at.Text}' is private; export it with public const.");
             return constant;
         }
