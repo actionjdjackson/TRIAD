@@ -157,17 +157,4 @@ public sealed class TriadFloatTests
     [DataRow("@rounding(evenRank) @rounding(evenRank) func main() -> tf<2,2> { return 1; }")]
     [DataRow("func unused(x: tf<2,2>) -> tf<2,2> { return missing; } func main() -> ti<12> { return 0; }")]
     public void RejectsInvalidFloatSource(string source)=>Assert.ThrowsExactly<TriadException>(()=>C(source));
-
-
-    [TestMethod]
-    public void IntegerZeroLiteralCanInitializeFloatReturn()
-    {
-        var source = "func main() -> float { return 0; }";
-
-        // Compilation should succeed.
-        var result = C(source);
-
-        Assert.IsNotNull(result);
-    }
-
 }

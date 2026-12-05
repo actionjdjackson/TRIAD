@@ -53,63 +53,90 @@ public static partial class TriadCompiler
 
         private Bound EvaluateConstant(TypedConstant constant)
         {
-            // Cache values at the defining module; importing modules do not
-            // alter the initializer's rounding mode or lexical environment.
+            // All expressions are evaluated in the declaring module and use
+            // the declaration's format and rounding mode, not the caller's.
             var owner = constant.Owner;
             if (owner.constantValues.TryGetValue(constant, out var cached)) return cached;
             if (!owner.evaluatingConstants.Add(constant))
                 throw Error(constant.At, $"Circular constant definition involving '{constant.At.Text}'.");
             try
             {
-                var expression = constant.Initializer;
-                int sign = 1;
-                while (expression.At.Text is "+" or "-" && expression.Left is null && expression.Right is not null)
+                TieMode mode = constant.Rounding == "towardzero" ? TieMode.TowardZero : TieMode.EvenRank;
+                TirType type = constant.Type;
+
+                Bound Wrap(Rational exact, Token at)
                 {
-                    if (expression.At.Text == "-") sign = -sign;
-                    expression = expression.Right;
-                }
-                Bound result;
-                if (expression.Left is null && expression.Right is null && expression.Arguments is null && expression.Choices is null
-                    && (BigInteger.TryParse(expression.At.Text, out _) || char.IsAsciiDigit(expression.At.Text[0])))
-                {
-                    Rational exact = char.IsAsciiDigit(expression.At.Text[0])
-                        && (expression.At.Text.Contains('.') || expression.At.Text.Contains('e') || expression.At.Text.Contains('E'))
-                        ? owner.DecimalLiteral(expression.At)
-                        : Rational.FromInteger(BigInteger.Parse(expression.At.Text));
-                    if (sign < 0) exact = new Rational(-exact.Numerator, exact.Denominator);
-                    if (constant.Type.IsFloat)
+                    exact = exact.Normalize();
+                    if (type.IsFloat)
                     {
-                        TieMode mode = constant.Rounding == "towardzero" ? TieMode.TowardZero : TieMode.EvenRank;
-                        var rounded = FloatRounder.Round(exact, constant.Type.FloatFormat, mode);
+                        var rounded = FloatRounder.Round(exact, type.FloatFormat, mode);
                         if (rounded.Kind != FloatKind.Finite)
-                            throw Error(constant.At, "Nonfinite numeric constant initialization is not supported yet.");
-                        var canonical = rounded.ToExactRational().Normalize();
-                        result = new Bound(constant.At, constant.Type, "typed-fconst", Number: canonical.Numerator,
-                            Denominator: canonical.Denominator);
+                            throw owner.Error(at, "Nonfinite compile-time constants are not supported yet.");
+                        var value = rounded.ToExactRational().Normalize();
+                        return new Bound(at, type, "typed-fconst", Number:value.Numerator, Denominator:value.Denominator);
                     }
-                    else
-                    {
-                        if (!constant.Type.IsNumeric || exact.Denominator != BigInteger.One)
-                            throw Error(constant.At, "Constant initializer requires a compatible numeric literal.");
-                        var n = exact.Numerator;
-                        if (n < constant.Type.MinValue || n > constant.Type.MaxValue)
-                            throw Error(constant.At, $"Constant does not fit {constant.Type}.");
-                        result = new Bound(constant.At, constant.Type, "const", Number:n);
-                    }
+                    if (!type.IsNumeric || exact.Denominator != BigInteger.One)
+                        throw owner.Error(at, "Constant expression requires an integer result compatible with its declared type.");
+                    if (exact.Numerator < type.MinValue || exact.Numerator > type.MaxValue)
+                        throw owner.Error(at, $"Constant does not fit {type}.");
+                    return new Bound(at, type, "const", Number:exact.Numerator);
                 }
-                else
+
+                static Rational Exact(Bound bound) => bound.Operation == "const"
+                    ? Rational.FromInteger(bound.Number)
+                    : new Rational(bound.Number, bound.Denominator).Normalize();
+
+                Bound Evaluate(Expr expression, int depth = 0)
                 {
-                    // Permit an already-defined constant as an initializer,
-                    // without silently changing its type or rounding.
-                    if (sign != 1 || expression.Left is not null || expression.Right is not null || expression.Arguments is not null)
-                        throw Error(constant.At, "Compile-time constants currently support signed numeric literals or other constants.");
-                    var referenced = owner.LookupConstant(expression.At, new Dictionary<string,Binding>());
-                    if (referenced is null)
-                        throw Error(constant.At, "Constant initializer must be a compile-time constant.");
-                    if (referenced.Type != constant.Type)
-                        throw Error(constant.At, $"Constant initializer has type {referenced.Type}; expected {constant.Type}.");
-                    result = owner.EvaluateConstant(referenced) with {At = constant.At};
+                    if (depth > 128) throw owner.Error(expression.At, "Constant expression exceeds maximum nesting depth.");
+                    expression = owner.QualifiedMember(expression, new Dictionary<string,Binding>());
+                    if (expression.Arguments is not null || expression.Choices is not null || expression.ExplicitType is not null)
+                        throw owner.Error(expression.At, "Constant initializers cannot call functions or select branches.");
+                    if (expression.Left is null && expression.Right is null)
+                    {
+                        string text = expression.At.Text;
+                        if (BigInteger.TryParse(text, out var n)) return Wrap(Rational.FromInteger(n), expression.At);
+                        if (text.Length > 0 && char.IsAsciiDigit(text[0]))
+                            return Wrap(owner.DecimalLiteral(expression.At), expression.At);
+                        var referenced = owner.LookupConstant(expression.At, new Dictionary<string,Binding>());
+                        if (referenced is null)
+                            throw owner.Error(expression.At, $"Unknown constant '{text}' in compile-time initializer.");
+                        if (referenced.Type != type)
+                            throw owner.Error(expression.At, $"Constant '{text}' has type {referenced.Type}; expected {type}.");
+                        var value = owner.EvaluateConstant(referenced);
+                        return value with {At=expression.At};
+                    }
+                    if (expression.Left is null && expression.Right is not null)
+                    {
+                        if (expression.At.Text is not ("+" or "-"))
+                            throw owner.Error(expression.At, "Unsupported unary constant operator.");
+                        var value = Exact(Evaluate(expression.Right, depth+1));
+                        return Wrap(expression.At.Text == "-" ? new Rational(-value.Numerator, value.Denominator) : value, expression.At);
+                    }
+                    if (expression.Left is not null && expression.Right is not null)
+                    {
+                        if (expression.At.Text is not ("+" or "-" or "*" or "/"))
+                            throw owner.Error(expression.At, "Unsupported compile-time arithmetic operator.");
+                        // Evaluate and round each operand and each intermediate node
+                        // exactly as a typed runtime expression would do.
+                        Rational left = Exact(Evaluate(expression.Left, depth+1));
+                        Rational right = Exact(Evaluate(expression.Right, depth+1));
+                        if (expression.At.Text == "/" && right.Numerator.IsZero)
+                            throw owner.Error(expression.At, "Division by zero in constant initializer.");
+                        Rational value = expression.At.Text switch
+                        {
+                            "+" => left + right,
+                            "-" => left - right,
+                            "*" => left * right,
+                            "/" => left / right,
+                            _ => throw new InvalidOperationException()
+                        };
+                        return Wrap(value, expression.At);
+                    }
+                    throw owner.Error(expression.At, "Invalid compile-time constant expression.");
                 }
+
+                var result = Evaluate(constant.Initializer) with {At=constant.At};
                 owner.constantValues.Add(constant, result);
                 return result;
             }

@@ -18,6 +18,7 @@ public sealed class TriadTypedConstantTests
             @rounding(evenRank);
             public const PI: float = {PiDigits}
             public const E: float = {EDigits}
+            public const TAU: float = 2.0 * PI
             const Hidden: ti<12> = 42
             """
     };
@@ -27,6 +28,46 @@ public sealed class TriadTypedConstantTests
 
     private static TirValue Run(string source, Dictionary<string,string>? modules = null) =>
         new TirInterpreter().Run(Compile(source,modules).Validated);
+
+    [TestMethod]
+    public void ContextualIntegerZeroEmitsTypedFloatConstant()
+    {
+        var compiled = Compile("func main() -> float { return 0; }");
+        var op = compiled.Program.Blocks.Values.SelectMany(b => b.Instructions)
+            .OfType<FloatConstOp>().Single();
+        Assert.AreEqual(TirType.Tf(18,9), op.ResultType);
+        Assert.AreEqual(0, op.Value.CompareTo(new Rational(0,1)));
+        var output = new TirInterpreter().Run(compiled.Validated);
+        Assert.AreEqual(TirType.Tf(18,9), output.Type);
+        Assert.IsTrue(output.Float!.IsZero);
+    }
+
+    [TestMethod]
+    public void TauIsCompileTimeRoundedFloatExpression()
+    {
+        var program = Compile("import Math\nfunc main() -> float { return Math.TAU; }");
+        var pi = FloatRounder.Round(DecimalRational.Parse(PiDigits),new FloatFormat(18,9),TieMode.EvenRank);
+        var expected = FloatArithmetic.Multiply(pi,
+            FloatRounder.Round(new Rational(2,1),new FloatFormat(18,9),TieMode.EvenRank),TieMode.EvenRank);
+        var op = program.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<FloatConstOp>().Single();
+        Assert.AreEqual(TirType.Tf(18,9),op.ResultType);
+        Assert.AreEqual(0,op.Value.CompareTo(expected.ToExactRational()));
+        var actual = new TirInterpreter().Run(program.Validated);
+        Assert.AreEqual(expected.Significand,actual.Float!.Significand);
+        Assert.AreEqual(expected.Exponent,actual.Float.Exponent);
+    }
+
+    [TestMethod]
+    public void ConstantExpressionsRejectCircularReferencesAndDivisionByZero()
+    {
+        var modules = new Dictionary<string,string>
+        {
+            ["X"] = "public const A: float = B + 1.0\npublic const B: float = A + 1.0"
+        };
+        Assert.ThrowsExactly<TriadException>(() => Compile("import X\nfunc main() -> float { return X.A; }",modules));
+        modules["X"] = "public const A: float = 1.0 / 0.0";
+        Assert.ThrowsExactly<TriadException>(() => Compile("import X\nfunc main() -> float { return X.A; }",modules));
+    }
 
     [TestMethod]
     public void ImportedMathConstantsHaveExplicitNativeFloatType()
