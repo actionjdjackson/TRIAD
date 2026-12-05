@@ -428,11 +428,13 @@ public static partial class TriadCompiler
                     var raw=Child(e.Arguments[0],declaration.Type);
                     if(raw.Nominal is not null)
                         throw Error(e.At,"fromRaw expects the underlying integer type; use rawValue explicitly.");
-                    if(raw.Operation!="const")
-                        throw Error(e.At,"fromRaw currently requires a compile-time integer literal; runtime membership checking is not implemented yet.");
-                    if(!declaration.Members.Values.Contains(raw.Number))
-                        throw Error(e.At,$"Raw value {raw.Number} is not a declared member of enum '{declaration.At.Text}'.");
-                    result=new(e.At,declaration.Type,"const",Number:raw.Number,Nominal:declaration);
+                    if(raw.Operation=="const")
+                    {
+                        if(!declaration.Members.Values.Contains(raw.Number))
+                            throw Error(e.At,$"Raw value {raw.Number} is not a declared member of enum '{declaration.At.Text}'.");
+                        result=new(e.At,declaration.Type,"const",Number:raw.Number,Nominal:declaration);
+                    }
+                    else result=new(e.At,declaration.Type,"enum-checked",Right:raw,Nominal:declaration);
                 }
                 else if(FloatClassName(e.At.Text) is string classification)
                 {
@@ -562,6 +564,13 @@ public static partial class TriadCompiler
             if(e.Operation=="typed-fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, evenrank");
             if(e.Operation=="const")return Const(current,e.Type,e.Number);
             if(e.Operation=="enum-raw")return Value(e.Right!,env,ref current);
+            if(e.Operation=="enum-checked")
+            {
+                string raw=Value(e.Right!,env,ref current);
+                string values=string.Join(", ", e.Nominal!.Members.Values.Distinct().OrderBy(x=>x)
+                    .Select(x=>x.ToString(CultureInfo.InvariantCulture)));
+                return Emit(current,e.Type,$"enum.checked {raw}, {values}");
+            }
             if(e.Operation=="name")return env[e.Name!].Value;
             if(e.Operation=="band")
             {

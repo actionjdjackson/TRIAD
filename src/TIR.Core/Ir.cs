@@ -92,6 +92,10 @@ public sealed record RemOp(string Dest, TirType ResultType, string Left, string 
 public sealed record NegOp(string Dest, TirType ResultType, string Operand) : TirInstruction(Dest);
 // Explicit, value-preserving numeric conversion; narrowing is checked at runtime.
 public sealed record ConvertOp(string Dest, TirType ResultType, string Operand) : TirInstruction(Dest);
+// Checked membership against a nonempty, distinct set of representable integer enum members.
+// Nominal source-type identity is intentionally erased after semantic checking.
+public sealed record EnumCheckOp(string Dest, TirType ResultType, string Operand,
+    IReadOnlyList<BigInteger> AllowedValues) : TirInstruction(Dest);
 // Exact comparison against an inclusive, nonnegative absolute tolerance band.
 public sealed record CmpBandOp(string Dest, string Left, string Right, string Tolerance) : TirInstruction(Dest);
 // Selects an already-computed value in negative/zero/positive order.

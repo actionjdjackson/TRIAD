@@ -68,6 +68,7 @@ public sealed class TirInterpreter
                     RemOp a => TirValue.Create(a.ResultType, values[a.Left].Number % values[a.Right].Number),
                     NegOp a => TirValue.Create(a.ResultType, -values[a.Operand].Number),
                     ConvertOp a => TirValue.Create(a.ResultType, values[a.Operand].Number),
+                    EnumCheckOp a => EnumRuntime.Check(values[a.Operand].Scalar, a.ResultType, a.AllowedValues),
                     Select3Op s => values[values[s.Condition].Number.Sign switch
                     {
                         -1 => s.Negative,

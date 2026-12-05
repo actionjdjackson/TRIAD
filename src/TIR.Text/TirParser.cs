@@ -288,6 +288,13 @@ public static class TirParser
                 var bandRight = ValueName(); Expect(",");
                 return new CmpBandOp(dest, bandLeft, bandRight, ValueName());
             }
+            if (op.Text == "enum.checked")
+            {
+                var operand = ValueName();
+                var allowed = new List<BigInteger>();
+                do { Expect(","); allowed.Add(Integer()); } while (At(","));
+                return new EnumCheckOp(dest, type, operand, allowed);
+            }
             if (op.Text is "tneg.checked" or "tconvert.checked")
             {
                 var operand = ValueName();

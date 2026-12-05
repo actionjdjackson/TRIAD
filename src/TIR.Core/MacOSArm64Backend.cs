@@ -87,7 +87,7 @@ public static class MacOSArm64Backend
             AllocOp a=>a.ResultType,LengthOp a=>a.ResultType,LoadOp a=>a.ResultType,
             ConstOp a=>a.Value.Type,AddOp a=>a.ResultType,SubOp a=>a.ResultType,
             MulOp a=>a.ResultType,DivOp a=>a.ResultType,RemOp a=>a.ResultType,
-            NegOp a=>a.ResultType,ConvertOp a=>a.ResultType,Select3Op a=>a.ResultType,
+            NegOp a=>a.ResultType,ConvertOp a=>a.ResultType,EnumCheckOp a=>a.ResultType,Select3Op a=>a.ResultType,
             Cmp3Op or CmpBandOp or RangeOp or TritExtractOp=>TirType.Trit,
             AbsOp a=>a.ResultType,MinOp a=>a.ResultType,MaxOp a=>a.ResultType,
             TritwiseOp a=>a.ResultType,TritwiseNegOp a=>a.ResultType,
@@ -152,6 +152,9 @@ public static class MacOSArm64Backend
                         case NegOp a:expression=$"-{V(a.Operand)}";break;
                         case TritwiseNegOp a:expression=$"-{V(a.Operand)}";break;
                         case ConvertOp a:expression=V(a.Operand);break;
+                        case EnumCheckOp a:
+                            Line($"if (!({string.Join(" || ",a.AllowedValues.Select(n=>$"{V(a.Operand)} == {N(n)}"))})) return 13;");
+                            expression=V(a.Operand);break;
                         case Cmp3Op a:expression=$"({V(a.Left)} > {V(a.Right)}) - ({V(a.Left)} < {V(a.Right)})";break;
                         case CmpBandOp a:
                             Line($"if ({V(a.Tolerance)} < 0) return 3;");

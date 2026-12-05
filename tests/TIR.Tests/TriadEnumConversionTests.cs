@@ -79,14 +79,20 @@ public sealed class TriadEnumConversionTests
     }
 
     [TestMethod]
-    public void RuntimeFromRawIsExplicitlyRejectedUntilTrappingExists()
+    public void RuntimeFromRawChecksDeclaredMembers()
     {
-        var error=Assert.ThrowsExactly<TriadException>(()=>Compile("""
-            enum Direction: ti<12> { stop = 0, forward = 5 }
+        string Program(int x) => $$"""
+            enum Direction: ti<12> { reverse = -7, stop = 0, forward = 5 }
             func identity(raw: ti<12>) -> Direction { return Direction.fromRaw(raw) }
-            func main() -> Direction { return identity(5) }
-            """));
-        StringAssert.Contains(error.Message,"runtime membership checking");
+            func main() -> Direction { return identity({{x}}) }
+            """;
+        Assert.AreEqual(new BigInteger(5),Run(Program(5)));
+        Assert.AreEqual(new BigInteger(-7),Run(Program(-7)));
+        Assert.ThrowsExactly<InvalidEnumValueException>(()=>Run(Program(3)));
+        var compiled=Compile(Program(5));
+        StringAssert.Contains(compiled.TirText,"enum.checked");
+        Assert.AreEqual(new BigInteger(5),new TirInterpreter().Run(
+            Triad.Tir.Text.TirParser.ParseAndValidate(compiled.TirText)).Number);
     }
 
     [TestMethod]

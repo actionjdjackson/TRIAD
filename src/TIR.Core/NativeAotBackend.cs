@@ -139,6 +139,7 @@ public static class NativeAotBackend
             RemOp a=>Create(a.ResultType,$"{N(a.Left)} % {N(a.Right)}"),
             NegOp a=>Create(a.ResultType,$"-{N(a.Operand)}"),
             ConvertOp a=>Create(a.ResultType,N(a.Operand)),
+            EnumCheckOp a=>$"EnumRuntime.Check({S(a.Operand)}, {T(a.ResultType)}, new BigInteger[] {{ {string.Join(", ",a.AllowedValues.Select(B))} }})",
             Select3Op a=>$"({N(a.Condition)}.Sign < 0 ? {V(a.Negative)} : ({N(a.Condition)}.IsZero ? {V(a.Zero)} : {V(a.Positive)}))",
             Cmp3Op a=>Create(TirType.Trit,$"{N(a.Left)}.CompareTo({N(a.Right)})"),
             CmpBandOp a=>$"CompareBand({S(a.Left)}, {S(a.Right)}, {S(a.Tolerance)})",
@@ -201,7 +202,7 @@ public static class NativeAotBackend
             OverflowException=>1,ExecutionLimitExceededException=>2,InvalidToleranceException=>3,InvalidRangeException=>4,
             DigitTrapException d=>d.Code=="InvalidDigitCount"?5:6,DivideByZeroException=>7,
             MemoryTrapException m=>m.Code=="InvalidAllocationSize"?8:m.Code=="MemoryLimitExceeded"?9:10,
-            OutOfMemoryException=>11,InvalidFloatConversionException=>12,_=>0
+            OutOfMemoryException=>11,InvalidFloatConversionException=>12,InvalidEnumValueException=>13,_=>0
         };
         private static TirValue CompareBand(TirValue a,TirValue b,TirValue t) {
             if(t.Number.Sign<0)throw new InvalidToleranceException();

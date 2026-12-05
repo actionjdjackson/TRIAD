@@ -60,6 +60,7 @@ public static class TirValidator
                     RemOp a => a.ResultType,
                     NegOp a => a.ResultType,
                     ConvertOp a => a.ResultType,
+                    EnumCheckOp a => a.ResultType,
                     Select3Op s => s.ResultType,
                     TritShiftOp a => a.ResultType,
                     TritInsertOp a => a.ResultType,
@@ -240,6 +241,14 @@ public static class TirValidator
                         if (Use(a.Operand, i) != a.ResultType || a.ResultType.Kind != "ti")
                             Fail("TypeMismatch", $"tneg.checked '{a.Dest}' requires its exact ti<N> result type.");
                         break;
+                    case EnumCheckOp a:
+                        if (a.ResultType.Kind != "ti" || Use(a.Operand, i) != a.ResultType)
+                            Fail("TypeMismatch", "enum.checked must preserve its exact ti<N> type.");
+                        if (a.AllowedValues is null || a.AllowedValues.Count is < 1 or > 256 ||
+                            a.AllowedValues.Distinct().Count() != a.AllowedValues.Count ||
+                            a.AllowedValues.Any(n => n < a.ResultType.MinValue || n > a.ResultType.MaxValue))
+                            Fail("InvalidEnumMembers", "enum.checked requires 1..256 unique members within its underlying ti<N> range.");
+                        break;
                     case ConvertOp a:
                         // Explicit representation conversion only; bool is constrained to 0/1 at runtime.
                         if (!Use(a.Operand, i).IsScalar || !a.ResultType.IsScalar)
@@ -369,7 +378,8 @@ public static class TirValidator
             if (block is null || block.Parameters is null || block.Instructions is null)
                 throw new TirValidationException("MalformedProgram", $"Null block or list in '{label}'.");
             var parameters = block.Parameters.ToArray();
-            var instructions = block.Instructions.ToArray();
+            var instructions = block.Instructions.Select(op => op is EnumCheckOp check
+                ? check with { AllowedValues = check.AllowedValues?.ToArray()! } : op).ToArray();
             if (parameters.Any(x => x is null) || instructions.Any(x => x is null))
                 Fail("MalformedProgram", $"Null parameter or instruction in '{label}'.");
             TirTerminator terminator = block.Terminator switch

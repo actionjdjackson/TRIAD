@@ -47,7 +47,7 @@ public static class NativeRebel6Backend
         {
             ConstOp c => c.Value.Type,
             AddOp a => a.ResultType, SubOp a => a.ResultType,
-            NegOp a => a.ResultType, ConvertOp a => a.ResultType,
+            NegOp a => a.ResultType, ConvertOp a => a.ResultType, EnumCheckOp a => a.ResultType,
             Cmp3Op => TirType.Trit,
             Select3Op a => a.ResultType,
             _ => TernaryScalarLowering.ResultType(op) ?? throw new NotSupportedException($"Native REBEL-6 backend does not support {op.GetType().Name}.")
@@ -103,6 +103,10 @@ public static class NativeRebel6Backend
                         case SubOp a: Line($"sub.t {d}, {R(a.Left)}, {R(a.Right)}"); Check(d,a.ResultType); break;
                         case NegOp a: Line($"sti.t {d}, {R(a.Operand)}"); Check(d,a.ResultType); break;
                         case ConvertOp a: Move(d,R(a.Operand)); Check(d,a.ResultType); break;
+                        case EnumCheckOp a:
+                            string verified=Fresh();
+                            foreach(var value in a.AllowedValues){Li("t3",value);Line($"beq.t {R(a.Operand)}, t3, {verified}");}
+                            Jump("invalid_enum");Line(verified+":");Move(d,R(a.Operand));break;
                         case Cmp3Op a:
                             Line($"cmp.t {d}, {R(a.Left)}, {R(a.Right)}"); break;
                         case Select3Op a:
@@ -127,7 +131,7 @@ public static class NativeRebel6Backend
                         Edge(s.Greater); Line(less+":"); Edge(s.Less); Line(equal+":"); Edge(s.Equal); break;
                 }
             }
-            foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7)})
+            foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7),("invalid_enum",13)})
             {
                 Line(label+":");Li("a2",status);Li("a1",0);Jump("finish");
             }
