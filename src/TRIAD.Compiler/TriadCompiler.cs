@@ -93,12 +93,13 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","void"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
-        private TirType Type()
+        private TirType Type(bool allowVoid=false)
         {
+            if(allowVoid&&Match("void"))return TirType.Void;
             if(Match("["))
             {
                 Enter();var at=Current;var element=Type();Expect("]");depth--;
@@ -193,7 +194,7 @@ public static partial class TriadCompiler
             {
                 Expect("(");var value=Expression();Expect(")");EndStatement(header);result=new(at,Value:value);
             }
-            else if(Current.Text is not ("<eof>" or "return") && tokens[Math.Min(position+1,tokens.Count-1)].Text is "." or "[")
+            else if(Current.Text is not ("<eof>" or "return") && tokens[Math.Min(position+1,tokens.Count-1)].Text is "." or "[" or "(")
             {
                 var destination=Expression();
                 if(Match("=")){var value=Expression();EndStatement(header);result=new(at with {Text="#set-index"},Value:value,Destination:destination);}
@@ -201,8 +202,8 @@ public static partial class TriadCompiler
             }
             else if(Match("return"))
             {
-                if(Current.Line!=at.Line)throw Error(at,"The return value must begin on the same line as return; use return (...) for multiline values.");
-                var value=Expression();EndStatement(header);result=new(at,Value:value);
+                Expr? value=NewLine||Current.Text is ";" or "}" or "<eof>"?null:Expression();
+                EndStatement(header);result=new(at,Value:value);
             }
             else
             {
@@ -316,7 +317,7 @@ public static partial class TriadCompiler
             if(e.Left is null&&e.Right is null)return env.TryGetValue(e.At.Text,out var v)?v.Type:null;
             return (e.Left is null?null:Natural(e.Left,env,nesting+1))??Natural(e.Right!,env,nesting+1);
         }
-        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0)
+        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
             e=QualifiedCall(e,env);
@@ -444,6 +445,7 @@ public static partial class TriadCompiler
                 result=implementation is null?new(e.At,type,e.At.Text,Left:left,Right:right):new(e.At,type,"call",Choices:[left,right],Function:implementation);
                 }
             }
+            if(result.Type==TirType.Void&&!allowVoid)throw Error(e.At,"A void call has no value; use it as a standalone statement.");
             if(expected is not null&&result.Type!=expected)throw Error(e.At,$"Expected {expected}, found {result.Type}; implicit conversions are not allowed.");
             return result;
         }
@@ -603,8 +605,9 @@ public static partial class TriadCompiler
                     }
                     case "#expression":
                     {
-                        var expression=Bind(s.Value!,env);
-                        if(expression.Operation is not ("array-push" or "array-pop" or "array-pop-many"))throw Error(s.At,"Only push/pop may be used as an array expression statement.");
+                        var syntax=QualifiedCall(s.Value!,env);
+                        var expression=Bind(syntax,env,allowVoid:true);
+                        if(syntax.Arguments is null && expression.Operation is not ("array-push" or "array-pop" or "array-pop-many"))throw Error(s.At,"Only calls and push/pop may be used as expression statements.");
                         _=Value(expression,env,ref active);current=active;break;
                     }
                     case "#set-index":
@@ -633,6 +636,12 @@ public static partial class TriadCompiler
                         initial=CopyIfArray(s.Type!,initial,active);
                         env.Add(s.Name!,new(s.Type!,s.Mutable,initial));current=active;break;
                     case "return":
+                        if(returnType==TirType.Void)
+                        {
+                            if(s.Value is not null)throw Error(s.At,"A void function cannot return a value; use bare return.");
+                            active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,[]);current=null;break;
+                        }
+                        if(s.Value is null)throw Error(s.At,"A value-returning function requires a return value on the same line as return.");
                         string returned=Value(Bind(s.Value!,env,returnType),env,ref active);
                         returned=CopyIfArray(returnType,returned,active);
                         active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,[returned]);current=null;break;
@@ -707,7 +716,11 @@ public static partial class TriadCompiler
             }
             blocks.Clear();serial=0;returnType=main.ReturnType;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
             var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());
-            if(result.End is not null)throw Error(main.At,"Not every path returns a value.");
+            if(result.End is not null)
+            {
+                if(returnType!=TirType.Void)throw Error(main.At,"Not every path returns a value.");
+                result.End.Terminator="ret";
+            }
             var output=new StringBuilder($"func @main() -> {returnType} {{\n");
             foreach(var b in blocks)
             {

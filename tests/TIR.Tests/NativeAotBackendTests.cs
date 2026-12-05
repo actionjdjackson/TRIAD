@@ -110,6 +110,7 @@ public sealed class NativeAotBackendTests
             catch(TirValidationException) { }
         }
         cases.AddRange(FloatMemoryTests.NativeCases());
+        foreach(string source in VoidFunctionTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TriadSyntaxModuleTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         Add(TriadSyntaxModuleTests.ModuleProgram().Validated);
         Add(TriadCompiler.Compile("func main() -> ti<12> { for (;;) {} return 0; }").Validated,steps:20);

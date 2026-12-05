@@ -90,6 +90,7 @@ public sealed class TirInterpreter
                 };
             }
             CountStep();
+            if (block.Terminator is ReturnVoid) return TirValue.Void;
             if (block.Terminator is Return ret) return values[ret.Value].Scalar;
             var target = block.Terminator switch
             {

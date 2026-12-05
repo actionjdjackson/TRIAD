@@ -107,7 +107,7 @@ public static partial class TriadCompiler
                 {
                     var name=Name();
                     if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
-                    var parameters=Parameters();Expect("->");var type=Type();var body=Body();
+                    var parameters=Parameters();Expect("->");var type=Type(allowVoid:true);var body=Body();
                     if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported) {Owner=this}))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
@@ -210,11 +210,16 @@ public static partial class TriadCompiler
             try
             {
                 activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;
-                var join=NewBlock();string result=Fresh();join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
+                var join=NewBlock();string result=function.ReturnType==TirType.Void?"":Fresh();
+                if(function.ReturnType!=TirType.Void)join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
                 for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i]));
                 var tail=Lower(function.Body,env,current);
-                if(tail.End is not null)throw Error(function.At,$"Not every path in '{function.Name}' returns a value.");
+                if(tail.End is not null)
+                {
+                    if(function.ReturnType!=TirType.Void)throw Error(function.At,$"Not every path in '{function.Name}' returns a value.");
+                    tail.End.Terminator="br "+Target(join,[]);
+                }
                 current=join;return result;
             }
             finally

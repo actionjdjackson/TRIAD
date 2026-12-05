@@ -111,7 +111,7 @@ public static class MacOSArm64Backend
         }
         public string Emit()
         {
-            Type(program.ReturnType);
+            if(program.ReturnType!=TirType.Void)Type(program.ReturnType);
             foreach(var (name,b) in program.Blocks)
             {
                 blocks.Add(name,"b"+blocks.Count);
@@ -180,6 +180,7 @@ public static class MacOSArm64Backend
                 Step();
                 switch(b.Terminator)
                 {
+                    case ReturnVoid:Line("*out = 0; return 0;");break;
                     case Return r:Line($"*out = {V(r.Value)}; return 0;");break;
                     case Branch a:Edge(a.Target);break;
                     case Switch3 a:
@@ -192,7 +193,7 @@ public static class MacOSArm64Backend
             Line("#ifndef TRIAD_NO_MAIN\nint main(void) { int64_t value; int status = triad_run(&value);");
             Line("if (status) { fprintf(stderr, \"TRIAD runtime error: %s (status %d)\\n\", errors[status], status); return status; }");
             if(program.ReturnType==TirType.Bool)Line("printf(\"%s : bool\\n\", value ? \"true\" : \"false\");");
-            else Line($"printf(\"%lld : {program.ReturnType}\\n\", (long long)value);");
+            else if(program.ReturnType!=TirType.Void)Line($"printf(\"%lld : {program.ReturnType}\\n\", (long long)value);");
             Line("return 0; }\n#endif");return text.ToString();
         }
     }

@@ -61,7 +61,7 @@ try
     TriadTargets.Validate(compilation,selected,limit);
     switch(args[0])
     {
-        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);Console.WriteLine($"{value.DisplayValue()} : {value.Type}");break;
+        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);if(value.Type!=TirType.Void)Console.WriteLine($"{value.DisplayValue()} : {value.Type}");break;
         case "check":Console.WriteLine("TRIAD and generated TIR validated.");break;
         case "emit-tir":Console.Write(compilation.TirText);break;
         case "emit-csharp":Console.Write(NativeAotBackend.EmitCSharp(compilation.Validated,limit,maxCells,maxAllocations));break;

@@ -1,0 +1,7 @@
+import Chemistry
+
+func main() -> void {
+    Chemistry.ShowDirection(12, 10, 1)
+    Chemistry.ShowDirection(10, 10, 1)
+    Chemistry.ShowDirection(8, 10, 1)
+}

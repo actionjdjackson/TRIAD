@@ -180,6 +180,7 @@ public static class NativeAotBackend
                 Step();
                 switch(b.Terminator)
                 {
+                    case ReturnVoid:Line("return TirValue.Void;");break;
                     case Return r:Line($"return {S(r.Value)};");break;
                     case Branch branch:Edge(branch.Target);break;
                     case Switch3 branch:
@@ -193,7 +194,7 @@ public static class NativeAotBackend
     }
     private const string MainAndHelpers="""
         private static int Main() {
-            try { var value=Run(); Console.WriteLine(value.ToString()); return 0; }
+            try { var value=Run(); if(value.Type!=TirType.Void)Console.WriteLine(value.ToString()); return 0; }
             catch(Exception e) when (Status(e) != 0) { int status=Status(e); Console.Error.WriteLine($"TRIAD runtime error: {e.Message} (status {status})"); return status; }
         }
         private static int Status(Exception e)=>e switch {

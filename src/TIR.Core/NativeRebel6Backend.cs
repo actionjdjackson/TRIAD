@@ -77,7 +77,7 @@ public static class NativeRebel6Backend
         public string Emit()
         {
             var scalar = new TernaryScalarLowering(true,Line,Fresh,R,name=>types[name]);
-            Type(program.ReturnType);
+            if(program.ReturnType!=TirType.Void)Type(program.ReturnType);
             foreach (var (name, block) in program.Blocks)
             {
                 labels.Add(name, Fresh());
@@ -117,6 +117,7 @@ public static class NativeRebel6Backend
                 Step();
                 switch(block.Terminator)
                 {
+                    case ReturnVoid: Li("a1",0); Jump("finish"); break;
                     case Return r: Move("a1",R(r.Value)); Jump("finish"); break;
                     case Branch b: Edge(b.Target); break;
                     case Switch3 s:

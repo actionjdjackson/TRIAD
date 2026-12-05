@@ -449,3 +449,7 @@ TRIAD now accepts newline-terminated statements and counted `for (var i: ti<12> 
 dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/counted-for.triad
 dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/modules/reactions.triad
 ```
+
+## Void functions
+
+`func main() -> void` needs no result value. Void helpers can fall through or use bare `return`, and local/imported functions can be called as standalone statements. See [void functions](docs/void-functions.md) and run `examples/triad/modules/show-direction.triad` for an exported chemistry helper with no trailing result line.

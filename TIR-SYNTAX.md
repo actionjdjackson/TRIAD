@@ -216,3 +216,7 @@ be printed, passed through block parameters, and selected using `tselect3`.
 value formatting, string concatenation, Unicode-scalar count/indexing, and text
 comparison. See [signatures and semantics](docs/string-operations.md#tir-and-native-execution).
 TIR `text.const` remains literal: brace interpolation exists only in TRIAD source.
+
+## Void completion
+
+A function may declare `-> void` and terminate with bare `ret`. Value-returning functions still require `ret %value` of exactly their declared type. Void cannot be an SSA value, block parameter, or buffer element. See [source and execution semantics](docs/void-functions.md).

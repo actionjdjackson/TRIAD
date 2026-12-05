@@ -109,7 +109,7 @@ public static class TirParser
         public TirProgram Parse()
         {
             Expect("func"); Expect("@"); Identifier(); Expect("("); Expect(")"); Expect("->");
-            var returnType = Type(); Expect("{");
+            var returnType = Match("void")?TirType.Void:Type(); Expect("{");
             var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
             string? entry = null;
             while (!At("}"))
@@ -322,7 +322,7 @@ public static class TirParser
         }
         private TirTerminator Terminator()
         {
-            if (Match("ret")) return new Return(ValueName());
+            if (Match("ret")) return At("%")?new Return(ValueName()):new ReturnVoid();
             if (Match("br")) return new Branch(Target());
             if (Match("switch3"))
             {

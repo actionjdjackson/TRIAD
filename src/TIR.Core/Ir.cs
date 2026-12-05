@@ -8,6 +8,7 @@ namespace Triad.Tir;
 // the trust boundary, including for values that bypass the Create helper.
 public sealed record TirType(string Kind, int Width, TirType? ElementType = null, int ExponentWidth = 0)
 {
+    public static TirType Void { get; } = new("void",0);
     public static TirType Char { get; } = new("char",0);
     public static TirType String { get; } = new("string",0);
     public bool IsText => Kind is "char" or "string" && Width==0 && ExponentWidth==0 && ElementType is null;
@@ -38,7 +39,8 @@ public readonly record struct TirValue
 {
     public TirType Type { get; init; }
     private readonly BigInteger number;
-    public BigInteger Number => Float is null && Text is null ? number : throw new InvalidOperationException("Use Float or Text for a non-integer result.");
+    public static TirValue Void => new(TirType.Void,0);
+    public BigInteger Number => Type!=TirType.Void && Float is null && Text is null ? number : throw new InvalidOperationException("Use Float or Text for a non-integer result.");
     public string? Text { get; private init; }
     public TernaryFloat? Float { get; private init; }
     public TirValue(TirType type,BigInteger number){Type=type;this.number=number;Float=null;Text=null;}
@@ -62,6 +64,7 @@ public readonly record struct TirValue
     }
     public string DisplayValue()
     {
+        if(Type==TirType.Void)return "";
         if(Text is not null)return Text;
         if(Float is null)return Type==TirType.Bool?(number.IsZero?"false":"true"):number.ToString(CultureInfo.InvariantCulture);
         if(Float.Kind!=FloatKind.Finite)return Float.Kind switch {FloatKind.NaN=>"nan",FloatKind.PositiveInfinity=>"+inf",_=>"-inf"};
@@ -71,7 +74,7 @@ public readonly record struct TirValue
     public bool Equals(TirValue other)=>Type==other.Type && number==other.number && Text==other.Text &&
         (Float is null?other.Float is null:other.Float is not null && Float.Kind==other.Float.Kind && Float.Significand==other.Float.Significand && Float.Exponent==other.Float.Exponent && Float.Format==other.Float.Format);
     public override int GetHashCode()=>HashCode.Combine(Type,number,Float?.Kind,Float?.Significand,Float?.Exponent,Float?.Format,Text);
-    public override string ToString()=>$"{DisplayValue()} : {Type}";
+    public override string ToString()=>Type==TirType.Void?"void":$"{DisplayValue()} : {Type}";
 }
 
 public sealed record BlockParameter(string Name, TirType Type);
@@ -115,6 +118,7 @@ public abstract record TirTerminator;
 public sealed record Branch(BranchTarget Target) : TirTerminator;
 public sealed record Switch3(string Condition, BranchTarget Less, BranchTarget Equal, BranchTarget Greater) : TirTerminator;
 public sealed record Return(string Value) : TirTerminator;
+public sealed record ReturnVoid : TirTerminator;
 public sealed record TirBlock(IReadOnlyList<BlockParameter> Parameters,
     IReadOnlyList<TirInstruction> Instructions, TirTerminator Terminator);
 public sealed record TirProgram(string Entry, TirType ReturnType, IReadOnlyDictionary<string, TirBlock> Blocks);

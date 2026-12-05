@@ -6,3 +6,9 @@ func CompareRates(forward: ti<12>, reverse: ti<12>, tolerance: ti<12>) -> trit {
 public func ReactionDirection(forward: ti<12>, reverse: ti<12>, tolerance: ti<12>) -> trit {
     return CompareRates(forward, reverse, tolerance)
 }
+
+public func ShowDirection(forward: ti<12>, reverse: ti<12>, tolerance: ti<12>) -> void {
+    let direction: trit = ReactionDirection(forward, reverse, tolerance)
+    let label: string = direction : "reverse" : "stable" : "forward"
+    print("Reaction direction: {label} ({direction})")
+}

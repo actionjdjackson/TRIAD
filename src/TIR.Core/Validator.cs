@@ -320,6 +320,8 @@ public static class TirValidator
             int end = block.Instructions.Count;
             if (block.Terminator is Return ret && Use(ret.Value, end) != p.ReturnType)
                 Fail("ReturnTypeMismatch", $"Return in '{label}' must have type {p.ReturnType}.");
+            if (block.Terminator is ReturnVoid && p.ReturnType!=TirType.Void)
+                Fail("ReturnTypeMismatch", $"Bare return in '{label}' requires void return type.");
             if (block.Terminator is Switch3 sw && Use(sw.Condition, end) != TirType.Trit)
                 Fail("TypeMismatch", $"switch3 in '{label}' requires numerical trit, not ti<1>.");
             foreach (var edge in Edges(block.Terminator))
@@ -339,7 +341,7 @@ public static class TirValidator
     {
         Branch b => [b.Target],
         Switch3 s => [s.Less, s.Equal, s.Greater],
-        Return => [],
+        Return or ReturnVoid => [],
         _ => throw new TirValidationException("InvalidTerminator", "Missing or unknown terminator.")
     };
 
@@ -347,8 +349,8 @@ public static class TirValidator
     {
         if (program is null) throw new TirValidationException("MalformedProgram", "Program is null.");
         Name(program.Entry, "entry");
-        Type(program.ReturnType, "return signature");
-        if (!program.ReturnType.IsValue) Fail("TypeMismatch", "Program return type must be scalar.");
+        if(program.ReturnType!=TirType.Void)Type(program.ReturnType, "return signature");
+        if (program.ReturnType!=TirType.Void && !program.ReturnType.IsValue) Fail("TypeMismatch", "Program return type must be scalar.");
         if (program.Blocks is null || program.Blocks.Count == 0)
             throw new TirValidationException("InvalidEntry", "Program must contain its entry block.");
         var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
@@ -373,6 +375,7 @@ public static class TirValidator
             TirTerminator terminator = block.Terminator switch
             {
                 Return r => new Return(r.Value),
+                ReturnVoid => new ReturnVoid(),
                 Branch b => new Branch(CopyEdge(b.Target)),
                 Switch3 s => new Switch3(s.Condition, CopyEdge(s.Less), CopyEdge(s.Equal), CopyEdge(s.Greater)),
                 _ => throw new TirValidationException("InvalidTerminator", $"Missing or unknown terminator in '{label}'.")

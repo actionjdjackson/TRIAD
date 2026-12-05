@@ -23,7 +23,7 @@ let b: ti<12> = (
 )
 ```
 
-A next-line `(`, `[`, or `.` does not attach to a completed expression outside delimiters. `return` requires its value to **begin on the same line**; use `return (` for a multiline return expression. Comments and blank lines do not change these rules. LF and CRLF line endings are supported. This rule is specific to TRIAD source; textual TIR is unchanged.
+A next-line `(`, `[`, or `.` does not attach to a completed expression outside delimiters. A value-bearing `return` requires its value to **begin on the same line**; use `return (` for a multiline return expression. Comments and blank lines do not change these rules. LF and CRLF line endings are supported. This rule is specific to TRIAD source; textual TIR is unchanged.
 
 File defaults `@algebra(Name);` and `@rounding(Mode);` retain their explicit semicolon: it distinguishes a file default from an attribute on the following function. Block/function attributes do not have a semicolon. `@target(Target)` and `import Name` accept either a newline or semicolon.
 
@@ -78,10 +78,10 @@ Rules:
 - Plain `func` is private to its defining file. `public func` exports a function. External calls must use `Name.Function(...)`; importing does not inject unqualified names into the caller.
 - A function resolves helpers, imports, algebra definitions, and rounding settings in its defining file, regardless of the caller. Distinct modules may have identically named helpers or algebras. Algebra definitions themselves are not exported.
 - In-scope variables take precedence over module names for member access; avoid giving a variable the same name as an import when qualified calls are needed.
-- Only the entry file requires a parameterless scalar-returning `main`; it may be private or public. Imported files need no main. Only the entry file may declare `@target`.
+- Only the entry file requires a parameterless scalar- or void-returning `main`; it may be private or public. Imported files need no main. Only the entry file may declare `@target`.
 - Every definition in every imported file is checked, even when unused. Errors preserve the defining file, line, and column.
 
-Calls still use bounded, nonrecursive inlining into one validated TIR function. This milestone adds no runtime module loader, separate object-file linking, public globals/constants, overloads, void functions, or general object members. Function calls remain value expressions; bare call statements are not supported. The existing limit of 32 nested call expansions and 100,000 compilation instructions/blocks applies to the combined program. Loading is limited to 64 source files, import depth 32, and 100,000 source characters per file.
+Calls still use bounded, nonrecursive inlining into one validated TIR function. This milestone adds no runtime module loader, separate object-file linking, public globals/constants, overloads, or general object members. [Void functions and standalone call statements](void-functions.md) are supported. The existing limit of 32 nested call expansions and 100,000 compilation instructions/blocks applies to the combined program. Loading is limited to 64 source files, import depth 32, and 100,000 source characters per file.
 
 ## APIs and running examples
 

@@ -14,6 +14,7 @@ public static partial class TriadCompiler
             if(e.At.Text=="#array")
             {
                 var element=e.Arguments!.Select(a=>Natural(a,env,nesting+1)).FirstOrDefault(t=>t is not null);
+                if(element==TirType.Void)throw Error(e.At,"Void calls cannot be array elements.");
                 if(element?.Kind=="buf")throw Error(e.At,"Nested arrays are not supported.");
                 return element is null?null:TirType.Buffer(element);
             }
