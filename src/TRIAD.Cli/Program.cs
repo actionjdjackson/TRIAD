@@ -79,5 +79,5 @@ try
 }
 catch(Exception e) when(e is TriadException or TirParseException or TirValidationException or ArgumentException or FormatException or NotSupportedException or IOException or System.ComponentModel.Win32Exception)
 {Console.Error.WriteLine(e.Message);return 2;}
-catch(Exception e) when(e is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or InvalidRangeException or DigitTrapException or MemoryTrapException or InvalidFloatConversionException)
+catch(Exception e) when(e is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or InvalidRangeException or DigitTrapException or MemoryTrapException or InvalidFloatConversionException or InvalidEnumValueException)
 {Console.Error.WriteLine(e.Message);return 1;}

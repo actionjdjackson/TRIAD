@@ -94,7 +94,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -229,6 +229,10 @@ public static partial class TriadCompiler
                 var destination=Expression();
                 if(Match("=")){var value=Expression();EndStatement(header);result=new(at with {Text="#set-index"},Value:value,Destination:destination);}
                 else {EndStatement(header);result=new(at with {Text="#expression"},Value:destination);}
+            }
+            else if(Match("break")||Match("continue"))
+            {
+                EndStatement(header);result=new(at);
             }
             else if(Match("return"))
             {
@@ -676,6 +680,12 @@ public static partial class TriadCompiler
             foreach(var p in live)p.End!.Terminator="br "+Target(join,changed.Select(k=>p.Env[k].Value));
             return join;
         }
+        private sealed class LoopContext
+        {
+            public List<(Block? End,Dictionary<string,Binding> Env)> Breaks { get; }=[];
+            public List<(Block? End,Dictionary<string,Binding> Env)> Continues { get; }=[];
+        }
+        private LoopContext? loopContext;
         private Bound Assignment(Statement statement,Dictionary<string,Binding> env)
         {
             if(!env.TryGetValue(statement.Name!,out var binding))throw Error(statement.At,$"Unknown variable '{statement.Name}'.");
@@ -687,7 +697,7 @@ public static partial class TriadCompiler
         {
             foreach(var s in statements)
             {
-                if(current is null)throw Error(s.At,"Unreachable statement after return.");
+                if(current is null)throw Error(s.At,"Unreachable statement after return, break, or continue.");
                 Block active=current;
                 switch(s.At.Text)
                 {
@@ -741,6 +751,10 @@ public static partial class TriadCompiler
                         string initial=Value(Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal),env,ref active);
                         initial=CopyIfArray(s.Type!,initial,active);
                         env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal));current=active;break;
+                    case "break":case "continue":
+                        if(loopContext is null)throw Error(s.At,$"{s.At.Text} requires an enclosing loop in this function.");
+                        (s.At.Text=="break"?loopContext.Breaks:loopContext.Continues).Add((active,new(env)));
+                        current=null;break;
                     case "return":
                         if(returnType==TirType.Void)
                         {
@@ -789,16 +803,20 @@ public static partial class TriadCompiler
                         var selector=Selector(s.Value!,env);var tailCondition=header;
                         string value=Value(selector,env,ref tailCondition);value=AsTrit(value,selector.Type,tailCondition);
                         tailCondition.Terminator=$"switch3 {value}, {body.Name}, {exit.Name}, {body.Name}";
-                        var tail=Lower(s.Body!,new(env),body);
-                        if(s.Step is not null && tail.End is not null)
+                        var context=new LoopContext();var previousLoop=loopContext;
+                        (Block? End,Dictionary<string,Binding> Env) tail;
+                        try {loopContext=context;tail=Lower(s.Body!,new(env),body);}
+                        finally {loopContext=previousLoop;}
+                        context.Continues.Add(tail);
+                        var updateEnv=new Dictionary<string,Binding>(env);
+                        var update=Join(updateEnv,context.Continues);
+                        if(update is not null)
                         {
-                            // Body locals cannot leak into the update clause.
-                            var updateEnv=new Dictionary<string,Binding>(env);
-                            foreach(string key in env.Keys)updateEnv[key]=tail.Env[key];
-                            tail=Lower([s.Step],updateEnv,tail.End);
+                            if(s.Step is not null)update=Lower([s.Step],updateEnv,update).End;
+                            update!.Terminator="br "+Target(header,keys.Select(k=>updateEnv[k].Value));
                         }
-                        if(tail.End is not null)tail.End.Terminator="br "+Target(header,keys.Select(k=>tail.Env[k].Value));
-                        current=exit;break;
+                        context.Breaks.Add((exit,new(env)));
+                        current=Join(env,context.Breaks);break;
                     }
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];

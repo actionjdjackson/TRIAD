@@ -110,6 +110,8 @@ public sealed class NativeAotBackendTests
             catch(TirValidationException) { }
         }
         cases.AddRange(FloatMemoryTests.NativeCases());
+        foreach(int raw in new[]{-1,0,5,3})Add(VoidEnumIntegrationTests.CompileImported(raw).Validated);
+        foreach(string source in LoopControlTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in VoidFunctionTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TriadSyntaxModuleTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         Add(TriadSyntaxModuleTests.ModuleProgram().Validated);
@@ -145,7 +147,7 @@ public sealed class NativeAotBackendTests
                         OverflowException=>"1",ExecutionLimitExceededException=>"2",InvalidToleranceException=>"3",InvalidRangeException=>"4",
                         DigitTrapException d=>d.Code=="InvalidDigitCount"?"5":"6",DivideByZeroException=>"7",
                         MemoryTrapException m=>m.Code=="InvalidAllocationSize"?"8":m.Code=="MemoryLimitExceeded"?"9":"10",
-                        InvalidFloatConversionException=>"12",_=>throw new Exception("Unexpected trap",e)
+                        InvalidFloatConversionException=>"12",InvalidEnumValueException=>"13",_=>throw new Exception("Unexpected trap",e)
                     };
                     static void Check(int n,Func<TirValue> run,string expected) {
                         for(int repeat=0;repeat<2;repeat++) {
@@ -175,6 +177,6 @@ public sealed class NativeAotBackendTests
         OverflowException=>1,ExecutionLimitExceededException=>2,InvalidToleranceException=>3,InvalidRangeException=>4,
         DigitTrapException d=>d.Code=="InvalidDigitCount"?5:6,DivideByZeroException=>7,
         MemoryTrapException m=>m.Code=="InvalidAllocationSize"?8:m.Code=="MemoryLimitExceeded"?9:10,
-        InvalidFloatConversionException=>12,_=>throw new InvalidOperationException("Unexpected interpreter error",e)
+        InvalidFloatConversionException=>12,InvalidEnumValueException=>13,_=>throw new InvalidOperationException("Unexpected interpreter error",e)
     };
 }

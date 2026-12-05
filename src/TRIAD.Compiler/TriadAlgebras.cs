@@ -225,10 +225,10 @@ public static partial class TriadCompiler
         private string Inline(Function function,string[] values,ref Block current)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;
             try
             {
-                activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
+                loopContext=null;activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
                 var join=NewBlock();string result=function.ReturnType==TirType.Void?"":Fresh();
                 if(function.ReturnType!=TirType.Void)join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
@@ -243,7 +243,7 @@ public static partial class TriadCompiler
             }
             finally
             {
-                activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
+                loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

@@ -10,7 +10,7 @@ count++
 count += 2; print(count)
 ```
 
-A newline ends a complete statement. Semicolons separate statements on the same line and remain valid at line endings. A simple statement before `}` on the **same line** still needs its semicolon: `if ready { return 1; }`. Braced declarations/control-flow bodies need no trailing semicolon. Empty `;` statements are not supported.
+A newline ends a complete statement. Semicolons separate statements on the same line and remain valid at line endings. In v0.6.3, `}` also terminates a simple statement: `if ready { return 1 }` is accepted. Braced declarations/control-flow bodies need no trailing semicolon. Empty `;` statements are not supported.
 
 Inside parentheses and brackets, newlines are whitespace. A trailing operator, comma, or member-access dot permits continuation. Put parentheses around an expression whose next line begins with an operator:
 
@@ -39,11 +39,11 @@ func main() -> ti<12> {
 }
 ```
 
-The result is 55. Both header semicolons are mandatory, even across line breaks. The initializer executes once; the condition is tested before each iteration; the update executes after the body completes normally. Returning from the body skips the update. Conditions accept bool or trit using the existing nonzero activation rule. Overflow checks, lexical algebra selection, and execution limits remain in force.
+The result is 55. Both header semicolons are mandatory, even across line breaks. The initializer executes once; the condition is tested before each iteration; the update executes after the body completes normally. Returning or breaking from the body skips the update; continuing runs it once. Conditions accept bool or trit using the existing nonzero activation rule. Overflow checks, lexical algebra selection, and execution limits remain in force.
 
 The initializer permits a typed `let`/`var` declaration or assignment to an existing local. The update permits assignment, compound assignment, or statement increment/decrement on a local. Header clauses may be omitted: an absent condition means `true`. Body-local variables are unavailable to the update. Initializer declarations remain scoped to the loop; changes to pre-existing variables survive the loop. Shadowing is still rejected. All clauses are type-checked, including an update after an always-returning body.
 
-`for item in arrayOrString` keeps its snapshot iteration semantics. Neither form supports `break`/`continue` yet. The compiler still conservatively requires a return after a potentially falling-through loop, including `for (;;)`, rather than proving nontermination.
+`for item in arrayOrString` keeps its snapshot iteration semantics. Both forms support [break and continue](loop-control.md). The compiler still conservatively requires a return after a potentially falling-through loop, including `for (;;)`, rather than proving nontermination.
 
 ## Explicit imports and exports
 

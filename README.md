@@ -453,3 +453,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/modules/reac
 ## Void functions
 
 `func main() -> void` needs no result value. Void helpers can fall through or use bare `return`, and local/imported functions can be called as standalone statements. See [void functions](docs/void-functions.md) and run `examples/triad/modules/show-direction.triad` for an exported chemistry helper with no trailing result line.
+
+## Loop control
+
+`break` and `continue` work in while, counted for, and array/string for-in loops. Counted-loop continue executes the update; break skips it. See [semantics and examples](docs/loop-control.md) and `examples/triad/loop-control.triad`.

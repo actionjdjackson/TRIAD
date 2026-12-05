@@ -1,4 +1,4 @@
-# TRIAD v0.6.3 candidate — runtime-checked enum conversions
+# TRIAD v0.6.3 — runtime-checked enum conversions
 
 ## Syntax and semantics
 
@@ -22,4 +22,8 @@ This feature does **not** serialize the nominal enum definition into TIR; source
 
 ## Testing
 
-Run `dotnet test tests/TIR.Tests/TIR.Tests.csproj --filter FullyQualifiedName~Enum` then `dotnet test`. This generated snapshot has not been compiled locally in the generation environment.
+Validated locally on Apple Silicon on December 5, 2026: the 694 compiler/runtime tests and 50 floating-point tests passed across the full runs and final targeted integration rerun. The native corpus checks 520 cases twice, including imported void functions with valid and invalid enum conversions. Fourteen additional CLI/native checks verify silent void completion and runtime trap handling through both Apple Silicon compilation paths.
+
+`VoidEnumIntegrationTests` checks nominal enum arguments, early returns, caller return-context restoration, and discarded `fromRaw` results that must still trap. Both CLIs handle `InvalidEnumValueException` as a runtime trap (CLI exit code 1); generated native executables retain enum-specific status 13.
+
+To repeat: run `dotnet test TRIAD.slnx -c Release`. For focused coverage, use `--filter FullyQualifiedName~VoidEnumIntegrationTests` on `tests/TIR.Tests/TIR.Tests.csproj`.
