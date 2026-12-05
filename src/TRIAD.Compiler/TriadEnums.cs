@@ -10,6 +10,29 @@ public static partial class TriadCompiler
 
     private sealed partial class Compiler
     {
+        // Resolve a constructor only when the receiver is a visible nominal enum.
+        // Local enum names are two components; imported enums are three.
+        private bool TryEnumFromRaw(Token name, out EnumDefinition declaration)
+        {
+            declaration = null!;
+            var parts=name.Text.Split('.');
+            if(parts.Length is not (2 or 3) || parts[^1]!="fromRaw")return false;
+            var owner=Context;
+            string enumName=parts[0];
+            if(parts.Length==3)
+            {
+                if(!owner.imports.TryGetValue(parts[0],out var imported))
+                    throw Error(name,$"Module '{parts[0]}' must be explicitly imported in this file.");
+                owner=imported;
+                enumName=parts[1];
+            }
+            if(!owner.enums.TryGetValue(enumName,out var found))return false;
+            if(owner!=Context && !found.Public)
+                throw Error(name,$"Enum '{enumName}' is private.");
+            declaration=found;
+            return true;
+        }
+
         private void ParseEnum(bool exported)
         {
             var name = Name();

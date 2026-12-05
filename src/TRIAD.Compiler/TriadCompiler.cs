@@ -334,7 +334,12 @@ public static partial class TriadCompiler
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            // rawValue is a property of an enum value, not a module symbol.
+            if(e.At.Text==".rawValue" && e.Left is not null)
+                return Natural(e.Left,env,nesting+1);
             e=QualifiedMember(e,env);
+            if(e.Arguments is not null && TryEnumFromRaw(e.At,out var rawEnum))
+                return rawEnum.Type;
             if(e.At.Text is "#interpolation" or "#text-chunk")return TirType.String;
             if(IsTextLiteral(e.At))return e.At.Text[0]=='\''?TirType.Char:TirType.String;
             if(IsArrayExpression(e))return ArrayNatural(e,env,nesting+1);
@@ -351,6 +356,20 @@ public static partial class TriadCompiler
         private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false,EnumDefinition? expectedNominal=null)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            // Handle the enum-value property before qualified-name flattening.
+            if(e.At.Text==".rawValue" && e.Left is not null)
+            {
+                if(e.Arguments is not null)throw Error(e.At,"rawValue is a property, not a function.");
+                var value=Bind(e.Left,env,nesting:nesting+1);
+                if(value.Nominal is null)throw Error(e.At,"rawValue requires a nominal enum value.");
+                var raw=value.Operation=="const"
+                    ? new Bound(e.At,value.Type,"const",Number:value.Number)
+                    : new Bound(e.At,value.Type,"enum-raw",Right:value);
+                if(expected is not null && raw.Type!=expected)
+                    throw Error(e.At,$"Expected {expected}, found {raw.Type}; implicit conversions are not allowed.");
+                RequireEnumCompatibility(e.At,raw,expected,expectedNominal);
+                return raw;
+            }
             e=QualifiedMember(e,env);
             if(IsArrayExpression(e))
             {
@@ -402,7 +421,20 @@ public static partial class TriadCompiler
             }
             else if(e.Arguments is not null)
             {
-                if(FloatClassName(e.At.Text) is string classification)
+                if(TryEnumFromRaw(e.At,out var declaration))
+                {
+                    if(e.Arguments.Length!=1)
+                        throw Error(e.At,"fromRaw expects exactly one integer argument.");
+                    var raw=Child(e.Arguments[0],declaration.Type);
+                    if(raw.Nominal is not null)
+                        throw Error(e.At,"fromRaw expects the underlying integer type; use rawValue explicitly.");
+                    if(raw.Operation!="const")
+                        throw Error(e.At,"fromRaw currently requires a compile-time integer literal; runtime membership checking is not implemented yet.");
+                    if(!declaration.Members.Values.Contains(raw.Number))
+                        throw Error(e.At,$"Raw value {raw.Number} is not a declared member of enum '{declaration.At.Text}'.");
+                    result=new(e.At,declaration.Type,"const",Number:raw.Number,Nominal:declaration);
+                }
+                else if(FloatClassName(e.At.Text) is string classification)
                 {
                     if(e.Arguments.Length!=1)throw Error(e.At,$"{e.At.Text} expects one float argument.");
                     var argument=Child(e.Arguments[0]);
@@ -499,7 +531,9 @@ public static partial class TriadCompiler
         private EnumDefinition? EnumOfExpression(Expr e,Dictionary<string,Binding> env)
         {
             e=QualifiedMember(e,env);
-            if(e.Left is not null || e.Right is not null || e.Arguments is not null)return null;
+            if(e.Arguments is not null)
+                return TryEnumFromRaw(e.At,out var constructed) ? constructed : null;
+            if(e.Left is not null || e.Right is not null)return null;
             if(env.TryGetValue(e.At.Text,out var value))return value.Nominal;
             return LookupEnumMember(e.At);
         }
@@ -527,6 +561,7 @@ public static partial class TriadCompiler
             if(e.Operation=="fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, {activeRounding}");
             if(e.Operation=="typed-fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, evenrank");
             if(e.Operation=="const")return Const(current,e.Type,e.Number);
+            if(e.Operation=="enum-raw")return Value(e.Right!,env,ref current);
             if(e.Operation=="name")return env[e.Name!].Value;
             if(e.Operation=="band")
             {
