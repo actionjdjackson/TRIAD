@@ -440,3 +440,12 @@ Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/interpo
 Strings also support `+=`, comparisons, Unicode-scalar `.count`, indexing, and
 character iteration. Use `{{`/`}}` for literal braces. See
 [interpolation and string semantics](docs/string-operations.md).
+
+## Optional semicolons, counted loops, and modules
+
+TRIAD now accepts newline-terminated statements and counted `for (var i: ti<12> = 0; i < 10; i++)` loops. Import sibling files explicitly with `import Chemistry`, call `Chemistry.ReactionDirection(...)`, and export functions with `public func`; plain `func` stays private to its file. See [the rules and limitations](docs/modules-and-statements.md).
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/counted-for.triad
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/modules/reactions.triad
+```

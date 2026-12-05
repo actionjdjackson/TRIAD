@@ -1,0 +1,8 @@
+// Functions are private to this file unless explicitly exported.
+func CompareRates(forward: ti<12>, reverse: ti<12>, tolerance: ti<12>) -> trit {
+    return BandedComparison(forward, reverse, tolerance)
+}
+
+public func ReactionDirection(forward: ti<12>, reverse: ti<12>, tolerance: ti<12>) -> trit {
+    return CompareRates(forward, reverse, tolerance)
+}

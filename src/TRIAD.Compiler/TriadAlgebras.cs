@@ -6,7 +6,10 @@ public static partial class TriadCompiler
 {
     private sealed record Parameter(string Name,TirType Type);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
-        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank");
+        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false)
+    {
+        public Compiler Owner { get; init; } = null!;
+    }
     private sealed record OperatorKey(string Symbol,int Arity,TirType Type);
     private sealed record Algebra(Token At,string Name,string? Parent,TirType Type,
         Dictionary<OperatorKey,Function> Operators);
@@ -62,9 +65,15 @@ public static partial class TriadCompiler
             {
                 string? annotation=null,rounding=null;
                 bool fileDefault=false;
+                if(Match("import"))
+                {
+                    var name=Name();EndStatement();
+                    if(importDeclarations.Any(t=>t.Text==name.Text))throw Error(name,$"Duplicate import '{name.Text}'.");
+                    importDeclarations.Add(name);continue;
+                }
                 if(Current.Text=="@" && tokens[position+1].Text=="target")
                 {
-                    var at=Take();Take();Expect("(");var name=Name();Expect(")");Expect(";");
+                    var at=Take();Take();Expect("(");var name=Name();Expect(")");EndStatement();
                     if(functions.Count!=0||algebras.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
                     if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
                     if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
@@ -92,12 +101,14 @@ public static partial class TriadCompiler
                     }
                 }
                 if(fileDefault)continue;
+                bool exported=Match("public");
+                if(exported && Current.Text!="func")throw Error(Current,"public must precede func; only functions may be exported.");
                 if(Match("func"))
                 {
                     var name=Name();
                     if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
                     var parameters=Parameters();Expect("->");var type=Type();var body=Body();
-                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding)))
+                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported) {Owner=this}))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
                 else if(annotation is null&&rounding is null&&Match("algebra"))
@@ -121,7 +132,7 @@ public static partial class TriadCompiler
                         Expect("->");var resultType=Type();
                         if(resultType!=type)throw Error(symbol,"This implementation requires an operator to return its algebra target type.");
                         var body=Body();var key=new OperatorKey(symbol.Text,arity,type);
-                        if(!operators.TryAdd(key,new(symbol,$"{name.Text}.{fixity.Text}{symbol.Text}",parameters,resultType,body,name.Text,replace,moduleRounding)))
+                        if(!operators.TryAdd(key,new(symbol,$"{name.Text}.{fixity.Text}{symbol.Text}",parameters,resultType,body,name.Text,replace,moduleRounding) {Owner=this}))
                             throw Error(symbol,"Duplicate operator signature.");
                     }
                     algebras.Add(name.Text,new(name,name.Text,parent,type,operators));
@@ -132,9 +143,19 @@ public static partial class TriadCompiler
         }
         private void EnsureAlgebra(string name,Token at)
         {
-            if(name!="std"&&!algebras.ContainsKey(name))throw Error(at,$"Unknown algebra '{name}'.");
+            if(name!="std"&&!Context.algebras.ContainsKey(name))throw Error(at,$"Unknown algebra '{name}'.");
         }
-        private Function GetFunction(Token name)=>functions.TryGetValue(name.Text,out var function)?function:throw Error(name,$"Unknown function '{name.Text}'.");
+        private Function GetFunction(Token name)
+        {
+            var parts=name.Text.Split('.');var owner=Context;
+            if(parts.Length==2)
+            {
+                if(!owner.imports.TryGetValue(parts[0],out owner))throw Error(name,$"Module '{parts[0]}' must be explicitly imported in this file.");
+            }
+            if(!owner.functions.TryGetValue(parts[^1],out var function))throw Error(name,$"Unknown function '{name.Text}'.");
+            if(parts.Length==2&&!function.Public)throw Error(name,$"Function '{name.Text}' is private; export it with public func.");
+            return function;
+        }
         private static bool Builtin(OperatorKey key)=>key.Arity==1
             ? key.Type==TirType.Trit&&key.Symbol=="!"
             : (key.Type.IsFloat&&key.Symbol is "+" or "-" or "*" or "/") || (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
@@ -143,7 +164,7 @@ public static partial class TriadCompiler
             while(name is not null)
             {
                 if(name=="std")return (Builtin(key),null);
-                var algebra=algebras[name];
+                var algebra=Context.algebras[name];
                 if(algebra.Operators.TryGetValue(key,out var function))return (true,function);
                 name=algebra.Parent;
             }
@@ -185,10 +206,10 @@ public static partial class TriadCompiler
         private string Inline(Function function,string[] values,ref Block current)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousJoin=returnJoin;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousJoin=returnJoin;var previousModule=activeModule;
             try
             {
-                activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;
+                activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;
                 var join=NewBlock();string result=Fresh();join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
                 for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i]));
@@ -198,7 +219,7 @@ public static partial class TriadCompiler
             }
             finally
             {
-                activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnJoin=previousJoin;expanding.Remove(function);
+                activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

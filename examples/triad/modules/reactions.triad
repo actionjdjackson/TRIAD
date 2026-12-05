@@ -1,0 +1,11 @@
+import Chemistry
+
+func main() -> ti<12> {
+    let rates: [ti<12>] = [8, 10, 12]
+    for rate in rates {
+        let direction: trit = Chemistry.ReactionDirection(rate, 10, 1)
+        let label: string = direction : "reverse" : "stable" : "forward"
+        print("forward={rate}, reverse=10: {label} ({direction})")
+    }
+    return 0
+}

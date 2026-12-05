@@ -48,10 +48,9 @@ try
     if(args[0]=="build" && output is null)throw new ArgumentException("build requires -o executable.");
     if(args[0]!="build" && output is not null)throw new ArgumentException("-o is supported only by build; redirect textual output to save it.");
     if(output is not null && Path.GetFullPath(output)==Path.GetFullPath(args[1]))throw new ArgumentException("The executable output must differ from the source file.");
-    string source=File.ReadAllText(args[1]);
     Compilation compilation;
-    if(tir){var program=TirParser.Parse(source);compilation=new(program,TirValidator.Validate(program),source);}
-    else compilation=TriadCompiler.Compile(source,args[1]);
+    if(tir){string source=File.ReadAllText(args[1]);var program=TirParser.Parse(source);compilation=new(program,TirValidator.Validate(program),source);}
+    else compilation=TriadCompiler.CompileFile(args[1]);
     TriadTarget? implied=args[0] switch { "emit-native"=>TriadTarget.REBEL6,"emit-r2r"=>TriadTarget.RV32I,"emit-c" or "emit-csharp" or "emit-llvm"=>TriadTarget.MacOS_ARM64,_=>null };
     if(implied is not null&&requested is not null&&implied!=requested)
         throw new ArgumentException("The emission command conflicts with --target.");

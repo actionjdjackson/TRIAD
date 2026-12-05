@@ -110,6 +110,10 @@ public sealed class NativeAotBackendTests
             catch(TirValidationException) { }
         }
         cases.AddRange(FloatMemoryTests.NativeCases());
+        foreach(string source in TriadSyntaxModuleTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
+        Add(TriadSyntaxModuleTests.ModuleProgram().Validated);
+        Add(TriadCompiler.Compile("func main() -> ti<12> { for (;;) {} return 0; }").Validated,steps:20);
+        Add(TriadCompiler.Compile("func main() -> ti<12> { for (var i: ti<1> = 0; true; i++) {} return 0; }").Validated);
         foreach(string source in StringOperationTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TextTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string type in new[]{"char","string"})Add(P($"entry: %n: ti<1> = const 1 %z: ti<1> = const 0 %b: buf<{type}> = mem.alloc %n %v: {type} = mem.load %b, %z ret %v",type));

@@ -1,0 +1,7 @@
+func main() -> ti<12> {
+    var total: ti<12> = 0
+    for (var i: ti<12> = 1; i <= 10; i++) {
+        total += i
+    }
+    return total
+}
