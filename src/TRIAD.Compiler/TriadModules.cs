@@ -17,10 +17,10 @@ public static partial class TriadCompiler
         private readonly List<Token> importDeclarations=[];
         private readonly Dictionary<string,Compiler> imports=new(StringComparer.Ordinal);
 
-        private Expr QualifiedCall(Expr expression,Dictionary<string,Binding> env)
+        private Expr QualifiedMember(Expr expression,Dictionary<string,Binding> env)
         {
             // An in-scope value is a receiver; an otherwise bare name denotes a module.
-            if(expression.At.Text.StartsWith(".",StringComparison.Ordinal) && expression.Arguments is not null &&
+            if(expression.At.Text.StartsWith(".",StringComparison.Ordinal) &&
                 expression.Left is {Left:null,Right:null,Arguments:null,Choices:null} receiver &&
                 !IsTextLiteral(receiver.At) && !env.ContainsKey(receiver.At.Text))
                 return expression with {At=expression.At with {Text=receiver.At.Text+expression.At.Text},Left=null};

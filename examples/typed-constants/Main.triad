@@ -1,0 +1,7 @@
+import Math
+
+func main() -> float {
+    let radius: float = 5.0
+    let circumference: float = 2.0 * Math.PI * radius
+    return circumference + Math.E
+}

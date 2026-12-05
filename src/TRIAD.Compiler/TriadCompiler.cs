@@ -93,7 +93,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","void"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","void","float"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -109,6 +109,7 @@ public static partial class TriadCompiler
             if(Match("char"))return TirType.Char;
             if(Match("string"))return TirType.String;
             if(Match("trit"))return TirType.Trit;
+            if(Match("float"))return TirType.Tf(18,9);
             if(Match("bool"))return TirType.Bool;
             if(Match("tf"))
             {
@@ -304,13 +305,14 @@ public static partial class TriadCompiler
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
-            e=QualifiedCall(e,env);
+            e=QualifiedMember(e,env);
             if(e.At.Text is "#interpolation" or "#text-chunk")return TirType.String;
             if(IsTextLiteral(e.At))return e.At.Text[0]=='\''?TirType.Char:TirType.String;
             if(IsArrayExpression(e))return ArrayNatural(e,env,nesting+1);
             if(e.ExplicitType is not null)return e.ExplicitType;
             if(e.Arguments is not null&&FloatClassName(e.At.Text) is not null)return TirType.Bool;
             if(e.Arguments is not null)return e.At.Text=="BandedComparison"?TirType.Trit:GetFunction(e.At).ReturnType;
+            if(e.Left is null && e.Right is null && e.Choices is null && TryGetConstant(e.At,env,out var constantType))return constantType;
             if(e.Choices is not null)return e.Choices.Select(x=>Natural(x,env,nesting+1)).FirstOrDefault(t=>t is not null);
             if(e.At.Text=="<=>")return TirType.Trit;
             if(Comparison(e.At.Text)||e.At.Text is "true" or "false")return TirType.Bool;
@@ -320,7 +322,7 @@ public static partial class TriadCompiler
         private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
-            e=QualifiedCall(e,env);
+            e=QualifiedMember(e,env);
             if(IsArrayExpression(e))
             {
                 var bound=BindArray(e,env,expected,nesting+1);
@@ -409,6 +411,7 @@ public static partial class TriadCompiler
                     result=new(e.At,type,"fconst",Number:rational.Numerator,Denominator:rational.Denominator);
                 }
                 else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text);
+                else if(TryGetConstant(e.At,env,out _))result=BindConstant(e.At);
                 else throw Error(e.At,$"Unknown variable '{e.At.Text}'.");
             }
             else if(e.Left is null)
@@ -464,6 +467,7 @@ public static partial class TriadCompiler
                 return Emit(current,e.Type,$"{operation} {operand}"+(e.Operation is "fconvert" or "itof"?$", {activeRounding}":""));
             }
             if(e.Operation=="fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, {activeRounding}");
+            if(e.Operation=="typed-fconst")return Emit(current,e.Type,$"fconst {e.Number.ToString(CultureInfo.InvariantCulture)}, {e.Denominator.ToString(CultureInfo.InvariantCulture)}, evenrank");
             if(e.Operation=="const")return Const(current,e.Type,e.Number);
             if(e.Operation=="name")return env[e.Name!].Value;
             if(e.Operation=="band")
@@ -605,7 +609,7 @@ public static partial class TriadCompiler
                     }
                     case "#expression":
                     {
-                        var syntax=QualifiedCall(s.Value!,env);
+                        var syntax=QualifiedMember(s.Value!,env);
                         var expression=Bind(syntax,env,allowVoid:true);
                         if(syntax.Arguments is null && expression.Operation is not ("array-push" or "array-pop" or "array-pop-many"))throw Error(s.At,"Only calls and push/pop may be used as expression statements.");
                         _=Value(expression,env,ref active);current=active;break;
@@ -707,6 +711,7 @@ public static partial class TriadCompiler
         {
             var modules=LoadModules(moduleResolver);
             foreach(var module in modules)module.ValidateAlgebras();
+            foreach(var module in modules)foreach(var constant in module.constants.Values)module.EvaluateConstant(constant);
             if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0)throw Error(tokens[^1],"A parameterless main function is required.");
             if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             // Check even unused definitions; emitted validation graphs are discarded.

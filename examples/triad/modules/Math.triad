@@ -1,4 +1,4 @@
-module Math
+// Module name is determined by the file name Math.triad.
 
 public const PI: float =
     3.14159265358979323846264338327950288419716939937510
