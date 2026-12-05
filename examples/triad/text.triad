@@ -1,0 +1,17 @@
+func echo(value: string) -> string {
+    return value;
+}
+
+func main() -> string {
+    let greeting: string = "Hello, 世界!";
+    let symbol: char = '\u{1F600}';
+    let line: string = "First line\nSecond line";
+    print(greeting);
+    print(symbol);
+    print(line);
+
+    var words: [string] = ["alpha", "βeta", "😀"];
+    words.push("done");
+    print(words);
+    return echo("Text works");
+}

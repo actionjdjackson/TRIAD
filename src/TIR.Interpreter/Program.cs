@@ -44,7 +44,7 @@ try
     else
     {
         var result = new TirInterpreter().Run(program, maxSteps, maxCells, maxAllocations);
-        Console.WriteLine($"{(result.Float is null?result.Number.ToString(CultureInfo.InvariantCulture):result.DisplayValue())} : {result.Type}");
+        Console.WriteLine($"{(result.Float is null&&result.Text is null?result.Number.ToString(CultureInfo.InvariantCulture):result.DisplayValue())} : {result.Type}");
     }
     return 0;
 }

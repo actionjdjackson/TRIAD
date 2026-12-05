@@ -75,6 +75,8 @@ public static class TirParser
         }
         private TirType ScalarType()
         {
+            if (Match("char"))return TirType.Char;
+            if (Match("string"))return TirType.String;
             if (Match("bool")) return TirType.Bool;
             if (Match("trit")) return TirType.Trit;
             if(Match("tf"))
@@ -149,6 +151,18 @@ public static class TirParser
             }
             string dest = ValueName(); Expect(":"); var type = Type(); Expect("=");
             var op = Take();
+            if(op.Text=="text.const")
+            {
+                var literal=Take();
+                try
+                {
+                    string value=TextLiterals.Decode(literal.Text);
+                    var literalType=literal.Text[0]=='\''?TirType.Char:TirType.String;
+                    if(type!=literalType)throw new FormatException("Text literal quote style must match char/string result type.");
+                    return new TextConstOp(dest,TirValue.FromText(type,value));
+                }
+                catch(Exception e) when(e is FormatException or ArgumentException){throw new TirParseException(literal.Location,e.Message);}
+            }
             if(op.Text=="fconst")
             {
                 if(At("nan")||At("pinf")||At("ninf"))
@@ -326,7 +340,12 @@ public static class TirParser
             }
             var location = new SourceLocation(source, line, column);
             int start = offset;
-            if (c == '-' && offset + 1 < text.Length && text[offset + 1] == '>') offset += 2;
+            if(c is '\'' or '"')
+            {
+                try {offset=TextLiterals.End(text,offset);}
+                catch(FormatException e){throw new TirParseException(location,e.Message);}
+            }
+            else if (c == '-' && offset + 1 < text.Length && text[offset + 1] == '>') offset += 2;
             else if (IsStart(c)) { do { offset++; } while (offset < text.Length && IsPart(text[offset])); }
             else if (char.IsAsciiDigit(c) || c is '+' or '-')
             {

@@ -29,7 +29,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.triad
 
 ## Types, mutability, and copies
 
-Elements may be `bool`, numerical `trit`, `ti<N>`, or `tf<P,E>`. The type of every
+Elements may be `bool`, numerical `trit`, `ti<N>`, `tf<P,E>`, `char`, or `string`. The type of every
 element must match exactly, including both float format parameters. An array
 literal uses its expected element type; `[]` is a valid empty initializer. In an
 unconstrained expression, typed elements infer the element type; otherwise the
@@ -90,8 +90,9 @@ iteration counting always uses standard arithmetic regardless of algebra scope.
 
 `print(expression);` evaluates once and writes a newline. Scalars use their usual
 value display without a type suffix; arrays print `[1, 2, 3]`, booleans use
-`true`/`false`, and floats use exact rationals or `nan`, `+inf`, `-inf`. Strings and
-custom formatting remain unsupported. `print` is a statement, not a value-returning
+`true`/`false`, and floats use exact rationals or `nan`, `+inf`, `-inf`. Scalar text
+prints its content; text array elements are quoted and escaped. Custom formatting
+remains unsupported. `print` is a statement, not a value-returning
 function. The CLI and standalone executable also print main's final value and type
 as before, so `return 0;` produces a final `0 : ti<12>` line.
 

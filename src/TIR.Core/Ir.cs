@@ -8,12 +8,16 @@ namespace Triad.Tir;
 // the trust boundary, including for values that bypass the Create helper.
 public sealed record TirType(string Kind, int Width, TirType? ElementType = null, int ExponentWidth = 0)
 {
+    public static TirType Char { get; } = new("char",0);
+    public static TirType String { get; } = new("string",0);
+    public bool IsText => Kind is "char" or "string" && Width==0 && ExponentWidth==0 && ElementType is null;
+    public bool IsValue => IsScalar || IsFloat || IsText;
     public static TirType Bool { get; } = new("bool", 1);
     public static TirType Trit { get; } = new("trit", 1);
     public static TirType Ti(int width) => width is >= 1 and <= 256
         ? new("ti", width) : throw new ArgumentOutOfRangeException(nameof(width));
-    public static TirType Buffer(TirType element) => element is not null && (element.IsScalar || element.IsFloat)
-        ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be integer, bool, trit, or float values.", nameof(element));
+    public static TirType Buffer(TirType element) => element is not null && element.IsValue
+        ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be scalar value types.", nameof(element));
     public static TirType Tf(int precision,int exponentWidth) => precision is >=2 and <=256 && exponentWidth is >=2 and <=9
         ? new("tf",precision,null,exponentWidth) : throw new ArgumentOutOfRangeException(nameof(precision),"TIR float formats require P=2..256 and E=2..9.");
     public bool IsFloat => Kind=="tf" && ElementType is null && Width is >=2 and <=256 && ExponentWidth is >=2 and <=9;
@@ -22,7 +26,7 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     // Existing integer/bool-only APIs intentionally remain distinct from floats.
     public bool IsScalar => IsNumeric || (ExponentWidth==0 && ElementType is null && Kind == "bool" && Width == 1);
     public BigInteger MinValue => Kind == "bool" && IsScalar ? BigInteger.Zero : -MaxValue;
-    public bool IsValid => IsScalar || IsFloat || (ExponentWidth==0 && Kind == "buf" && Width == 0 && ElementType is { } element && (element.IsScalar || element.IsFloat));
+    public bool IsValid => IsValue || (ExponentWidth==0 && Kind == "buf" && Width == 0 && ElementType is { } element && element.IsValue);
     public BigInteger MaxValue => IsScalar
         ? (BigInteger.Pow(3, Width) - 1) / 2
         : throw new ArgumentException("Not an integer/bool type.");
@@ -34,9 +38,10 @@ public readonly record struct TirValue
 {
     public TirType Type { get; init; }
     private readonly BigInteger number;
-    public BigInteger Number => Float is null ? number : throw new InvalidOperationException("Use Float for a floating-point result.");
+    public BigInteger Number => Float is null && Text is null ? number : throw new InvalidOperationException("Use Float or Text for a non-integer result.");
+    public string? Text { get; private init; }
     public TernaryFloat? Float { get; private init; }
-    public TirValue(TirType type,BigInteger number){Type=type;this.number=number;Float=null;}
+    public TirValue(TirType type,BigInteger number){Type=type;this.number=number;Float=null;Text=null;}
     public static TirValue Create(TirType type, BigInteger number)
     {
         if (type is null || !type.IsScalar) throw new ArgumentException("Invalid integer/bool TIR type.", nameof(type));
@@ -50,16 +55,22 @@ public readonly record struct TirValue
         if(type is null||!type.IsFloat||type.FloatFormat!=value.Format)throw new ArgumentException("Float value must match its TIR format.");
         return new(type,0){Float=value};
     }
+    public static TirValue FromText(TirType type,string value)
+    {
+        if(type is null||!type.IsText||!TextLiterals.IsValid(value,type==TirType.Char))throw new ArgumentException("Text must be valid Unicode; char requires exactly one scalar value.");
+        return new(type,0){Text=value};
+    }
     public string DisplayValue()
     {
+        if(Text is not null)return Text;
         if(Float is null)return Type==TirType.Bool?(number.IsZero?"false":"true"):number.ToString(CultureInfo.InvariantCulture);
         if(Float.Kind!=FloatKind.Finite)return Float.Kind switch {FloatKind.NaN=>"nan",FloatKind.PositiveInfinity=>"+inf",_=>"-inf"};
         var q=Float.ToExactRational().Normalize();
         return q.Denominator.IsOne?q.Numerator.ToString(CultureInfo.InvariantCulture):$"{q.Numerator.ToString(CultureInfo.InvariantCulture)}/{q.Denominator.ToString(CultureInfo.InvariantCulture)}";
     }
-    public bool Equals(TirValue other)=>Type==other.Type && number==other.number &&
+    public bool Equals(TirValue other)=>Type==other.Type && number==other.number && Text==other.Text &&
         (Float is null?other.Float is null:other.Float is not null && Float.Kind==other.Float.Kind && Float.Significand==other.Float.Significand && Float.Exponent==other.Float.Exponent && Float.Format==other.Float.Format);
-    public override int GetHashCode()=>HashCode.Combine(Type,number,Float?.Kind,Float?.Significand,Float?.Exponent,Float?.Format);
+    public override int GetHashCode()=>HashCode.Combine(Type,number,Float?.Kind,Float?.Significand,Float?.Exponent,Float?.Format,Text);
     public override string ToString()=>$"{DisplayValue()} : {Type}";
 }
 
@@ -137,3 +148,5 @@ public sealed record BufferCopyOp(string Dest,TirType ResultType,string Buffer) 
 public sealed record BufferConcatOp(string Dest,TirType ResultType,string Left,string Right) : TirInstruction(Dest);
 public sealed record BufferSliceOp(string Dest,TirType ResultType,string Buffer,string Start,string Count) : TirInstruction(Dest);
 public sealed record PrintOp(string Value) : TirInstruction((string?)null);
+
+public sealed record TextConstOp(string Dest,TirValue Value) : TirInstruction(Dest);

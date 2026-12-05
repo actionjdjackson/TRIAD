@@ -265,7 +265,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- build examples/tree-lookup.tir 
 Both executions return `22 : ti<12>`. `--tir` explicitly selects the TIR parser;
 without it the CLI expects TRIAD source. It also works with `check`, `emit-c`,
 `emit-llvm`, and the other emission commands. This enables native buffer programs
-alongside source arrays; strings remain unsupported.
+alongside source arrays. Text values use NativeAOT.
 
 Additional native ARM64 exit statuses:
 
@@ -307,7 +307,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- emit-csharp examples/triad/floa
 
 The examples return `1 : tf<18,9>` and `6 : ti<12>`. `@target(MacOS_ARM64);` can
 replace the command-line target. The same build path accepts float TIR with
-`--tir`. The build chooses NativeAOT when the validated program contains floats, buffer
+`--tir`. The build chooses NativeAOT when the validated program contains floats, text, buffer
 copy/concat/slice operations, or print;
 integer-only programs without these operations retain the existing C11/Clang backend and its width limits.
 The NativeAOT path supports TIR float formats P=2..256, E=2..9, the integer types
@@ -338,7 +338,7 @@ toolchain. Existing `emit-c`, `emit-llvm`, and `emit-asm` are Clang-path command
 explicitly reject float programs with a diagnostic pointing to `build` and
 `emit-csharp`; NativeAOT machine-code disassembly is not exposed as a CLI stage.
 
-NativeAOT integration tests compile a combined corpus of 473 cases and execute each case twice,
+NativeAOT integration tests compile a combined corpus of 486 cases and execute each case twice,
 comparing results/traps with the interpreter. They cover all four float operations
 and both tie policies, NaN/infinities, classification, conversions, wide integers,
 subnormal/extreme literals, SSA loops and merges, typed memory, instruction/memory
@@ -351,3 +351,8 @@ Source arrays and `print` also select NativeAOT, even with integer-only values.
 The native regression corpus compares printed output as well as results and traps,
 including copy independence, concatenation, scalar/bulk pops, snapshot iteration,
 array-valued calls, and budget failures. See [array build commands](arrays.md#implementation-and-native-execution).
+
+
+`char`, `string`, and buffers of text values also use NativeAOT. Unicode scalar
+validation and output behavior match the interpreter. Text does not use the
+integer C11 representation. See [text types and native commands](text.md).

@@ -10,7 +10,14 @@ namespace Triad.Tir;
 /// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
 public static class NativeAotBackend
 {
-    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
+    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
+    private static bool UsesText(ValidatedProgram validated)
+    {
+        static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
+        var p=validated.Program;
+        return TextType(p.ReturnType)||p.Blocks.Values.Any(b=>b.Parameters.Any(p=>TextType(p.Type))||b.Instructions.Any(i=>i switch
+        {TextConstOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
+    }
     public static bool UsesFloats(ValidatedProgram validated)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -93,7 +100,7 @@ public static class NativeAotBackend
         private string S(string name)=>V(name)+".Scalar";
         private string F(string name)=>S(name)+".Float!";
         private static string B(BigInteger n)=>$"BigInteger.Parse(\"{n.ToString(CultureInfo.InvariantCulture)}\", CultureInfo.InvariantCulture)";
-        private static string T(TirType t)=>t.Kind switch {"tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
+        private static string T(TirType t)=>t.Kind switch {"tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
         private static string Create(TirType t,string expression)=>$"TirValue.Create({T(t)}, {expression})";
         private void Step()=>Line("if(remaining-- == 0) throw new ExecutionLimitExceededException(limit);");
         private void Edge(BranchTarget target)
@@ -109,6 +116,7 @@ public static class NativeAotBackend
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
+            TextConstOp a=>$"TirValue.FromText({T(a.Value.Type)}, {System.Text.Json.JsonSerializer.Serialize(a.Value.Text!)})",
             ConstOp a=>Create(a.Value.Type,B(a.Value.Number)),
             FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",
             FloatSpecialOp a=>$"FloatExecution.Special(new(\"\", {T(a.ResultType)}, FloatKind.{a.Kind}))",

@@ -23,11 +23,12 @@ public static partial class TriadCompiler
     }
 
     private sealed record Token(string Text, int Line, int Column);
+    private static bool IsTextLiteral(Token token)=>token.Text.Length>0&&token.Text[0] is '\'' or '"';
     private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
         Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
-        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default);
+        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
         Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null);
@@ -57,6 +58,11 @@ public static partial class TriadCompiler
             var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
+                if(text[i] is '\'' or '"')
+                {
+                    try {int end=TextLiterals.End(text,i);tokens.Add(new(text[i..end],line,column));column+=end-i;i=end;continue;}
+                    catch(FormatException e){throw new TriadException(source,line,column,e.Message);}
+                }
                 var m=pattern.Match(text,i);
                 if(!m.Success)throw new TriadException(source,line,column,$"Unexpected character '{text[i]}'.");
                 string s=m.Value;
@@ -84,6 +90,8 @@ public static partial class TriadCompiler
                 if(element.Kind=="buf")throw Error(at,"Nested arrays are not supported yet.");
                 return TirType.Buffer(element);
             }
+            if(Match("char"))return TirType.Char;
+            if(Match("string"))return TirType.String;
             if(Match("trit"))return TirType.Trit;
             if(Match("bool"))return TirType.Bool;
             if(Match("tf"))
@@ -213,7 +221,7 @@ public static partial class TriadCompiler
             else
             {
                 var t=Take();
-                if(!Regex.IsMatch(t.Text,@"^([0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
+                if(!IsTextLiteral(t)&&!Regex.IsMatch(t.Text,@"^([0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
                 left=new(t);
                 if(Current.Text=="(")
                 {
@@ -257,6 +265,7 @@ public static partial class TriadCompiler
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if(IsTextLiteral(e.At))return e.At.Text[0]=='\''?TirType.Char:TirType.String;
             if(IsArrayExpression(e))return ArrayNatural(e,env,nesting+1);
             if(e.ExplicitType is not null)return e.ExplicitType;
             if(e.Arguments is not null&&FloatClassName(e.At.Text) is not null)return TirType.Bool;
@@ -287,7 +296,14 @@ public static partial class TriadCompiler
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
             }
-            if(e.ExplicitType is not null)
+            if(IsTextLiteral(e.At))
+            {
+                if(e.Arguments is not null)throw Error(e.At,"Text literals are not callable.");
+                var type=e.At.Text[0]=='\''?TirType.Char:TirType.String;
+                try {result=new(e.At,type,"text-const",Text:TextLiterals.Decode(e.At.Text));}
+                catch(FormatException error){throw Error(e.At,error.Message);}
+            }
+            else if(e.ExplicitType is not null)
             {
                 if(e.Arguments is null)result=new(e.At,e.ExplicitType,"special",Name:e.At.Text=="nan"?"nan":"pinf");
                 else
@@ -368,6 +384,7 @@ public static partial class TriadCompiler
             {
                 var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
                 var a=Child(e.Left,operandType);var b=Child(e.Right!,operandType);
+                if(operandType.IsText)throw Error(e.At,"Text comparison operators are not implemented yet.");
                 if(operandType.Kind=="buf")throw Error(e.At,"Array comparisons are not supported; compare elements or counts.");
                 if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
                 if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
@@ -383,10 +400,11 @@ public static partial class TriadCompiler
             if(expected is not null&&result.Type!=expected)throw Error(e.At,$"Expected {expected}, found {result.Type}; implicit conversions are not allowed.");
             return result;
         }
-        private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,type.IsFloat?$"fconst {number.ToString(CultureInfo.InvariantCulture)}, 1, {activeRounding}":"const "+number.ToString(CultureInfo.InvariantCulture));
+        private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,type.IsText?$"text.const {TextLiterals.Quote(type==TirType.Char?"\0":"",type==TirType.Char)}":type.IsFloat?$"fconst {number.ToString(CultureInfo.InvariantCulture)}, 1, {activeRounding}":"const "+number.ToString(CultureInfo.InvariantCulture));
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation=="text-const")return Emit(current,e.Type,$"text.const {TextLiterals.Quote(e.Text!,e.Type==TirType.Char)}");
             if(e.Operation.StartsWith("array-",StringComparison.Ordinal))return ArrayValue(e,env,ref current);
             if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
             if(e.Operation is "fconvert" or "itof" or "ftoi.checked" or "classify")

@@ -116,17 +116,18 @@ The existing `TRIAD.Float` library provides `FloatFormat`, exact `Rational` valu
 
 The TRIAD frontend now accepts explicit `tf<P,E>` types, exact decimal/scientific literals, arithmetic, Boolean comparisons, lexical `@rounding` scopes, explicit conversions, special values and classification; see [source floats](source-floats.md). TIR now supports `tf<P,E>`, rational/special constants, arithmetic, conversions, and NaN-aware predicates with explicit validation and rounding policies; see [TIR floats](tir-floats.md). The reference format must not be assumed to match Workbench's native floating-point format without a separate compatibility analysis.
 
-## Characters and strings: design intent, not implemented syntax
+## Characters and strings
 
-Reserve `char` and `string` as future language types. The intended `char` denotes one Unicode scalar value, excluding surrogates; it is distinct from `trit` and integer types. A scalar need not be a complete visible character. The intended string is immutable Unicode text with an explicit length, not a zero-terminated numeric buffer. Embedded zero characters must be permitted.
-
-Storage encoding remains a separate decision (for example UTF-8 versus a ternary encoding). Code-unit length, scalar count, and grapheme count must be distinct operations; variable-width scalar indexing must not promise constant time. Literal escapes, default encoding, iteration APIs, and printing syntax remain to be specified. Quoted literals are currently rejected.
-
-The implementation sequence is immutable constant data and an explicit reference/length representation in TIR, then literal lowering and output support, followed by library operations such as concatenation and search. No string or character instruction was added by this frontend milestone.
+`char` and immutable `string` are now supported with single- and double-quoted
+Unicode literals, escapes, functions, returns, control-flow values, and typed
+arrays. A char is exactly one Unicode scalar; strings preserve scalar sequences
+and embedded zero characters without normalization. Existing print supports both.
+See [text types and literal rules](text.md). Text indexing, length, comparison,
+concatenation, interpolation, and explicit text conversions remain future work.
 
 ## Verification
 
-The compiler/TIR suite has 531 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 581 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 473 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
+The compiler/TIR suite has 569 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 619 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 486 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
 
 The source-language sum and diamond examples return 55 and −1 respectively. Both were also emitted through R2R and matched on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench. Native execution remains pending access to the matching newer simulator. Local artifacts are in `TestResults/triad`.
 

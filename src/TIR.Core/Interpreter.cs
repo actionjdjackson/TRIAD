@@ -51,6 +51,7 @@ public sealed class TirInterpreter
                     BufferCopyOp a=>memory.Copy(values[a.Buffer]),
                     BufferConcatOp a=>memory.Concat(values[a.Left],values[a.Right]),
                     BufferSliceOp a=>memory.Slice(values[a.Buffer],values[a.Start].Number,values[a.Count].Number),
+                    TextConstOp c=>c.Value,
                     ConstOp c => c.Value,
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),

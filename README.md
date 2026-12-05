@@ -329,7 +329,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- build examples/tree-lookup.tir 
 ./tree-lookup
 ```
 
-Returns `22 : ti<12>`. Source arrays are now supported; strings remain a future layer;
+Returns `22 : ti<12>`. Source arrays and initial text types are now supported;
 [typed-memory semantics and budget options](docs/targets.md#native-typed-memory)
 are available at the TIR level now.
 
@@ -412,3 +412,18 @@ Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.
 Array assignment copies values; `let` protects contents; iteration uses a snapshot.
 The interpreter and Apple Silicon NativeAOT support these operations. See
 [the array guide](docs/arrays.md) for syntax, semantics, budgets, and current limits.
+
+
+### Characters and strings
+
+```triad
+let symbol: char = '\u{1F600}';
+let greeting: string = "Hello, 世界!";
+print(greeting);
+print(symbol);
+```
+
+Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/text.triad`.
+Text is Unicode-validated and immutable; native Apple Silicon builds preserve the
+same values and output. See [text types and escapes](docs/text.md) for the supported
+subset and remaining string operations.

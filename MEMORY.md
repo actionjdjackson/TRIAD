@@ -4,7 +4,7 @@ TIR now supports fixed-length, zero-initialized buffers. The interpreter and App
 
 ## Types and instructions
 
-A `buf<T>` handle refers to one mutable allocation whose length and element type cannot change. `T` must be `bool`, numerical `trit`, `ti<N>` (1–256 trits), or `tf<P,E>` (P=2..256, E=2..9). Nested buffers and buffer-valued cells are rejected.
+A `buf<T>` handle refers to one mutable allocation whose length and element type cannot change. `T` must be `bool`, numerical `trit`, `ti<N>` (1–256 trits), `tf<P,E>` (P=2..256, E=2..9), `char`, or `string`. Nested buffers and buffer-valued cells are rejected.
 
 ```text
 func @memory_demo() -> ti<12> {
@@ -74,7 +74,7 @@ var store = new StoreOp("%items", "%index", "%value");
 var load = new LoadOp("%answer", TirType.Ti(12), "%items", "%index");
 ```
 
-`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. For compatibility, `IsScalar` denotes integer/trit/bool values; `IsFloat` denotes floats. Both are valid element types; buffers are neither. `TirValue` remains scalar-only; runtime handles are private to the interpreter. `TirInstruction.Dest` is now nullable, with `null` used only for `StoreOp`. Consumers that inspect arbitrary instructions must account for stores having no result. The validator rejects stores with a manually supplied destination.
+`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. For compatibility, `IsScalar` denotes integer/trit/bool values; `IsFloat` denotes floats. `IsText` denotes char/string. `IsValue` combines all valid non-buffer element types. `TirValue` remains scalar-only; runtime handles are private to the interpreter. `TirInstruction.Dest` is now nullable, with `null` used only for `StoreOp`. Consumers that inspect arbitrary instructions must account for stores having no result. The validator rejects stores with a manually supplied destination.
 
 ## Examples and tree workload
 
@@ -156,3 +156,9 @@ when omitted, output goes to `Console.Out`. NativeAOT uses standard output. Prog
 with these operations select NativeAOT on Apple Silicon; other native emission
 paths reject them. See [source array semantics](docs/arrays.md) for value copying,
 resizing, mutability, and snapshot iteration.
+
+
+Text buffers initialize to U+0000 (`char`) or the empty string (`string`). Text
+payloads are immutable and may be shared safely when cells are copied. Replacing
+a cell does not mutate any shared text payload. Buffer budgets count cells, not
+text bytes. See [text values](docs/text.md).

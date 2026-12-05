@@ -1,0 +1,8 @@
+func @main() -> string {
+entry:
+    %message: string = text.const "Hello, 世界!"
+    %symbol: char = text.const '\u{1F600}'
+    print %message
+    print %symbol
+    ret %message
+}

@@ -68,7 +68,7 @@ target      := identifier [ "(" [ arguments ] ")" ]
 arguments   := value ("," value)*
 value       := "%" identifier
 type        := scalar-type | "buf" "<" scalar-type ">"
-scalar-type := "bool" | "trit" | "ti" "<" width ">" | "tf" "<" precision "," exponent-width ">"
+scalar-type := "char" | "string" | "bool" | "trit" | "ti" "<" width ">" | "tf" "<" precision "," exponent-width ">"
 identifier  := [A-Za-z_][A-Za-z0-9_.]*
 integer     := [+-]?[0-9]+
 width       := [0-9]+  // numeric value 1 through 256
@@ -111,7 +111,7 @@ Semantic errors use existing `TirValidationException` diagnostic codes and SSA/b
 - `examples/arithmetic.tir`: every current operation and explicit conversions, result −1 as `trit`.
 - `examples/infinite-loop.tir`: valid IR that reaches the execution limit.
 
-No function arguments, multiple functions, calls, strings, expressions inside operands, formatter, or serializer are included. The parser tokenizes the entire input and has no separate input-size quota; the execution budget limits execution, not parsing or validation.
+No function arguments, multiple functions, calls, expressions inside operands, formatter, or serializer are included. The parser tokenizes the entire input and has no separate input-size quota; the execution budget limits execution, not parsing or validation.
 
 ## Tolerance-band comparison
 
@@ -163,7 +163,7 @@ mem.store %items, %index, %value
 ```
 
 `mem.store` is the first instruction without a result assignment. All other operations
-retain explicit result types. Buffer elements may be bool, trit, ti<N>, or tf<P,E>; nested buffers are rejected. Float stores/loads preserve the exact value and require matching precision and exponent width.
+retain explicit result types. Buffer elements may be bool, trit, ti<N>, tf<P,E>, char, or string; nested buffers are rejected. Float stores/loads preserve the exact value and require matching precision and exponent width.
 Counts/indices are `ti<N>` values; load/store types exactly match the element type.
 Function return types remain scalar. See [MEMORY.md](MEMORY.md) for aliasing,
 initialization, runtime bounds, and the `--max-cells` / `--max-allocations` options.
@@ -199,3 +199,12 @@ native emission are not yet supported.
 buffer element types must match exactly; slice start/count must be integers.
 `print %value` has no result and accepts a scalar or buffer. See
 [copying and output contracts](MEMORY.md#copy-concatenate-slice-and-print).
+
+
+## Text constants
+
+`%value: string = text.const "Unicode text"` and
+`%value: char = text.const '\u{1F600}'` create immutable text values. Single quotes
+require exactly one Unicode scalar; double quotes permit zero or more. See
+[text literal and escape rules](docs/text.md). Scalar text and text buffers may
+be printed, passed through block parameters, and selected using `tselect3`.

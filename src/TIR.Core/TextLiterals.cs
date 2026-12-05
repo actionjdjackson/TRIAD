@@ -1,0 +1,91 @@
+using System.Buffers;
+using System.Globalization;
+using System.Text;
+
+namespace Triad.Tir;
+
+/// <summary>Shared Unicode-scalar validation and literal spelling for TRIAD and TIR.</summary>
+public static class TextLiterals
+{
+    public static int End(string source,int start)
+    {
+        char quote=source[start];
+        if(quote is not ('\'' or '"'))throw new FormatException("Expected a quoted text literal.");
+        for(int i=start+1;i<source.Length;i++)
+        {
+            if(source[i] is '\r' or '\n')throw new FormatException("Text literals cannot contain raw line breaks; use \\n or \\r.");
+            if(source[i]==quote)return i+1;
+            if(source[i]=='\\')
+            {
+                if(++i>=source.Length)break;
+                if(source[i] is '\r' or '\n')throw new FormatException("Line continuations are not supported in text literals.");
+            }
+        }
+        throw new FormatException("Unterminated text literal.");
+    }
+    public static bool IsValid(string? value,bool character=false)
+    {
+        if(value is null)return false;
+        int count=0;
+        for(int i=0;i<value.Length;)
+        {
+            if(Rune.DecodeFromUtf16(value.AsSpan(i),out _,out int consumed)!=OperationStatus.Done)return false;
+            i+=consumed;count++;
+        }
+        return !character||count==1;
+    }
+    public static string Decode(string literal)
+    {
+        if(literal.Length<2||End(literal,0)!=literal.Length)throw new FormatException("Malformed text literal.");
+        var result=new StringBuilder();
+        for(int i=1;i<literal.Length-1;i++)
+        {
+            char c=literal[i];
+            if(c!='\\'){result.Append(c);continue;}
+            c=literal[++i];
+            switch(c)
+            {
+                case '0':result.Append('\0');break;
+                case 'n':result.Append('\n');break;
+                case 'r':result.Append('\r');break;
+                case 't':result.Append('\t');break;
+                case '\\':case '\'':case '"':result.Append(c);break;
+                case 'u':
+                {
+                    int first=i+1,last;
+                    if(first<literal.Length-1&&literal[first]=='{')
+                    {
+                        first++;last=literal.IndexOf('}',first);
+                        if(last<0||last-first is <1 or >6)throw new FormatException("Use \\u{H...} with 1..6 hexadecimal digits.");
+                        i=last;
+                    }
+                    else {last=first+4;i=last-1;if(last>literal.Length-1)throw new FormatException("\\u requires four hexadecimal digits.");}
+                    if(!int.TryParse(literal.AsSpan(first,last-first),NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out int scalar)||!Rune.IsValid(scalar))
+                        throw new FormatException("Unicode escapes must denote a scalar value (0..10FFFF, excluding D800..DFFF).");
+                    result.Append(new Rune(scalar).ToString());break;
+                }
+                default:throw new FormatException($"Unknown text escape '\\{c}'.");
+            }
+        }
+        string value=result.ToString();
+        if(!IsValid(value,literal[0]=='\''))throw new FormatException(literal[0]=='\''?"A char literal must contain exactly one Unicode scalar value.":"Text contains an unpaired UTF-16 surrogate.");
+        return value;
+    }
+    public static string Quote(string value,bool character=false)
+    {
+        if(!IsValid(value,character))throw new ArgumentException("Invalid Unicode text.",nameof(value));
+        char quote=character?'\'':'"';var result=new StringBuilder().Append(quote);
+        foreach(var rune in value.EnumerateRunes())
+        {
+            int c=rune.Value;
+            if(c==quote||c=='\\')result.Append('\\').Append((char)c);
+            else if(c=='\n')result.Append("\\n");
+            else if(c=='\r')result.Append("\\r");
+            else if(c=='\t')result.Append("\\t");
+            else if(c==0)result.Append("\\0");
+            else if(c<32||c==127)result.Append("\\u{").Append(c.ToString("X",CultureInfo.InvariantCulture)).Append('}');
+            else result.Append(rune.ToString());
+        }
+        return result.Append(quote).ToString();
+    }
+}

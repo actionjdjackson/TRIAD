@@ -25,7 +25,7 @@ internal sealed class RuntimeBuffer
         Cells=new TirValue[length];
         // Values and TernaryFloat payloads are immutable. Sharing the initial zero
         // is safe; a store replaces just one cell and never rounds its value.
-        var zero=elementType.IsFloat
+        var zero=elementType.IsText?TirValue.FromText(elementType,elementType==TirType.Char?"\0":""):elementType.IsFloat
             ? TirValue.FromFloat(elementType,TernaryFloat.Finite(elementType.FloatFormat,0,elementType.FloatFormat.Emin))
             : TirValue.Create(elementType,0);
         Array.Fill(Cells,zero);
@@ -73,7 +73,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     {
         if(value.Buffer is not { } buffer){output.WriteLine(value.Scalar.DisplayValue());return;}
         output.Write('[');
-        for(int i=0;i<buffer.Cells.Length;i++){if(i!=0)output.Write(", ");output.Write(buffer.Cells[i].DisplayValue());}
+        for(int i=0;i<buffer.Cells.Length;i++){if(i!=0)output.Write(", ");var cell=buffer.Cells[i];output.Write(cell.Text is null?cell.DisplayValue():TextLiterals.Quote(cell.Text,cell.Type==TirType.Char));}
         output.WriteLine(']');
     }
 

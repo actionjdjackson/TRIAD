@@ -46,6 +46,7 @@ public static class TirValidator
                     FloatConstOp a=>a.ResultType,FloatSpecialOp a=>a.ResultType,FloatBinaryOp a=>a.ResultType,
                     FloatConvertOp a=>a.ResultType,FloatCompareOp or FloatClassOp=>TirType.Bool,
                     BufferCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
+                    TextConstOp c=>c.Value.Type,
                     ConstOp c => c.Value.Type,
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
@@ -72,7 +73,7 @@ public static class TirValidator
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
                 };
                 Define(op.Dest!, type, i);
-                if (op is ConstOp cv && (!type.IsScalar || cv.Value.Float is not null)) Fail("TypeMismatch", "Constants must be scalar.");
+                if (op is ConstOp cv && (!type.IsScalar || cv.Value.Float is not null || cv.Value.Text is not null)) Fail("TypeMismatch", "Constants must be scalar.");
                 if (op is ConstOp constant && (constant.Value.Number < type.MinValue || constant.Value.Number > type.MaxValue))
                     Fail("ConstantOutOfRange", $"Constant '{op.Dest}' does not fit {type}.");
             }
@@ -169,6 +170,9 @@ public static class TirValidator
                             FloatConversion.ToInteger=>input.IsFloat&&a.ResultType.Kind=="ti",_=>false};
                         if(!valid)Fail("TypeMismatch","Invalid float conversion operand or destination type.");
                         if(!Enum.IsDefined(a.Rounding)||a.Conversion==FloatConversion.ToInteger&&a.Rounding!=TieMode.TowardZero)Fail("InvalidRounding","Float-to-integer truncates toward zero; other conversions require a valid tie policy.");
+                        break;
+                    case TextConstOp a:
+                        if(!a.Value.Type.IsText||a.Value.Float is not null||!TextLiterals.IsValid(a.Value.Text,a.Value.Type==TirType.Char))Fail("InvalidTextConstant","Text constant must match its Unicode char/string type.");
                         break;
                     case PrintOp a:Use(a.Value,i);break;
                     case BufferCopyOp a:
@@ -328,7 +332,7 @@ public static class TirValidator
         if (program is null) throw new TirValidationException("MalformedProgram", "Program is null.");
         Name(program.Entry, "entry");
         Type(program.ReturnType, "return signature");
-        if (!program.ReturnType.IsScalar && !program.ReturnType.IsFloat) Fail("TypeMismatch", "Program return type must be scalar.");
+        if (!program.ReturnType.IsValue) Fail("TypeMismatch", "Program return type must be scalar.");
         if (program.Blocks is null || program.Blocks.Count == 0)
             throw new TirValidationException("InvalidEntry", "Program must contain its entry block.");
         var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
