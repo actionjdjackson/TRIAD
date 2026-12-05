@@ -427,3 +427,16 @@ Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/text.tr
 Text is Unicode-validated and immutable; native Apple Silicon builds preserve the
 same values and output. See [text types and escapes](docs/text.md) for the supported
 subset and remaining string operations.
+
+
+### Interpolation and string operations
+
+```triad
+let name: string = "Jacob";
+var myString: string = "Hello, {name}, how are you?" + " " + "No, really, {name}, how are you?";
+```
+
+Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/interpolation.triad`.
+Strings also support `+=`, comparisons, Unicode-scalar `.count`, indexing, and
+character iteration. Use `{{`/`}}` for literal braces. See
+[interpolation and string semantics](docs/string-operations.md).

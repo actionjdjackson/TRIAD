@@ -151,6 +151,23 @@ public static class TirParser
             }
             string dest = ValueName(); Expect(":"); var type = Type(); Expect("=");
             var op = Take();
+            if(op.Text is "text.concat" or "text.cmp3")
+            {
+                var a=ValueName();Expect(",");var b=ValueName();
+                if(type!=(op.Text=="text.concat"?TirType.String:TirType.Trit))throw Error("Incorrect text operation result type.");
+                return op.Text=="text.concat"?new TextConcatOp(dest,a,b):new TextCompareOp(dest,a,b);
+            }
+            if(op.Text=="text.format")
+            {
+                if(type!=TirType.String)throw Error("text.format must return string.");
+                return new TextFormatOp(dest,ValueName());
+            }
+            if(op.Text=="text.count")return new TextCountOp(dest,type,ValueName());
+            if(op.Text=="text.at")
+            {
+                if(type!=TirType.Char)throw Error("text.at must return char.");
+                var operand=ValueName();Expect(",");return new TextAtOp(dest,operand,ValueName());
+            }
             if(op.Text=="text.const")
             {
                 var literal=Take();

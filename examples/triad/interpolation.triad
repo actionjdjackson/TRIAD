@@ -1,0 +1,13 @@
+func main() -> string {
+    let name: string = "Jacob";
+    var myString: string = "Hello, {name}, how are you?" + " " + "No, really, {name}, how are you?";
+    print(myString);
+
+    let word: string = "A😀B";
+    print("{word} has {word.count} Unicode scalars; index 1 is {word[1]}.");
+    print("Literal braces: {{name}}. Interpolated: {name}.");
+    for character in word {
+        print("Character: {character}");
+    }
+    return myString;
+}

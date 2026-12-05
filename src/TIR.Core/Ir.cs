@@ -150,3 +150,9 @@ public sealed record BufferSliceOp(string Dest,TirType ResultType,string Buffer,
 public sealed record PrintOp(string Value) : TirInstruction((string?)null);
 
 public sealed record TextConstOp(string Dest,TirValue Value) : TirInstruction(Dest);
+
+public sealed record TextConcatOp(string Dest,string Left,string Right) : TirInstruction(Dest);
+public sealed record TextFormatOp(string Dest,string Operand) : TirInstruction(Dest);
+public sealed record TextCountOp(string Dest,TirType ResultType,string Operand) : TirInstruction(Dest);
+public sealed record TextAtOp(string Dest,string Operand,string Index) : TirInstruction(Dest);
+public sealed record TextCompareOp(string Dest,string Left,string Right) : TirInstruction(Dest);

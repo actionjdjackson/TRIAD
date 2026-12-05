@@ -16,7 +16,7 @@ public static class NativeAotBackend
         static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
         var p=validated.Program;
         return TextType(p.ReturnType)||p.Blocks.Values.Any(b=>b.Parameters.Any(p=>TextType(p.Type))||b.Instructions.Any(i=>i switch
-        {TextConstOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
+        {TextConstOp or TextConcatOp or TextFormatOp or TextCountOp or TextAtOp or TextCompareOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
     }
     public static bool UsesFloats(ValidatedProgram validated)
     {
@@ -116,6 +116,11 @@ public static class NativeAotBackend
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
+            TextConcatOp a=>$"TextOperations.Concat({S(a.Left)}, {S(a.Right)})",
+            TextFormatOp a=>$"TextOperations.Format({V(a.Operand)})",
+            TextCountOp a=>$"TextOperations.Count({S(a.Operand)}, {T(a.ResultType)})",
+            TextAtOp a=>$"TextOperations.At({S(a.Operand)}, {N(a.Index)})",
+            TextCompareOp a=>$"TextOperations.Compare({S(a.Left)}, {S(a.Right)})",
             TextConstOp a=>$"TirValue.FromText({T(a.Value.Type)}, {System.Text.Json.JsonSerializer.Serialize(a.Value.Text!)})",
             ConstOp a=>Create(a.Value.Type,B(a.Value.Number)),
             FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",

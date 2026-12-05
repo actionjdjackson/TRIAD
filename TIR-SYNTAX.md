@@ -208,3 +208,11 @@ buffer element types must match exactly; slice start/count must be integers.
 require exactly one Unicode scalar; double quotes permit zero or more. See
 [text literal and escape rules](docs/text.md). Scalar text and text buffers may
 be printed, passed through block parameters, and selected using `tselect3`.
+
+
+## String operations
+
+`text.format`, `text.concat`, `text.count`, `text.at`, and `text.cmp3` implement
+value formatting, string concatenation, Unicode-scalar count/indexing, and text
+comparison. See [signatures and semantics](docs/string-operations.md#tir-and-native-execution).
+TIR `text.const` remains literal: brace interpolation exists only in TRIAD source.

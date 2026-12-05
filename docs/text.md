@@ -47,7 +47,9 @@ Use `\u{1F600}` for a supplementary character. Escaped surrogate halves, includi
 Raw unpaired surrogates are also rejected. Unknown escapes, unterminated literals,
 raw line breaks, line continuations, empty char literals, and multi-scalar char
 literals produce source diagnostics. Use `\n` for a line break inside text.
-Multiline/raw-string syntax and interpolation are not implemented in this step.
+Multiline/raw-string syntax is not implemented. Double-quoted source strings now
+support `{expression}` interpolation; use `{{`/`}}` for literal braces. See
+[string operations](string-operations.md).
 
 ## Binding, storage, and arrays
 
@@ -62,19 +64,20 @@ current = "second"; // saved remains "first"
 
 Text values work as function parameters/results, branch and loop values, and lazy
 three-way selection alternatives. `char` and `string` cannot be conditions,
-arithmetic operands, or numeric conversion operands.
+numeric arithmetic operands, or numeric conversion operands. String `+` concatenates;
+matching text types support comparisons.
 
 Existing source arrays support `[char]` and `[string]`, including copying,
 indexing, push/pop, and snapshot iteration. These remain distinct from `string`:
 there is no implicit conversion to/from `[char]`. A text array's element slot can
 be replaced when the array is mutable; the contained string value is immutable.
-`for c in aCharArray` works; iteration over a string itself is still pending.
+`for c in aCharArray` and `for c in aString` both work. String iteration visits
+Unicode scalars.
 
 The runtime stores validated UTF-16 text internally, with immutable values shared
 safely between assignments. This is an implementation detail, not a public string
-indexing, length, ABI, or on-disk encoding contract. No string `.count`/indexing API
-is exposed yet: code units, Unicode scalars, and grapheme clusters require distinct
-semantics. Text bytes are not charged to buffer-cell budgets; the existing source
+indexing, length, ABI, or on-disk encoding contract. String `.count` and indexing operate on Unicode scalars. No code-unit or grapheme
+cluster API is exposed. Text bytes are not charged to buffer-cell budgets; the existing source
 size limit, execution-step limits, and host memory limits still apply.
 
 ## Output and native execution
@@ -113,8 +116,9 @@ C# callers use `TirType.Char`, `TirType.String`, and
 `DisplayValue()` supplies content for output. For compatibility `IsScalar` remains
 the integer/bool/trit predicate; `IsText` identifies text and `IsValue` includes all
 non-buffer value types. API value equality compares exact text sequences; source
-text comparison operators are not implemented yet.
+text comparisons use ordinal Unicode-scalar order.
 
-Next steps are string operations and interpolation. Concatenation, comparisons,
-search, string length/indexing/iteration, normalization, formatting, and explicit
-char/string/array conversions remain outside this first text milestone.
+Interpolation, concatenation, comparisons, scalar count/indexing, and string
+iteration are now supported; see [string operations](string-operations.md).
+Search, slicing, grapheme handling, normalization, rich formatting, and explicit
+text conversions remain future work.

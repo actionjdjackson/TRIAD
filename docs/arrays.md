@@ -123,3 +123,6 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/float-arrays
 
 `emit-csharp` shows the lowering. The Clang C/LLVM path and REBEL6/RV32I do not
 support the new copy/slice/output instructions and reject these programs explicitly.
+
+Strings also support `for character in text` over Unicode scalars; see
+[string interpolation and operations](string-operations.md).

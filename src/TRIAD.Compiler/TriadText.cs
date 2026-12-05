@@ -1,0 +1,116 @@
+using System.Text;
+using Triad.Tir;
+
+namespace Triad.Language;
+
+public static partial class TriadCompiler
+{
+    // Source interpolation is lexical syntax. TIR text.const never interpolates.
+    private static int EscapeEnd(string text,int start)
+    {
+        int end=start+2;
+        if(end>text.Length||text[start+1] is '\r' or '\n')throw new FormatException("Incomplete escape or unsupported line continuation.");
+        if(text[start+1]=='u'&&end<text.Length&&text[end]=='{')
+        {
+            int close=text.IndexOf('}',end+1);
+            if(close<0)throw new FormatException("Unterminated Unicode escape.");
+            // The shared decoder validates hex digits and the scalar range.
+            _=TextLiterals.Decode("\""+text[start..(close+1)]+"\"");return close+1;
+        }
+        return end;
+    }
+    private static int InterpolationEnd(string text,int start,int nesting)
+    {
+        if(nesting>128)throw new FormatException("Interpolation nesting exceeds 128.");
+        int braces=0;
+        for(int i=start;i<text.Length;i++)
+        {
+            if(text[i] is '\r' or '\n')throw new FormatException("Interpolation must remain on one source line.");
+            if(text[i]=='/'&&i+1<text.Length&&text[i+1]=='/')throw new FormatException("Line comments are not supported inside interpolation.");
+            if(text[i] is '\'' or '"'){i=SourceLiteralEnd(text,i,nesting+1)-1;continue;}
+            if(text[i]=='{')braces++;
+            if(text[i]=='}'){if(braces==0)return i;braces--;}
+        }
+        throw new FormatException("Unterminated interpolation; expected '}'.");
+    }
+    private static int SourceLiteralEnd(string text,int start,int nesting=0)
+    {
+        if(nesting>128)throw new FormatException("Interpolation nesting exceeds 128.");
+        if(text[start]=='\'')return TextLiterals.End(text,start);
+        for(int i=start+1;i<text.Length;i++)
+        {
+            if(text[i] is '\r' or '\n')throw new FormatException("Text literals cannot contain raw line breaks; use \\n or \\r.");
+            if(text[i]=='"')return i+1;
+            if(text[i]=='\\'){i=EscapeEnd(text,i)-1;continue;}
+            if(text[i]=='{')
+            {
+                if(i+1<text.Length&&text[i+1]=='{'){i++;continue;}
+                i=InterpolationEnd(text,i+1,nesting+1);continue;
+            }
+            if(text[i]=='}')
+            {
+                if(i+1<text.Length&&text[i+1]=='}'){i++;continue;}
+                throw new FormatException("Use '}}' for a literal closing brace in a string.");
+            }
+        }
+        throw new FormatException("Unterminated text literal.");
+    }
+    private sealed partial class Compiler
+    {
+        private Expr StringExpression(Token literal)
+        {
+            try {return ParseStringExpression(literal);}
+            catch(FormatException error){throw Error(literal,error.Message);}
+        }
+        private Expr ParseStringExpression(Token literal)
+        {
+            var parts=new List<Expr>();var raw=new StringBuilder();
+            void Flush()
+            {
+                if(raw.Length==0)return;
+                string value;
+                try {value=TextLiterals.Decode("\""+raw+"\"");}
+                catch(FormatException error){throw Error(literal,error.Message);}
+                parts.Add(new(literal with {Text="#text-chunk"},Text:value));raw.Clear();
+            }
+            for(int i=1;i<literal.Text.Length-1;i++)
+            {
+                char c=literal.Text[i];
+                if(c=='\\')
+                {
+                    int end=EscapeEnd(literal.Text,i);raw.Append(literal.Text,i,end-i);i=end-1;continue;
+                }
+                if(c=='{')
+                {
+                    if(literal.Text[i+1]=='{'){raw.Append('{');i++;continue;}
+                    Flush();int end=InterpolationEnd(literal.Text,i+1,depth);
+                    var parser=new Compiler(literal.Text[(i+1)..end],source,literal.Line,literal.Column+i+1){depth=depth+1};
+                    var expression=parser.Expression();parser.Expect("<eof>");parts.Add(expression);i=end;continue;
+                }
+                if(c=='}'){raw.Append('}');i++;continue;} // lexer requires doubled braces
+                raw.Append(c);
+            }
+            Flush();
+            if(parts.Count==0)return new(literal with {Text="#text-chunk"},Text:"");
+            return new(literal with {Text="#interpolation"},Arguments:parts.ToArray());
+        }
+        private string TextValue(Bound e,Dictionary<string,Binding> env,ref Block current)
+        {
+            if(e.Operation=="text-interpolation")
+            {
+                string? result=null;
+                foreach(var part in e.Choices!)
+                {
+                    string value=Value(part,env,ref current);
+                    if(part.Type!=TirType.String)value=Emit(current,TirType.String,$"text.format {value}");
+                    result=result is null?value:Emit(current,TirType.String,$"text.concat {result}, {value}");
+                }
+                return result!;
+            }
+            string operand=Value(e.Left!,env,ref current);
+            if(e.Operation=="text-count")return Emit(current,e.Type,$"text.count {operand}");
+            string other=Value(e.Right!,env,ref current);
+            return Emit(current,e.Type,$"{(e.Operation=="text-at"?"text.at":"text.concat")} {operand}, {other}");
+        }
+    }
+}

@@ -18,7 +18,7 @@ public static partial class TriadCompiler
                 return element is null?null:TirType.Buffer(element);
             }
             var receiver=Natural(e.Left!,env,nesting+1);
-            return e.At.Text switch {".count"=>CountType,"#index"=>receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
+            return e.At.Text switch {".count"=>CountType,"#index"=>receiver==TirType.String?TirType.Char:receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
         }
         private Bound BindIndex(Expr e,Dictionary<string,Binding> env,int nesting)
         {
@@ -35,6 +35,12 @@ public static partial class TriadCompiler
                 return new(e.At,type,"array-literal",Choices:e.Arguments!.Select(a=>Bind(a,env,type.ElementType,nesting)).ToArray());
             }
             var receiver=Bind(e.Left!,env,null,nesting);
+            if(receiver.Type==TirType.String)
+            {
+                if(e.At.Text=="#index")return new(e.At,TirType.Char,"text-at",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
+                if(e.At.Text==".count"&&e.Arguments is null)return new(e.At,CountType,"text-count",Left:receiver);
+                throw Error(e.At,"Strings are immutable; supported access is string.count and string[index].");
+            }
             if(receiver.Type.Kind!="buf")throw Error(e.At,"Array operations require an array receiver.");
             if(e.At.Text=="#index")return new(e.At,receiver.Type.ElementType!,"array-index",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
             if(e.At.Text==".count")
@@ -105,15 +111,22 @@ public static partial class TriadCompiler
         {
             if(env.ContainsKey(statement.Name!))throw Error(statement.At,"Loop variable cannot shadow an existing name.");
             var iterable=Bind(statement.Value!,env);
-            if(iterable.Type.Kind!="buf")throw Error(statement.At,"for-in requires an array.");
+            if(iterable.Type.Kind!="buf"&&iterable.Type!=TirType.String)throw Error(statement.At,"for-in requires an array or string.");
             string value=Value(iterable,env,ref current),snapshot=CopyIfArray(iterable.Type,value,current);
             string id=Fresh(),arrayName="#array"+id,indexName="#index"+id;
             var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(CountType,true,Const(current,CountType,0))};
             Token At(string s)=>statement.At with {Text=s};
             Expr NameExpr(string s)=>new(At(s));
             var array=NameExpr(arrayName);var index=NameExpr(indexName);
-            var condition=new Expr(At("<"),index,new(At(".count"),Left:array));
-            var body=new List<Statement>{new(At("let"),statement.Name,iterable.Type.ElementType,Value:new(At("#index"),Left:array,Right:index)),
+            Expr length=new(At(".count"),Left:array);
+            if(iterable.Type==TirType.String)
+            {
+                string countName="#count"+id;
+                scoped[countName]=new(CountType,false,Emit(current,CountType,$"text.count {snapshot}"));
+                length=NameExpr(countName);
+            }
+            var condition=new Expr(At("<"),index,length);
+            var body=new List<Statement>{new(At("let"),statement.Name,iterable.Type==TirType.String?TirType.Char:iterable.Type.ElementType,Value:new(At("#index"),Left:array,Right:index)),
                 new(At("@"),Algebra:"std",Body:[new(At(indexName),indexName,Value:new(At("+"),index,new(At("1"))),Update:"=")])};
             body.AddRange(statement.Body!);
             var lowered=Lower([new(At("while"),Value:condition,Body:body)],scoped,current);

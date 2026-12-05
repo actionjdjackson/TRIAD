@@ -110,6 +110,7 @@ public sealed class NativeAotBackendTests
             catch(TirValidationException) { }
         }
         cases.AddRange(FloatMemoryTests.NativeCases());
+        foreach(string source in StringOperationTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TextTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string type in new[]{"char","string"})Add(P($"entry: %n: ti<1> = const 1 %z: ti<1> = const 0 %b: buf<{type}> = mem.alloc %n %v: {type} = mem.load %b, %z ret %v",type));
         Add(TriadCompiler.Compile("func copy(a: [ti<12>]) -> [ti<12>] { var b: [ti<12>] = a; b[0] = 9; return b; } "+TriadArrayTests.Source("let a: [ti<12>] = [1,2]; print(copy(a)); print(a);")).Validated);

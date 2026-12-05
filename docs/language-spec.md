@@ -122,12 +122,13 @@ The TRIAD frontend now accepts explicit `tf<P,E>` types, exact decimal/scientifi
 Unicode literals, escapes, functions, returns, control-flow values, and typed
 arrays. A char is exactly one Unicode scalar; strings preserve scalar sequences
 and embedded zero characters without normalization. Existing print supports both.
-See [text types and literal rules](text.md). Text indexing, length, comparison,
-concatenation, interpolation, and explicit text conversions remain future work.
+See [text types and literal rules](text.md). [Interpolation and string operations](string-operations.md) now include `+`, `+=`,
+comparisons, Unicode-scalar count/indexing, and iteration. Explicit text conversions
+and advanced string APIs remain future work.
 
 ## Verification
 
-The compiler/TIR suite has 569 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 619 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 486 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
+The compiler/TIR suite has 590 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 640 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 503 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
 
 The source-language sum and diamond examples return 55 and −1 respectively. Both were also emitted through R2R and matched on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench. Native execution remains pending access to the matching newer simulator. Local artifacts are in `TestResults/triad`.
 

@@ -112,8 +112,6 @@ public sealed class TextTests
     [DataRow("\"x\"", "char")]
     [DataRow("'x'", "string")]
     [DataRow("65", "char")]
-    [DataRow("\"a\" + \"b\"", "string")]
-    [DataRow("\"a\" == \"b\"", "bool")]
     [DataRow("\"x\"()", "string")]
     public void BadLiteralsAndImplicitConversionsAreSourceErrors(string literal,string type)=>Assert.ThrowsExactly<TriadException>(()=>C("return "+literal+";",type));
     [TestMethod]
@@ -121,8 +119,8 @@ public sealed class TextTests
     {
         Assert.ThrowsExactly<TriadException>(()=>C("return \"\uD800\";"));
         Assert.ThrowsExactly<TriadException>(()=>C("var s: string = \"abc\"; s[0] = 'x'; return s;"));
-        Assert.ThrowsExactly<TriadException>(()=>C("let s: string = \"abc\"; return s.count;","ti<40>"));
-        Assert.ThrowsExactly<TriadException>(()=>C("let s: string = \"abc\"; for c in s { print(c); } return s;"));
+        Assert.AreEqual(new BigInteger(3),Run("let s: string = \"abc\"; return s.count;","ti<40>").Number);
+        Assert.AreEqual("abc",Run("let s: string = \"abc\"; for c in s { print(c); } return s;").Text);
     }
     [TestMethod]
     [DataRow("char", "\"x\"")]

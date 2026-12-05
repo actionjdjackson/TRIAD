@@ -338,7 +338,7 @@ toolchain. Existing `emit-c`, `emit-llvm`, and `emit-asm` are Clang-path command
 explicitly reject float programs with a diagnostic pointing to `build` and
 `emit-csharp`; NativeAOT machine-code disassembly is not exposed as a CLI stage.
 
-NativeAOT integration tests compile a combined corpus of 486 cases and execute each case twice,
+NativeAOT integration tests compile a combined corpus of 503 cases and execute each case twice,
 comparing results/traps with the interpreter. They cover all four float operations
 and both tie policies, NaN/infinities, classification, conversions, wide integers,
 subnormal/extreme literals, SSA loops and merges, typed memory, instruction/memory
