@@ -1,0 +1,5 @@
+// Run with a small explicit budget, e.g. 20 TIR steps.
+func main() -> ti<12> {
+    while true { continue }
+    return 0
+}

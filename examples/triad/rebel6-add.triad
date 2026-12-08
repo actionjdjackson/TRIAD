@@ -1,0 +1,5 @@
+func main() -> ti<12> {
+    let a: ti<12> = 7
+    let b: ti<12> = 5
+    return a + b
+}

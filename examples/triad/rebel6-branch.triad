@@ -1,0 +1,11 @@
+func main() -> ti<12> {
+    let value: ti<12> = 7
+    let threshold: ti<12> = 5
+    var result: ti<12> = 0
+    if value <=> threshold {
+        -=> result = 10
+        0=> result = 20
+        +=> result = 30
+    }
+    return result
+}

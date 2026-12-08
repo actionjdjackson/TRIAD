@@ -457,3 +457,13 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/modules/reac
 ## Loop control
 
 `break` and `continue` work in while, counted for, and array/string for-in loops. Counted-loop continue executes the update; break skips it. See [semantics and examples](docs/loop-control.md) and `examples/triad/loop-control.triad`.
+
+## RV32I-to-REBEL6 compatibility backend — Phase 3
+
+Generate a self-checking RV32I program for Soppe's RV32I-to-REBEL6 translator:
+
+```sh
+dotnet run --project tools/Rebel6Compat -- examples/triad/rebel6-add.triad /tmp/triad_v07_add.s
+```
+
+This tool supports ti<1..19>, bool/trit, checked arithmetic, comparisons, branches, bounded loops, and block-parameter merges. An optional final max-steps argument sets the shared interpreter/simulator execution budget. See [Phase 3 scope and simulator commands](docs/rebel6-compat-phase3.md) and the [Phase 1 baseline](docs/TRIAD-v0.7.0-RV32I-COMPAT.md).
