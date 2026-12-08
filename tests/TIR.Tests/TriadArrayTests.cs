@@ -110,7 +110,7 @@ public sealed class TriadArrayTests
     [TestMethod]
     public void FloatBoolAndTritArraysRetainExactTypesAndValues()
     {
-        Output("[1/3, nan, +inf]\n[nan, +inf]\n[1/3]\n",NativeBodies().ElementAt(8));
+        Output("[0.3333333333, nan, +inf]\n[nan, +inf]\n[0.3333333333]\n",NativeBodies().ElementAt(8));
         Output("[true, false, true]\n[0, 1]\n",NativeBodies().ElementAt(9));
     }
     [TestMethod]

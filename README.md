@@ -278,6 +278,44 @@ Use `tools/BackendExperiment --native` to emit the supported scalar subset direc
 
 ## TRIAD source-language frontend
 
+Boolean `&&` and `||` short-circuit from left to right and accept only `bool` operands. `&&` binds more tightly than `||`; both bind less tightly than comparisons. Both operands are statically checked, even when one is skipped at runtime. Skipped operands do not call functions, mutate arrays, print, or trap. Trit algebra operators remain separate; no implicit bool/trit conversion is introduced.
+
+Module constants use explicit types and are private unless exported:
+
+```triad
+// Math.triad
+@rounding(evenRank);
+public const PI: tf<18,9> = 3.14159265358979323846264338327950288419716939937510
+public const TAU: tf<18,9> = 2.0 * PI
+```
+
+With `import Math`, callers can use `Math.PI`. Constants retain the declaration's format and rounding; a different float format requires an explicit conversion such as `tf<12,4>(Math.PI)`. Current constant initializers support numeric literals, same-typed constant references, unary signs, and `+`, `-`, `*`, `/`, with each intermediate result checked or rounded. Function calls, cycles, division by zero, and nonfinite constants are rejected. See `examples/typed-constants/Main.triad` for a complete example.
+
+### CLI float display
+
+`run` displays a float return value as a decimal by default:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/typed-constants/Main.triad
+# 34.13420827 : tf<18,9>
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/typed-constants/Main.triad --float-format fraction
+# 163262860/4782969 : tf<18,9>
+```
+
+`--float-format decimal` explicitly selects the default. This run-only option controls the final CLI result, including `run --tir`; it does not change program `print`, interpolation, generated code, or arithmetic. Decimals are rounded for display using exact integer arithmetic and decimal ties-to-even, with one guard digit beyond the decimal digit count of `3^P`. Trailing zeros are omitted. Scientific notation is used for decimal exponents below -4 or at least the significant-digit count. Special values remain `nan`, `+inf`, and `-inf`. Use fraction mode when the exact rational value is needed.
+
+Program `print`, interpolation, and float array output also default to decimals, independently of the CLI option. Source code can select exact output explicitly:
+
+```triad
+let third: tf<18,9> = 1.0 / 3.0
+print(third)                       // 0.3333333333
+print("third={third}")             // third=0.3333333333
+print(third.toString(.exact))      // 1/3
+print("exact={third.toString(.exact)}")
+```
+
+`value.toString()` and `value.toString(.decimal)` select ordinary decimal formatting; `.exact` preserves exact float fractions. The methods work on scalar values and arrays (formatting each float element), and leave integers, booleans, and text unchanged. Receivers are evaluated once. TIR uses `text.format` for ordinary formatting and `text.format.exact` for exact formatting; both return `string`. The interpreter and the compiled floating-point runtime share this implementation.
+
 TRIAD now compiles a small source language into validated TIR: explicit integer/trit types, mutable and immutable locals, checked arithmetic, comparisons, if/else, while loops, and returns.
 
 ```sh
@@ -466,4 +504,4 @@ Generate a self-checking RV32I program for Soppe's RV32I-to-REBEL6 translator:
 dotnet run --project tools/Rebel6Compat -- examples/triad/rebel6-add.triad /tmp/triad_v07_add.s
 ```
 
-This tool supports ti<1..19>, bool/trit, checked arithmetic, comparisons, branches, bounded loops, and block-parameter merges. An optional final max-steps argument sets the shared interpreter/simulator execution budget. See [Phase 3 scope and simulator commands](docs/rebel6-compat-phase3.md) and the [Phase 1 baseline](docs/TRIAD-v0.7.0-RV32I-COMPAT.md).
+This tool supports ti<1..19>, bool/trit, checked arithmetic, comparisons, branches, bounded loops, and block-parameter merges. Registers are reused across non-overlapping SSA lifetimes, including loops; see [register allocation and limits](docs/rebel6-register-reuse.md). An optional final max-steps argument sets the shared interpreter/simulator execution budget. See [Phase 3 scope and simulator commands](docs/rebel6-compat-phase3.md) and the [Phase 1 baseline](docs/TRIAD-v0.7.0-RV32I-COMPAT.md).

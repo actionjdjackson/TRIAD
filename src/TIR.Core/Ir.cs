@@ -62,11 +62,12 @@ public readonly record struct TirValue
         if(type is null||!type.IsText||!TextLiterals.IsValid(value,type==TirType.Char))throw new ArgumentException("Text must be valid Unicode; char requires exactly one scalar value.");
         return new(type,0){Text=value};
     }
-    public string DisplayValue()
+    public string DisplayValue(bool exact=false)
     {
         if(Type==TirType.Void)return "";
         if(Text is not null)return Text;
         if(Float is null)return Type==TirType.Bool?(number.IsZero?"false":"true"):number.ToString(CultureInfo.InvariantCulture);
+        if(!exact)return FloatDisplay.Decimal(Float);
         if(Float.Kind!=FloatKind.Finite)return Float.Kind switch {FloatKind.NaN=>"nan",FloatKind.PositiveInfinity=>"+inf",_=>"-inf"};
         var q=Float.ToExactRational().Normalize();
         return q.Denominator.IsOne?q.Numerator.ToString(CultureInfo.InvariantCulture):$"{q.Numerator.ToString(CultureInfo.InvariantCulture)}/{q.Denominator.ToString(CultureInfo.InvariantCulture)}";
@@ -160,7 +161,7 @@ public sealed record PrintOp(string Value) : TirInstruction((string?)null);
 public sealed record TextConstOp(string Dest,TirValue Value) : TirInstruction(Dest);
 
 public sealed record TextConcatOp(string Dest,string Left,string Right) : TirInstruction(Dest);
-public sealed record TextFormatOp(string Dest,string Operand) : TirInstruction(Dest);
+public sealed record TextFormatOp(string Dest,string Operand,bool Exact=false) : TirInstruction(Dest);
 public sealed record TextCountOp(string Dest,TirType ResultType,string Operand) : TirInstruction(Dest);
 public sealed record TextAtOp(string Dest,string Operand,string Index) : TirInstruction(Dest);
 public sealed record TextCompareOp(string Dest,string Left,string Right) : TirInstruction(Dest);

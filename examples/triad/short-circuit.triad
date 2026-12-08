@@ -1,0 +1,8 @@
+func main() -> bool {
+    var items: [ti<12>] = [1, 2, 3]
+    // The empty-array check prevents pop from running when no items remain.
+    while items.count > 0 && items.pop > 0 {
+        print(items.count)
+    }
+    return items.count == 0 || items.pop == 0
+}

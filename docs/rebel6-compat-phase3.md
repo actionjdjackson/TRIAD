@@ -54,7 +54,7 @@ Both runs should report RV32I TEST PASSED and REBEL-6 TEST PASSED.
 
 ## Limits and tests
 
-The 64-block cap and 20-register budget (SSA definitions plus the largest parallel-copy temporary set) still apply. There is no register reuse or spilling. Large nested source loops may exceed capacity even though smaller loop CFGs are supported. Memory operations and array/string for-in loops remain unsupported, as do floats, text, void returns, and operations outside the existing scalar subset. The broader compiler and other backends are unaffected.
+The 64-block cap still applies. Register reuse now allows arbitrarily many SSA definitions when the interference graph can be colored with 20 registers; see [register allocation](rebel6-register-reuse.md). There is no spilling, so high simultaneous register pressure can still exceed capacity. Memory operations and array/string for-in loops remain unsupported, as do floats, text, void returns, and operations outside the existing scalar subset. The broader compiler and other backends are unaffected.
 
 Tests cover sums, zero-iteration loops, while and counted-loop continue, break skipping an overflowing update, loop overflow, nested TIR loops, simultaneous parameter swaps, exact budget boundaries, overflow-versus-budget precedence, and empty infinite loops. Existing arithmetic and branching cases run through the new countdown too.
 

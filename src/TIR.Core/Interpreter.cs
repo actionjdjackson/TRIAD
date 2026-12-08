@@ -52,7 +52,7 @@ public sealed class TirInterpreter
                     BufferConcatOp a=>memory.Concat(values[a.Left],values[a.Right]),
                     BufferSliceOp a=>memory.Slice(values[a.Buffer],values[a.Start].Number,values[a.Count].Number),
                     TextConcatOp a=>TextOperations.Concat(values[a.Left].Scalar,values[a.Right].Scalar),
-                    TextFormatOp a=>TextOperations.Format(values[a.Operand]),
+                    TextFormatOp a=>TextOperations.Format(values[a.Operand],a.Exact),
                     TextCountOp a=>TextOperations.Count(values[a.Operand].Scalar,a.ResultType),
                     TextAtOp a=>TextOperations.At(values[a.Operand].Scalar,values[a.Index].Number),
                     TextCompareOp a=>TextOperations.Compare(values[a.Left].Scalar,values[a.Right].Scalar),

@@ -1,10 +1,11 @@
 using Triad.Language;
+using Triad.Float;
 using Triad.Tir;
 using Triad.Tir.Text;
 
 if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-csharp" or "emit-llvm" or "build"))
 {
-    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N]");
+    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction]");
     return 2;
 }
 try
@@ -12,11 +13,18 @@ try
     int limit=100_000;
     TriadTarget? requested=null;
     string? output=null;
+    string? floatFormat=null;
     bool hasLimit=false,tir=false,hasCells=false,hasAllocations=false;
     long maxCells=1_000_000,maxAllocations=10_000;
     for(int i=2;i<args.Length;i++)
     {
-        if(args[i]=="--tir")
+        if(args[i]=="--float-format")
+        {
+            if(floatFormat is not null||++i>=args.Length||args[i] is not ("decimal" or "fraction"))
+                throw new ArgumentException("Specify --float-format decimal|fraction exactly once.");
+            floatFormat=args[i];
+        }
+        else if(args[i]=="--tir")
         {
             if(tir)throw new ArgumentException("Specify --tir only once.");tir=true;
         }
@@ -44,6 +52,7 @@ try
             hasLimit=true;
         }
     }
+    if(floatFormat is not null&&args[0]!="run")throw new ArgumentException("--float-format is supported only by run.");
     if(limit<1)throw new ArgumentException("max-steps must be positive.");
     if(args[0]=="build" && output is null)throw new ArgumentException("build requires -o executable.");
     if(args[0]!="build" && output is not null)throw new ArgumentException("-o is supported only by build; redirect textual output to save it.");
@@ -61,7 +70,7 @@ try
     TriadTargets.Validate(compilation,selected,limit);
     switch(args[0])
     {
-        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);if(value.Type!=TirType.Void)Console.WriteLine($"{value.DisplayValue()} : {value.Type}");break;
+        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);if(value.Type!=TirType.Void)Console.WriteLine($"{(value.Float is not null && floatFormat!="fraction"?FloatDisplay.Decimal(value.Float):value.DisplayValue(exact:floatFormat=="fraction"))} : {value.Type}");break;
         case "check":Console.WriteLine("TRIAD and generated TIR validated.");break;
         case "emit-tir":Console.Write(compilation.TirText);break;
         case "emit-csharp":Console.Write(NativeAotBackend.EmitCSharp(compilation.Validated,limit,maxCells,maxAllocations));break;

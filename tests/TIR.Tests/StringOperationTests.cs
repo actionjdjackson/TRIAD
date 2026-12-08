@@ -28,8 +28,25 @@ public sealed class StringOperationTests
         """func main() -> string { let sign: trit = 0; return "{sign : "neg" : "zero" : "pos"}"; }""",
         """func main() -> string { let f: tf<18,9> = 1.0 / 3.0; return "third={f}; nan={tf<18,9>.nan}"; }""",
         """func main() -> bool { return "é" == "e\u{301}"; }""",
-        """func main() -> string { let values: [string] = ["a,b", "x\ny"]; return "{values}"; }"""
+        """func main() -> string { let values: [string] = ["a,b", "x\ny"]; return "{values}"; }""",
+        """func main() -> string { let f: tf<18,9> = 1.0 / 3.0; let a: [tf<18,9>] = [f, tf<18,9>.nan]; print(f); print(a); print(a.toString(.exact)); return "{f.toString()} / {f.toString(.exact)} / {a.toString(.decimal)}"; }"""
     ];
+    [TestMethod]
+    public void DecimalAndExactFormattingAgreeAcrossPrintInterpolationAndArrays()
+    {
+        var c=TriadCompiler.Compile(NativePrograms[^1]);
+        using var output=new StringWriter();
+        var result=new TirInterpreter().Run(c.Validated,output:output);
+        Assert.AreEqual("0.3333333333 / 1/3 / [0.3333333333, nan]",result.Text);
+        Assert.AreEqual("0.3333333333\n[0.3333333333, nan]\n[1/3, nan]\n",output.ToString().Replace("\r\n","\n"));
+        Assert.AreEqual(result,new TirInterpreter().Run(TirParser.ParseAndValidate(c.TirText),output:TextWriter.Null));
+    }
+    [TestMethod]
+    [DataRow("f.toString(.unknown)")]
+    [DataRow("f.toString(exact)")]
+    [DataRow("f.toString(.exact, .decimal)")]
+    public void InvalidFormattingModesAreRejected(string expression)=>
+        Assert.ThrowsExactly<TriadException>(()=>C($"let f: tf<18,9> = 1.0; return {expression};"));
     [TestMethod]
     public void UsersExactExampleWorks()
     {
@@ -42,7 +59,7 @@ public sealed class StringOperationTests
         Assert.AreEqual("3, 2, left=[1]",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[3]).Validated).Text);
         Assert.AreEqual("n=4, next=5, flag=true, char=😀",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[1]).Validated).Text);
         Assert.AreEqual("[\"a,b\", \"x\\ny\"]",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[16]).Validated).Text);
-        Assert.AreEqual("third=1/3; nan=nan",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[14]).Validated).Text);
+        Assert.AreEqual("third=0.3333333333; nan=nan",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[14]).Validated).Text);
     }
     [TestMethod]
     public void LiteralBracesUnicodeEscapesAndNestedStringsAreUnambiguous()

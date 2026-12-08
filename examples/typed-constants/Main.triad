@@ -1,7 +1,7 @@
 import Math
 
-func main() -> float {
-    let radius: float = 5.0
-    let circumference: float = 2.0 * Math.PI * radius
+func main() -> tf<18,9> {
+    let radius: tf<18,9> = 5.0
+    let circumference: tf<18,9> = 2.0 * Math.PI * radius
     return circumference + Math.E
 }

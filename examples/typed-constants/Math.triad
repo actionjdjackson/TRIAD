@@ -3,8 +3,8 @@
 // Default v0.4 rounding is evenRank; the alternate policy remains available.
 @rounding(evenRank);
 
-public const PI: float = 3.14159265358979323846264338327950288419716939937510
-public const E: float = 2.71828182845904523536028747135266249775724709369995
-public const TAU: float = 2.0 * PI
+public const PI: tf<18,9> = 3.14159265358979323846264338327950288419716939937510
+public const E: tf<18,9> = 2.71828182845904523536028747135266249775724709369995
+public const TAU: tf<18,9> = 2.0 * PI
 
 const InternalExample: ti<12> = 42

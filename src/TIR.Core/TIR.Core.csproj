@@ -4,6 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Ir.cs;Memory.cs;Tritwise.cs;FloatExecution.cs;EnumRuntime.cs;RuntimeTraps.cs;TextLiterals.cs;TextOperations.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../TRIAD.Float/FloatingPointTypes.cs;../TRIAD.Float/FloatRounder.cs;../TRIAD.Float/FloatArithmetic.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../TRIAD.Float/FloatingPointTypes.cs;../TRIAD.Float/FloatRounder.cs;../TRIAD.Float/FloatArithmetic.cs;../TRIAD.Float/FloatDisplay.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

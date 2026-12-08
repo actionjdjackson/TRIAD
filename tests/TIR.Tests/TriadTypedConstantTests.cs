@@ -30,6 +30,28 @@ public sealed class TriadTypedConstantTests
         new TirInterpreter().Run(Compile(source,modules).Validated);
 
     [TestMethod]
+    public void ExplicitConstantFormatRequiresExplicitConversionAtUse()
+    {
+        var modules=new Dictionary<string,string>
+        {
+            ["Math"]=$"public const PI: tf<12,4> = {PiDigits}"
+        };
+        Assert.ThrowsExactly<TriadException>(()=>Compile("import Math\nfunc main() -> tf<18,9> { return Math.PI; }",modules));
+        var value=Run("import Math\nfunc main() -> tf<18,9> { return tf<18,9>(Math.PI); }",modules);
+        var expected=FloatRounder.Round(DecimalRational.Parse(PiDigits),new FloatFormat(12,4),TieMode.EvenRank);
+        Assert.AreEqual(TirType.Tf(18,9),value.Type);
+        Assert.AreEqual(0,value.Float!.ToExactRational().CompareTo(expected.ToExactRational()));
+    }
+
+    [TestMethod]
+    [DataRow("public const PI = 3.14")]
+    [DataRow("public const PI: tf<18,9> = value(); public func value() -> tf<18,9> { return 3.14; }")]
+    public void ConstantsRequireDeclaredTypesAndCompileTimeInitializers(string declaration)
+    {
+        Assert.ThrowsExactly<TriadException>(()=>Compile("import Math\nfunc main() -> float { return Math.PI; }",new(){["Math"]=declaration}));
+    }
+
+    [TestMethod]
     public void ContextualIntegerZeroEmitsTypedFloatConstant()
     {
         var compiled = Compile("func main() -> float { return 0; }");

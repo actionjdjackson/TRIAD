@@ -117,7 +117,7 @@ public static class NativeAotBackend
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
             TextConcatOp a=>$"TextOperations.Concat({S(a.Left)}, {S(a.Right)})",
-            TextFormatOp a=>$"TextOperations.Format({V(a.Operand)})",
+            TextFormatOp a=>$"TextOperations.Format({V(a.Operand)}, {(a.Exact?"true":"false")})",
             TextCountOp a=>$"TextOperations.Count({S(a.Operand)}, {T(a.ResultType)})",
             TextAtOp a=>$"TextOperations.At({S(a.Operand)}, {N(a.Index)})",
             TextCompareOp a=>$"TextOperations.Compare({S(a.Left)}, {S(a.Right)})",

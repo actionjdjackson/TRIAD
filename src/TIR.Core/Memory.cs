@@ -69,11 +69,11 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         Array.Copy(b.Cells,0,result.Buffer.Cells,a.Cells.Length,b.Cells.Length);
         return result;
     }
-    internal static void Print(RuntimeValue value,TextWriter output)
+    internal static void Print(RuntimeValue value,TextWriter output,bool exact=false)
     {
-        if(value.Buffer is not { } buffer){output.WriteLine(value.Scalar.DisplayValue());return;}
+        if(value.Buffer is not { } buffer){output.WriteLine(value.Scalar.DisplayValue(exact));return;}
         output.Write('[');
-        for(int i=0;i<buffer.Cells.Length;i++){if(i!=0)output.Write(", ");var cell=buffer.Cells[i];output.Write(cell.Text is null?cell.DisplayValue():TextLiterals.Quote(cell.Text,cell.Type==TirType.Char));}
+        for(int i=0;i<buffer.Cells.Length;i++){if(i!=0)output.Write(", ");var cell=buffer.Cells[i];output.Write(cell.Text is null?cell.DisplayValue(exact):TextLiterals.Quote(cell.Text,cell.Type==TirType.Char));}
         output.WriteLine(']');
     }
 

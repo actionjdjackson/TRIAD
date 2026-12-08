@@ -36,10 +36,10 @@ internal static class TextOperations
             if(difference!=0)return TirValue.Create(TirType.Trit,Math.Sign(difference));
         }
     }
-    internal static TirValue Format(RuntimeValue value)
+    internal static TirValue Format(RuntimeValue value,bool exact=false)
     {
-        if(value.Buffer is null)return TirValue.FromText(TirType.String,value.Scalar.DisplayValue());
-        using var writer=new StringWriter();MemoryState.Print(value,writer);
+        if(value.Buffer is null)return TirValue.FromText(TirType.String,value.Scalar.DisplayValue(exact));
+        using var writer=new StringWriter();MemoryState.Print(value,writer,exact);
         string text=writer.ToString();return TirValue.FromText(TirType.String,text[..^writer.NewLine.Length]);
     }
 }

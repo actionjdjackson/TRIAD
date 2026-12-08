@@ -29,13 +29,12 @@ public static class Rebel6Rv32CompatBackend
         foreach(var block in program.Blocks.Values)
             if(block.Terminator is not (Return or Branch or Switch3))throw new NotSupportedException("Compatibility Phase 3 requires scalar value returns.");
         int[] available=[5,6,7,8,9,12,13,15,16,17,18,19,20,21,22,23,24,25,26,27];
-        var registers=new Dictionary<string,string>(StringComparer.Ordinal);
+        var definitions=new List<string>();
         var labels=program.Blocks.Keys.Select((name,index)=>(name,label:"block"+index)).ToDictionary(p=>p.name,p=>p.label,StringComparer.Ordinal);
         void Define(string name,TirType type)
         {
             Type(type);
-            if(registers.Count==available.Length)throw new NotSupportedException("Compatibility register capacity exceeded (20 registers; no spilling).");
-            registers.Add(name,"x"+available[registers.Count]);
+            definitions.Add(name);
         }
         foreach(var block in program.Blocks.Values)
         {
@@ -50,8 +49,7 @@ public static class Rebel6Rv32CompatBackend
                 Define(instruction.Dest!,type);
             }
         }
-        int copies=program.Blocks.Values.Max(b=>b.Parameters.Count);
-        if(registers.Count+copies>available.Length)throw new NotSupportedException("Compatibility register capacity exceeded: SSA definitions plus parallel branch-copy temporaries must fit 20 registers.");
+        var registers=CompatRegisterAllocator.Allocate(program,definitions,available);
         TirValue? expected=null;bool overflow=false,limited=false;
         try {expected=new TirInterpreter().Run(validated,maxInstructions);}
         catch(OverflowException){overflow=true;}
@@ -83,10 +81,24 @@ public static class Rebel6Rv32CompatBackend
         }
         void Edge(BranchTarget edge)
         {
-            // Capture every outgoing value before writing any destination parameter.
-            for(int i=0;i<edge.Arguments.Count;i++)Move("x"+available[registers.Count+i],R(edge.Arguments[i]));
+            // Parallel assignment: drain acyclic copies, breaking cycles with reserved t5.
             var parameters=program.Blocks[edge.Block].Parameters;
-            for(int i=0;i<parameters.Count;i++)Move(R(parameters[i].Name),"x"+available[registers.Count+i]);
+            var moves=parameters.Select((p,i)=>(To:R(p.Name),From:R(edge.Arguments[i])))
+                .Where(m=>m.To!=m.From).ToList();
+            while(moves.Count>0)
+            {
+                int ready=moves.FindIndex(m=>!moves.Any(other=>other.From==m.To));
+                if(ready>=0)
+                {
+                    var move=moves[ready];Move(move.To,move.From);moves.RemoveAt(ready);
+                }
+                else
+                {
+                    string saved=moves[0].To;Move("t5",saved);
+                    for(int i=0;i<moves.Count;i++)
+                        if(moves[i].From==saved)moves[i]=(moves[i].To,"t5");
+                }
+            }
             Jump(labels[edge.Block]);
         }
         Line("# TRIAD RV32I-to-REBEL6 compatibility test — Phase 3");

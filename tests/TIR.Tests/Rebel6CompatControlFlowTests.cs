@@ -11,6 +11,8 @@ public sealed class Rebel6CompatControlFlowTests
 {
     internal static IEnumerable<(ValidatedProgram Program,BigInteger? Expected)> Cases()
     {
+        foreach(var (expression,expected) in new[]{("false && trap()",0),("true || trap()",1),("true || false && false",1),("false || true && true",1)})
+            yield return (TriadCompiler.Compile($"func trap() -> bool {{ var x: ti<1> = 1; x++; return true; }} func main() -> bool {{ return {expression}; }}").Validated,expected);
         for(int sign=-1;sign<=1;sign++)
         {
             yield return (TriadCompiler.Compile($$"""
@@ -78,12 +80,12 @@ public sealed class Rebel6CompatControlFlowTests
         }
     }
     [TestMethod]
-    public void CapacityIncludesBranchCopyTemporaries()
+    public void BranchCopiesNoLongerReserveOneRegisterPerParameter()
     {
         string definitions=string.Join(" ",Enumerable.Range(0,9).Select(i=>$"%v{i}: ti<12> = const {i}"));
         string parameters=string.Join(", ",Enumerable.Range(0,6).Select(i=>$"%p{i}: ti<12>"));
         var p=TirParser.ParseAndValidate($"func @f() -> ti<12> {{ entry: {definitions} br merge(%v0,%v1,%v2,%v3,%v4,%v5) merge({parameters}): ret %p0 }}");
-        Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(p));
+        Assert.AreEqual(BigInteger.Zero,Rebel6Rv32CompatBackend.Compile(p).ExpectedValue!.Value.Number);
     }
     [TestMethod]
     public void LargeGraphsAreRejectedBeforeReferenceExecution()

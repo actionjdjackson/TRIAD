@@ -56,7 +56,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=startLine,column=startColumn;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|&&|\|\||\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 if(text[i] is '\'' or '"')
@@ -256,11 +256,11 @@ public static partial class TriadCompiler
             depth--;return result;
         }
         private static int Precedence(string op)=>op switch
-        {"|"=>2,"^"=>3,"&"=>4,"==" or "!="=>5,"<=>" or "<" or "<=" or ">" or ">="=>6,"+" or "-"=>7,"*" or "/" or "%"=>8,_=>0};
+        {"||"=>2,"&&"=>3,"|"=>4,"^"=>5,"&"=>6,"==" or "!="=>7,"<=>" or "<" or "<=" or ">" or ">="=>8,"+" or "-"=>9,"*" or "/" or "%"=>10,_=>0};
         private Expr Expression(int minimum=1)
         {
             Enter();Expr left;
-            if(Current.Text is "-" or "+" or "!"){var at=Take();left=new(at,Right:Expression(9));}
+            if(Current.Text is "-" or "+" or "!"){var at=Take();left=new(at,Right:Expression(11));}
             else if(Match("(")){left=Expression() with {Parenthesized=true};Expect(")");}
             else if(Current.Text=="[")
             {
@@ -310,6 +310,17 @@ public static partial class TriadCompiler
                 else
                 {
                     var member=Name();Expr[]? args=null;
+                    if(member.Text=="toString")
+                    {
+                        Expect("(");string mode="decimal";
+                        if(!Match(")"))
+                        {
+                            Expect(".");var format=Name();mode=format.Text;
+                            if(mode is not ("decimal" or "exact"))throw Error(format,"Expected .decimal or .exact formatting.");
+                            Expect(")");
+                        }
+                        left=new(member with {Text="#format"},Left:left,Text:mode);continue;
+                    }
                     if(Continues&&Match("("))
                     {
                         var list=new List<Expr>();if(!Match(")")){do{list.Add(Expression());}while(Match(","));Expect(")");}args=list.ToArray();
@@ -344,7 +355,7 @@ public static partial class TriadCompiler
             e=QualifiedMember(e,env);
             if(e.Arguments is not null && TryEnumFromRaw(e.At,out var rawEnum))
                 return rawEnum.Type;
-            if(e.At.Text is "#interpolation" or "#text-chunk")return TirType.String;
+            if(e.At.Text is "#interpolation" or "#text-chunk" or "#format")return TirType.String;
             if(IsTextLiteral(e.At))return e.At.Text[0]=='\''?TirType.Char:TirType.String;
             if(IsArrayExpression(e))return ArrayNatural(e,env,nesting+1);
             if(e.ExplicitType is not null)return e.ExplicitType;
@@ -353,7 +364,7 @@ public static partial class TriadCompiler
             if(e.Left is null && e.Right is null && e.Choices is null && TryGetConstant(e.At,env,out var constantType))return constantType;
             if(e.Choices is not null)return e.Choices.Select(x=>Natural(x,env,nesting+1)).FirstOrDefault(t=>t is not null);
             if(e.At.Text=="<=>")return TirType.Trit;
-            if(Comparison(e.At.Text)||e.At.Text is "true" or "false")return TirType.Bool;
+            if(Comparison(e.At.Text)||e.At.Text is "true" or "false" or "&&" or "||")return TirType.Bool;
             if(e.Left is null&&e.Right is null)return env.TryGetValue(e.At.Text,out var v)?v.Type:null;
             return (e.Left is null?null:Natural(e.Left,env,nesting+1))??Natural(e.Right!,env,nesting+1);
         }
@@ -393,7 +404,8 @@ public static partial class TriadCompiler
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
             }
-            if(e.At.Text=="#text-chunk")result=new(e.At,TirType.String,"text-const",Text:e.Text);
+            if(e.At.Text=="#format")result=new(e.At,TirType.String,e.Text=="exact"?"format-exact":"format-decimal",Left:Child(e.Left!));
+            else if(e.At.Text=="#text-chunk")result=new(e.At,TirType.String,"text-const",Text:e.Text);
             else if(e.At.Text=="#interpolation")result=new(e.At,TirType.String,"text-interpolation",Choices:e.Arguments!.Select(x=>Child(x)).ToArray());
             else if(IsTextLiteral(e.At))
             {
@@ -496,6 +508,12 @@ public static partial class TriadCompiler
                     result=implementation is null?new(e.At,operand.Type,e.At.Text,Right:operand):new(e.At,operand.Type,"call",Choices:[operand],Function:implementation);
                 }
             }
+            else if(e.At.Text is "&&" or "||")
+            {
+                // Bind both sides even when one will be skipped at runtime.
+                result=new(e.At,TirType.Bool,e.At.Text,
+                    Left:Child(e.Left,TirType.Bool),Right:Child(e.Right!,TirType.Bool));
+            }
             else if(Comparison(e.At.Text))
             {
                 var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
@@ -555,6 +573,11 @@ public static partial class TriadCompiler
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat")return TextValue(e,env,ref current);
+            if(e.Operation is "format-exact" or "format-decimal")
+            {
+                string operand=Value(e.Left!,env,ref current);
+                return Emit(current,TirType.String,$"{(e.Operation=="format-exact"?"text.format.exact":"text.format")} {operand}");
+            }
             if(e.Operation=="text-const")return Emit(current,e.Type,$"text.const {TextLiterals.Quote(e.Text!,e.Type==TirType.Char)}");
             if(e.Operation.StartsWith("array-",StringComparison.Ordinal))return ArrayValue(e,env,ref current);
             if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
@@ -587,6 +610,27 @@ public static partial class TriadCompiler
                 var values=new List<string>();
                 foreach(var arg in e.Choices!){string value=Value(arg,env,ref current);values.Add(CopyIfArray(arg.Type,value,current));}
                 return Inline(e.Function!,values.ToArray(),ref current);
+            }
+            if(e.Operation is "&&" or "||")
+            {
+                string left=Value(e.Left!,env,ref current);
+                string selector=AsTrit(left,TirType.Bool,current);
+                var evaluate=NewBlock();var skip=NewBlock();
+                bool conjunction=e.Operation=="&&";
+                current.Terminator=$"switch3 {selector}, {skip.Name}, {(conjunction?skip.Name:evaluate.Name)}, {(conjunction?evaluate.Name:skip.Name)}";
+                var rightEnv=new Dictionary<string,Binding>(env);
+                var skipEnv=new Dictionary<string,Binding>(env);
+                var rightTail=evaluate;
+                string right=Value(e.Right!,rightEnv,ref rightTail);
+                var paths=new List<(Block? End,Dictionary<string,Binding> Env)>{(rightTail,rightEnv),(skip,skipEnv)};
+                var join=Join(env,paths)!;
+                string result=Fresh();join.Parameters.Add($"{result}: bool");
+                foreach(var (tail,value) in new[]{(rightTail,right),(skip,left)})
+                {
+                    string edge=tail.Terminator!;
+                    tail.Terminator=edge[..^1]+(edge.EndsWith("()",StringComparison.Ordinal)?"":", ")+value+")";
+                }
+                current=join;return result;
             }
             if(e.Operation=="select")
             {

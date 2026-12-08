@@ -157,10 +157,10 @@ public static class TirParser
                 if(type!=(op.Text=="text.concat"?TirType.String:TirType.Trit))throw Error("Incorrect text operation result type.");
                 return op.Text=="text.concat"?new TextConcatOp(dest,a,b):new TextCompareOp(dest,a,b);
             }
-            if(op.Text=="text.format")
+            if(op.Text is "text.format" or "text.format.exact")
             {
                 if(type!=TirType.String)throw Error("text.format must return string.");
-                return new TextFormatOp(dest,ValueName());
+                return new TextFormatOp(dest,ValueName(),op.Text=="text.format.exact");
             }
             if(op.Text=="text.count")return new TextCountOp(dest,type,ValueName());
             if(op.Text=="text.at")

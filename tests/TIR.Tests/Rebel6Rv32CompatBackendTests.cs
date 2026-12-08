@@ -51,9 +51,8 @@ public sealed class Rebel6Rv32CompatBackendTests
     public void RawIrIsValidatedAndRegisterCapacityIsBounded()
     {
         Assert.ThrowsExactly<TirValidationException>(()=>Rebel6Rv32CompatBackend.Emit(TirParser.Parse("func @f() -> ti<12> { entry: ret %missing }")));
-        string Source(int count)=>"func @f() -> ti<12> { entry: "+string.Join(" ",Enumerable.Range(0,count).Select(i=>$"%v{i}: ti<12> = const {i}"))+" ret %v0 }";
-        _=Rebel6Rv32CompatBackend.Emit(TirParser.ParseAndValidate(Source(20)));
-        Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(TirParser.ParseAndValidate(Source(21))));
+        _=Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(20));
+        Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(21)));
     }
     [TestMethod]
     [TestCategory("Rebel6Simulator")]
@@ -79,6 +78,8 @@ public sealed class Rebel6Rv32CompatBackendTests
             {Check(Rebel6Rv32CompatBackend.Emit(program),true);cases++;}
             foreach(var (program,budget,_,_) in Rebel6CompatLoopTests.Cases())
             {Check(Rebel6Rv32CompatBackend.Emit(program,budget),true);cases++;}
+            foreach(var (program,_) in Rebel6CompatRegisterTests.Cases())
+            {Check(Rebel6Rv32CompatBackend.Emit(program),true);cases++;}
             // Corrupt only the oracle, proving the simulator's pass markers are meaningful.
             Check(Rebel6Rv32CompatBackend.Emit(Program(12,7,5,"tadd.checked")).Replace("li t5, 12","li t5, 11"),false);
             Console.WriteLine($"Passed {cases} RV32I/REBEL6 differential cases and rejected a corrupted oracle.");
