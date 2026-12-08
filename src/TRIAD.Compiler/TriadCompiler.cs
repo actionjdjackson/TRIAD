@@ -96,7 +96,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","protocol","mutating","self","static","init"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","Trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","protocol","mutating","self","static","init"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }

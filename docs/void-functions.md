@@ -54,7 +54,7 @@ entry:
 
 The interpreter returns the completion marker `TirValue.Void` to its host. This is not an SSA value: its type is `TirType.Void`, and reading `.Number` throws. Existing value-returning APIs retain their behavior. Both CLIs and Apple Silicon executables suppress the final result line for void entry functions and return exit status zero on normal completion. Explicit print output and runtime traps remain unchanged. A bare TIR return consumes one execution step.
 
-The Apple Silicon C and NativeAOT emitters support void completion. REBEL6/RV32I emitters support it within their existing instruction subsets; they zero their result transport register while retaining the existing success-status convention. This does not add text/print support to those research targets. This milestone did not add short-circuit Boolean operators or exported constants; `break` and `continue` are supported by the current language.
+The Apple Silicon C and NativeAOT emitters support void completion. REBEL6/RV32I emitters support it within their existing instruction subsets; they zero their result transport register while retaining the existing success-status convention. This does not add text/print support to those research targets. This milestone did not add short-circuit Boolean operators or exported constants; both short-circuit Boolean operators and `break`/`continue` are supported by the current language.
 
 ## Integration with v0.6.3 enums
 

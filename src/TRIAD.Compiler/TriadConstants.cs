@@ -19,6 +19,17 @@ public static partial class TriadCompiler
         {
             // Local names take precedence over unqualified module constants.
             if (!at.Text.Contains('.') && env.ContainsKey(at.Text)) return null;
+            if(at.Text is "Trit.True" or "Trit.Unknown" or "Trit.False")
+            {
+                BigInteger value=at.Text switch
+                {
+                    "Trit.True"=>BigInteger.One,
+                    "Trit.Unknown"=>BigInteger.Zero,
+                    _=>-BigInteger.One
+                };
+                return new(at,TirType.Trit,new Expr(at with {Text=value.ToString(System.Globalization.CultureInfo.InvariantCulture)}),
+                    true,"evenrank",Context);
+            }
             // Numeric decimal literals (e.g. 3.14159) are not module members.
             if (at.Text.Length == 0 || !(char.IsAsciiLetter(at.Text[0]) || at.Text[0] == '_')) return null;
             var parts = at.Text.Split('.');

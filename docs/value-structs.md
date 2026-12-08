@@ -159,4 +159,4 @@ It prints direction `1` for the original reaction and `0` for a copy with a wide
 
 ## Validation
 
-As of December 7, 2026, `dotnet test --no-restore` passes 797 TIR tests and 52 floating-point tests; one TIR test is skipped. The Release solution build succeeds with zero warnings or errors. Struct and protocol regression tests cover defaults, initializers, equality, constants, rendering, method visibility and mutation, generic specialization, protocol defaults, and invalid conformances.
+As of December 7, 2026, `dotnet test --no-restore` passes 799 TIR tests and 52 floating-point tests; one TIR test is skipped. The Release solution build succeeds with zero warnings or errors. Struct and protocol regression tests cover defaults, initializers, equality, constants, rendering, method visibility and mutation, generic specialization, protocol defaults, and invalid conformances.
