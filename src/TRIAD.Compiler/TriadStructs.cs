@@ -76,7 +76,8 @@ public static partial class TriadCompiler
             structs.Add(name.Text,definition);Expect("{");
             while(!Match("}"))
             {
-                bool visible=Match("public");bool mutating=Match("mutating");var kind=Take();
+                bool visible=Match("public");bool isStatic=Match("static");bool mutating=Match("mutating");var kind=Take();
+                if(isStatic&&mutating)throw Error(kind,"Static methods cannot be mutating.");
                 if(kind.Text=="func")
                 {
                     var methodName=Name();
@@ -84,14 +85,24 @@ public static partial class TriadCompiler
                         throw Error(methodName,"Duplicate or reserved struct member.");
                     var parameters=Parameters();Expect("->");var result=Type(out var nominalResult,allowVoid:true);var body=Body();
                     definition.Methods.Add(methodName.Text,new Function(methodName,name.Text+"."+methodName.Text,
-                        [new("self",typeHandle),..parameters],result,body,algebra,Rounding:rounding,Public:visible,ReturnNominal:nominalResult,Mutating:mutating){Owner=this});
+                        isStatic?parameters:[new("self",typeHandle),..parameters],result,body,algebra,Rounding:rounding,Public:visible,ReturnNominal:nominalResult,Mutating:mutating,Static:isStatic){Owner=this});
                     continue;
                 }
-                if(mutating)throw Error(kind,"mutating must precede func.");
+                if(mutating||isStatic)throw Error(kind,"static and mutating apply only to func declarations.");
                 if(kind.Text is not ("let" or "var"))throw Error(kind,"Expected a let/var field or func method.");
                 var field=Name();
                 if(field.Text is "toString" or "rawValue")throw Error(field,"Field name is reserved for a built-in member.");
-                Expect(":");var type=Type(out var nominal);EndStatement();
+                Expect(":");var type=Type(out var nominal);
+                if(Current.Text=="{")
+                {
+                    if(kind.Text!="var")throw Error(kind,"A computed property uses var name: Type { ... }.");
+                    if(fields.Any(f=>f.Name==field.Text)||definition.Methods.ContainsKey(field.Text))throw Error(field,"Duplicate struct member.");
+                    var body=Body();
+                    definition.Methods.Add(field.Text,new Function(field,name.Text+"."+field.Text,[new("self",typeHandle)],type,body,algebra,
+                        Rounding:rounding,Public:visible,ReturnNominal:nominal,Computed:true){Owner=this});
+                    continue;
+                }
+                EndStatement();
                 if(fields.Any(f=>f.Name==field.Text)||definition.Methods.ContainsKey(field.Text))throw Error(field,"Duplicate struct field.");
                 if(fields.Count>=64)throw Error(field,"A struct may contain at most 64 fields.");
                 fields.Add(new(field.Text,type,kind.Text=="var",visible,nominal));
@@ -157,30 +168,10 @@ public static partial class TriadCompiler
         }
         private bool TrySetStructField(Statement statement,Dictionary<string,Binding> env,ref Block current)
         {
-            var path=new List<string>();var expression=statement.Destination!;
-            while(expression.Left is not null&&expression.At.Text.StartsWith(".",StringComparison.Ordinal))
-            {path.Insert(0,expression.At.Text[1..]);expression=expression.Left;}
-            if(path.Count==0||expression.Left is not null||!env.TryGetValue(expression.At.Text,out var binding)||!IsStruct(binding.Type))return false;
-            if(!binding.Mutable)throw Error(statement.At,"Field assignment requires a var binding.");
-            var indices=new List<int>();var type=binding.Type;StructField field=null!;
-            foreach(string name in path)
-            {
-                if(!IsStruct(type))throw Error(statement.At,"Field path requires a struct.");
-                var structure=structTypes[type];int index=structure.Fields.FindIndex(f=>f.Name==name);
-                if(index<0)throw Error(statement.At,"Unknown struct field.");
-                field=structure.Fields[index];
-                if(!field.Mutable)throw Error(statement.At,$"Field '{name}' is immutable; declare it with var.");
-                if(structure.Owner!=Context&&!field.Public)throw Error(statement.At,$"Field '{name}' is private.");
-                indices.Add(index);type=field.Type;
-            }
-            var bound=Bind(statement.Value!,env,type,expectedNominal:field.Nominal);
-            string value=CopyIfArray(type,Value(bound,env,ref current),current);
-            string Replace(string packed,int level)
-            {
-                var fields=(string[])aggregates[packed].Clone();int index=indices[level];
-                fields[index]=level==indices.Count-1?value:Replace(fields[index],level+1);return Pack(fields);
-            }
-            env[expression.At.Text]=binding with {Value=Replace(env[expression.At.Text].Value,0)};return true;
+            if(!TryStructField(statement.Destination!,env,out _))return false;
+            var (path,bound)=BindFieldUpdate(statement,env);
+            string value=CopyIfArray(bound.Type,Value(bound,env,ref current),current);
+            WriteReceiver(path,value,env);return true;
         }
     }
 }

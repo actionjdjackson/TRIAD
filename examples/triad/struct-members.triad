@@ -1,0 +1,21 @@
+struct Rectangle {
+    public var width: ti<12>
+    public var height: ti<12>
+
+    public static func make(width: ti<12>, height: ti<12>) -> Rectangle {
+        return Rectangle(width: width, height: height)
+    }
+
+    public var area: ti<12> {
+        return self.width * self.height
+    }
+}
+
+func main() -> ti<12> {
+    var rectangle: Rectangle = Rectangle.make(2, 3)
+    print("before: {rectangle.area}")
+    rectangle.width += 2
+    rectangle.height++
+    print("after: {rectangle.area}")
+    return rectangle.area
+}

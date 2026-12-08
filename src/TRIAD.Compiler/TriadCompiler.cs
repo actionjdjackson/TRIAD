@@ -94,7 +94,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","mutating","self"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","mutating","self","static"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -211,16 +211,18 @@ public static partial class TriadCompiler
                     Statement? initializer=null,step=null;
                     if(!Match(";"))
                     {
-                        if(Current.Text is not ("let" or "var") && tokens[Math.Min(position+1,tokens.Count-1)].Text!="=")
+                        if(Current.Text is not ("let" or "var") && tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("=" or "."))
                             throw Error(Current,"Counted for initializer requires a declaration or assignment.");
                         initializer=ParseStatement(header:true);
+                        if(initializer.Destination is not null&&initializer.Update!="=")throw Error(initializer.At,"Counted for initializer requires assignment.");
                     }
                     Expr condition=Current.Text==";"?new(at with {Text="true"}):Expression();Expect(";");
                     if(Current.Text!=")")
                     {
-                        if(tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--"))
+                        if(tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("." or "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--"))
                             throw Error(Current,"Counted for update requires assignment or increment/decrement.");
                         step=ParseStatement(header:true,updateClause:true);
+                        if(step.Update is null)throw Error(step.At,"Counted for update requires assignment or increment/decrement.");
                     }
                     Expect(")");result=new(at with {Text="#for-count"},Value:condition,Body:Body(),Initializer:initializer,Step:step);
                 }
@@ -233,7 +235,14 @@ public static partial class TriadCompiler
             else if(Current.Text is not ("<eof>" or "return") && tokens[Math.Min(position+1,tokens.Count-1)].Text is "." or "[" or "(")
             {
                 var destination=Expression();
-                if(Match("=")){var value=Expression();EndStatement(header);result=new(at with {Text="#set-index"},Value:value,Destination:destination);}
+                if(Current.Text is "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--")
+                {
+                    var update=Take();
+                    var value=update.Text is "++" or "--"?new Expr(update with {Text="1"}):Expression();
+                    if(update.Text!="=")value=new(update with {Text=update.Text is "++"?"+":update.Text is "--"?"-":update.Text[..^1]},destination,value);
+                    if(!updateClause)EndStatement(header);
+                    result=new(at with {Text="#set-index"},Value:value,Destination:destination,Update:update.Text);
+                }
                 else {EndStatement(header);result=new(at with {Text="#expression"},Value:destination);}
             }
             else if(Match("break")||Match("continue"))
@@ -812,6 +821,7 @@ public static partial class TriadCompiler
                     {
                         var destination=s.Destination!;
                         if(TrySetStructField(s,env,ref active)){current=active;break;}
+                        if(s.Update is not (null or "="))throw Error(s.At,"Compound member updates require a mutable stored struct field.");
                         if(destination.At.Text!="#index"||destination.Left is not {Left:null,Right:null,Arguments:null} receiver||!env.TryGetValue(receiver.At.Text,out var array)||array.Type.Kind!="buf")
                             throw Error(s.At,"Indexed assignment requires a named array.");
                         if(!array.Mutable)throw Error(s.At,"Cannot modify an immutable array.");
@@ -878,7 +888,11 @@ public static partial class TriadCompiler
                     }
                     case "while":
                     {
-                        if(s.Step is not null)_=Assignment(s.Step,env);
+                        if(s.Step is not null)
+                        {
+                            if(s.Step.Destination is not null)_=BindFieldUpdate(s.Step,env);
+                            else _=Assignment(s.Step,env);
+                        }
                         var header=NewBlock();var body=NewBlock();var exit=NewBlock();
                         var keys=env.Where(kv=>kv.Value.Mutable).Select(kv=>kv.Key).ToArray();
                         active.Terminator="br "+Target(header,keys.Select(k=>env[k].Value));

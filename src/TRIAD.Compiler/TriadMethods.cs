@@ -15,13 +15,38 @@ public static partial class TriadCompiler
         private bool TryStructMethod(Expr e,Dictionary<string,Binding> env,out Function method,int nesting=0)
         {
             method=null!;
-            if(e.Left is null||e.Arguments is null||!e.At.Text.StartsWith(".",StringComparison.Ordinal))return false;
-            var type=Natural(e.Left,env,nesting+1);
-            if(!IsStruct(type))return false;
-            var structure=structTypes[type!];
-            if(!structure.Methods.TryGetValue(e.At.Text[1..],out var found))throw Error(e.At,"Unknown struct method.");
-            if(structure.Owner!=Context&&!found.Public)throw Error(e.At,$"Method '{found.Name}' is private.");
+            if(e.Left is null||!e.At.Text.StartsWith(".",StringComparison.Ordinal))return false;
+            var receiverSyntax=QualifiedMember(e.Left,env);
+            StructDefinition? structure=null;bool staticReceiver=false;
+            if(receiverSyntax.Left is null&&receiverSyntax.Arguments is null&&!env.ContainsKey(receiverSyntax.At.Text))
+            {
+                structure=FindStruct(receiverSyntax.At);staticReceiver=structure is not null;
+            }
+            if(structure is null)
+            {
+                var type=Natural(e.Left,env,nesting+1);
+                if(!IsStruct(type))return false;
+                structure=structTypes[type!];
+            }
+            if(!structure.Methods.TryGetValue(e.At.Text[1..],out var found))
+            {
+                if(e.Arguments is null&&!staticReceiver)return false;
+                throw Error(e.At,"Unknown struct method.");
+            }
+            if(found.Static!=staticReceiver)throw Error(e.At,found.Static?"Call static methods through the struct type.":"An instance receiver is required.");
+            if(found.Computed ? e.Arguments is not null : e.Arguments is null)
+                throw Error(e.At,found.Computed?"Access computed properties without parentheses.":"Call methods with parentheses.");
+            if(structure.Owner!=Context&&!found.Public)throw Error(e.At,$"Member '{found.Name}' is private.");
             method=found;return true;
+        }
+        private (string Path,Bound Value) BindFieldUpdate(Statement statement,Dictionary<string,Binding> env)
+        {
+            var destination=statement.Destination!;
+            if(!TryStructField(destination,env,out var field))throw Error(statement.At,"Updates require a mutable stored struct field.");
+            string path=ReceiverPath(destination,env,statement.At);
+            if(statement.Update is "++" or "--" && (field.Type.Kind!="ti"||field.Nominal is not null))
+                throw Error(statement.At,"Field increment/decrement requires ti<N>.");
+            return (path,Bind(statement.Value!,env,field.Type,expectedNominal:field.Nominal));
         }
         private string ReceiverPath(Expr expression,Dictionary<string,Binding> env,Token at)
         {
@@ -45,12 +70,13 @@ public static partial class TriadCompiler
         }
         private Bound BindMethod(Expr e,Function method,Dictionary<string,Binding> env,int nesting)
         {
-            if(e.ArgumentNames is not null||e.Arguments!.Length!=method.Parameters.Length-1)
-                throw Error(e.At,$"Method '{method.Name}' expects {method.Parameters.Length-1} positional arguments.");
-            var receiver=Bind(e.Left!,env,method.Parameters[0].Type,nesting+1);
+            int offset=method.Static?0:1;var expressions=e.Arguments??[];
+            if(e.ArgumentNames is not null||expressions.Length!=method.Parameters.Length-offset)
+                throw Error(e.At,$"Method '{method.Name}' expects {method.Parameters.Length-offset} positional arguments.");
+            var receiver=method.Static?null:Bind(e.Left!,env,method.Parameters[0].Type,nesting+1);
             string? path=method.Mutating?ReceiverPath(e.Left!,env,e.At):null;
-            var args=e.Arguments.Select((a,i)=>Bind(a,env,method.Parameters[i+1].Type,nesting+1,expectedNominal:method.Parameters[i+1].Nominal)).ToArray();
-            return new(e.At,method.ReturnType,"method",Name:path,Left:receiver,Choices:args,Function:method,Nominal:method.ReturnNominal);
+            var args=expressions.Select((a,i)=>Bind(a,env,method.Parameters[i+offset].Type,nesting+1,expectedNominal:method.Parameters[i+offset].Nominal)).ToArray();
+            return new(e.At,method.ReturnType,method.Static?"call":"method",Name:path,Left:receiver,Choices:args,Function:method,Nominal:method.ReturnNominal);
         }
         private void WriteReceiver(string path,string updated,Dictionary<string,Binding> env)
         {

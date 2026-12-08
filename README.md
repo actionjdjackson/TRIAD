@@ -278,7 +278,7 @@ Use `tools/BackendExperiment --native` to emit the supported scalar subset direc
 
 ## Value structs
 
-TRIAD supports nominal value structs with named construction, field access, nested structs, function arguments/returns, mutable fields, and ordinary or explicitly mutating methods. Struct values flatten to existing TIR values, including through merges and loops. See [value structs](docs/value-structs.md) for semantics and current limits, and run `examples/triad/value-structs.triad` for a reaction-direction example.
+TRIAD supports nominal value structs with named construction, field access, nested structs, function arguments/returns, mutable fields, ordinary or explicitly mutating methods, static factories, and read-only computed properties. Struct values flatten to existing TIR values, including through merges and loops. See [value structs](docs/value-structs.md) for semantics and current limits, and run `examples/triad/value-structs.triad` for a reaction-direction example.
 
 ## TRIAD source-language frontend
 

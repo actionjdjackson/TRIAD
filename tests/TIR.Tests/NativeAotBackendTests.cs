@@ -117,6 +117,7 @@ public sealed class NativeAotBackendTests
         Add(TriadSyntaxModuleTests.ModuleProgram().Validated);
         Add(TriadCompiler.Compile("func main() -> ti<12> { for (;;) {} return 0; }").Validated,steps:20);
         Add(TriadCompiler.Compile("func main() -> ti<12> { for (var i: ti<1> = 0; true; i++) {} return 0; }").Validated);
+        foreach(string source in TriadStructMemberTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TriadMethodTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TriadStructTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in StringOperationTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);

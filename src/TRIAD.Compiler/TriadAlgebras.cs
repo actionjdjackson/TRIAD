@@ -6,7 +6,7 @@ public static partial class TriadCompiler
 {
     private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
-        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false)
+        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false, bool Static=false, bool Computed=false)
     {
         public Compiler Owner { get; init; } = null!;
     }
