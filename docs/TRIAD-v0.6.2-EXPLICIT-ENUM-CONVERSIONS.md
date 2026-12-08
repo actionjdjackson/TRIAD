@@ -4,6 +4,9 @@
 
 This release introduces source-level explicit conversion APIs while preserving nominal enum identity and the existing integer TIR representation. **Runtime-dependent `fromRaw` conversion is not implemented in this stage.** It is rejected at compile time rather than silently accepting invalid enum values.
 
+This is the compile-time-only stage. Runtime membership checking was added in
+[v0.6.3](TRIAD-v0.6.3-RUNTIME-ENUM-CHECKS.md).
+
 ## Syntax and behavior
 
 ```triad

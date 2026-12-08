@@ -27,7 +27,7 @@ An explicit file default for subsequent function definitions:
 @algebra(Consensus);
 ```
 
-The semicolon distinguishes a file default from a function annotation. A function annotation overrides its file default. Without either, the default is `std`. File defaults affect subsequent definitions, not earlier ones. This is an implementation choice that makes the earlier module-level proposal unambiguous; imported modules are not implemented yet.
+The semicolon distinguishes a file default from a function annotation. A function annotation overrides its file default. Without either, the default is `std`. File defaults affect subsequent definitions, not earlier ones. Each imported file keeps its own defaults and function context; see [modules and statements](modules-and-statements.md).
 
 Block scopes restore the enclosing algebra on exit. Their local declarations stay local; assignments to visible outer `var` bindings persist. An inner algebra searches only its own definitions and declared parent chain. It never borrows unrelated operators from the previously enclosing algebra. Algebra selection does not change a value's type or representation.
 
@@ -62,13 +62,13 @@ Current rules:
 - Numeric unary `+`/`-`, Boolean negation, built-in comparisons (including `<=>`), assignment mechanics, and branching remain fixed.
 - Operator bodies may use declarations, assignments, loops, conditionals, calls, and nested algebra scopes. Type errors in unused definitions are still rejected.
 
-The implemented standard operations are checked `ti<N>` arithmetic, numerical unary operations, Boolean operations already supported by the frontend, trit polarity inversion, and **trit `& = min(a,b)`**, following the draft's provisional ordered conjunction. Standard trit `|` and `^` truth tables remain unspecified; they are not silently borrowed from TIR's similarly named digit operators. A custom algebra may define those signatures explicitly without `override` when there is no inherited definition.
+The implemented standard operations are checked `ti<N>` arithmetic, numerical unary operations, Boolean negation and comparisons, trit polarity inversion, and **trit `& = min(a,b)`**, following the draft's provisional ordered conjunction. Short-circuit Boolean `&&` and `||` are not implemented. Standard trit `|` and `^` truth tables remain unspecified; they are not silently borrowed from TIR's similarly named digit operators. A custom algebra may define those signatures explicitly without `override` when there is no inherited definition.
 
 Operator precedence is fixed across algebras. Highest to lowest: calls/parentheses; prefix; multiplication/division/remainder; addition/subtraction; relational/spaceship; equality; `&`; `^`; `|`; three-way selection. There is no reassociation, commutative reordering, or inference of algebraic laws from inheritance.
 
 ## Functions and implementation limits
 
-The frontend now accepts named functions with typed, immutable parameters and scalar return types, in any declaration order. `main` remains parameterless. Function calls are expressions; void functions, unused call statements, overloading, global variables, imports, and separate compilation are not implemented.
+The frontend accepts named functions with typed, immutable parameters and supported value or `void` return types, in any declaration order. `main` remains parameterless. Calls support bounded inlining; standalone call statements and explicit sibling-file imports are implemented. Overloading, mutable global variables, package discovery, and separate object-file compilation are not implemented. Typed exported constants are supported; see [exported typed constants](exported-typed-constants.md). Constrained generic functions are available through statically resolved protocols; see [value structs](value-structs.md#statically-resolved-protocols).
 
 Calls and custom operator bodies expand into ordinary typed SSA blocks with return-merge parameters. Recursive calls/operators, expansion deeper than 32, and compilation work exceeding 100,000 generated instructions/blocks (including definition checking) are rejected. This is bounded inlining, not a general runtime call stack. It preserves defining-algebra behavior without requiring a new TIR call instruction. The existing assembly backends' register and image-size limits still apply; larger expanded programs can run in the interpreter yet be rejected for assembly emission.
 
@@ -104,7 +104,6 @@ The remaining attributes below are **future design candidates**, not implemented
 | `@deprecated(...)` | Migration diagnostics | A diagnostic, not a semantic replacement |
 | `@test` | Discover source-language tests | Requires an actual TRIAD test runner |
 | `@inline` | Suggest call expansion | Must preserve results and evaluation order |
-| `@rounding(...)` | Select a documented floating-point policy | Needs float/TIR integration and precise scope rules |
 | `@pure` | Request purity checking | Requires checking; the annotation is not proof |
 | `@laws(...)` | Request algebra-law verification | Must not enable rewrites without verification |
 

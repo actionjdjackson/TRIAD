@@ -84,9 +84,10 @@ supported. Use a scalar temporary and ordinary indexed assignment.
 `for element in array { ... }` evaluates the iterable once and takes a copy of its
 contents. It visits that snapshot in order. Changes to the original inside the
 loop do not affect the visited values or iteration count. The loop variable is
-an immutable scalar local. Nested loops and returns from loop bodies work;
-`break`, `continue`, and shadowing existing names remain unsupported. Internal
-iteration counting always uses standard arithmetic regardless of algebra scope.
+an immutable scalar local. Nested loops, returns, `break`, and `continue` work;
+loop control targets the innermost loop. Shadowing existing names remains
+unsupported. Internal iteration counting always uses standard arithmetic
+regardless of algebra scope.
 
 `print(expression);` evaluates once and writes a newline. Scalars use their usual
 value display without a type suffix; arrays print `[1, 2, 3]`, booleans use

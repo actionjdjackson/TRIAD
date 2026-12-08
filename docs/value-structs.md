@@ -159,10 +159,4 @@ It prints direction `1` for the original reaction and `0` for a copy with a wide
 
 ## Validation
 
-After adding field updates, static methods, and computed properties, all 831 tests passed: 190 RV32I/REBEL6 differential cases and 551 native cases executed twice. The Release build had zero warnings/errors. The member example printed `before: 6`, `after: 16`, and returned `16 : ti<12>`. Reports use the `struct-members` prefix. Tests cover visibility, receiver restrictions, getter evaluation, nested updates, counted-loop updates, overflow, and argument validation.
-
-After adding methods, all 818 tests passed, including 185 RV32I/REBEL6 differential cases and 545 native cases executed twice. The Release build had zero warnings/errors. The method CLI example printed `original=2, updated=7` and returned `7 : ti<12>`. Coverage includes nested mutation, early returns, receiver evaluation order, short-circuiting, module visibility, nominal argument types, and invalid or recursive methods. Reports use the `struct-methods` prefix.
-
-After adding struct constants and formatting, all 842 tests passed (790 TIR tests and 52 float tests; one TIR test skipped). The Release build had zero warnings/errors. Struct examples still run successfully. Regression tests cover nested and imported constants, rejected array/custom-initializer constants, default and custom rendering, arrays in printed structs, and print/interpolation behavior.
-
-The Release solution build passed with zero warnings/errors. All 808 tests passed, including 179 RV32I/REBEL6 differential cases and 538 native cases executed twice. The CLI chemistry example produced the output above. Regression tests cover nominal type mismatches, field visibility and mutability, constructor argument order, copying array fields, nested fields, enum fields, function boundaries, loops, and branch merges. Reports use the `value-structs` prefix under the test projects' ignored `TestResults` directories.
+As of December 7, 2026, `dotnet test --no-restore` passes 797 TIR tests and 52 floating-point tests; one TIR test is skipped. The Release solution build succeeds with zero warnings or errors. Struct and protocol regression tests cover defaults, initializers, equality, constants, rendering, method visibility and mutation, generic specialization, protocol defaults, and invalid conformances.

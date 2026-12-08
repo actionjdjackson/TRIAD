@@ -1,5 +1,10 @@
 # TRIAD v0.6.1 — Nominal Enum Type Safety (Experimental)
 
+> Historical milestone: this page describes the v0.6.1 stage only. Explicit
+> `rawValue` and compile-time/runtime-checked `fromRaw` conversions were added
+> later; see [v0.6.3 runtime-checked enum conversions](TRIAD-v0.6.3-RUNTIME-ENUM-CHECKS.md)
+> for the current conversion behavior.
+
 ## Source-level semantics
 
 `enum Name: ti<N> { ... }` declares a distinct nominal type, not an alias for `ti<N>`.
@@ -38,4 +43,4 @@ Nominal identity is enforced before SSA lowering. The current TIR stays architec
 - `enum` does not yet define methods, flags, generics, or bitwise operators.
 - Enum-typed arrays and enum-typed compile-time `public const` declarations have not been given first-class nominal element/value metadata.
 - Distinct enum identity must eventually be preserved in a serialized semantic module interface or debug metadata for separately compiled modules.
-- Test locally with `dotnet test`; this snapshot has not been compiled in this environment.
+- The v0.6.1 snapshot had not been compiled in its original environment. Current test/build status is recorded in the [conformance audit](v0.3-conformance.md).

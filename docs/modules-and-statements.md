@@ -81,7 +81,7 @@ Rules:
 - Only the entry file requires a parameterless scalar- or void-returning `main`; it may be private or public. Imported files need no main. Only the entry file may declare `@target`.
 - Every definition in every imported file is checked, even when unused. Errors preserve the defining file, line, and column.
 
-Calls still use bounded, nonrecursive inlining into one validated TIR function. This milestone adds no runtime module loader, separate object-file linking, public globals/constants, overloads, or general object members. [Void functions and standalone call statements](void-functions.md) are supported. The existing limit of 32 nested call expansions and 100,000 compilation instructions/blocks applies to the combined program. Loading is limited to 64 source files, import depth 32, and 100,000 source characters per file.
+Calls still use bounded, nonrecursive inlining into one validated TIR function. Imports are compile-time sibling-file resolution, not a runtime module loader or separate object-file linking. Typed `public const` exports are supported; mutable globals, overloads, package management, and separate compiled modules are not. Struct and protocol member visibility follows the rules in [value structs](value-structs.md). [Void functions and standalone call statements](void-functions.md) are supported. The existing limit of 32 nested call expansions and 100,000 compilation instructions/blocks applies to the combined program. Loading is limited to 64 source files, import depth 32, and 100,000 source characters per file.
 
 ## APIs and running examples
 

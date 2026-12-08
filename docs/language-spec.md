@@ -128,9 +128,9 @@ and advanced string APIs remain future work.
 
 ## Verification
 
-The compiler/TIR suite has 590 passing test cases, including source floats, lexical rounding, exact decimal parsing, comparison truth tables, nested loops, SSA validation, scope/type diagnostics, overflow, and execution bounds. The floating-point reference suite has 50 passing cases: 640 total. The Release solution build completes without warnings or errors. NativeAOT checks execute 503 compiled cases twice and compare results/traps with the interpreter. Source float examples also cover CLI execution, native ARM64 builds, conversion traps, execution limits, and explicit rejection by unsupported emission paths.
+As of December 7, 2026, the latest full `dotnet test --no-restore` run passed 797 TIR tests and 52 floating-point tests; one TIR test was skipped. The Release solution build completed with zero warnings or errors. Coverage includes the current struct and statically resolved protocol features as well as source floats, SSA validation, control flow, diagnostics, overflow, and execution bounds. These results validate the implemented subset, not full v0.3 conformance.
 
-The source-language sum and diamond examples return 55 and −1 respectively. Both were also emitted through R2R and matched on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench. Native execution remains pending access to the matching newer simulator. Local artifacts are in `TestResults/triad`.
+The source-language sum and diamond examples return 55 and −1 respectively. Earlier recorded runs emitted both through R2R and matched them on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench; execution on the matching newer simulator remains unverified. Local artifacts are in `TestResults/triad`.
 
 The offline `tools/backend/check_frontend.py` check runs 14 source programs through the already-built reference CLI, both R2R simulators, and Workbench assembly/encoding round trips. Run it after the documented backend tools are built; it does not fetch or restore anything. Results are saved in `TestResults/frontend-control/report.json`, with a retained copy at `tools/backend/frontend-control-report.json`; native execution remains untested.
 
