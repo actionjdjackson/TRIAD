@@ -85,4 +85,139 @@ public sealed class TriadStructTests
         Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(Pair+"struct Box { let p: Pair; } func main() -> ti<12> { var b: Box = Box(p:Pair(x:1,y:2)); b.p.x = 4; return 0; }"));
         Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(Pair+"func unused(p: Pair) -> ti<12> { return p.missing; } func main() -> ti<12> { return 0; }"));
     }
+
+    [TestMethod]
+    public void DefaultsFillOmittedFieldsAfterExplicitArguments()
+    {
+        const string source="""
+            func explicitValue() -> ti<12> { print("argument"); return 3; }
+            func defaultX() -> ti<12> { print("default x"); return 4; }
+            func defaultY() -> ti<12> { print("default y"); return 2; }
+            struct Item { public var x: ti<12> = defaultX(); public let y: ti<12> = defaultY(); }
+            func main() -> ti<12> {
+                let first: Item = Item();
+                let second: Item = Item(x: explicitValue());
+                return first.x + first.y + second.x + second.y;
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        using var output=new StringWriter();
+        Assert.AreEqual(11,(int)new TirInterpreter().Run(compilation.Validated,output:output).Number);
+        Assert.AreEqual("default x\ndefault y\nargument\ndefault y\n",output.ToString().Replace("\r\n","\n"));
+    }
+
+    [TestMethod]
+    public void CustomInitializersCanSetImmutableFieldsAndRequireCompleteInitialization()
+    {
+        const string source="""
+            func argument() -> ti<12> { print("argument"); return 5; }
+            func defaultY() -> ti<12> { print("default"); return 0; }
+            struct Point {
+                public let x: ti<12>;
+                public let y: ti<12> = defaultY();
+                public init(value: ti<12>) { self.x = value; self.y = value + 1; }
+            }
+            func main() -> ti<12> {
+                let point: Point = Point(argument());
+                return point.x + point.y;
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        using var output=new StringWriter();
+        Assert.AreEqual(11,(int)new TirInterpreter().Run(compilation.Validated,output:output).Number);
+        Assert.AreEqual("argument\ndefault\n",output.ToString().Replace("\r\n","\n"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "struct Bad { let x: ti<12>; let y: ti<12>; init(value: ti<12>) { self.x = value; } } func main() -> ti<12> { return 0; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "struct Bad { let x: ti<12>; let y: ti<12>; init(value: ti<12>) { if value > 0 { self.y = value; } self.x = value; } } func main() -> ti<12> { return 0; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "struct Bad { let x: ti<12>; init(value: ti<12>) { let copy: ti<12> = self.x; self.x = value; } } func main() -> ti<12> { return 0; }"));
+    }
+
+    [TestMethod]
+    public void DerivedEqualityComparesFieldsArraysNestedStructsAndFloats()
+    {
+        const string source="""
+            @derive(equality)
+            struct Inner { public let value: ti<12>; }
+            @derive(equality)
+            struct Record {
+                public let inner: Inner;
+                public let values: [ti<12>];
+                public let ratio: tf<18,9>;
+            }
+            func main() -> bool {
+                let first: Record = Record(inner: Inner(value: 3), values: [1, 2], ratio: 1.0);
+                let same: Record = Record(inner: Inner(value: 3), values: [1, 2], ratio: 1.0);
+                let different: Record = Record(inner: Inner(value: 3), values: [1, 3], ratio: 1.0);
+                let differentLength: Record = Record(inner: Inner(value: 3), values: [1], ratio: 1.0);
+                return first == same && first != different && first != differentLength;
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        Assert.AreEqual(1,(int)new TirInterpreter().Run(compilation.Validated).Number);
+        var nan=TriadCompiler.Compile("""
+            @derive(equality)
+            struct Reading { let value: tf<18,9>; }
+            func main() -> bool {
+                let first: Reading = Reading(value: tf<18,9>.nan);
+                let second: Reading = Reading(value: tf<18,9>.nan);
+                return first != second;
+            }
+            """);
+        Assert.AreEqual(1,(int)new TirInterpreter().Run(nan.Validated).Number);
+    }
+
+    [TestMethod]
+    public void EqualityRequiresOptInAndDoesNotAddOrdering()
+    {
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "struct Item { let value: ti<12>; } func main() -> bool { let a: Item = Item(value:1); return a == a; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "@derive(equality) struct Item { let value: ti<12>; } func main() -> bool { let a: Item = Item(value:1); return a < a; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "@derive(equality) struct Item { let value: ti<12>; } struct Box { let item: Item; } func main() -> bool { let a: Box = Box(item:Item(value:1)); return a == a; }"));
+    }
+
+    [TestMethod]
+    public void DerivedEqualitySupportsAllScalarArrayElementKindsAndEmptyArrays()
+    {
+        const string source="""
+            @derive(equality)
+            struct Scalars {
+                let enabled: bool;
+                let direction: trit;
+                let flags: [bool];
+                let directions: [trit];
+                let letters: [char];
+                let names: [string];
+                let values: [tf<18,9>];
+            }
+            func main() -> bool {
+                let first: Scalars = Scalars(enabled:true, direction:-1, flags:[], directions:[-1,0,1],
+                    letters:['a','b'], names:["one","two"], values:[1.0,2.0]);
+                let second: Scalars = Scalars(enabled:true, direction:-1, flags:[], directions:[-1,0,1],
+                    letters:['a','b'], names:["one","two"], values:[1.0,2.0]);
+                return first == second;
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        Assert.AreEqual(1,(int)new TirInterpreter().Run(compilation.Validated).Number);
+    }
+
+    [TestMethod]
+    public void ImportedCustomInitializersCanInitializePrivateFields()
+    {
+        const string library="""
+            public struct Item {
+                let secret: ti<12>;
+                public init(value: ti<12>) { self.secret = value; }
+            }
+            public func read(item: Item) -> ti<12> { return item.secret; }
+            """;
+        var compilation=TriadCompiler.Compile(
+            "import Library\nfunc main() -> ti<12> { let item: Library.Item = Library.Item(7); return Library.read(item); }",
+            "Main.triad",_=>library);
+        Assert.AreEqual(7,(int)new TirInterpreter().Run(compilation.Validated).Number);
+    }
 }

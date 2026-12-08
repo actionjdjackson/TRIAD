@@ -7,6 +7,7 @@ public static partial class TriadCompiler
     private sealed partial class Compiler
     {
         private bool mutatingReceiver;
+        private bool initializingReceiver;
         private IEnumerable<string> ReturnValues(string? result,Dictionary<string,Binding> env)
         {
             if(result is not null)yield return result;
@@ -44,6 +45,8 @@ public static partial class TriadCompiler
             var destination=statement.Destination!;
             if(!TryStructField(destination,env,out var field))throw Error(statement.At,"Updates require a mutable stored struct field.");
             string path=ReceiverPath(destination,env,statement.At);
+            bool initializesImmutable=initializingReceiver&&statement.Update=="="&&destination.Left is {Left:null,Right:null,Arguments:null} root&&root.At.Text=="self";
+            if(!field.Mutable&&!initializesImmutable)throw Error(statement.At,$"Field '{field.Name}' is immutable.");
             if(statement.Update is "++" or "--" && (field.Type.Kind!="ti"||field.Nominal is not null))
                 throw Error(statement.At,"Field increment/decrement requires ti<N>.");
             return (path,Bind(statement.Value!,env,field.Type,expectedNominal:field.Nominal));
@@ -62,7 +65,8 @@ public static partial class TriadCompiler
                 if(!IsStruct(type))throw Error(at,"Mutating receiver must be a struct field path.");
                 var structure=structTypes[type];var field=structure.Fields.FirstOrDefault(f=>f.Name==name)
                     ??throw Error(at,"Unknown receiver field.");
-                if(!field.Mutable)throw Error(at,$"Receiver field '{name}' is immutable.");
+                if(!field.Mutable&&!(initializingReceiver&&fields.Count==1&&expression.At.Text=="self"))
+                    throw Error(at,$"Receiver field '{name}' is immutable.");
                 if(structure.Owner!=Context&&!field.Public)throw Error(at,$"Receiver field '{name}' is private.");
                 type=field.Type;
             }

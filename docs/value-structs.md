@@ -1,11 +1,11 @@
 # Value structs
 
-Structs are nominal value types. Declare a type before using it, initialize every field by name, and annotate local and function types explicitly:
+Structs are nominal value types. Declare a type before using it, construct it with named fields or its declared `init`, and annotate local and function types explicitly:
 
 ```triad
 public struct Point {
-    public var x: ti<12>
-    public var y: ti<12>
+    public var x: ti<12> = 0
+    public var y: ti<12> = 0
 }
 
 func moved(point: Point) -> Point {
@@ -24,7 +24,33 @@ func main() -> ti<12> {
 ## Semantics
 
 - Different struct declarations are distinct types even with identical fields.
-- Every constructor field is required exactly once. Arguments execute once, in written order, even when reordered relative to the declaration.
+- Fields may have declaration-time defaults. Named construction must supply every field without a default; fields with defaults may be omitted. Explicit argument expressions run once in written order, followed by omitted defaults in field declaration order.
+- A struct may declare one `init(...)` initializer. When present, construction uses positional arguments matching its parameters, for example `Point(2)` for the initializer below. Defaults initialize the receiver before the initializer body runs. The initializer may assign `let` fields, but every field without a default must be assigned on every return and fallthrough path; reading an uninitialized field or accessing another `self` member before required fields are initialized is rejected. Custom initializer arguments run left to right before field defaults.
+- Equality is opt-in with `@derive(equality)` before a struct declaration. It generates field-by-field `==` and `!=`, but no ordering comparisons. Nested struct fields must also derive equality. Array fields compare by length and then element-by-element; ordinary array expressions still cannot be compared directly. Float fields use TRIAD's existing equality semantics, so NaN is unequal to itself.
+
+```triad
+struct Point {
+    public let x: ti<12>
+    public let y: ti<12> = 0
+    public init(value: ti<12>) {
+        self.x = value
+        self.y = value + 1
+    }
+}
+
+@derive(equality)
+struct Reading {
+    public let samples: [ti<12>] = []
+    public let value: tf<18,9> = 0.0
+}
+
+func main() -> bool {
+    let point: Point = Point(2)
+    let a: Reading = Reading()
+    let b: Reading = Reading(samples: [], value: 0.0)
+    return point.x == 2 && a == b
+}
+```
 - Fields can be scalars, enums, text, floats, arrays of existing supported element types, or previously declared structs.
 - Assignment, construction, function arguments, and function returns preserve value semantics. Array fields are copied recursively at these boundaries.
 - A field update requires a `var` root binding and `var` at every field along the updated path. `let` fields are initialized during construction and cannot subsequently be assigned.
@@ -35,7 +61,7 @@ The compiler retains nominal struct definitions and nested value shape, then fla
 
 ## Current limits
 
-This version has no inheritance, recursive or forward type declarations, field defaults, empty structs, struct constants, arrays of structs, or derived equality. `main` cannot return a struct; return or print its fields. Whole-struct printing, interpolation, and custom `toString` are not defined yet.
+This version has no inheritance, recursive or forward type declarations, empty structs, struct constants, or arrays of structs. `main` cannot return a struct; return or print its fields. Whole-struct printing, interpolation, and custom `toString` are not defined yet.
 
 The field names `toString` and `rawValue` are reserved for built-in members.
 

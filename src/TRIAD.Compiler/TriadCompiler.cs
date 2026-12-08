@@ -94,7 +94,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","mutating","self","static"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","mutating","self","static","init"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -173,7 +173,9 @@ public static partial class TriadCompiler
             if(IsLabel(at.Text))throw Error(at,"Polarity labels cannot be mixed with ordinary statements.");
             if(Current.Text=="@")
             {
-                var annotation=Annotation();result=new(at,Body:Body(),Algebra:annotation.Kind=="algebra"?annotation.Value:null,Rounding:annotation.Kind=="rounding"?annotation.Value:null);
+                var annotation=Annotation();
+                if(annotation.Kind=="derive")throw Error(at,"@derive(equality) applies only to a struct declaration.");
+                result=new(at,Body:Body(),Algebra:annotation.Kind=="algebra"?annotation.Value:null,Rounding:annotation.Kind=="rounding"?annotation.Value:null);
             }
             else if(Match("let")||Match("var"))
             {
@@ -569,11 +571,19 @@ public static partial class TriadCompiler
                     if(!ReferenceEquals(a.Nominal,b.Nominal) || e.At.Text is not ("==" or "!="))
                         throw Error(e.At,"Enum comparison requires two values of the same enum type and == or !=.");
                 }
-                if(IsStruct(operandType))throw Error(e.At,"Struct equality and ordering are not supported yet.");
-                if(operandType.Kind=="buf")throw Error(e.At,"Array comparisons are not supported; compare elements or counts.");
-                if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
-                if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
-                result=new(e.At,e.At.Text=="<=>"?TirType.Trit:TirType.Bool,e.At.Text,Left:a,Right:b);
+                if(IsStruct(operandType))
+                {
+                    if(e.At.Text is not ("==" or "!="))throw Error(e.At,"Structs support only == and != comparisons.");
+                    if(!structTypes[operandType].DeriveEquality)throw Error(e.At,$"Struct '{operandType}' must declare @derive(equality) before it can be compared.");
+                    result=new(e.At,TirType.Bool,e.At.Text=="=="?"struct-eq":"struct-ne",Left:a,Right:b);
+                }
+                else
+                {
+                    if(operandType.Kind=="buf")throw Error(e.At,"Array comparisons are not supported; compare elements or counts.");
+                    if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
+                    if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
+                    result=new(e.At,e.At.Text=="<=>"?TirType.Trit:TirType.Bool,e.At.Text,Left:a,Right:b);
+                }
             }
             else
             {
@@ -616,7 +626,8 @@ public static partial class TriadCompiler
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
-            if(e.Operation is "struct-new" or "struct-field")return StructValue(e,env,ref current);
+            if(e.Operation is "struct-new" or "struct-init" or "struct-field")return StructValue(e,env,ref current);
+            if(e.Operation is "struct-eq" or "struct-ne")return StructEqualityValue(e,env,ref current);
             if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat")return TextValue(e,env,ref current);
             if(e.Operation is "format-exact" or "format-decimal")
             {
@@ -935,7 +946,9 @@ public static partial class TriadCompiler
             if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
             if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             // Check even unused definitions; emitted validation graphs are discarded.
-            foreach(var function in modules.SelectMany(m=>m.functions.Values.Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values)).Concat(m.structs.Values.SelectMany(s=>s.Methods.Values))))
+            foreach(var function in modules.SelectMany(m=>m.functions.Values.Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values))
+                .Concat(m.structs.Values.SelectMany(s=>s.Methods.Values.Concat(s.Initializer is { } initializer?new[]{initializer}:Array.Empty<Function>())
+                    .Concat(s.Fields.Where(f=>f.DefaultInitializer is not null).Select(f=>f.DefaultInitializer!))))))
             {
                 blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>DefaultValue(p.Type,check)).ToArray(),ref check);
             }

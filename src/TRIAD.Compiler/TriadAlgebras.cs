@@ -6,7 +6,7 @@ public static partial class TriadCompiler
 {
     private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
-        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false, bool Static=false, bool Computed=false)
+        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false, bool Static=false, bool Computed=false, bool Initializer=false)
     {
         public Compiler Owner { get; init; } = null!;
     }
@@ -35,9 +35,14 @@ public static partial class TriadCompiler
         private (string Kind,string Value) Annotation()
         {
             Expect("@");var name=Take();
-            if(name.Text is not ("algebra" or "rounding"))throw Error(name,$"Unknown attribute '@{name.Text}'. Expected @algebra(Name) or @rounding(Mode); @target is file-level only.");
+            if(name.Text is not ("algebra" or "rounding" or "derive"))throw Error(name,$"Unknown attribute '@{name.Text}'. Expected @algebra(Name), @rounding(Mode), or @derive(equality); @target is file-level only.");
             Expect("(");var value=Name();Expect(")");
             if(name.Text=="algebra")return (name.Text,value.Text);
+            if(name.Text=="derive")
+            {
+                if(value.Text!="equality")throw Error(value,"Unknown derivation; expected equality.");
+                return (name.Text,value.Text);
+            }
             return (name.Text,value.Text switch
             {
                 "evenRank"=>"evenrank",
@@ -65,7 +70,7 @@ public static partial class TriadCompiler
             string moduleAlgebra="std",moduleRounding="evenrank";
             while(Current.Text!="<eof>")
             {
-                string? annotation=null,rounding=null;
+                string? annotation=null,rounding=null,derivation=null;
                 bool fileDefault=false;
                 if(Match("import"))
                 {
@@ -86,7 +91,8 @@ public static partial class TriadCompiler
                     var at=Current;var attribute=Annotation();
                     if(Match(";"))
                     {
-                        if(annotation is not null||rounding is not null)throw Error(at,"File defaults cannot follow pending function attributes.");
+                        if(annotation is not null||rounding is not null||derivation is not null)throw Error(at,"File defaults cannot follow pending declaration attributes.");
+                        if(attribute.Kind=="derive")throw Error(at,"@derive(equality) applies only to a struct declaration.");
                         if(attribute.Kind=="algebra"){moduleAlgebra=attribute.Value;moduleAnnotations.Add((attribute.Value,at));}
                         else moduleRounding=attribute.Value;
                         fileDefault=true;break;
@@ -96,13 +102,19 @@ public static partial class TriadCompiler
                         if(annotation is not null)throw Error(at,"Duplicate algebra attribute.");
                         annotation=attribute.Value;
                     }
-                    else
+                    else if(attribute.Kind=="rounding")
                     {
                         if(rounding is not null)throw Error(at,"Duplicate rounding attribute.");
                         rounding=attribute.Value;
                     }
+                    else
+                    {
+                        if(derivation is not null)throw Error(at,"Duplicate derive attribute.");
+                        derivation=attribute.Value;
+                    }
                 }
                 if(fileDefault)continue;
+                if(derivation is not null&&Current.Text is not ("struct" or "public"))throw Error(Current,"@derive(equality) must precede a struct declaration.");
                 bool exported=Match("public");
                 if(exported && Current.Text is not ("func" or "const" or "enum" or "struct"))throw Error(Current,"public must precede func, const, enum, or struct.");
                 if(Match("func"))
@@ -126,7 +138,7 @@ public static partial class TriadCompiler
                     var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this);
                     constants.Add(constantName.Text,constant);
                 }
-                else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported,moduleAlgebra,moduleRounding);}
+                else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported,moduleAlgebra,moduleRounding,derivation=="equality");}
                 else if(annotation is null&&rounding is null&&Match("enum"))
                 {
                     ParseEnum(exported);
@@ -158,6 +170,7 @@ public static partial class TriadCompiler
                     }
                     algebras.Add(name.Text,new(name,name.Text,parent,type,operators));
                 }
+                else if(derivation is not null)throw Error(Current,"@derive(equality) must precede a struct declaration.");
                 else throw Error(Current,"Expected a function, constant, enum, struct, or algebra declaration.");
             }
             EnsureAlgebra(moduleAlgebra,Current);
@@ -227,11 +240,12 @@ public static partial class TriadCompiler
         private string Inline(Function function,string[] values,ref Block current,Action<string>? receiverResult=null)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;var previousMutating=mutatingReceiver;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;var previousMutating=mutatingReceiver;var previousInitializer=initializingReceiver;
             try
             {
                 loopContext=null;activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
                 mutatingReceiver=function.Mutating;
+                initializingReceiver=function.Initializer;
                 var join=NewBlock();string result=function.ReturnType==TirType.Void?"":AddValueParameters(join,function.ReturnType);
                 string? updatedSelf=function.Mutating?AddValueParameters(join,function.Parameters[0].Type):null;
                 returnJoin=join;
@@ -247,7 +261,7 @@ public static partial class TriadCompiler
             }
             finally
             {
-                mutatingReceiver=previousMutating;loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
+                initializingReceiver=previousInitializer;mutatingReceiver=previousMutating;loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

@@ -4,10 +4,11 @@ namespace Triad.Language;
 
 public static partial class TriadCompiler
 {
-    private sealed record StructField(string Name,TirType Type,bool Mutable,bool Public,EnumDefinition? Nominal);
-    private sealed record StructDefinition(Token At,TirType Type,bool Public,Compiler Owner,List<StructField> Fields)
+    private sealed record StructField(string Name,TirType Type,bool Mutable,bool Public,EnumDefinition? Nominal,Function? DefaultInitializer=null);
+    private sealed record StructDefinition(Token At,TirType Type,bool Public,Compiler Owner,List<StructField> Fields,bool DeriveEquality)
     {
         public Dictionary<string,Function> Methods { get; }=new(StringComparer.Ordinal);
+        public Function? Initializer { get; set; }
     }
     private static bool IsStruct(TirType? type)=>type?.Kind.StartsWith("struct ",StringComparison.Ordinal)==true;
 
@@ -64,24 +65,37 @@ public static partial class TriadCompiler
             }
             // Declarations refer only to earlier types, so this order also bounds recursion.
             foreach(var type in structTypes.Keys)Size(type);
+            foreach(var structure in structTypes.Values.Where(s=>s.DeriveEquality))
+                foreach(var field in structure.Fields)
+                    if(IsStruct(field.Type)&&!structTypes[field.Type].DeriveEquality)
+                        throw structure.Owner.Error(structure.At,$"Derived equality requires field type '{field.Type}' to derive equality as well.");
         }
-        private void ParseStruct(bool exported,string algebra,string rounding)
+        private void ParseStruct(bool exported,string algebra,string rounding,bool deriveEquality)
         {
             var name=Name();
             if(structs.ContainsKey(name.Text)||functions.ContainsKey(name.Text)||constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||algebras.ContainsKey(name.Text))
                 throw Error(name,$"Duplicate declaration '{name.Text}'.");
             var fields=new List<StructField>();
             var typeHandle=new TirType("struct "+source+":"+name.Text,0);
-            var definition=new StructDefinition(name,typeHandle,exported,this,fields);
+            var definition=new StructDefinition(name,typeHandle,exported,this,fields,deriveEquality);
             structs.Add(name.Text,definition);Expect("{");
             while(!Match("}"))
             {
                 bool visible=Match("public");bool isStatic=Match("static");bool mutating=Match("mutating");var kind=Take();
                 if(isStatic&&mutating)throw Error(kind,"Static methods cannot be mutating.");
+                if(kind.Text=="init")
+                {
+                    if(isStatic||mutating)throw Error(kind,"init is an instance initializer and cannot be static or explicitly mutating.");
+                    if(definition.Initializer is not null)throw Error(kind,"A struct may declare only one init initializer.");
+                    var parameters=Parameters();var body=Body();
+                    definition.Initializer=new Function(kind,name.Text+".init",[new("self",typeHandle),..parameters],TirType.Void,body,algebra,
+                        Rounding:rounding,Public:visible,Mutating:true,Initializer:true){Owner=this};
+                    continue;
+                }
                 if(kind.Text=="func")
                 {
                     var methodName=Name();
-                    if(methodName.Text is "toString" or "rawValue"||fields.Any(f=>f.Name==methodName.Text)||definition.Methods.ContainsKey(methodName.Text))
+                    if(methodName.Text is "toString" or "rawValue" or "init"||fields.Any(f=>f.Name==methodName.Text)||definition.Methods.ContainsKey(methodName.Text))
                         throw Error(methodName,"Duplicate or reserved struct member.");
                     var parameters=Parameters();Expect("->");var result=Type(out var nominalResult,allowVoid:true);var body=Body();
                     definition.Methods.Add(methodName.Text,new Function(methodName,name.Text+"."+methodName.Text,
@@ -102,13 +116,115 @@ public static partial class TriadCompiler
                         Rounding:rounding,Public:visible,ReturnNominal:nominal,Computed:true){Owner=this});
                     continue;
                 }
-                EndStatement();
                 if(fields.Any(f=>f.Name==field.Text)||definition.Methods.ContainsKey(field.Text))throw Error(field,"Duplicate struct field.");
                 if(fields.Count>=64)throw Error(field,"A struct may contain at most 64 fields.");
-                fields.Add(new(field.Text,type,kind.Text=="var",visible,nominal));
+                Function? defaultInitializer=null;
+                if(Match("="))
+                {
+                    var expression=Expression();EndStatement();
+                    var returnAt=expression.At with {Text="return"};
+                    defaultInitializer=new Function(field,name.Text+".$default$"+field.Text,[],type,
+                        [new(returnAt,Value:expression)],algebra,Rounding:rounding,ReturnNominal:nominal){Owner=this};
+                }
+                else EndStatement();
+                fields.Add(new(field.Text,type,kind.Text=="var",visible,nominal,defaultInitializer));
             }
             if(fields.Count==0)throw Error(name,"Empty structs are not supported yet.");
+            if(definition.Initializer is { } initializer)ValidateInitializer(definition,initializer);
             Match(";");
+        }
+        private void ValidateInitializer(StructDefinition structure,Function initializer)
+        {
+            var required=structure.Fields.Where(f=>f.DefaultInitializer is null).Select(f=>f.Name).ToHashSet(StringComparer.Ordinal);
+            bool IsSelfField(Expr? expression,out string field)
+            {
+                field="";
+                if(expression?.Left is not {Left:null,Right:null,Choices:null,Arguments:null} receiver||receiver.At.Text!="self"||
+                   !expression.At.Text.StartsWith(".",StringComparison.Ordinal))return false;
+                field=expression.At.Text[1..];string name=field;return structure.Fields.Any(f=>f.Name==name);
+            }
+            void CheckReads(Expr? expression,HashSet<string> assigned)
+            {
+                if(expression is null)return;
+                if(IsSelfField(expression,out var field)&&required.Contains(field)&&!assigned.Contains(field))
+                    throw Error(expression.At,$"Initializer '{initializer.Name}' reads field '{field}' before it is initialized.");
+                bool selfReceiver=expression.Left is {Left:null,Right:null,Choices:null,Arguments:null} receiver&&receiver.At.Text=="self";
+                if(selfReceiver&&expression.At.Text.StartsWith(".",StringComparison.Ordinal)&&
+                   !IsSelfField(expression,out _)&&required.Except(assigned).Any())
+                    throw Error(expression.At,"An initializer cannot access another self member before all required fields are initialized.");
+                if(expression.Left is null&&expression.At.Text=="self"&&required.Except(assigned).Any())
+                    throw Error(expression.At,"An initializer cannot use self before all required fields are initialized.");
+                if(!selfReceiver)CheckReads(expression.Left,assigned);
+                CheckReads(expression.Right,assigned);
+                if(expression.Choices is not null)foreach(var choice in expression.Choices)CheckReads(choice,assigned);
+                if(expression.Arguments is not null)foreach(var argument in expression.Arguments)CheckReads(argument,assigned);
+            }
+            HashSet<string>? Analyze(List<Statement> statements,HashSet<string> incoming)
+            {
+                HashSet<string>? assigned=incoming;
+                foreach(var statement in statements)
+                {
+                    if(assigned is null)break;
+                    bool initializesField=statement.At.Text=="#set-index"&&statement.Update=="="&&IsSelfField(statement.Destination,out _);
+                    if(!initializesField)CheckReads(statement.Destination,assigned);
+                    CheckReads(statement.Value,assigned);
+                    if(statement.At.Text=="return")
+                    {
+                        if(required.Except(assigned).Any())
+                            throw Error(statement.At,$"Initializer '{initializer.Name}' can return before fields are initialized: {string.Join(", ",required.Except(assigned))}.");
+                        assigned=null;continue;
+                    }
+                    if(statement.At.Text=="#set-index"&&statement.Update=="="&&IsSelfField(statement.Destination,out var field))
+                    {
+                        assigned.Add(field);continue;
+                    }
+                    if(statement.At.Text=="if")
+                    {
+                        var branches=statement.Arms is null
+                            ?new[]{statement.Body!,statement.Else??[]}
+                            :statement.Arms.Values.Concat(statement.Arms.Count<3?[statement.Else??[]]:[]).ToArray();
+                        var fallthrough=branches.Select(branch=>Analyze(branch,new(assigned,StringComparer.Ordinal))).Where(path=>path is not null).ToArray();
+                        if(fallthrough.Length==0){assigned=null;continue;}
+                        assigned=new(fallthrough[0]!,StringComparer.Ordinal);
+                        foreach(var path in fallthrough.Skip(1))assigned.IntersectWith(path!);
+                        continue;
+                    }
+                    if(statement.At.Text=="#for-count")
+                    {
+                        if(statement.Initializer is not null)
+                        {
+                            assigned=Analyze([statement.Initializer],assigned);
+                            if(assigned is null)continue;
+                        }
+                        if(statement.Step is not null)
+                        {
+                            CheckReads(statement.Step.Destination,assigned);
+                            CheckReads(statement.Step.Value,assigned);
+                        }
+                        _=Analyze(statement.Body??[],new(assigned,StringComparer.Ordinal));
+                        continue;
+                    }
+                    if(statement.At.Text is "while" or "for")
+                    {
+                        if(statement.Step is not null)
+                        {
+                            CheckReads(statement.Step.Destination,assigned);
+                            CheckReads(statement.Step.Value,assigned);
+                        }
+                        _=Analyze(statement.Body??[],new(assigned,StringComparer.Ordinal));
+                        continue;
+                    }
+                    if(statement.At.Text=="@")
+                    {
+                        assigned=Analyze(statement.Body??[],assigned);
+                        continue;
+                    }
+                }
+                return assigned;
+            }
+            var exit=Analyze(initializer.Body,new(structure.Fields.Where(f=>f.DefaultInitializer is not null).Select(f=>f.Name),StringComparer.Ordinal));
+            if(exit is not null&&required.Except(exit).Any())
+                throw Error(initializer.At,$"Initializer '{initializer.Name}' does not initialize every field: {string.Join(", ",required.Except(exit))}.");
         }
         private StructDefinition? FindStruct(Token at)
         {
@@ -138,19 +254,65 @@ public static partial class TriadCompiler
         private Bound BindStruct(Expr e,StructDefinition structure,Dictionary<string,Binding> env,TirType? expected,int nesting)
         {
             if(expected is not null&&expected!=structure.Type)throw Error(e.At,"Struct types must match nominally; implicit conversions are not allowed.");
-            if(e.ArgumentNames is null||e.ArgumentNames.Length!=structure.Fields.Count||e.ArgumentNames.Distinct().Count()!=structure.Fields.Count)
-                throw Error(e.At,"Struct construction requires every field exactly once, using named arguments.");
-            var values=new List<Bound>();
-            for(int i=0;i<e.Arguments!.Length;i++)
+            if(structure.Initializer is { } initializer)
             {
-                var field=structure.Fields.FirstOrDefault(f=>f.Name==e.ArgumentNames[i])??throw Error(e.At,"Unknown constructor field.");
+                if(structure.Owner!=Context&&!initializer.Public)throw Error(e.At,$"Initializer for '{structure.At.Text}' is private.");
+                if(e.ArgumentNames is not null)throw Error(e.At,"Custom initializers use positional arguments.");
+                if(e.Arguments!.Length!=initializer.Parameters.Length-1)
+                    throw Error(e.At,$"Initializer for '{structure.At.Text}' expects {initializer.Parameters.Length-1} arguments.");
+                var args=e.Arguments.Select((argument,index)=>Bind(argument,env,initializer.Parameters[index+1].Type,nesting+1,
+                    expectedNominal:initializer.Parameters[index+1].Nominal)).ToArray();
+                return new(e.At,structure.Type,"struct-init",Choices:args,Function:initializer);
+            }
+            if(e.ArgumentNames is null&&e.Arguments!.Length!=0)
+                throw Error(e.At,"Struct construction requires named arguments unless the struct declares init.");
+            var argumentNames=e.ArgumentNames??[];
+            if(argumentNames.Length!=e.Arguments!.Length||argumentNames.Distinct().Count()!=argumentNames.Length)
+                throw Error(e.At,"Struct construction cannot repeat a field.");
+            var orderedNames=new List<string>();
+            var values=new List<Bound>();
+            for(int i=0;i<e.Arguments.Length;i++)
+            {
+                var field=structure.Fields.FirstOrDefault(f=>f.Name==argumentNames[i])??throw Error(e.At,"Unknown constructor field.");
                 if(structure.Owner!=Context&&!field.Public)throw Error(e.At,$"Field '{field.Name}' is private; construct this value inside its defining module.");
+                orderedNames.Add(field.Name);
                 values.Add(Bind(e.Arguments[i],env,field.Type,nesting+1,expectedNominal:field.Nominal));
             }
-            return new(e.At,structure.Type,"struct-new",Name:string.Join(",",e.ArgumentNames),Choices:values.ToArray());
+            var supplied=orderedNames.ToHashSet(StringComparer.Ordinal);
+            foreach(var field in structure.Fields)
+            {
+                if(supplied.Contains(field.Name))continue;
+                if(field.DefaultInitializer is null)throw Error(e.At,$"Missing constructor field '{field.Name}', which has no default.");
+                orderedNames.Add(field.Name);
+                values.Add(new(field.DefaultInitializer.At,field.Type,"call",Choices:[],Function:field.DefaultInitializer,Nominal:field.Nominal));
+            }
+            return new(e.At,structure.Type,"struct-new",Name:string.Join(",",orderedNames),Choices:values.ToArray());
         }
         private string StructValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation=="struct-init")
+            {
+                var initializer=e.Function!;var initialFields=structTypes[e.Type].Fields;
+                var arguments=new List<string>();
+                foreach(var argument in e.Choices!)
+                {
+                    string value=Value(argument,env,ref current);
+                    arguments.Add(CopyIfArray(argument.Type,value,current));
+                }
+                var initialValues=new string[initialFields.Count];
+                for(int i=0;i<initialFields.Count;i++)
+                {
+                    var field=initialFields[i];
+                    initialValues[i]=field.DefaultInitializer is null
+                        ?DefaultValue(field.Type,current)
+                        :Inline(field.DefaultInitializer,[],ref current);
+                    initialValues[i]=CopyIfArray(field.Type,initialValues[i],current);
+                }
+                string receiver=Pack(initialValues);arguments.Insert(0,receiver);
+                string updated=receiver;
+                Inline(initializer,arguments.ToArray(),ref current,value=>updated=value);
+                return updated;
+            }
             if(e.Operation=="struct-field")
             {
                 string receiver=Value(e.Left!,env,ref current);
@@ -165,6 +327,75 @@ public static partial class TriadCompiler
                 values[index]=CopyIfArray(fields[index].Type,Value(e.Choices![i],env,ref current),current);
             }
             return Pack(values);
+        }
+        private string StructEqualityValue(Bound e,Dictionary<string,Binding> env,ref Block current)
+        {
+            string left=Value(e.Left!,env,ref current),right=Value(e.Right!,env,ref current);
+            string equal=StructEquals(left,right,e.Left!.Type,ref current);
+            if(e.Operation=="struct-eq")return equal;
+            string selector=AsTrit(equal,TirType.Bool,current);
+            string yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
+            return Emit(current,TirType.Bool,$"tselect3 {selector}, {yes}, {yes}, {no}");
+        }
+        private string StructEquals(string left,string right,TirType type,ref Block current)
+        {
+            string result=Const(current,TirType.Bool,1);
+            foreach(var (field,index) in structTypes[type].Fields.Select((field,index)=>(field,index)))
+            {
+                string a=aggregates[left][index],b=aggregates[right][index];
+                string equal=field.Type.Kind switch
+                {
+                    "buf"=>ArrayEquals(a,b,field.Type,ref current),
+                    _ when IsStruct(field.Type)=>StructEquals(a,b,field.Type,ref current),
+                    _=>ScalarEquals(a,b,field.Type,ref current)
+                };
+                string selector=AsTrit(result,TirType.Bool,current);
+                string no=Const(current,TirType.Bool,0);
+                result=Emit(current,TirType.Bool,$"tselect3 {selector}, {no}, {no}, {equal}");
+            }
+            return result;
+        }
+        private string ScalarEquals(string left,string right,TirType type,ref Block current)
+        {
+            if(type.IsFloat)return Emit(current,TirType.Bool,$"fcmp.eq {left}, {right}");
+            string comparison;
+            if(type.IsText)
+                comparison=Emit(current,TirType.Trit,$"text.cmp3 {left}, {right}");
+            else
+            {
+                if(type==TirType.Bool||type.Kind!="ti")
+                {
+                    left=Emit(current,TirType.Ti(1),$"tconvert.checked {left}");
+                    right=Emit(current,TirType.Ti(1),$"tconvert.checked {right}");
+                }
+                comparison=Emit(current,TirType.Trit,$"tcmp3 {left}, {right}");
+            }
+            string yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
+            return Emit(current,TirType.Bool,$"tselect3 {comparison}, {no}, {yes}, {no}");
+        }
+        private string ArrayEquals(string left,string right,TirType type,ref Block current)
+        {
+            string leftLength=Emit(current,CountType,$"mem.len {left}");
+            string rightLength=Emit(current,CountType,$"mem.len {right}");
+            string sameLength=ScalarEquals(leftLength,rightLength,CountType,ref current);
+            var header=NewBlock();var body=NewBlock();var exit=NewBlock();var join=NewBlock();
+            string result=Fresh();join.Parameters.Add($"{result}: bool");
+            string zero=Const(current,CountType,0),no=Const(current,TirType.Bool,0),yes=Const(current,TirType.Bool,1);
+            string lengthSelector=AsTrit(sameLength,TirType.Bool,current);
+            current.Terminator=$"switch3 {lengthSelector}, {Target(header,[zero])}, {Target(join,[no])}, {Target(header,[zero])}";
+            string index=Fresh();header.Parameters.Add($"{index}: {CountType}");
+            string less=Emit(header,TirType.Trit,$"tcmp3 {index}, {leftLength}");
+            string condition=Emit(header,TirType.Bool,$"tselect3 {less}, {yes}, {no}, {no}");
+            string conditionSelector=AsTrit(condition,TirType.Bool,header);
+            header.Terminator=$"switch3 {conditionSelector}, {body.Name}, {exit.Name}, {body.Name}";
+            string leftItem=Emit(body,type.ElementType!,$"mem.load {left}, {index}");
+            string rightItem=Emit(body,type.ElementType!,$"mem.load {right}, {index}");
+            string itemEqual=ScalarEquals(leftItem,rightItem,type.ElementType!,ref body);
+            string itemSelector=AsTrit(itemEqual,TirType.Bool,body);
+            var next=Emit(body,CountType,$"tadd.checked {index}, {Const(body,CountType,1)}");
+            body.Terminator=$"switch3 {itemSelector}, {Target(header,[next])}, {Target(join,[no])}, {Target(header,[next])}";
+            exit.Terminator=$"br {Target(join,[yes])}";
+            current=join;return result;
         }
         private bool TrySetStructField(Statement statement,Dictionary<string,Binding> env,ref Block current)
         {

@@ -1,9 +1,16 @@
+@derive(equality)
 struct Rectangle {
     public var width: ti<12>
     public var height: ti<12>
+    public let depth: ti<12> = 1
+
+    public init(width: ti<12>, height: ti<12>) {
+        self.width = width
+        self.height = height
+    }
 
     public static func make(width: ti<12>, height: ti<12>) -> Rectangle {
-        return Rectangle(width: width, height: height)
+        return Rectangle(width, height)
     }
 
     public var area: ti<12> {
@@ -13,7 +20,9 @@ struct Rectangle {
 
 func main() -> ti<12> {
     var rectangle: Rectangle = Rectangle.make(2, 3)
+    let equivalent: Rectangle = Rectangle(2, 3)
     print("before: {rectangle.area}")
+    print("equal: {rectangle == equivalent}")
     rectangle.width += 2
     rectangle.height++
     print("after: {rectangle.area}")
