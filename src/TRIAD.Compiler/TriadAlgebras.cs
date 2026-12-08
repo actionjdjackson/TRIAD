@@ -4,11 +4,14 @@ namespace Triad.Language;
 
 public static partial class TriadCompiler
 {
-    private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null);
+    private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null,ProtocolDefinition? Constraint = null);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
         List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false, bool Static=false, bool Computed=false, bool Initializer=false)
     {
         public Compiler Owner { get; init; } = null!;
+        public GenericTypeParameter[] TypeParameters { get; init; }=[];
+        public ProtocolDefinition? ReturnConstraint { get; init; }
+        public bool GenericSpecialization { get; init; }
     }
     private sealed record OperatorKey(string Symbol,int Arity,TirType Type);
     private sealed record Algebra(Token At,string Name,string? Parent,TirType Type,
@@ -20,6 +23,7 @@ public static partial class TriadCompiler
         private readonly Dictionary<string,TypedConstant> constants=new(StringComparer.Ordinal);
         private readonly Dictionary<string,Algebra> algebras=new(StringComparer.Ordinal);
         private readonly Dictionary<string,EnumDefinition> enums=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,ProtocolDefinition> protocols=new(StringComparer.Ordinal);
         private readonly HashSet<Function> expanding=[];
         private string activeAlgebra="std";
         private string activeRounding="evenrank";
@@ -81,7 +85,7 @@ public static partial class TriadCompiler
                 if(Current.Text=="@" && tokens[position+1].Text=="target")
                 {
                     var at=Take();Take();Expect("(");var name=Name();Expect(")");EndStatement();
-                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0||structs.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
+                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0||structs.Count!=0||protocols.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
                     if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
                     if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
                     target=parsed;continue;
@@ -116,14 +120,29 @@ public static partial class TriadCompiler
                 if(fileDefault)continue;
                 if(derivation is not null&&Current.Text is not ("struct" or "public"))throw Error(Current,"@derive(equality) must precede a struct declaration.");
                 bool exported=Match("public");
-                if(exported && Current.Text is not ("func" or "const" or "enum" or "struct"))throw Error(Current,"public must precede func, const, enum, or struct.");
+                if(derivation is not null&&Current.Text!="struct")throw Error(Current,"@derive(equality) applies only to a struct declaration.");
+                if(exported && Current.Text is not ("func" or "const" or "enum" or "struct" or "protocol"))throw Error(Current,"public must precede func, const, enum, struct, or protocol.");
                 if(Match("func"))
                 {
                     var name=Name();
                     if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
-                    var parameters=Parameters();Expect("->");var type=Type(out var returnEnum,allowVoid:true);var body=Body();
-                    if(constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||structs.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
-                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported,ReturnNominal:returnEnum) {Owner=this}))
+                    var previousGenericTypes=new Dictionary<string,TirType>(genericTypeParameters,StringComparer.Ordinal);
+                    GenericTypeParameter[] typeParameters;Parameter[] parameters;TirType type;EnumDefinition? returnEnum;List<Statement> body;
+                    try
+                    {
+                        typeParameters=ParseGenericTypeParameters();
+                        parameters=Parameters();Expect("->");type=Type(out returnEnum,allowVoid:true);body=Body();
+                    }
+                    finally
+                    {
+                        genericTypeParameters.Clear();
+                        foreach(var pair in previousGenericTypes)genericTypeParameters.Add(pair.Key,pair.Value);
+                    }
+                    if(constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||structs.ContainsKey(name.Text)||protocols.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
+                    if(exported&&typeParameters.Any(parameter=>!parameter.Constraint.Public))
+                        throw Error(name,"A public generic function cannot expose a private protocol constraint.");
+                    if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported,ReturnNominal:returnEnum)
+                    {Owner=this,TypeParameters=typeParameters}))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
                 else if(annotation is null&&Match("const"))
@@ -131,12 +150,13 @@ public static partial class TriadCompiler
                     var constantName=Name();Expect(":");var constantType=Type(out var constantEnum);
                     Expect("=");
                     var initializer=Expression();EndStatement();
-                    if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text)||structs.ContainsKey(constantName.Text))
+                    if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text)||structs.ContainsKey(constantName.Text)||protocols.ContainsKey(constantName.Text))
                         throw Error(constantName,$"Duplicate declaration '{constantName.Text}'.");
                     var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this,constantEnum);
                     constants.Add(constantName.Text,constant);
                 }
                 else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported,moduleAlgebra,moduleRounding,derivation=="equality");}
+                else if(annotation is null&&rounding is null&&Match("protocol")){ParseProtocol(exported,moduleAlgebra,moduleRounding);}
                 else if(annotation is null&&rounding is null&&Match("enum"))
                 {
                     ParseEnum(exported);
@@ -144,7 +164,7 @@ public static partial class TriadCompiler
                 else if(annotation is null&&rounding is null&&Match("algebra"))
                 {
                     var name=Name();
-                    if(name.Text=="std"||algebras.ContainsKey(name.Text)||structs.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
+                    if(name.Text=="std"||algebras.ContainsKey(name.Text)||structs.ContainsKey(name.Text)||protocols.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
                     string? parent=Match("extends")?Name().Text:null;
                     Expect("for");var type=Type(out var algebraEnum);
                     if(algebraEnum is not null)throw Error(name,"Custom algebras for nominal enums are not supported yet.");
@@ -238,17 +258,18 @@ public static partial class TriadCompiler
         private string Inline(Function function,string[] values,ref Block current,Action<string>? receiverResult=null)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;var previousMutating=mutatingReceiver;var previousInitializer=initializingReceiver;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousReturnConstraint=returnConstraint;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;var previousMutating=mutatingReceiver;var previousInitializer=initializingReceiver;var previousGenericSpecialization=genericSpecialization;
             try
             {
-                loopContext=null;activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
+                loopContext=null;activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;returnConstraint=function.ReturnConstraint;genericSpecialization=function.GenericSpecialization;
                 mutatingReceiver=function.Mutating;
                 initializingReceiver=function.Initializer;
                 var join=NewBlock();string result=function.ReturnType==TirType.Void?"":AddValueParameters(join,function.ReturnType);
                 string? updatedSelf=function.Mutating?AddValueParameters(join,function.Parameters[0].Type):null;
                 returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
-                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,i==0&&function.Mutating,values[i],function.Parameters[i].Nominal));
+                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,
+                    new(function.Parameters[i].Type,i==0&&function.Mutating,values[i],function.Parameters[i].Nominal,function.Parameters[i].Constraint));
                 var tail=Lower(function.Body,env,current);
                 if(tail.End is not null)
                 {
@@ -259,7 +280,7 @@ public static partial class TriadCompiler
             }
             finally
             {
-                initializingReceiver=previousInitializer;mutatingReceiver=previousMutating;loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
+                initializingReceiver=previousInitializer;mutatingReceiver=previousMutating;loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnConstraint=previousReturnConstraint;genericSpecialization=previousGenericSpecialization;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

@@ -8,6 +8,7 @@ public static partial class TriadCompiler
     private sealed record StructDefinition(Token At,TirType Type,bool Public,Compiler Owner,List<StructField> Fields,bool DeriveEquality)
     {
         public Dictionary<string,Function> Methods { get; }=new(StringComparer.Ordinal);
+        public List<ProtocolDefinition> Protocols { get; }=[];
         public Function? Initializer { get; set; }
     }
     private static bool IsStruct(TirType? type)=>type?.Kind.StartsWith("struct ",StringComparison.Ordinal)==true;
@@ -15,6 +16,7 @@ public static partial class TriadCompiler
     private sealed partial class Compiler
     {
         private readonly Dictionary<string,StructDefinition> structs=new(StringComparer.Ordinal);
+        private readonly Dictionary<string,TirType> genericTypeParameters=new(StringComparer.Ordinal);
         // These source-only type handles never enter emitted TIR. Aggregate values
         // retain their shape until block parameters/edges are recursively flattened.
         private readonly Dictionary<TirType,StructDefinition> structTypes=[];
@@ -73,11 +75,22 @@ public static partial class TriadCompiler
         private void ParseStruct(bool exported,string algebra,string rounding,bool deriveEquality)
         {
             var name=Name();
-            if(structs.ContainsKey(name.Text)||functions.ContainsKey(name.Text)||constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||algebras.ContainsKey(name.Text))
+            if(structs.ContainsKey(name.Text)||functions.ContainsKey(name.Text)||constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||algebras.ContainsKey(name.Text)||protocols.ContainsKey(name.Text))
                 throw Error(name,$"Duplicate declaration '{name.Text}'.");
+            var conformances=new List<ProtocolDefinition>();
+            if(Match(":"))
+            {
+                do
+                {
+                    var protocol=FindProtocol(QualifiedName());
+                    if(conformances.Contains(protocol))throw Error(name,$"Duplicate conformance to protocol '{protocol.Name}'.");
+                    conformances.Add(protocol);
+                }while(Match(","));
+            }
             var fields=new List<StructField>();
             var typeHandle=new TirType("struct "+source+":"+name.Text,0);
             var definition=new StructDefinition(name,typeHandle,exported,this,fields,deriveEquality);
+            definition.Protocols.AddRange(conformances);
             structs.Add(name.Text,definition);Expect("{");
             while(!Match("}"))
             {
@@ -247,6 +260,8 @@ public static partial class TriadCompiler
             if(e.Left is null||!e.At.Text.StartsWith(".",StringComparison.Ordinal))return false;
             var type=Natural(e.Left,env,nesting+1);
             if(!IsStruct(type))return false;
+            if(ConstraintOfExpression(e.Left,env) is { } constraint)
+                throw Error(e.At,$"Protocol '{constraint.Name}' does not define fields.");
             var structure=structTypes[type!];
             field=structure.Fields.FirstOrDefault(f=>f.Name==e.At.Text[1..])??throw Error(e.At,"Unknown struct field.");
             if(structure.Owner!=Context&&!field.Public)throw Error(e.At,$"Field '{field.Name}' is private.");

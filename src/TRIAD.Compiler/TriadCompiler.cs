@@ -28,11 +28,11 @@ public static partial class TriadCompiler
         Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null, string? Text = null, string[]? ArgumentNames = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
-        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null);
+        BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
-        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, EnumDefinition? Nominal = null);
-    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null);
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
     private sealed class Block(string name)
     {
         public string Name = name;
@@ -47,6 +47,8 @@ public static partial class TriadCompiler
         private int position, depth, serial, delimiters;
         private TirType returnType = TirType.Ti(12);
         private EnumDefinition? returnNominal;
+        private ProtocolDefinition? returnConstraint;
+        private bool genericSpecialization;
         private readonly List<Block> blocks = [];
         private Token Current => tokens[position];
         private TriadException Error(Token t, string message) => new(t.Source??activeModule?.source??source,t.Line,t.Column,message);
@@ -94,7 +96,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","mutating","self","static","init"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","protocol","mutating","self","static","init"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -103,9 +105,12 @@ public static partial class TriadCompiler
         {
             nominal = null;
             if(allowVoid&&Match("void"))return TirType.Void;
+            if(genericTypeParameters.TryGetValue(Current.Text,out var genericType))
+            {Take();return genericType;}
             if(Match("["))
             {
                 Enter();var at=Current;var element=Type(out var elementEnum);Expect("]");depth--;
+                if(IsGenericType(element))throw Error(at,"Protocol type parameters cannot be used as array element types.");
                 if(IsStruct(element))throw Error(at,"Arrays of structs are not supported yet.");
                 if(elementEnum is not null)throw Error(at,"Arrays of nominal enums are not yet supported.");
                 if(element.Kind=="buf")throw Error(at,"Nested arrays are not supported yet.");
@@ -380,7 +385,13 @@ public static partial class TriadCompiler
             if(IsArrayExpression(e))return ArrayNatural(e,env,nesting+1);
             if(e.ExplicitType is not null)return e.ExplicitType;
             if(e.Arguments is not null&&FloatClassName(e.At.Text) is not null)return TirType.Bool;
-            if(e.Arguments is not null)return e.At.Text=="BandedComparison"?TirType.Trit:GetFunction(e.At).ReturnType;
+            if(e.Arguments is not null)
+            {
+                if(e.At.Text=="BandedComparison")return TirType.Trit;
+                var function=GetFunction(e.At);
+                return function.TypeParameters.Length==0?function.ReturnType:
+                    SpecializeFunction(function,e.Arguments,env,null,e.At,nesting).ReturnType;
+            }
             if(e.Left is null && e.Right is null && e.Choices is null && TryGetConstant(e.At,env,out var constantType))return constantType;
             if(e.Choices is not null)return e.Choices.Select(x=>Natural(x,env,nesting+1)).FirstOrDefault(t=>t is not null);
             if(e.At.Text=="<=>")return TirType.Trit;
@@ -388,7 +399,8 @@ public static partial class TriadCompiler
             if(e.Left is null&&e.Right is null)return env.TryGetValue(e.At.Text,out var v)?v.Type:null;
             return (e.Left is null?null:Natural(e.Left,env,nesting+1))??Natural(e.Right!,env,nesting+1);
         }
-        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false,EnumDefinition? expectedNominal=null)
+        private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false,
+            EnumDefinition? expectedNominal=null,ProtocolDefinition? expectedConstraint=null)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
             // Handle the enum-value property before qualified-name flattening.
@@ -432,7 +444,8 @@ public static partial class TriadCompiler
             }
             Bound result;
             TirType Context()=>expected??Natural(e,env)??TirType.Ti(12);
-            Bound Child(Expr x,TirType? type=null,EnumDefinition? nominal=null)=>Bind(x,env,type,nesting+1,expectedNominal:nominal);
+            Bound Child(Expr x,TirType? type=null,EnumDefinition? nominal=null,ProtocolDefinition? constraint=null)=>
+                Bind(x,env,type,nesting+1,expectedNominal:nominal,expectedConstraint:constraint);
             Bound Literal(BigInteger n)
             {
                 var type=Context();
@@ -515,15 +528,20 @@ public static partial class TriadCompiler
                 else
                 {
                     var function=GetFunction(e.At);
+                    var returnConstraint=GenericReturnConstraint(function,e.Arguments,env,expectedConstraint,nesting);
+                    function=SpecializeFunction(function,e.Arguments,env,expected,e.At,nesting);
                     if(e.Arguments.Length!=function.Parameters.Length)throw Error(e.At,$"Function '{function.Name}' expects {function.Parameters.Length} arguments.");
-                    var args=e.Arguments.Select((x,i)=>Child(x,function.Parameters[i].Type,function.Parameters[i].Nominal)).ToArray();
-                    result=new(e.At,function.ReturnType,"call",Choices:args,Function:function,Nominal:function.ReturnNominal);
+                    var args=e.Arguments.Select((x,i)=>Child(x,function.Parameters[i].Type,function.Parameters[i].Nominal,function.Parameters[i].Constraint)).ToArray();
+                    result=new(e.At,function.ReturnType,"call",Choices:args,Function:function,Nominal:function.ReturnNominal,Constraint:returnConstraint);
                 }
             }
             else if(e.Choices is not null)
             {
                 var selector=Child(e.Left!,TirType.Trit);var type=Context();
-                result=new(e.At,type,"select",Left:selector,Choices:e.Choices.Select(x=>Child(x,type,expectedNominal)).ToArray(),Nominal:expectedNominal);
+                var choices=e.Choices.Select(x=>Child(x,type,expectedNominal,expectedConstraint)).ToArray();
+                var constraint=choices.Length>0&&choices.All(choice=>choice.Constraint==choices[0].Constraint)
+                    ?choices[0].Constraint:null;
+                result=new(e.At,type,"select",Left:selector,Choices:choices,Nominal:expectedNominal,Constraint:constraint);
             }
             else if(e.Left is null&&e.Right is null)
             {
@@ -536,7 +554,7 @@ public static partial class TriadCompiler
                     var rational=DecimalLiteral(e.At);
                     result=new(e.At,type,"fconst",Number:rational.Numerator,Denominator:rational.Denominator);
                 }
-                else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text,Nominal:v.Nominal);
+                else if(env.TryGetValue(e.At.Text,out var v))result=new(e.At,v.Type,"name",Name:e.At.Text,Nominal:v.Nominal,Constraint:v.Constraint);
                 else if(TryGetConstant(e.At,env,out _))result=BindConstant(e.At);
                 else throw Error(e.At,$"Unknown variable '{e.At.Text}'.");
             }
@@ -605,6 +623,12 @@ public static partial class TriadCompiler
             if(result.Type==TirType.Void&&!allowVoid)throw Error(e.At,"A void call has no value; use it as a standalone statement.");
             if(expected is not null&&result.Type!=expected)throw Error(e.At,$"Expected {expected}, found {result.Type}; implicit conversions are not allowed.");
             RequireEnumCompatibility(e.At,result,expected,expectedNominal);
+            if(result.Constraint is { } sourceConstraint&&expectedConstraint is not null&&sourceConstraint!=expectedConstraint)
+                throw Error(e.At,$"A value constrained by protocol '{sourceConstraint.Name}' cannot be used in this context.");
+            if(result.Constraint is { } concreteContextConstraint&&expected is not null&&expectedConstraint is null)
+                throw Error(e.At,$"A value constrained by protocol '{concreteContextConstraint.Name}' cannot be used as concrete type '{expected}' here.");
+            if(genericSpecialization&&expectedConstraint is not null&&result.Constraint!=expectedConstraint)
+                throw Error(e.At,$"A generic value must satisfy protocol '{expectedConstraint.Name}'.");
             return result;
         }
         private EnumDefinition? EnumOfExpression(Expr e,Dictionary<string,Binding> env)
@@ -800,7 +824,7 @@ public static partial class TriadCompiler
             if(!env.TryGetValue(statement.Name!,out var binding))throw Error(statement.At,$"Unknown variable '{statement.Name}'.");
             if(!binding.Mutable)throw Error(statement.At,$"Variable '{statement.Name}' is immutable; declare it with 'var'.");
             if(statement.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(statement.At,"Statement increment/decrement requires a mutable ti<N> variable.");
-            return Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal);
+            return Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
         }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
         {
@@ -860,9 +884,10 @@ public static partial class TriadCompiler
                     }
                     case "let":case "var":
                         if(env.ContainsKey(s.Name!))throw Error(s.At,$"Variable '{s.Name}' is already declared; shadowing is not supported.");
-                        string initial=Value(Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal),env,ref active);
+                        var initialBound=Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal,expectedConstraint:s.Constraint);
+                        string initial=Value(initialBound,env,ref active);
                         initial=CopyIfArray(s.Type!,initial,active);
-                        env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal));current=active;break;
+                        env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal,s.Constraint??initialBound.Constraint));current=active;break;
                     case "break":case "continue":
                         if(loopContext is null)throw Error(s.At,$"{s.At.Text} requires an enclosing loop in this function.");
                         (s.At.Text=="break"?loopContext.Breaks:loopContext.Continues).Add((active,new(env)));
@@ -874,7 +899,7 @@ public static partial class TriadCompiler
                             active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,ReturnValues(null,env));current=null;break;
                         }
                         if(s.Value is null)throw Error(s.At,"A value-returning function requires a return value on the same line as return.");
-                        string returned=Value(Bind(s.Value!,env,returnType,expectedNominal:returnNominal),env,ref active);
+                        string returned=Value(Bind(s.Value!,env,returnType,expectedNominal:returnNominal,expectedConstraint:returnConstraint),env,ref active);
                         returned=CopyIfArray(returnType,returned,active);
                         active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,ReturnValues(returned,env));current=null;break;
                     case "if":
@@ -947,20 +972,21 @@ public static partial class TriadCompiler
         {
             var modules=LoadModules(moduleResolver);
             foreach(var module in modules)foreach(var structure in module.structs.Values)structTypes.Add(structure.Type,structure);
+            ValidateProtocols(modules);
             ValidateStructLayouts();
             foreach(var module in modules)module.ValidateAlgebras();
             foreach(var module in modules)foreach(var constant in module.constants.Values)module.EvaluateConstant(constant);
-            if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0)throw Error(tokens[^1],"A parameterless main function is required.");
+            if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0||main.TypeParameters.Length!=0)throw Error(tokens[^1],"A parameterless, nongeneric main function is required.");
             if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
             if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             // Check even unused definitions; emitted validation graphs are discarded.
-            foreach(var function in modules.SelectMany(m=>m.functions.Values.Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values))
+            foreach(var function in modules.SelectMany(m=>m.functions.Values.Where(f=>f.TypeParameters.Length==0).Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values))
                 .Concat(m.structs.Values.SelectMany(s=>s.Methods.Values.Concat(s.Initializer is { } initializer?new[]{initializer}:Array.Empty<Function>())
                     .Concat(s.Fields.Where(f=>f.DefaultInitializer is not null).Select(f=>f.DefaultInitializer!))))))
             {
                 blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>DefaultValue(p.Type,check)).ToArray(),ref check);
             }
-            blocks.Clear();serial=0;returnType=main.ReturnType;returnNominal=main.ReturnNominal;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
+            blocks.Clear();serial=0;returnType=main.ReturnType;returnNominal=main.ReturnNominal;returnConstraint=main.ReturnConstraint;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
             var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());
             if(result.End is not null)
             {

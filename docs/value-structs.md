@@ -96,6 +96,38 @@ Methods lower to ordinary functions with an explicit receiver internally. Mutati
 
 Run `examples/triad/struct-methods.triad` to see a copied counter update from 2 to 7 while the original remains 2.
 
+## Statically resolved protocols
+
+Protocols declare instance-method requirements. A struct conforms in its declaration, and a constrained generic function can use only the methods declared by its protocol:
+
+```triad
+public protocol Measurable {
+    func measure() -> ti<12>
+    func label() -> string { return "measurement: {self.measure()}"; }
+}
+
+struct Reading: Measurable {
+    public let value: ti<12>
+    public func measure() -> ti<12> { return self.value }
+}
+
+func describe<T: Measurable>(item: T) -> string {
+    return item.label()
+}
+
+func main() -> string {
+    return describe(Reading(value: 7))
+}
+```
+
+Protocol requirements match by method name, parameter and result types, enum identity, and `mutating` status. Requirements on a `public protocol` must be implemented by public struct methods. A protocol method may provide a default body; conformers use it unless they declare a matching override. Default bodies can call other required methods, which resolve to the conforming struct's implementation.
+
+Generic arguments are inferred from call arguments (or the expected result type when applicable). The compiler specializes and inlines a generic function for each concrete struct type; protocol calls therefore lower to ordinary statically resolved code, with no runtime dispatch or method tables. A generic body is checked when specialized, and it cannot access fields or methods outside its protocol requirements.
+
+Structs may list multiple protocols, for example `struct Reading: Measurable, ComparableReading`. Protocols and conformances are module-visible under the existing `public` and `import` rules.
+
+The current protocol subset has no protocol inheritance, associated types, generic methods, property/static-method requirements, unconstrained type parameters, or generic arrays. Each generic type parameter has one protocol constraint, and only structs conform. Protocols must be declared before their conforming structs and constrained functions.
+
 ## Static methods and computed properties
 
 ```triad

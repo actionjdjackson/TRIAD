@@ -37,7 +37,8 @@ public static partial class TriadCompiler
         {
             var name = Name();
             if (functions.ContainsKey(name.Text) || constants.ContainsKey(name.Text) ||
-                enums.ContainsKey(name.Text) || structs.ContainsKey(name.Text) || algebras.ContainsKey(name.Text))
+                enums.ContainsKey(name.Text) || structs.ContainsKey(name.Text) || algebras.ContainsKey(name.Text) ||
+                protocols.ContainsKey(name.Text))
                 throw Error(name, $"Duplicate declaration '{name.Text}'.");
 
             Expect(":");

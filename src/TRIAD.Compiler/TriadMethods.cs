@@ -29,6 +29,8 @@ public static partial class TriadCompiler
                 if(!IsStruct(type))return false;
                 structure=structTypes[type!];
             }
+            if(ConstraintOfExpression(e.Left,env) is { } constraint&&!constraint.Members.ContainsKey(e.At.Text[1..]))
+                throw Error(e.At,$"Protocol '{constraint.Name}' does not require method '{e.At.Text[1..]}'.");
             if(!structure.Methods.TryGetValue(e.At.Text[1..],out var found))
             {
                 if(e.Arguments is null&&!staticReceiver)return false;
@@ -77,7 +79,8 @@ public static partial class TriadCompiler
             int offset=method.Static?0:1;var expressions=e.Arguments??[];
             if(e.ArgumentNames is not null||expressions.Length!=method.Parameters.Length-offset)
                 throw Error(e.At,$"Method '{method.Name}' expects {method.Parameters.Length-offset} positional arguments.");
-            var receiver=method.Static?null:Bind(e.Left!,env,method.Parameters[0].Type,nesting+1);
+            ProtocolDefinition? receiverConstraint=method.Static?null:ConstraintOfExpression(e.Left!,env);
+            var receiver=method.Static?null:Bind(e.Left!,env,method.Parameters[0].Type,nesting+1,expectedConstraint:receiverConstraint);
             string? path=method.Mutating?ReceiverPath(e.Left!,env,e.At):null;
             var args=expressions.Select((a,i)=>Bind(a,env,method.Parameters[i+offset].Type,nesting+1,expectedNominal:method.Parameters[i+offset].Nominal)).ToArray();
             return new(e.At,method.ReturnType,method.Static?"call":"method",Name:path,Left:receiver,Choices:args,Function:method,Nominal:method.ReturnNominal);
