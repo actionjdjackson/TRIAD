@@ -15,6 +15,7 @@ public static partial class TriadCompiler
             {
                 var element=e.Arguments!.Select(a=>Natural(a,env,nesting+1)).FirstOrDefault(t=>t is not null);
                 if(element==TirType.Void)throw Error(e.At,"Void calls cannot be array elements.");
+                if(IsStruct(element))throw Error(e.At,"Arrays of structs are not supported yet.");
                 if(element?.Kind=="buf")throw Error(e.At,"Nested arrays are not supported.");
                 return element is null?null:TirType.Buffer(element);
             }
@@ -65,7 +66,9 @@ public static partial class TriadCompiler
                 Right:many?BindIndex(e.Arguments![0],env,nesting):null);
         }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
-        private string CopyIfArray(TirType type,string value,Block current)=>type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
+        private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
+            ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
+            :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation=="array-literal")

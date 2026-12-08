@@ -16,6 +16,11 @@ public sealed class Rebel6CompatRegisterTests
     }
     internal static IEnumerable<(ValidatedProgram Program,BigInteger Expected)> Cases()
     {
+        foreach(string source in TriadStructTests.NativePrograms().Take(4))
+        {
+            var program=Triad.Language.TriadCompiler.Compile(source).Validated;
+            yield return (program,new TirInterpreter().Run(program).Number);
+        }
         yield return (Pressure(20),210);
         string chain=string.Join(" ",Enumerable.Range(1,100).Select(i=>$"%v{i}: ti<12> = tadd.checked %v{i-1},%one"));
         yield return (TirParser.ParseAndValidate($"func @f() -> ti<12> {{ entry: %one: ti<12> = const 1 %v0: ti<12> = const 0 {chain} ret %v100 }}"),100);

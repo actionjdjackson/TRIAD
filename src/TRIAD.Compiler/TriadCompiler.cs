@@ -25,7 +25,7 @@ public static partial class TriadCompiler
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
     private static bool IsTextLiteral(Token token)=>token.Text.Length>0&&token.Text[0] is '\'' or '"';
     private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
-        Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null, string? Text = null);
+        Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null, string? Text = null, string[]? ArgumentNames = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
         BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null);
@@ -94,7 +94,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -106,6 +106,7 @@ public static partial class TriadCompiler
             if(Match("["))
             {
                 Enter();var at=Current;var element=Type(out var elementEnum);Expect("]");depth--;
+                if(IsStruct(element))throw Error(at,"Arrays of structs are not supported yet.");
                 if(elementEnum is not null)throw Error(at,"Arrays of nominal enums are not yet supported.");
                 if(element.Kind=="buf")throw Error(at,"Nested arrays are not supported yet.");
                 return TirType.Buffer(element);
@@ -138,7 +139,12 @@ public static partial class TriadCompiler
                     owner = imported;
                     Take(); Expect("."); typeName = Name().Text;
                 }
-                else if (enums.ContainsKey(typeName)) Take();
+                else if (enums.ContainsKey(typeName)||structs.ContainsKey(typeName)) Take();
+                if(owner.structs.TryGetValue(typeName,out var structure))
+                {
+                    if(owner!=this&&!structure.Public)throw Error(name,$"Struct '{typeName}' is private.");
+                    return structure.Type;
+                }
                 if (owner.enums.TryGetValue(typeName, out var declaration))
                 {
                     if (owner != this && !declaration.Public)
@@ -298,9 +304,8 @@ public static partial class TriadCompiler
                 if(Current.Text=="("&&Continues)
                 {
                     if(IsTextLiteral(t))throw Error(t,"Text literals are not callable.");
-                    Expect("(");var args=new List<Expr>();
-                    if(!Match(")")){do {args.Add(Expression());}while(Match(","));Expect(")");}
-                    left=left with {Arguments=args.ToArray()};
+                    var (args,names)=CallArguments(FindStruct(t) is not null);
+                    left=left with {Arguments=args,ArgumentNames=names};
                 }
             }
             while(Continues && Current.Text is "[" or ".")
@@ -309,7 +314,7 @@ public static partial class TriadCompiler
                 if(at.Text=="["){var index=Expression();Expect("]");left=new(at with {Text="#index"},Left:left,Right:index);}
                 else
                 {
-                    var member=Name();Expr[]? args=null;
+                    var member=Name();Expr[]? args=null;string[]? names=null;
                     if(member.Text=="toString")
                     {
                         Expect("(");string mode="decimal";
@@ -321,11 +326,12 @@ public static partial class TriadCompiler
                         }
                         left=new(member with {Text="#format"},Left:left,Text:mode);continue;
                     }
-                    if(Continues&&Match("("))
+                    if(Continues&&Current.Text=="(")
                     {
-                        var list=new List<Expr>();if(!Match(")")){do{list.Add(Expression());}while(Match(","));Expect(")");}args=list.ToArray();
+                        var qualified=QualifiedMember(new Expr(member with {Text="."+member.Text},Left:left),new());
+                        (args,names)=CallArguments(FindStruct(qualified.At) is not null);
                     }
-                    left=new(member with {Text="."+member.Text},Left:left,Arguments:args);
+                    left=new(member with {Text="."+member.Text},Left:left,Arguments:args,ArgumentNames:names);
                 }
             }
             while(Continues && Precedence(Current.Text)>=minimum)
@@ -352,7 +358,9 @@ public static partial class TriadCompiler
             // rawValue is a property of an enum value, not a module symbol.
             if(e.At.Text==".rawValue" && e.Left is not null)
                 return Natural(e.Left,env,nesting+1);
+            if(TryStructField(e,env,out var sf,nesting))return sf.Type;
             e=QualifiedMember(e,env);
+            if(e.Arguments is not null&&FindStruct(e.At) is { } st)return st.Type;
             if(e.Arguments is not null && TryEnumFromRaw(e.At,out var rawEnum))
                 return rawEnum.Type;
             if(e.At.Text is "#interpolation" or "#text-chunk" or "#format")return TirType.String;
@@ -385,7 +393,17 @@ public static partial class TriadCompiler
                 RequireEnumCompatibility(e.At,raw,expected,expectedNominal);
                 return raw;
             }
+            if(TryStructField(e,env,out var field,nesting))
+            {
+                var receiver=Bind(e.Left!,env,nesting:nesting+1);
+                if(expected is not null&&expected!=field.Type)throw Error(e.At,$"Expected {expected}, found {field.Type}.");
+                var bound=new Bound(e.At,field.Type,"struct-field",Name:field.Name,Left:receiver,Nominal:field.Nominal);
+                RequireEnumCompatibility(e.At,bound,expected,expectedNominal);return bound;
+            }
             e=QualifiedMember(e,env);
+            if(e.Arguments is not null&&FindStruct(e.At) is { } structure)
+                return BindStruct(e,structure,env,expected,nesting);
+            if(e.ArgumentNames is not null)throw Error(e.At,"Named arguments are currently supported only for struct construction.");
             if(IsArrayExpression(e))
             {
                 var bound=BindArray(e,env,expected,nesting+1);
@@ -404,9 +422,15 @@ public static partial class TriadCompiler
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
             }
+            if(e.At.Text=="#format"&&IsStruct(Natural(e.Left!,env)))throw Error(e.At,"Format struct fields explicitly.");
             if(e.At.Text=="#format")result=new(e.At,TirType.String,e.Text=="exact"?"format-exact":"format-decimal",Left:Child(e.Left!));
             else if(e.At.Text=="#text-chunk")result=new(e.At,TirType.String,"text-const",Text:e.Text);
-            else if(e.At.Text=="#interpolation")result=new(e.At,TirType.String,"text-interpolation",Choices:e.Arguments!.Select(x=>Child(x)).ToArray());
+            else if(e.At.Text=="#interpolation")
+            {
+                var parts=e.Arguments!.Select(x=>Child(x)).ToArray();
+                if(parts.Any(x=>IsStruct(x.Type)))throw Error(e.At,"Interpolate struct fields explicitly.");
+                result=new(e.At,TirType.String,"text-interpolation",Choices:parts);
+            }
             else if(IsTextLiteral(e.At))
             {
                 if(e.Arguments is not null)throw Error(e.At,"Text literals are not callable.");
@@ -528,6 +552,7 @@ public static partial class TriadCompiler
                     if(!ReferenceEquals(a.Nominal,b.Nominal) || e.At.Text is not ("==" or "!="))
                         throw Error(e.At,"Enum comparison requires two values of the same enum type and == or !=.");
                 }
+                if(IsStruct(operandType))throw Error(e.At,"Struct equality and ordering are not supported yet.");
                 if(operandType.Kind=="buf")throw Error(e.At,"Array comparisons are not supported; compare elements or counts.");
                 if(operandType==TirType.Bool&&e.At.Text is not ("==" or "!="))throw Error(e.At,"Boolean values only support == and != comparisons.");
                 if(operandType.IsFloat&&e.At.Text=="<=>")throw Error(e.At,"Float <=> is not supported because NaN is unordered; use ordinary comparisons.");
@@ -554,6 +579,7 @@ public static partial class TriadCompiler
         }
         private EnumDefinition? EnumOfExpression(Expr e,Dictionary<string,Binding> env)
         {
+            if(TryStructField(e,env,out var field))return field.Nominal;
             e=QualifiedMember(e,env);
             if(e.Arguments is not null)
                 return TryEnumFromRaw(e.At,out var constructed) ? constructed : null;
@@ -572,6 +598,7 @@ public static partial class TriadCompiler
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation is "struct-new" or "struct-field")return StructValue(e,env,ref current);
             if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat")return TextValue(e,env,ref current);
             if(e.Operation is "format-exact" or "format-decimal")
             {
@@ -643,11 +670,11 @@ public static partial class TriadCompiler
                     var tail=arms[i];var armEnv=new Dictionary<string,Binding>(env);
                     results.Add(Value(e.Choices![i],armEnv,ref tail));paths.Add((tail,armEnv));
                 }
-                var join=Join(env,paths)!;string result=Fresh();join.Parameters.Add($"{result}: {e.Type}");
+                var join=Join(env,paths)!;string result=AddValueParameters(join,e.Type);
                 for(int i=0;i<3;i++)
                 {
                     string edge=paths[i].End!.Terminator!;
-                    paths[i].End!.Terminator=edge[..^1]+(edge.EndsWith("()",StringComparison.Ordinal)?"":", ")+results[i]+")";
+                    paths[i].End!.Terminator=edge[..^1]+(edge.EndsWith("()",StringComparison.Ordinal)?"":", ")+string.Join(", ",Flatten(results[i]))+")";
                 }
                 current=join;return result;
             }
@@ -709,7 +736,7 @@ public static partial class TriadCompiler
                 throw Error(e.At,polarity?"Polarity branches require a trit selector.":"Conditions require bool or trit; integers have no implicit truthiness.");
             return bound;
         }
-        private static string Target(Block b,IEnumerable<string> args)=>$"{b.Name}({string.Join(", ",args)})";
+        private string Target(Block b,IEnumerable<string> args)=>$"{b.Name}({string.Join(", ",args.SelectMany(Flatten))})";
         private Block? Join(Dictionary<string,Binding> outer,List<(Block? End,Dictionary<string,Binding> Env)> paths)
         {
             var live=paths.Where(p=>p.End is not null).ToArray();
@@ -718,7 +745,7 @@ public static partial class TriadCompiler
             var changed=keys.Where(k=>live.Select(p=>p.Env[k].Value).Distinct().Count()>1).ToArray();
             foreach(string k in keys)
             {
-                if(changed.Contains(k)){string v=Fresh();join.Parameters.Add($"{v}: {outer[k].Type}");outer[k]=outer[k] with {Value=v};}
+                if(changed.Contains(k)){string v=AddValueParameters(join,outer[k].Type);outer[k]=outer[k] with {Value=v};}
                 else outer[k]=live[0].Env[k];
             }
             foreach(var p in live)p.End!.Terminator="br "+Target(join,changed.Select(k=>p.Env[k].Value));
@@ -761,7 +788,8 @@ public static partial class TriadCompiler
                     }
                     case "print":
                     {
-                        string value=Value(Bind(s.Value!,env),env,ref active);Effect(active,$"print {value}");current=active;break;
+                        var printed=Bind(s.Value!,env);if(IsStruct(printed.Type))throw Error(s.At,"Print struct fields explicitly.");
+                        string value=Value(printed,env,ref active);Effect(active,$"print {value}");current=active;break;
                     }
                     case "#expression":
                     {
@@ -773,6 +801,7 @@ public static partial class TriadCompiler
                     case "#set-index":
                     {
                         var destination=s.Destination!;
+                        if(TrySetStructField(s,env,ref active)){current=active;break;}
                         if(destination.At.Text!="#index"||destination.Left is not {Left:null,Right:null,Arguments:null} receiver||!env.TryGetValue(receiver.At.Text,out var array)||array.Type.Kind!="buf")
                             throw Error(s.At,"Indexed assignment requires a named array.");
                         if(!array.Mutable)throw Error(s.At,"Cannot modify an immutable array.");
@@ -843,7 +872,7 @@ public static partial class TriadCompiler
                         var header=NewBlock();var body=NewBlock();var exit=NewBlock();
                         var keys=env.Where(kv=>kv.Value.Mutable).Select(kv=>kv.Key).ToArray();
                         active.Terminator="br "+Target(header,keys.Select(k=>env[k].Value));
-                        foreach(string k in keys){string v=Fresh();header.Parameters.Add($"{v}: {env[k].Type}");env[k]=env[k] with {Value=v};}
+                        foreach(string k in keys){string v=AddValueParameters(header,env[k].Type);env[k]=env[k] with {Value=v};}
                         var selector=Selector(s.Value!,env);var tailCondition=header;
                         string value=Value(selector,env,ref tailCondition);value=AsTrit(value,selector.Type,tailCondition);
                         tailCondition.Terminator=$"switch3 {value}, {body.Name}, {exit.Name}, {body.Name}";
@@ -874,14 +903,17 @@ public static partial class TriadCompiler
         public Compilation Compile(Func<string,string>? moduleResolver=null)
         {
             var modules=LoadModules(moduleResolver);
+            foreach(var module in modules)foreach(var structure in module.structs.Values)structTypes.Add(structure.Type,structure);
+            ValidateStructLayouts();
             foreach(var module in modules)module.ValidateAlgebras();
             foreach(var module in modules)foreach(var constant in module.constants.Values)module.EvaluateConstant(constant);
             if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0)throw Error(tokens[^1],"A parameterless main function is required.");
+            if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
             if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             // Check even unused definitions; emitted validation graphs are discarded.
             foreach(var function in modules.SelectMany(m=>m.functions.Values.Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values))))
             {
-                blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>p.Type.Kind=="buf"?Emit(check,p.Type,$"mem.alloc {Const(check,CountType,0)}"):Const(check,p.Type,0)).ToArray(),ref check);
+                blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>DefaultValue(p.Type,check)).ToArray(),ref check);
             }
             blocks.Clear();serial=0;returnType=main.ReturnType;returnNominal=main.ReturnNominal;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
             var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());

@@ -1,0 +1,18 @@
+struct Reaction {
+    public let forward: ti<12>
+    public let reverse: ti<12>
+    public var tolerance: ti<12>
+}
+
+func direction(reaction: Reaction) -> trit {
+    return BandedComparison(reaction.forward, reaction.reverse, reaction.tolerance)
+}
+
+func main() -> trit {
+    let original: Reaction = Reaction(forward: 10, reverse: 8, tolerance: 1)
+    var adjusted: Reaction = original
+    adjusted.tolerance = 3
+    print("original direction: {direction(original)}")
+    print("adjusted direction: {direction(adjusted)}")
+    return direction(adjusted)
+}

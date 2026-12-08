@@ -276,6 +276,10 @@ See [BACKEND.md](BACKEND.md) for the supported subset, reproduction commands, me
 
 Use `tools/BackendExperiment --native` to emit the supported scalar subset directly as native `.T` instructions. The pinned Workbench assembler checks all 98 corpus programs, including encoding round trips. **Native runtime execution remains unverified** pending access to the matching simulator. See [NATIVE-BACKEND.md](NATIVE-BACKEND.md) for commands, output conventions, and limitations.
 
+## Value structs
+
+TRIAD supports nominal value structs with named construction, field access, nested structs, function arguments/returns, and mutable fields. Struct values flatten to existing TIR values, including through merges and loops. See [value structs](docs/value-structs.md) for semantics and current limits, and run `examples/triad/value-structs.triad` for a reaction-direction example.
+
 ## TRIAD source-language frontend
 
 Boolean `&&` and `||` short-circuit from left to right and accept only `bool` operands. `&&` binds more tightly than `||`; both bind less tightly than comparisons. Both operands are statically checked, even when one is skipped at runtime. Skipped operands do not call functions, mutate arrays, print, or trap. Trit algebra operators remain separate; no implicit bool/trit conversion is introduced.

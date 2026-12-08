@@ -85,6 +85,8 @@ public static partial class TriadCompiler
                     if(literal.Text[i+1]=='{'){raw.Append('{');i++;continue;}
                     Flush();int end=InterpolationEnd(literal.Text,i+1,depth);
                     var parser=new Compiler(literal.Text[(i+1)..end],source,literal.Line,literal.Column+i+1){depth=depth+1};
+                    foreach(var item in structs)parser.structs.Add(item.Key,item.Value);
+                    foreach(var item in imports)parser.imports.Add(item.Key,item.Value);
                     var expression=parser.Expression();parser.Expect("<eof>");parts.Add(expression);i=end;continue;
                 }
                 if(c=='}'){raw.Append('}');i++;continue;} // lexer requires doubled braces

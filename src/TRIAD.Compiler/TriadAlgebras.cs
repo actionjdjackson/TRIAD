@@ -76,7 +76,7 @@ public static partial class TriadCompiler
                 if(Current.Text=="@" && tokens[position+1].Text=="target")
                 {
                     var at=Take();Take();Expect("(");var name=Name();Expect(")");EndStatement();
-                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
+                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0||structs.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
                     if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
                     if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
                     target=parsed;continue;
@@ -104,27 +104,29 @@ public static partial class TriadCompiler
                 }
                 if(fileDefault)continue;
                 bool exported=Match("public");
-                if(exported && Current.Text is not ("func" or "const" or "enum"))throw Error(Current,"public must precede func or const; only functions, constants, and enums may be exported.");
+                if(exported && Current.Text is not ("func" or "const" or "enum" or "struct"))throw Error(Current,"public must precede func, const, enum, or struct.");
                 if(Match("func"))
                 {
                     var name=Name();
                     if(name.Text is "BandedComparison" or "TruncateToInt"||FloatClassName(name.Text) is not null)throw Error(name,$"{name.Text} is a reserved intrinsic function name.");
                     var parameters=Parameters();Expect("->");var type=Type(out var returnEnum,allowVoid:true);var body=Body();
-                    if(constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
+                    if(constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||structs.ContainsKey(name.Text))throw Error(name,$"Duplicate declaration '{name.Text}'.");
                     if(!functions.TryAdd(name.Text,new(name,name.Text,parameters,type,body,annotation??moduleAlgebra,Rounding:rounding??moduleRounding,Public:exported,ReturnNominal:returnEnum) {Owner=this}))
                         throw Error(name,$"Duplicate function '{name.Text}'.");
                 }
                 else if(annotation is null&&Match("const"))
                 {
                     var constantName=Name();Expect(":");var constantType=Type(out var constantEnum);
+                    if(IsStruct(constantType))throw Error(constantName,"Struct constants are not supported yet; use a function returning a struct.");
                     if(constantEnum is not null)throw Error(constantName,"Nominal enum-typed compile-time constants are not supported yet.");
                     Expect("=");
                     var initializer=Expression();EndStatement();
-                    if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text))
+                    if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text)||structs.ContainsKey(constantName.Text))
                         throw Error(constantName,$"Duplicate declaration '{constantName.Text}'.");
                     var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this);
                     constants.Add(constantName.Text,constant);
                 }
+                else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported);}
                 else if(annotation is null&&rounding is null&&Match("enum"))
                 {
                     ParseEnum(exported);
@@ -132,7 +134,7 @@ public static partial class TriadCompiler
                 else if(annotation is null&&rounding is null&&Match("algebra"))
                 {
                     var name=Name();
-                    if(name.Text=="std"||algebras.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
+                    if(name.Text=="std"||algebras.ContainsKey(name.Text)||structs.ContainsKey(name.Text))throw Error(name,"Duplicate or reserved algebra name.");
                     string? parent=Match("extends")?Name().Text:null;
                     Expect("for");var type=Type(out var algebraEnum);
                     if(algebraEnum is not null)throw Error(name,"Custom algebras for nominal enums are not supported yet.");
@@ -156,7 +158,7 @@ public static partial class TriadCompiler
                     }
                     algebras.Add(name.Text,new(name,name.Text,parent,type,operators));
                 }
-                else throw Error(Current,"Expected a function or algebra declaration.");
+                else throw Error(Current,"Expected a function, constant, enum, struct, or algebra declaration.");
             }
             EnsureAlgebra(moduleAlgebra,Current);
         }
@@ -229,8 +231,8 @@ public static partial class TriadCompiler
             try
             {
                 loopContext=null;activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
-                var join=NewBlock();string result=function.ReturnType==TirType.Void?"":Fresh();
-                if(function.ReturnType!=TirType.Void)join.Parameters.Add($"{result}: {function.ReturnType}");returnJoin=join;
+                var join=NewBlock();string result=function.ReturnType==TirType.Void?"":AddValueParameters(join,function.ReturnType);
+                returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
                 for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i],function.Parameters[i].Nominal));
                 var tail=Lower(function.Body,env,current);
