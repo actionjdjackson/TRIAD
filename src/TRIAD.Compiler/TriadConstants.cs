@@ -8,7 +8,7 @@ public static partial class TriadCompiler
 {
     private sealed record TypedConstant(
         Token At, TirType Type, Expr Initializer, bool Public,
-        string Rounding, Compiler Owner);
+        string Rounding, Compiler Owner,EnumDefinition? Nominal=null);
 
     private sealed partial class Compiler
     {
@@ -67,7 +67,7 @@ public static partial class TriadCompiler
                 ?? throw Error(at, $"Unknown constant '{at.Text}'.");
             var evaluated = EvaluateConstant(constant);
             var member = LookupEnumMember(at);
-            return evaluated with {At = at, Nominal = member};
+            return evaluated with {At = at, Nominal = constant.Nominal??member};
         }
 
         private Bound EvaluateConstant(TypedConstant constant)
@@ -80,86 +80,153 @@ public static partial class TriadCompiler
                 throw Error(constant.At, $"Circular constant definition involving '{constant.At.Text}'.");
             try
             {
-                TieMode mode = constant.Rounding == "towardzero" ? TieMode.TowardZero : TieMode.EvenRank;
-                TirType type = constant.Type;
-
-                Bound Wrap(Rational exact, Token at)
-                {
-                    exact = exact.Normalize();
-                    if (type.IsFloat)
-                    {
-                        var rounded = FloatRounder.Round(exact, type.FloatFormat, mode);
-                        if (rounded.Kind != FloatKind.Finite)
-                            throw owner.Error(at, "Nonfinite compile-time constants are not supported yet.");
-                        var value = rounded.ToExactRational().Normalize();
-                        return new Bound(at, type, "typed-fconst", Number:value.Numerator, Denominator:value.Denominator);
-                    }
-                    if (!type.IsNumeric || exact.Denominator != BigInteger.One)
-                        throw owner.Error(at, "Constant expression requires an integer result compatible with its declared type.");
-                    if (exact.Numerator < type.MinValue || exact.Numerator > type.MaxValue)
-                        throw owner.Error(at, $"Constant does not fit {type}.");
-                    return new Bound(at, type, "const", Number:exact.Numerator);
-                }
-
-                static Rational Exact(Bound bound) => bound.Operation == "const"
-                    ? Rational.FromInteger(bound.Number)
-                    : new Rational(bound.Number, bound.Denominator).Normalize();
-
-                Bound Evaluate(Expr expression, int depth = 0)
-                {
-                    if (depth > 128) throw owner.Error(expression.At, "Constant expression exceeds maximum nesting depth.");
-                    expression = owner.QualifiedMember(expression, new Dictionary<string,Binding>());
-                    if (expression.Arguments is not null || expression.Choices is not null || expression.ExplicitType is not null)
-                        throw owner.Error(expression.At, "Constant initializers cannot call functions or select branches.");
-                    if (expression.Left is null && expression.Right is null)
-                    {
-                        string text = expression.At.Text;
-                        if (BigInteger.TryParse(text, out var n)) return Wrap(Rational.FromInteger(n), expression.At);
-                        if (text.Length > 0 && char.IsAsciiDigit(text[0]))
-                            return Wrap(owner.DecimalLiteral(expression.At), expression.At);
-                        var referenced = owner.LookupConstant(expression.At, new Dictionary<string,Binding>());
-                        if (referenced is null)
-                            throw owner.Error(expression.At, $"Unknown constant '{text}' in compile-time initializer.");
-                        if (referenced.Type != type)
-                            throw owner.Error(expression.At, $"Constant '{text}' has type {referenced.Type}; expected {type}.");
-                        var value = owner.EvaluateConstant(referenced);
-                        return value with {At=expression.At};
-                    }
-                    if (expression.Left is null && expression.Right is not null)
-                    {
-                        if (expression.At.Text is not ("+" or "-"))
-                            throw owner.Error(expression.At, "Unsupported unary constant operator.");
-                        var value = Exact(Evaluate(expression.Right, depth+1));
-                        return Wrap(expression.At.Text == "-" ? new Rational(-value.Numerator, value.Denominator) : value, expression.At);
-                    }
-                    if (expression.Left is not null && expression.Right is not null)
-                    {
-                        if (expression.At.Text is not ("+" or "-" or "*" or "/"))
-                            throw owner.Error(expression.At, "Unsupported compile-time arithmetic operator.");
-                        // Evaluate and round each operand and each intermediate node
-                        // exactly as a typed runtime expression would do.
-                        Rational left = Exact(Evaluate(expression.Left, depth+1));
-                        Rational right = Exact(Evaluate(expression.Right, depth+1));
-                        if (expression.At.Text == "/" && right.Numerator.IsZero)
-                            throw owner.Error(expression.At, "Division by zero in constant initializer.");
-                        Rational value = expression.At.Text switch
-                        {
-                            "+" => left + right,
-                            "-" => left - right,
-                            "*" => left * right,
-                            "/" => left / right,
-                            _ => throw new InvalidOperationException()
-                        };
-                        return Wrap(value, expression.At);
-                    }
-                    throw owner.Error(expression.At, "Invalid compile-time constant expression.");
-                }
-
-                var result = Evaluate(constant.Initializer) with {At=constant.At};
+                var result=owner.EvaluateConstantExpression(constant.Initializer,constant.Type,constant.Nominal,constant.Rounding) with {At=constant.At};
                 owner.constantValues.Add(constant, result);
                 return result;
             }
             finally { owner.evaluatingConstants.Remove(constant); }
+        }
+
+        private Bound EvaluateConstantExpression(Expr expression,TirType type,EnumDefinition? nominal,string rounding,int depth=0)
+        {
+            if(depth>128)throw Error(expression.At,"Constant expression exceeds maximum nesting depth.");
+            expression=QualifiedMember(expression,new Dictionary<string,Binding>());
+            if(expression.At.Text=="#interpolation")
+            {
+                if(type!=TirType.String||expression.Arguments is null||expression.Arguments.Any(part=>part.At.Text!="#text-chunk"))
+                    throw Error(expression.At,"Compile-time text constants may contain literal text only.");
+                return new(expression.At,type,"text-const",Text:string.Concat(expression.Arguments.Select(part=>part.Text)));
+            }
+            if((expression.Arguments is not null&&!IsStruct(type))||expression.Choices is not null||expression.ExplicitType is not null)
+                throw Error(expression.At,"Constant initializers cannot call functions or select branches.");
+
+            var referenced=expression.Left is null&&expression.Right is null
+                ?LookupConstant(expression.At,new Dictionary<string,Binding>())
+                :null;
+            var enumMember=expression.Left is null&&expression.Right is null?LookupEnumMember(expression.At):null;
+            if(referenced is not null)
+            {
+                if(referenced.Type!=type)throw Error(expression.At,$"Constant '{expression.At.Text}' has type {referenced.Type}; expected {type}.");
+                var actualNominal=referenced.Nominal??enumMember;
+                if(!ReferenceEquals(actualNominal,nominal))
+                    throw Error(expression.At,$"Nominal enum mismatch: expected {nominal?.At.Text??type.ToString()}, found {actualNominal?.At.Text??referenced.Type.ToString()}.");
+                return EvaluateConstant(referenced) with {At=expression.At,Nominal=nominal};
+            }
+            if(enumMember is not null)
+            {
+                if(!ReferenceEquals(enumMember,nominal))
+                    throw Error(expression.At,$"Enum member '{expression.At.Text}' does not match expected type {nominal?.At.Text??type.ToString()}.");
+                throw Error(expression.At,$"Unknown enum constant '{expression.At.Text}'.");
+            }
+            if(nominal is not null)
+                throw Error(expression.At,$"Enum constant of type '{nominal.At.Text}' must name one of its members or another constant.");
+            if(IsStruct(type))return EvaluateStructConstant(expression,type,rounding,depth+1);
+            if(type.Kind=="buf")throw Error(expression.At,"Array constants are not supported yet.");
+
+            if(type==TirType.Bool)
+            {
+                if(expression.Left is null&&expression.Right is null&&expression.At.Text is ("true" or "false"))
+                    return new(expression.At,type,"const",Number:expression.At.Text=="true"?BigInteger.One:BigInteger.Zero);
+                if(expression.Left is null&&expression.Right is not null&&expression.At.Text=="!")
+                {
+                    var operand=EvaluateConstantExpression(expression.Right,type,null,rounding,depth+1);
+                    return operand with {At=expression.At,Number=operand.Number.IsZero?BigInteger.One:BigInteger.Zero};
+                }
+                throw Error(expression.At,"Boolean constants must be true, false, or a compile-time boolean constant.");
+            }
+            if(type.IsText)
+            {
+                if(expression.At.Text=="#text-chunk"&&type==TirType.String)
+                    return new(expression.At,type,"text-const",Text:expression.Text);
+                if(IsTextLiteral(expression.At))
+                {
+                    var actualType=expression.At.Text[0]=='\''?TirType.Char:TirType.String;
+                    if(actualType!=type)throw Error(expression.At,$"Expected {type}, found {actualType}.");
+                    try{return new(expression.At,type,"text-const",Text:TextLiterals.Decode(expression.At.Text));}
+                    catch(FormatException error){throw Error(expression.At,error.Message);}
+                }
+                throw Error(expression.At,$"Text constant of type {type} must be a literal or another constant.");
+            }
+            if(!type.IsNumeric&&!type.IsFloat)
+                throw Error(expression.At,$"Constants of type {type} are not supported.");
+
+            TieMode mode=rounding=="towardzero"?TieMode.TowardZero:TieMode.EvenRank;
+            Bound Wrap(Rational exact,Token at)
+            {
+                exact=exact.Normalize();
+                if(type.IsFloat)
+                {
+                    var rounded=FloatRounder.Round(exact,type.FloatFormat,mode);
+                    if(rounded.Kind!=FloatKind.Finite)throw Error(at,"Nonfinite compile-time constants are not supported yet.");
+                    var value=rounded.ToExactRational().Normalize();
+                    return new(at,type,"typed-fconst",Number:value.Numerator,Denominator:value.Denominator);
+                }
+                if(exact.Denominator!=BigInteger.One)throw Error(at,"Constant expression requires an integer result compatible with its declared type.");
+                if(exact.Numerator<type.MinValue||exact.Numerator>type.MaxValue)throw Error(at,$"Constant does not fit {type}.");
+                return new(at,type,"const",Number:exact.Numerator);
+            }
+            static Rational Exact(Bound bound)=>bound.Operation=="const"
+                ?Rational.FromInteger(bound.Number):new Rational(bound.Number,bound.Denominator).Normalize();
+            if(expression.Left is null&&expression.Right is null)
+            {
+                if(BigInteger.TryParse(expression.At.Text,out var integer))return Wrap(Rational.FromInteger(integer),expression.At);
+                if(expression.At.Text.Length>0&&char.IsAsciiDigit(expression.At.Text[0]))return Wrap(DecimalLiteral(expression.At),expression.At);
+                throw Error(expression.At,$"Unknown constant '{expression.At.Text}' in compile-time initializer.");
+            }
+            if(expression.Left is null&&expression.Right is not null)
+            {
+                if(expression.At.Text is not ("+" or "-"))throw Error(expression.At,"Unsupported unary constant operator.");
+                Rational operand=Exact(EvaluateConstantExpression(expression.Right,type,null,rounding,depth+1));
+                return Wrap(expression.At.Text=="-"?new Rational(-operand.Numerator,operand.Denominator):operand,expression.At);
+            }
+            if(expression.Left is not null&&expression.Right is not null)
+            {
+                if(expression.At.Text is not ("+" or "-" or "*" or "/"))throw Error(expression.At,"Unsupported compile-time arithmetic operator.");
+                Rational left=Exact(EvaluateConstantExpression(expression.Left,type,null,rounding,depth+1));
+                Rational right=Exact(EvaluateConstantExpression(expression.Right,type,null,rounding,depth+1));
+                if(expression.At.Text=="/"&&right.Numerator.IsZero)throw Error(expression.At,"Division by zero in constant initializer.");
+                Rational value=expression.At.Text switch
+                {
+                    "+"=>left+right,"-"=>left-right,"*"=>left*right,"/"=>left/right,
+                    _=>throw new InvalidOperationException()
+                };
+                return Wrap(value,expression.At);
+            }
+            throw Error(expression.At,"Invalid compile-time constant expression.");
+        }
+
+        private Bound EvaluateStructConstant(Expr expression,TirType type,string rounding,int depth)
+        {
+            var structure=FindStruct(expression.At)??throw Error(expression.At,"Struct constants require a struct construction or another struct constant.");
+            if(structure.Type!=type)throw Error(expression.At,$"Expected {type}, found {structure.Type}.");
+            if(structure.Initializer is not null)throw Error(expression.At,"Struct constants cannot execute custom init initializers.");
+            if(structure.Fields.Any(field=>field.Type.Kind=="buf"))
+                throw Error(expression.At,"Struct constants cannot contain array fields yet.");
+            if(expression.ArgumentNames is null&&expression.Arguments!.Length!=0)
+                throw Error(expression.At,"Struct constant construction requires named fields.");
+            var names=new List<string>();var values=new List<Bound>();
+            var argumentNames=expression.ArgumentNames??[];
+            if(argumentNames.Length!=expression.Arguments!.Length||argumentNames.Distinct().Count()!=argumentNames.Length)
+                throw Error(expression.At,"Struct constant construction cannot repeat a field.");
+            for(int i=0;i<expression.Arguments.Length;i++)
+            {
+                var field=structure.Fields.FirstOrDefault(candidate=>candidate.Name==argumentNames[i])
+                    ??throw Error(expression.At,$"Unknown constant field '{argumentNames[i]}'.");
+                if(structure.Owner!=Context&&!field.Public)throw Error(expression.At,$"Field '{field.Name}' is private.");
+                names.Add(field.Name);
+                values.Add(EvaluateConstantExpression(expression.Arguments[i],field.Type,field.Nominal,rounding,depth+1));
+            }
+            var supplied=names.ToHashSet(StringComparer.Ordinal);
+            foreach(var field in structure.Fields)
+            {
+                if(supplied.Contains(field.Name))continue;
+                if(field.DefaultInitializer is null)throw Error(expression.At,$"Missing constant field '{field.Name}', which has no default.");
+                var defaultExpression=field.DefaultInitializer.Body[0].Value!;
+                names.Add(field.Name);
+                values.Add(field.DefaultInitializer.Owner.EvaluateConstantExpression(defaultExpression,field.Type,field.Nominal,
+                    field.DefaultInitializer.Rounding,depth+1));
+            }
+            return new(expression.At,type,"struct-new",Name:string.Join(",",names),Choices:values.ToArray());
         }
     }
 }

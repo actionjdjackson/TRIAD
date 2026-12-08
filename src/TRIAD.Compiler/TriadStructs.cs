@@ -95,9 +95,11 @@ public static partial class TriadCompiler
                 if(kind.Text=="func")
                 {
                     var methodName=Name();
-                    if(methodName.Text is "toString" or "rawValue" or "init"||fields.Any(f=>f.Name==methodName.Text)||definition.Methods.ContainsKey(methodName.Text))
+                    if(methodName.Text is "rawValue" or "init"||fields.Any(f=>f.Name==methodName.Text)||definition.Methods.ContainsKey(methodName.Text))
                         throw Error(methodName,"Duplicate or reserved struct member.");
                     var parameters=Parameters();Expect("->");var result=Type(out var nominalResult,allowVoid:true);var body=Body();
+                    if(methodName.Text=="toString"&&(isStatic||mutating||parameters.Length!=0||result!=TirType.String||nominalResult is not null))
+                        throw Error(methodName,"A custom toString must be a nonmutating instance func toString() -> string.");
                     definition.Methods.Add(methodName.Text,new Function(methodName,name.Text+"."+methodName.Text,
                         isStatic?parameters:[new("self",typeHandle),..parameters],result,body,algebra,Rounding:rounding,Public:visible,ReturnNominal:nominalResult,Mutating:mutating,Static:isStatic){Owner=this});
                     continue;
@@ -397,6 +399,81 @@ public static partial class TriadCompiler
             exit.Terminator=$"br {Target(join,[yes])}";
             current=join;return result;
         }
+        private string Stringify(Bound value,Dictionary<string,Binding> env,ref Block current)
+        {
+            string raw=Value(value,env,ref current);
+            if(IsStruct(value.Type))return StructStringValue(raw,value.Type,ref current);
+            return value.Type==TirType.String?raw:Emit(current,TirType.String,$"text.format {raw}");
+        }
+        private string StructStringValue(string receiver,TirType type,ref Block current)
+        {
+            var structure=structTypes[type];
+            if(structure.Methods.TryGetValue("toString",out var custom))
+                return Inline(custom,[CopyIfArray(type,receiver,current)],ref current);
+            string result=Emit(current,TirType.String,$"text.const {TextLiterals.Quote(structure.At.Text+"(",false)}");
+            var fields=structure.Fields;
+            for(int i=0;i<fields.Count;i++)
+            {
+                if(i>0)result=Emit(current,TirType.String,$"text.concat {result}, {TextConstant(current,", ")}");
+                string label=TextConstant(current,fields[i].Name+": ");
+                result=Emit(current,TirType.String,$"text.concat {result}, {label}");
+                string rendered=FieldString(aggregates[receiver][i],fields[i].Type,ref current);
+                result=Emit(current,TirType.String,$"text.concat {result}, {rendered}");
+            }
+            string closing=TextConstant(current,")");
+            return Emit(current,TirType.String,$"text.concat {result}, {closing}");
+        }
+        private string FieldString(string value,TirType type,ref Block current)
+        {
+            if(IsStruct(type))return StructStringValue(value,type,ref current);
+            if(type.Kind=="buf")return ArrayString(value,type.ElementType!,ref current);
+            if(type==TirType.String)return value;
+            return Emit(current,TirType.String,$"text.format {value}");
+        }
+        private string ArrayString(string buffer,TirType elementType,ref Block current)
+        {
+            string opening=TextConstant(current,"[");
+            string length=Emit(current,CountType,$"mem.len {buffer}");
+            var header=NewBlock();var body=NewBlock();var first=NewBlock();var subsequent=NewBlock();var join=NewBlock();
+            string zero=Const(current,CountType,0),no=Const(current,TirType.Bool,0),yes=Const(current,TirType.Bool,1);
+            current.Terminator=$"br {Target(header,[zero,opening])}";
+
+            string index=Fresh();header.Parameters.Add($"{index}: {CountType}");
+            string accumulated=Fresh();header.Parameters.Add($"{accumulated}: {TirType.String}");
+            string less=Emit(header,TirType.Trit,$"tcmp3 {index}, {length}");
+            string hasNext=Emit(header,TirType.Bool,$"tselect3 {less}, {yes}, {no}, {no}");
+            string hasNextSelector=AsTrit(hasNext,TirType.Bool,header);
+            header.Terminator=$"switch3 {hasNextSelector}, {Target(body,[index,accumulated])}, {Target(join,[accumulated])}, {Target(body,[index,accumulated])}";
+
+            string bodyIndex=Fresh();body.Parameters.Add($"{bodyIndex}: {CountType}");
+            string bodyText=Fresh();body.Parameters.Add($"{bodyText}: {TirType.String}");
+            string item=Emit(body,elementType,$"mem.load {buffer}, {bodyIndex}");
+            string rendered=FieldString(item,elementType,ref body);
+            string firstSelector=Emit(body,TirType.Trit,$"tcmp3 {bodyIndex}, {Const(body,CountType,0)}");
+            body.Terminator=$"switch3 {firstSelector}, {Target(first,[bodyIndex,bodyText,rendered])}, {Target(first,[bodyIndex,bodyText,rendered])}, {Target(subsequent,[bodyIndex,bodyText,rendered])}";
+
+            string firstIndex=Fresh();first.Parameters.Add($"{firstIndex}: {CountType}");
+            string firstText=Fresh();first.Parameters.Add($"{firstText}: {TirType.String}");
+            string firstItem=Fresh();first.Parameters.Add($"{firstItem}: {TirType.String}");
+            string firstCombined=Emit(first,TirType.String,$"text.concat {firstText}, {firstItem}");
+            string firstNext=Emit(first,CountType,$"tadd.checked {firstIndex}, {Const(first,CountType,1)}");
+            first.Terminator=$"br {Target(header,[firstNext,firstCombined])}";
+
+            string nextIndex=Fresh();subsequent.Parameters.Add($"{nextIndex}: {CountType}");
+            string nextText=Fresh();subsequent.Parameters.Add($"{nextText}: {TirType.String}");
+            string nextItem=Fresh();subsequent.Parameters.Add($"{nextItem}: {TirType.String}");
+            string comma=TextConstant(subsequent,", ");
+            string withComma=Emit(subsequent,TirType.String,$"text.concat {nextText}, {comma}");
+            string nextCombined=Emit(subsequent,TirType.String,$"text.concat {withComma}, {nextItem}");
+            string subsequentIndex=Emit(subsequent,CountType,$"tadd.checked {nextIndex}, {Const(subsequent,CountType,1)}");
+            subsequent.Terminator=$"br {Target(header,[subsequentIndex,nextCombined])}";
+
+            string finalText=Fresh();join.Parameters.Add($"{finalText}: {TirType.String}");
+            string closing=TextConstant(join,"]");
+            current=join;
+            return Emit(join,TirType.String,$"text.concat {finalText}, {closing}");
+        }
+        private string TextConstant(Block block,string value)=>Emit(block,TirType.String,$"text.const {TextLiterals.Quote(value,false)}");
         private bool TrySetStructField(Statement statement,Dictionary<string,Binding> env,ref Block current)
         {
             if(!TryStructField(statement.Destination!,env,out _))return false;

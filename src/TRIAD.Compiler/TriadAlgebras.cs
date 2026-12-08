@@ -129,13 +129,11 @@ public static partial class TriadCompiler
                 else if(annotation is null&&Match("const"))
                 {
                     var constantName=Name();Expect(":");var constantType=Type(out var constantEnum);
-                    if(IsStruct(constantType))throw Error(constantName,"Struct constants are not supported yet; use a function returning a struct.");
-                    if(constantEnum is not null)throw Error(constantName,"Nominal enum-typed compile-time constants are not supported yet.");
                     Expect("=");
                     var initializer=Expression();EndStatement();
                     if(functions.ContainsKey(constantName.Text)||constants.ContainsKey(constantName.Text)||enums.ContainsKey(constantName.Text)||structs.ContainsKey(constantName.Text))
                         throw Error(constantName,$"Duplicate declaration '{constantName.Text}'.");
-                    var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this);
+                    var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this,constantEnum);
                     constants.Add(constantName.Text,constant);
                 }
                 else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported,moduleAlgebra,moduleRounding,derivation=="equality");}

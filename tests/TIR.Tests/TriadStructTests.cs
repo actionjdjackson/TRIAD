@@ -220,4 +220,116 @@ public sealed class TriadStructTests
             "Main.triad",_=>library);
         Assert.AreEqual(7,(int)new TirInterpreter().Run(compilation.Validated).Number);
     }
+
+    [TestMethod]
+    public void StructConstantsSupportNestedValuesAndDefaults()
+    {
+        const string source="""
+            const BASE: ti<12> = 3;
+            enum Level: ti<12> { low, high }
+            struct Inner {
+                public let value: ti<12> = BASE;
+                public let level: Level = Level.high;
+            }
+            struct Outer {
+                public let inner: Inner;
+                public let label: string = "ready";
+            }
+            const INNER_VALUE: Inner = Inner(value: BASE + 2);
+            const DEFAULT_VALUE: Outer = Outer(inner: INNER_VALUE);
+            func main() -> ti<12> {
+                let result: Outer = DEFAULT_VALUE;
+                return result.inner.value + result.inner.level.rawValue;
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        Assert.AreEqual(6,(int)new TirInterpreter().Run(compilation.Validated).Number);
+    }
+
+    [TestMethod]
+    public void ImportedStructConstantsEvaluateInTheirDeclaringModule()
+    {
+        const string library="""
+            const BASE: ti<12> = 4;
+            public struct Item { public let value: ti<12> = BASE; }
+            public const DEFAULT: Item = Item();
+            """;
+        var compilation=TriadCompiler.Compile(
+            "import Library\nfunc main() -> ti<12> { return Library.DEFAULT.value; }",
+            "Main.triad",_=>library);
+        Assert.AreEqual(4,(int)new TirInterpreter().Run(compilation.Validated).Number);
+    }
+
+    [TestMethod]
+    public void StructConstantsRejectArraysAndCustomInitializers()
+    {
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "const VALUES: [ti<12>] = [1]; func main() -> ti<12> { return 0; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "struct Item { let values: [ti<12>]; } const ITEM: Item = Item(values: [1]); func main() -> ti<12> { return 0; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "struct Item { let value: ti<12>; init(value: ti<12>) { self.value = value; } } const ITEM: Item = Item(1); func main() -> ti<12> { return 0; }"));
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+            "func compute() -> ti<12> { return 1; } struct Item { let value: ti<12> = compute(); } const ITEM: Item = Item(); func main() -> ti<12> { return 0; }"));
+    }
+
+    [TestMethod]
+    public void StructPrintingAndInterpolationUseDefaultFieldFormatting()
+    {
+        const string source="""
+            struct Inner { public let value: ti<12> = 2; }
+            struct Item {
+                public let nested: Inner;
+                public let samples: [ti<12>];
+                public let label: string = "ready";
+            }
+            func main() -> string {
+                let item: Item = Item(nested: Inner(), samples: [1, 2]);
+                let empty: Item = Item(nested: Inner(), samples: []);
+                print(item);
+                print(empty);
+                return "{item} | {item.toString()} | {empty}";
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        using var output=new StringWriter();
+        const string expected="Item(nested: Inner(value: 2), samples: [1, 2], label: ready)";
+        const string empty="Item(nested: Inner(value: 2), samples: [], label: ready)";
+        Assert.AreEqual(expected+" | "+expected+" | "+empty,new TirInterpreter().Run(compilation.Validated,output:output).Text);
+        Assert.AreEqual(expected+"\n"+empty+"\n",output.ToString().Replace("\r\n","\n"));
+    }
+
+    [TestMethod]
+    public void CustomToStringOverridesPrintingAndInterpolation()
+    {
+        const string source="""
+            struct Person {
+                public let name: string;
+                public func toString() -> string { return "person:{self.name}"; }
+            }
+            func main() -> string {
+                let person: Person = Person(name: "Ada");
+                print(person);
+                return "{person} | {person.toString()}";
+            }
+            """;
+        var compilation=TriadCompiler.Compile(source);
+        using var output=new StringWriter();
+        Assert.AreEqual("person:Ada | person:Ada",new TirInterpreter().Run(compilation.Validated,output:output).Text);
+        Assert.AreEqual("person:Ada\n",output.ToString().Replace("\r\n","\n"));
+    }
+
+    [TestMethod]
+    public void CustomToStringRequiresTheSupportedInstanceSignature()
+    {
+        foreach(string declaration in new[]
+        {
+            "public static func toString() -> string { return \"x\"; }",
+            "public mutating func toString() -> string { return \"x\"; }",
+            "public func toString(value: ti<12>) -> string { return \"x\"; }",
+            "public func toString() -> ti<12> { return 0; }"
+        })
+            Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
+                "struct Item { "+declaration+" } func main() -> ti<12> { return 0; }"));
+    }
 }

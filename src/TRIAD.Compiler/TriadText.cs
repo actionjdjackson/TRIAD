@@ -103,8 +103,7 @@ public static partial class TriadCompiler
                 string? result=null;
                 foreach(var part in e.Choices!)
                 {
-                    string value=Value(part,env,ref current);
-                    if(part.Type!=TirType.String)value=Emit(current,TirType.String,$"text.format {value}");
+                    string value=Stringify(part,env,ref current);
                     result=result is null?value:Emit(current,TirType.String,$"text.concat {result}, {value}");
                 }
                 return result!;

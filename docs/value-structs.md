@@ -25,8 +25,10 @@ func main() -> ti<12> {
 
 - Different struct declarations are distinct types even with identical fields.
 - Fields may have declaration-time defaults. Named construction must supply every field without a default; fields with defaults may be omitted. Explicit argument expressions run once in written order, followed by omitted defaults in field declaration order.
+- A `const` may hold a struct built with named fields, including nested structs. Omitted fields use defaults, and every supplied value and default must be a compile-time constant. Struct constants cannot contain arrays or run a custom `init`.
 - A struct may declare one `init(...)` initializer. When present, construction uses positional arguments matching its parameters, for example `Point(2)` for the initializer below. Defaults initialize the receiver before the initializer body runs. The initializer may assign `let` fields, but every field without a default must be assigned on every return and fallthrough path; reading an uninitialized field or accessing another `self` member before required fields are initialized is rejected. Custom initializer arguments run left to right before field defaults.
 - Equality is opt-in with `@derive(equality)` before a struct declaration. It generates field-by-field `==` and `!=`, but no ordering comparisons. Nested struct fields must also derive equality. Array fields compare by length and then element-by-element; ordinary array expressions still cannot be compared directly. Float fields use TRIAD's existing equality semantics, so NaN is unequal to itself.
+- `print` and string interpolation render a struct as `Type(field: value, ...)`, recursively including nested structs and arrays. A struct may override this with a nonmutating instance `func toString() -> string`; that method is used by printing, interpolation, and `value.toString()`.
 
 ```triad
 struct Point {
@@ -61,7 +63,7 @@ The compiler retains nominal struct definitions and nested value shape, then fla
 
 ## Current limits
 
-This version has no inheritance, recursive or forward type declarations, empty structs, struct constants, or arrays of structs. `main` cannot return a struct; return or print its fields. Whole-struct printing, interpolation, and custom `toString` are not defined yet.
+This version has no inheritance, recursive or forward type declarations, empty structs, or arrays of structs. Struct constants cannot contain arrays and cannot execute custom initializers. `main` cannot return a struct.
 
 The field names `toString` and `rawValue` are reserved for built-in members.
 
@@ -128,5 +130,7 @@ It prints direction `1` for the original reaction and `0` for a copy with a wide
 After adding field updates, static methods, and computed properties, all 831 tests passed: 190 RV32I/REBEL6 differential cases and 551 native cases executed twice. The Release build had zero warnings/errors. The member example printed `before: 6`, `after: 16`, and returned `16 : ti<12>`. Reports use the `struct-members` prefix. Tests cover visibility, receiver restrictions, getter evaluation, nested updates, counted-loop updates, overflow, and argument validation.
 
 After adding methods, all 818 tests passed, including 185 RV32I/REBEL6 differential cases and 545 native cases executed twice. The Release build had zero warnings/errors. The method CLI example printed `original=2, updated=7` and returned `7 : ti<12>`. Coverage includes nested mutation, early returns, receiver evaluation order, short-circuiting, module visibility, nominal argument types, and invalid or recursive methods. Reports use the `struct-methods` prefix.
+
+After adding struct constants and formatting, all 842 tests passed (790 TIR tests and 52 float tests; one TIR test skipped). The Release build had zero warnings/errors. Struct examples still run successfully. Regression tests cover nested and imported constants, rejected array/custom-initializer constants, default and custom rendering, arrays in printed structs, and print/interpolation behavior.
 
 The Release solution build passed with zero warnings/errors. All 808 tests passed, including 179 RV32I/REBEL6 differential cases and 538 native cases executed twice. The CLI chemistry example produced the output above. Regression tests cover nominal type mismatches, field visibility and mutability, constructor argument order, copying array fields, nested fields, enum fields, function boundaries, loops, and branch merges. Reports use the `value-structs` prefix under the test projects' ignored `TestResults` directories.

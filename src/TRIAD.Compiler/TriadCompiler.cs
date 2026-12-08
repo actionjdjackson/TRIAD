@@ -441,13 +441,16 @@ public static partial class TriadCompiler
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
             }
-            if(e.At.Text=="#format"&&IsStruct(Natural(e.Left!,env)))throw Error(e.At,"Format struct fields explicitly.");
-            if(e.At.Text=="#format")result=new(e.At,TirType.String,e.Text=="exact"?"format-exact":"format-decimal",Left:Child(e.Left!));
+            if(e.At.Text=="#format"&&IsStruct(Natural(e.Left!,env)))
+            {
+                if(e.Text!="decimal")throw Error(e.At,"Struct toString does not accept a formatting mode.");
+                result=new(e.At,TirType.String,"struct-string",Left:Child(e.Left!));
+            }
+            else if(e.At.Text=="#format")result=new(e.At,TirType.String,e.Text=="exact"?"format-exact":"format-decimal",Left:Child(e.Left!));
             else if(e.At.Text=="#text-chunk")result=new(e.At,TirType.String,"text-const",Text:e.Text);
             else if(e.At.Text=="#interpolation")
             {
                 var parts=e.Arguments!.Select(x=>Child(x)).ToArray();
-                if(parts.Any(x=>IsStruct(x.Type)))throw Error(e.At,"Interpolate struct fields explicitly.");
                 result=new(e.At,TirType.String,"text-interpolation",Choices:parts);
             }
             else if(IsTextLiteral(e.At))
@@ -634,6 +637,11 @@ public static partial class TriadCompiler
                 string operand=Value(e.Left!,env,ref current);
                 return Emit(current,TirType.String,$"{(e.Operation=="format-exact"?"text.format.exact":"text.format")} {operand}");
             }
+            if(e.Operation=="struct-string")
+            {
+                string receiver=Value(e.Left!,env,ref current);
+                return StructStringValue(receiver,e.Left!.Type,ref current);
+            }
             if(e.Operation=="text-const")return Emit(current,e.Type,$"text.const {TextLiterals.Quote(e.Text!,e.Type==TirType.Char)}");
             if(e.Operation.StartsWith("array-",StringComparison.Ordinal))return ArrayValue(e,env,ref current);
             if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
@@ -818,8 +826,8 @@ public static partial class TriadCompiler
                     }
                     case "print":
                     {
-                        var printed=Bind(s.Value!,env);if(IsStruct(printed.Type))throw Error(s.At,"Print struct fields explicitly.");
-                        string value=Value(printed,env,ref active);Effect(active,$"print {value}");current=active;break;
+                        var printed=Bind(s.Value!,env);
+                        string value=Stringify(printed,env,ref active);Effect(active,$"print {value}");current=active;break;
                     }
                     case "#expression":
                     {
