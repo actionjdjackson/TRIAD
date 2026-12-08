@@ -16,7 +16,7 @@ public sealed class Rebel6CompatRegisterTests
     }
     internal static IEnumerable<(ValidatedProgram Program,BigInteger Expected)> Cases()
     {
-        foreach(string source in TriadStructTests.NativePrograms().Take(4))
+        foreach(string source in TriadStructTests.NativePrograms().Take(4).Concat(TriadMethodTests.NativePrograms().Take(6)))
         {
             var program=Triad.Language.TriadCompiler.Compile(source).Validated;
             yield return (program,new TirInterpreter().Run(program).Number);

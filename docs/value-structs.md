@@ -35,13 +35,38 @@ The compiler retains nominal struct definitions and nested value shape, then fla
 
 ## Current limits
 
-This first version has no methods, inheritance, recursive or forward type declarations, field defaults, empty structs, struct constants, arrays of structs, or derived equality. `main` cannot return a struct; return or print its fields. Whole-struct printing, interpolation, and `toString` are not defined yet.
+This version has no inheritance, recursive or forward type declarations, field defaults, empty structs, struct constants, arrays of structs, or derived equality. `main` cannot return a struct; return or print its fields. Whole-struct printing, interpolation, and custom `toString` are not defined yet.
 
 The field names `toString` and `rawValue` are reserved for built-in members.
 
 Field assignment uses `=`. For increments, write `point.x = point.x + 1`. Direct array-field mutation such as `point.samples.push(1)` or `point.samples[0] = 1` is not yet supported: copy the field to a mutable local array, modify it, then assign the array back to a mutable field.
 
-Limits are 64 fields per declaration, 32 nested struct levels, and 4,096 flattened scalar/buffer fields per type, plus the existing compiler expansion budget. Methods can be added later using explicit receiver lowering without changing these value semantics.
+Limits are 64 fields per declaration, 32 nested struct levels, and 4,096 flattened scalar/buffer fields per type, plus the existing compiler expansion budget.
+
+## Methods
+
+```triad
+struct Counter {
+    public var value: ti<12>
+    public func read() -> ti<12> { return self.value }
+    public mutating func add(amount: ti<12>) -> ti<12> {
+        self.value = self.value + amount
+        return self.value
+    }
+}
+```
+
+Call methods with `counter.read()` and `counter.add(3)`. `self` is implicit and cannot be redeclared or assigned wholesale. Ordinary `func` methods have an immutable receiver. `mutating func` methods may update mutable fields, but cannot modify `let` fields. They can return a value or `void`; all explicit returns and void fallthrough preserve receiver updates.
+
+Mutating calls require a named `var` receiver or a nested path whose root and every field are mutable, such as `box.counter.add(3)`. They cannot mutate temporaries, `let` bindings, or ordinary immutable function parameters. Copy a parameter into a `var` local first. Nonmutating methods also work on temporary values and may return structs for chaining.
+
+Methods are private to the declaring module unless marked `public`. They can access that module's private fields and helpers. Arguments are positional and checked against their declared types, including enum and struct identity. Methods inherit the module's algebra and rounding defaults. Per-method attributes, overloading, static methods, and dynamic dispatch are not implemented. All methods, including unused ones, are checked. Calls are inlined, so recursion and expansion deeper than 32 calls are rejected.
+
+Evaluation order is explicit: nonmutating calls snapshot their receiver before evaluating arguments left to right. Mutating calls evaluate arguments left to right first, then read the current receiver path and invoke the method; this preserves mutations performed by argument expressions such as `counter.add(counter.add(2))`. Receiver changes are written back after the call. Short-circuiting skips the entire call when its operand is skipped.
+
+Methods lower to ordinary functions with an explicit receiver internally. Mutating methods carry both their result (if any) and updated receiver through flattened TIR return blocks. No object identity, pointers, or aggregate memory instructions are introduced.
+
+Run `examples/triad/struct-methods.triad` to see a copied counter update from 2 to 7 while the original remains 2.
 
 Run the chemistry example:
 
@@ -52,5 +77,7 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/value-struct
 It prints direction `1` for the original reaction and `0` for a copy with a wider tolerance, then returns `0 : trit`.
 
 ## Validation
+
+After adding methods, all 818 tests passed, including 185 RV32I/REBEL6 differential cases and 545 native cases executed twice. The Release build had zero warnings/errors. The method CLI example printed `original=2, updated=7` and returned `7 : ti<12>`. Coverage includes nested mutation, early returns, receiver evaluation order, short-circuiting, module visibility, nominal argument types, and invalid or recursive methods. Reports use the `struct-methods` prefix.
 
 The Release solution build passed with zero warnings/errors. All 808 tests passed, including 179 RV32I/REBEL6 differential cases and 538 native cases executed twice. The CLI chemistry example produced the output above. Regression tests cover nominal type mismatches, field visibility and mutability, constructor argument order, copying array fields, nested fields, enum fields, function boundaries, loops, and branch merges. Reports use the `value-structs` prefix under the test projects' ignored `TestResults` directories.

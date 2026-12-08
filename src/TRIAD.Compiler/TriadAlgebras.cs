@@ -6,7 +6,7 @@ public static partial class TriadCompiler
 {
     private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null);
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
-        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null)
+        List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false)
     {
         public Compiler Owner { get; init; } = null!;
     }
@@ -126,7 +126,7 @@ public static partial class TriadCompiler
                     var constant=new TypedConstant(constantName,constantType,initializer,exported,rounding??moduleRounding,this);
                     constants.Add(constantName.Text,constant);
                 }
-                else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported);}
+                else if(annotation is null&&rounding is null&&Match("struct")){ParseStruct(exported,moduleAlgebra,moduleRounding);}
                 else if(annotation is null&&rounding is null&&Match("enum"))
                 {
                     ParseEnum(exported);
@@ -224,28 +224,30 @@ public static partial class TriadCompiler
         }
         // Calls are expanded into ordinary typed SSA blocks. No runtime algebra state
         // or new TIR call opcode is required. Recursive expansion is rejected.
-        private string Inline(Function function,string[] values,ref Block current)
+        private string Inline(Function function,string[] values,ref Block current,Action<string>? receiverResult=null)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");
-            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;
+            string previousAlgebra=activeAlgebra,previousRounding=activeRounding;var previousReturnType=returnType;var previousReturnNominal=returnNominal;var previousJoin=returnJoin;var previousModule=activeModule;var previousLoop=loopContext;var previousMutating=mutatingReceiver;
             try
             {
                 loopContext=null;activeModule=function.Owner;activeAlgebra=function.Algebra;activeRounding=function.Rounding;returnType=function.ReturnType;returnNominal=function.ReturnNominal;
+                mutatingReceiver=function.Mutating;
                 var join=NewBlock();string result=function.ReturnType==TirType.Void?"":AddValueParameters(join,function.ReturnType);
+                string? updatedSelf=function.Mutating?AddValueParameters(join,function.Parameters[0].Type):null;
                 returnJoin=join;
                 var env=new Dictionary<string,Binding>(StringComparer.Ordinal);
-                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,false,values[i],function.Parameters[i].Nominal));
+                for(int i=0;i<values.Length;i++)env.Add(function.Parameters[i].Name,new(function.Parameters[i].Type,i==0&&function.Mutating,values[i],function.Parameters[i].Nominal));
                 var tail=Lower(function.Body,env,current);
                 if(tail.End is not null)
                 {
                     if(function.ReturnType!=TirType.Void)throw Error(function.At,$"Not every path in '{function.Name}' returns a value.");
-                    tail.End.Terminator="br "+Target(join,[]);
+                    tail.End.Terminator="br "+Target(join,ReturnValues(null,tail.Env));
                 }
-                current=join;return result;
+                current=join;if(updatedSelf is not null)receiverResult?.Invoke(updatedSelf);return result;
             }
             finally
             {
-                loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
+                mutatingReceiver=previousMutating;loopContext=previousLoop;activeModule=previousModule;activeAlgebra=previousAlgebra;activeRounding=previousRounding;returnType=previousReturnType;returnNominal=previousReturnNominal;returnJoin=previousJoin;expanding.Remove(function);
             }
         }
     }

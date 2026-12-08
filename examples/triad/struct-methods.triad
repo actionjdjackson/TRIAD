@@ -1,0 +1,20 @@
+struct Counter {
+    public var value: ti<12>
+
+    public func read() -> ti<12> {
+        return self.value
+    }
+
+    public mutating func add(amount: ti<12>) -> ti<12> {
+        self.value = self.value + amount
+        return self.value
+    }
+}
+
+func main() -> ti<12> {
+    let original: Counter = Counter(value: 2)
+    var updated: Counter = original
+    let result: ti<12> = updated.add(5)
+    print("original={original.read()}, updated={updated.read()}")
+    return result
+}

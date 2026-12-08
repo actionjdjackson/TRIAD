@@ -5,7 +5,10 @@ namespace Triad.Language;
 public static partial class TriadCompiler
 {
     private sealed record StructField(string Name,TirType Type,bool Mutable,bool Public,EnumDefinition? Nominal);
-    private sealed record StructDefinition(Token At,TirType Type,bool Public,Compiler Owner,List<StructField> Fields);
+    private sealed record StructDefinition(Token At,TirType Type,bool Public,Compiler Owner,List<StructField> Fields)
+    {
+        public Dictionary<string,Function> Methods { get; }=new(StringComparer.Ordinal);
+    }
     private static bool IsStruct(TirType? type)=>type?.Kind.StartsWith("struct ",StringComparison.Ordinal)==true;
 
     private sealed partial class Compiler
@@ -62,26 +65,39 @@ public static partial class TriadCompiler
             // Declarations refer only to earlier types, so this order also bounds recursion.
             foreach(var type in structTypes.Keys)Size(type);
         }
-        private void ParseStruct(bool exported)
+        private void ParseStruct(bool exported,string algebra,string rounding)
         {
             var name=Name();
             if(structs.ContainsKey(name.Text)||functions.ContainsKey(name.Text)||constants.ContainsKey(name.Text)||enums.ContainsKey(name.Text)||algebras.ContainsKey(name.Text))
                 throw Error(name,$"Duplicate declaration '{name.Text}'.");
-            var fields=new List<StructField>();Expect("{");
+            var fields=new List<StructField>();
+            var typeHandle=new TirType("struct "+source+":"+name.Text,0);
+            var definition=new StructDefinition(name,typeHandle,exported,this,fields);
+            structs.Add(name.Text,definition);Expect("{");
             while(!Match("}"))
             {
-                bool visible=Match("public");var kind=Take();
-                if(kind.Text is not ("let" or "var"))throw Error(kind,"Struct bodies currently require let or var fields; methods are not supported yet.");
+                bool visible=Match("public");bool mutating=Match("mutating");var kind=Take();
+                if(kind.Text=="func")
+                {
+                    var methodName=Name();
+                    if(methodName.Text is "toString" or "rawValue"||fields.Any(f=>f.Name==methodName.Text)||definition.Methods.ContainsKey(methodName.Text))
+                        throw Error(methodName,"Duplicate or reserved struct member.");
+                    var parameters=Parameters();Expect("->");var result=Type(out var nominalResult,allowVoid:true);var body=Body();
+                    definition.Methods.Add(methodName.Text,new Function(methodName,name.Text+"."+methodName.Text,
+                        [new("self",typeHandle),..parameters],result,body,algebra,Rounding:rounding,Public:visible,ReturnNominal:nominalResult,Mutating:mutating){Owner=this});
+                    continue;
+                }
+                if(mutating)throw Error(kind,"mutating must precede func.");
+                if(kind.Text is not ("let" or "var"))throw Error(kind,"Expected a let/var field or func method.");
                 var field=Name();
                 if(field.Text is "toString" or "rawValue")throw Error(field,"Field name is reserved for a built-in member.");
                 Expect(":");var type=Type(out var nominal);EndStatement();
-                if(fields.Any(f=>f.Name==field.Text))throw Error(field,"Duplicate struct field.");
+                if(fields.Any(f=>f.Name==field.Text)||definition.Methods.ContainsKey(field.Text))throw Error(field,"Duplicate struct field.");
                 if(fields.Count>=64)throw Error(field,"A struct may contain at most 64 fields.");
                 fields.Add(new(field.Text,type,kind.Text=="var",visible,nominal));
             }
             if(fields.Count==0)throw Error(name,"Empty structs are not supported yet.");
-            var typeHandle=new TirType("struct "+source+":"+name.Text,0);
-            structs.Add(name.Text,new(name,typeHandle,exported,this,fields));Match(";");
+            Match(";");
         }
         private StructDefinition? FindStruct(Token at)
         {

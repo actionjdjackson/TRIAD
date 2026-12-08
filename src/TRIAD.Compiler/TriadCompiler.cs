@@ -94,7 +94,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","mutating","self"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -358,6 +358,7 @@ public static partial class TriadCompiler
             // rawValue is a property of an enum value, not a module symbol.
             if(e.At.Text==".rawValue" && e.Left is not null)
                 return Natural(e.Left,env,nesting+1);
+            if(TryStructMethod(e,env,out var method,nesting))return method.ReturnType;
             if(TryStructField(e,env,out var sf,nesting))return sf.Type;
             e=QualifiedMember(e,env);
             if(e.Arguments is not null&&FindStruct(e.At) is { } st)return st.Type;
@@ -392,6 +393,13 @@ public static partial class TriadCompiler
                     throw Error(e.At,$"Expected {expected}, found {raw.Type}; implicit conversions are not allowed.");
                 RequireEnumCompatibility(e.At,raw,expected,expectedNominal);
                 return raw;
+            }
+            if(TryStructMethod(e,env,out var method,nesting))
+            {
+                var bound=BindMethod(e,method,env,nesting);
+                if(expected is not null&&bound.Type!=expected)throw Error(e.At,$"Expected {expected}, found {bound.Type}.");
+                if(bound.Type==TirType.Void&&!allowVoid)throw Error(e.At,"A void method cannot be used as a value.");
+                RequireEnumCompatibility(e.At,bound,expected,expectedNominal);return bound;
             }
             if(TryStructField(e,env,out var field,nesting))
             {
@@ -579,6 +587,7 @@ public static partial class TriadCompiler
         }
         private EnumDefinition? EnumOfExpression(Expr e,Dictionary<string,Binding> env)
         {
+            if(TryStructMethod(e,env,out var method))return method.ReturnNominal;
             if(TryStructField(e,env,out var field))return field.Nominal;
             e=QualifiedMember(e,env);
             if(e.Arguments is not null)
@@ -632,6 +641,7 @@ public static partial class TriadCompiler
                 foreach(var arg in e.Choices!)values.Add(Value(arg,env,ref current));
                 return Emit(current,TirType.Trit,$"tcmp.band {string.Join(", ",values)}");
             }
+            if(e.Operation=="method")return MethodValue(e,env,ref current);
             if(e.Operation=="call")
             {
                 var values=new List<string>();
@@ -832,12 +842,12 @@ public static partial class TriadCompiler
                         if(returnType==TirType.Void)
                         {
                             if(s.Value is not null)throw Error(s.At,"A void function cannot return a value; use bare return.");
-                            active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,[]);current=null;break;
+                            active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,ReturnValues(null,env));current=null;break;
                         }
                         if(s.Value is null)throw Error(s.At,"A value-returning function requires a return value on the same line as return.");
                         string returned=Value(Bind(s.Value!,env,returnType,expectedNominal:returnNominal),env,ref active);
                         returned=CopyIfArray(returnType,returned,active);
-                        active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,[returned]);current=null;break;
+                        active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,ReturnValues(returned,env));current=null;break;
                     case "if":
                     {
                         var selector=Selector(s.Value!,env,s.Arms is not null);
@@ -911,7 +921,7 @@ public static partial class TriadCompiler
             if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
             if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             // Check even unused definitions; emitted validation graphs are discarded.
-            foreach(var function in modules.SelectMany(m=>m.functions.Values.Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values))))
+            foreach(var function in modules.SelectMany(m=>m.functions.Values.Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values)).Concat(m.structs.Values.SelectMany(s=>s.Methods.Values))))
             {
                 blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>DefaultValue(p.Type,check)).ToArray(),ref check);
             }
