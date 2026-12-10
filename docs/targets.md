@@ -43,7 +43,7 @@ or choose the target again when using a standalone TIR file.
 Capability checks use the actual emitter, including its type, instruction,
 register-capacity, and assembly-size restrictions. Only the lowered program is
 checked for target support; unused function bodies are source/type checked but
-are not emitted. Current assembly targets support scalar bool, trit, and ti<1..12>
+are not emitted. Native REBEL6 supports scalar bool, trit, and ti<1..12>; RV32I supports basic operations through ti<19>, with software scalar operations limited to ti<12>
 and the instruction subset below. Selecting a target never silently substitutes an
 approximate operation or suppresses an error. There is no mixed-target linking or
 automatic fallback to another architecture.
@@ -85,11 +85,13 @@ subtraction. Each TIR instruction still consumes exactly one TIR budget unit; th
 finite internal lowering steps do not consume extra units. All input widths remain
 bounded to 12 trits, including counts and indices.
 
-The RV32I backend reserves two extra scratch registers when tritwise binary
-operations occur, leaving 19 SSA/parallel-copy registers instead of 21. Native
-REBEL6 uses two extended scratch registers and retains its 21-register allocation
-limit. Both research backends retain the 400-line assembly cap; MacOS_ARM64 delegates register allocation and branch layout to LLVM and does not have these caps. Larger programs are rejected before
-output; register allocation with spilling and larger branch layouts remain future work.
+RV32I shares one emitter between target compilation and the compatibility harness,
+with 20 reusable registers (18 when binary tritwise operations need extra scratch),
+plus [bounded stack spilling](rv32-stack-spilling.md) under register pressure.
+Native REBEL6 shares the allocator and parallel-copy scheduler, using 21 registers.
+Neither spills. Native emission retains its 400-line cap; RV32I uses nearby
+conditional-branch stubs, a 64-block limit, and a 40,000-line jump-reach cap.
+See [RV32I consolidation](rv32-consolidation.md).
 
 Typed memory remains unsupported by REBEL6 and RV32I. MacOS_ARM64 now supports
 typed buffers as described below. Scalar widths above 12 trits remain unsupported

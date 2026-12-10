@@ -28,7 +28,7 @@ public sealed class R2RBackendTests
     [TestMethod]
     public void WidthAndUnsupportedOperationsFailBeforeEmission()
     {
-        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(Parse("entry: %a: ti<13> = const 0 ret %a","ti<13>")));
+        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(Parse("entry: %a: ti<20> = const 0 ret %a","ti<20>")));
         Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(Parse("entry: %n: ti<2> = const 1 %b: buf<trit> = mem.alloc %n ret %n")));
     }
 
@@ -42,17 +42,16 @@ public sealed class R2RBackendTests
     }
 
     [TestMethod]
-    public void RegisterExhaustionIsRejected()
+    public void RegisterPressureSpillsToStack()
     {
-        string defs=string.Join(" ",Enumerable.Range(0,22).Select(i=>$"%a{i}: ti<2> = const 0"));
-        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(Parse($"entry: {defs} ret %a0")));
+        StringAssert.Contains(R2RBackend.Emit(Rebel6CompatRegisterTests.Pressure(21)),"sw ");
     }
 
     [TestMethod]
-    public void BranchCopySpaceCountsTowardCapacity()
+    public void BranchCopiesReuseRegisters()
     {
         string defs=string.Join(" ",Enumerable.Range(0,20).Select(i=>$"%a{i}: ti<2> = const 0"));
-        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(Parse($"entry: {defs} br done(%a0) done(%p: ti<2>): ret %p")));
+        _=R2RBackend.Emit(Parse($"entry: {defs} br done(%a0) done(%p: ti<2>): ret %p"));
     }
 
     [TestMethod]

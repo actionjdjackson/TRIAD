@@ -38,21 +38,20 @@ public sealed class Rebel6Rv32CompatBackendTests
                 bool expectedOverflow=expected < -max || expected > max;
                 Assert.AreEqual(expectedOverflow,artifact.ExpectedOverflow);
                 if(!artifact.ExpectedOverflow)Assert.AreEqual(expected,artifact.ExpectedValue!.Value.Number);
-                StringAssert.Contains(artifact.Assembly,"blt");
+                StringAssert.Contains(artifact.Assembly,"bge");
             }
         }
     }
     [TestMethod]
     [DataRow("func @f() -> ti<20> { entry: %a: ti<20> = const 0 ret %a }")]
-    [DataRow("func @f() -> void { entry: ret }")]
-    [DataRow("func @f() -> ti<12> { entry: %a: ti<12> = const 2 %b: ti<12> = tmul.checked %a, %a ret %b }")]
+    [DataRow("func @f() -> ti<13> { entry: %a: ti<13> = const 2 %b: ti<13> = tmul.checked %a, %a ret %b }")]
     public void UnsupportedValidIrFailsExplicitly(string text)=>Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(TirParser.ParseAndValidate(text)));
     [TestMethod]
     public void RawIrIsValidatedAndRegisterCapacityIsBounded()
     {
         Assert.ThrowsExactly<TirValidationException>(()=>Rebel6Rv32CompatBackend.Emit(TirParser.Parse("func @f() -> ti<12> { entry: ret %missing }")));
         _=Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(20));
-        Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(21)));
+        StringAssert.Contains(Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(21)),"sw ");
     }
     [TestMethod]
     [TestCategory("Rebel6Simulator")]
@@ -64,6 +63,14 @@ public sealed class Rebel6Rv32CompatBackendTests
         try
         {
             int cases=0;
+            Check(Rv32SpillTests.StackSmoke(),true);cases++;
+            foreach(var (p,budget) in Rv32SpillTests.Cases())
+            {
+                string assembly=Rebel6Rv32CompatBackend.Emit(p,budget);
+                assembly=assembly.Replace("main:\n","main:\n    addi a0, sp, 0\n");
+                assembly=assembly.Insert(assembly.LastIndexOf("    li t4, ",StringComparison.Ordinal),"    bne sp, a0, fail\n");
+                Check(assembly,true);cases++;
+            }
             foreach(int width in new[]{1,2,12,19})
             {
                 var max=TirType.Ti(width).MaxValue;
@@ -79,6 +86,8 @@ public sealed class Rebel6Rv32CompatBackendTests
             foreach(var (program,budget,_,_) in Rebel6CompatLoopTests.Cases())
             {Check(Rebel6Rv32CompatBackend.Emit(program,budget),true);cases++;}
             foreach(var (program,_) in Rebel6CompatRegisterTests.Cases())
+            {Check(Rebel6Rv32CompatBackend.Emit(program),true);cases++;}
+            foreach(var program in UnifiedRv32Tests.Cases())
             {Check(Rebel6Rv32CompatBackend.Emit(program),true);cases++;}
             // Corrupt only the oracle, proving the simulator's pass markers are meaningful.
             Check(Rebel6Rv32CompatBackend.Emit(Program(12,7,5,"tadd.checked")).Replace("li t5, 12","li t5, 11"),false);

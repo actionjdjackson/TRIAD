@@ -44,15 +44,14 @@ public sealed class NativeRebel6BackendTests
     [TestMethod]
     public void RegisterExhaustionIsRejected()
     {
-        string defs=string.Join(" ",Enumerable.Range(0,22).Select(i=>$"%a{i}: ti<2> = const 0"));
-        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Parse($"entry: {defs} ret %a0")));
+        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Rebel6CompatRegisterTests.Pressure(22)));
     }
 
     [TestMethod]
-    public void BranchCopySpaceCountsTowardCapacity()
+    public void BranchCopiesReuseRegisters()
     {
         string defs=string.Join(" ",Enumerable.Range(0,20).Select(i=>$"%a{i}: ti<2> = const 0"));
-        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Parse($"entry: {defs} br done(%a0) done(%p: ti<2>): ret %p")));
+        _=NativeRebel6Backend.Emit(Parse($"entry: {defs} br done(%a0) done(%p: ti<2>): ret %p"));
     }
 
     [TestMethod]
@@ -92,14 +91,14 @@ public sealed class NativeRebel6BackendTests
     {
         var p=Parse("entry: %a: ti<2> = const 1 %b: ti<2> = const 2 br loop(%a, %b) loop(%x: ti<2>, %y: ti<2>): br loop(%y, %x)");
         string assembly=NativeRebel6Backend.Emit(p);
-        StringAssert.Contains(assembly, "addi.t x36, x35, 0\naddi.t x37, x34, 0\naddi.t x34, x36, 0\naddi.t x35, x37, 0");
+        StringAssert.Contains(assembly, "addi.t t5, x32, 0\naddi.t x32, x33, 0\naddi.t x33, t5, 0");
     }
 
     [TestMethod]
     public void ArithmeticHasBothDestinationRangeChecks()
     {
         string assembly=NativeRebel6Backend.Emit(Parse("entry: %a: ti<2> = const 4 %r: ti<2> = tadd.checked %a, %a ret %r"));
-        StringAssert.Contains(assembly, "add.t x33, x32, x32\nli.t t3, -4\nblt.t x33, t3, overflow\nli.t t3, 4\nblt.t t3, x33, overflow");
+        StringAssert.Contains(assembly, "add.t x32, x32, x32\nli.t t3, -4\nblt.t x32, t3, overflow\nli.t t3, 4\nblt.t t3, x32, overflow");
         StringAssert.Contains(assembly, "overflow:\nli.t a2, 1");
         StringAssert.Contains(assembly, "limit:\nli.t a2, 2");
     }

@@ -35,7 +35,7 @@ Native arithmetic wraps modulo 3^24. Restricting operands to at most 12 trits ke
 
 This is a standalone **single-hart, M-mode semihosting** program, targeting the `r6-single` register profile. `_start` and `main` alias the first instruction; there is no C runtime, stack, linking, or callable-function ABI. All instruction addresses are resolved by Workbench in instruction slots. The source uses `.text` and labels; Workbench does not support `.globl`.
 
-- SSA values and branch-copy temporaries use X32–X52. Their combined requirement is limited to 21 registers; there are no spills or register reuse across distinct SSA definitions.
+- SSA values use X32–X52 with shared CFG liveness and deterministic register reuse. Parallel copies use reserved t5 to break cycles. Allocation is limited to 21 interfering registers; spilling remains unsupported.
 - `t0` (X5) holds the budget; `t3` (X28) is bounds scratch.
 - `a1` (X11) contains the successful result, or zero on a trap.
 - `a2` (X12) contains status: 0 success, 1 overflow, 2 execution limit, 3 negative tolerance, 4 invalid range, 5 negative digit count, 6 invalid digit index, 7 division/remainder by zero.

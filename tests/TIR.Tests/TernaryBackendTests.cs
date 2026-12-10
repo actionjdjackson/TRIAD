@@ -22,7 +22,7 @@ public sealed class TernaryBackendTests
         for(int pc=0,steps=0;pc<lines.Length;pc++)
         {
             Assert.IsLessThan(10_000_000,++steps,"Lowering failed to terminate within bounded software loop allowance.");
-            string s=lines[pc];if(s.StartsWith('.')||s.EndsWith(':'))continue;
+            string s=lines[pc];if(s.StartsWith('.')||s.StartsWith('#')||s.EndsWith(':'))continue;
             var p=s.Replace(",","").Split(' ',StringSplitOptions.RemoveEmptyEntries);
             string op=p[0].Replace(".t","");
             switch(op)
@@ -35,6 +35,8 @@ public sealed class TernaryBackendTests
                 case "cmp":Set(p[1],R(p[2]).CompareTo(R(p[3])));break;
                 case "slt":Set(p[1],R(p[2])<R(p[3])?1:0);break;
                 case "beq":if(R(p[1])==R(p[2]))pc=labels[p[3]];break;
+                case "bne":if(R(p[1])!=R(p[2]))pc=labels[p[3]];break;
+                case "bge":if(R(p[1])>=R(p[2]))pc=labels[p[3]];break;
                 case "blt":if(R(p[1])<R(p[2]))pc=labels[p[3]];break;
                 case "jal":Assert.AreEqual("zero",p[1]);pc=labels[p[2]];break;
                 case "ecall":return(R(native?"a2":"gp"),R("a1"));
@@ -147,8 +149,7 @@ public sealed class TernaryBackendTests
         var ops=Enumerable.Range(0,19).Select(i=>(TirInstruction)C("v"+i,t,1)).ToList();
         ops.Add(new TritwiseOp("r",t,TritwiseKind.Implication,"v0","v18"));
         var p=Program(t,ops.ToArray());
-        var error=Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(p));
-        StringAssert.Contains(error.Message,"19 registers");
+        Assert.AreEqual((0L,1L),Execute(R2RBackend.Emit(p),false));
         Assert.AreEqual((0L,1L),Execute(NativeRebel6Backend.Emit(p),true));
         Check(TirParser.Parse("""
             func @f() -> ti<2> {

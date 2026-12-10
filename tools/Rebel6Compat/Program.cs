@@ -18,7 +18,7 @@ try
         throw new ArgumentException("Compatibility emission requires an unannotated source or @target(RV32I).");
     var artifact=Rebel6Rv32CompatBackend.Compile(compilation.Validated,maxSteps);
     File.WriteAllText(output,artifact.Assembly);
-    Console.WriteLine(artifact.ExpectedExecutionLimit?$"Reference outcome: execution limit of {maxSteps} TIR steps (expected trap).":artifact.ExpectedOverflow?"Reference outcome: checked integer overflow (expected trap).":$"Reference result: {artifact.ExpectedValue!.Value.DisplayValue()}");
+    Console.WriteLine(artifact.ExpectedExecutionLimit?$"Reference outcome: execution limit of {maxSteps} TIR steps (expected trap).":artifact.ExpectedOverflow?"Reference outcome: checked integer overflow (expected trap).":artifact.ExpectedStatus!=0?$"Reference outcome: runtime trap status {artifact.ExpectedStatus} (expected trap).":artifact.ExpectedValue!.Value.Type==TirType.Void?"Reference result: void":$"Reference result: {artifact.ExpectedValue!.Value.DisplayValue()}");
     Console.WriteLine($"Wrote {output}");return 0;
 }
 catch(Exception e) when(e is TriadException or TirValidationException or NotSupportedException or ArgumentException or IOException or UnauthorizedAccessException)

@@ -21,11 +21,10 @@ public static class NativeRebel6Backend
         // t0 holds the TIR budget, a2 holds status, a1 holds the result.
         // a0/a7 are reserved for native exit semihosting; t3 is bounds scratch.
         private static readonly int[] Registers = [32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52];
-        private readonly Dictionary<string,string> registers = new(StringComparer.Ordinal);
+        private Dictionary<string,string> registers = new(StringComparer.Ordinal);
         private readonly Dictionary<string,string> labels = new(StringComparer.Ordinal);
         private readonly StringBuilder text = new();
         private readonly Dictionary<string,TirType> types = new(StringComparer.Ordinal);
-        private int Capacity => Registers.Length;
         private int serial;
         private string Fresh() => $"L{serial++}";
         private string R(string value) => registers[value];
@@ -55,9 +54,8 @@ public static class NativeRebel6Backend
         private void Define(string name, TirType type)
         {
             Type(type);
-            if (registers.Count == Capacity) throw new NotSupportedException("Native REBEL-6 register capacity exceeded (SSA definitions plus branch-copy temporaries must fit 21 registers).");
             types.Add(name,type);
-            registers.Add(name, $"x{Registers[registers.Count]}");
+
         }
         private void Check(string register, TirType type)
         {
@@ -68,10 +66,7 @@ public static class NativeRebel6Backend
         }
         private void Edge(BranchTarget target)
         {
-            // Capture every source before replacing any destination (including swaps).
-            int start = registers.Count;
-            for (int i=0; i<target.Arguments.Count; i++) Move($"x{Registers[start+i]}", R(target.Arguments[i]));
-            for (int i=0; i<target.Arguments.Count; i++) Move(R(program.Blocks[target.Block].Parameters[i].Name), $"x{Registers[start+i]}");
+            ParallelCopies.Emit(program.Blocks[target.Block].Parameters.Select((p,i)=>(R(p.Name),R(target.Arguments[i]))),"t5",Move);
             Jump(labels[target.Block]);
         }
         public string Emit()
@@ -84,8 +79,7 @@ public static class NativeRebel6Backend
                 foreach (var p in block.Parameters) Define(p.Name, p.Type);
                 foreach (var op in block.Instructions) Define(op.Dest!, ResultType(op));
             }
-            if (registers.Count + program.Blocks.Values.Max(b => b.Parameters.Count) > Capacity)
-                throw new NotSupportedException("Native REBEL-6 register capacity exceeded by simultaneous block-argument copies.");
+            registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers);
             Line(".text"); Line("_start:"); Line("main:");
             Li("t0", budget); Li("a0", 0); Li("a2", 0); Jump(labels[program.Entry]);
             foreach (var (name, block) in program.Blocks)

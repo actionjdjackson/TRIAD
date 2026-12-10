@@ -500,7 +500,9 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/modules/reac
 
 `break` and `continue` work in while, counted for, and array/string for-in loops. Counted-loop continue executes the update; break skips it. See [semantics and examples](docs/loop-control.md) and `examples/triad/loop-control.triad`.
 
-## RV32I-to-REBEL6 compatibility backend — Phase 3
+## RV32I-to-REBEL6 compatibility backend
+
+Target compilation and compatibility testing now share one RV32I emitter. See [capabilities, wrappers, and register allocation](docs/rv32-consolidation.md).
 
 Generate a self-checking RV32I program for Soppe's RV32I-to-REBEL6 translator:
 

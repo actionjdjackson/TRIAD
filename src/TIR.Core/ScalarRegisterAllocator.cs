@@ -1,17 +1,24 @@
 namespace Triad.Tir;
 
-/// <summary>CFG liveness and deterministic interference coloring; no spilling.</summary>
-internal static class CompatRegisterAllocator
+/// <summary>CFG liveness and deterministic interference coloring with optional spill locations.</summary>
+internal static class ScalarRegisterAllocator
 {
-    internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available)
-    {
-        static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
+        internal static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
         {
             ConstOp=>[], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
+            MulOp a=>[a.Left,a.Right], DivOp a=>[a.Left,a.Right], RemOp a=>[a.Left,a.Right],
+            EnumCheckOp a=>[a.Operand], CmpBandOp a=>[a.Left,a.Right,a.Tolerance],
+            RangeOp a=>[a.Value,a.Minimum,a.Maximum], AbsOp a=>[a.Operand],
+            MinOp a=>[a.Left,a.Right], MaxOp a=>[a.Left,a.Right],
+            TritwiseOp a=>[a.Left,a.Right], TritwiseNegOp a=>[a.Operand],
+            TritShiftOp a=>[a.Value,a.Count], TritExtractOp a=>[a.Value,a.Index],
+            TritInsertOp a=>[a.Value,a.Index,a.Digit],
             NegOp a=>[a.Operand], ConvertOp a=>[a.Operand], Cmp3Op a=>[a.Left,a.Right],
             Select3Op a=>[a.Condition,a.Negative,a.Zero,a.Positive],
             _=>throw new NotSupportedException(instruction.GetType().Name)
         };
+    internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available,bool spill=false)
+    {
         static IEnumerable<BranchTarget> Edges(TirTerminator terminator)=>terminator switch
         {
             Branch b=>[b.Target], Switch3 s=>[s.Less,s.Equal,s.Greater], _=>[]
@@ -63,6 +70,8 @@ internal static class CompatRegisterAllocator
             {
                 // A dead definition still writes a register and must preserve live values.
                 Interfere(instruction.Dest!,live);
+                // Software sequences may overwrite their result before the final operand read.
+                if(TernaryScalarLowering.ResultType(instruction) is not null)Interfere(instruction.Dest!,Uses(instruction));
                 live.Remove(instruction.Dest!);live.UnionWith(Uses(instruction));Clique(live);
             }
             // All edge destinations need distinct registers, including unused parameters.
@@ -77,9 +86,9 @@ internal static class CompatRegisterAllocator
                 .ThenByDescending(n=>graph[n].Count).First();
             var used=graph[name].Where(colors.ContainsKey).Select(n=>colors[n]).ToHashSet();
             int color=Enumerable.Range(0,available.Length).FirstOrDefault(c=>!used.Contains(c),-1);
-            if(color<0)throw new NotSupportedException("Compatibility register allocation exceeded 20 registers for interfering values (no spilling).");
-            colors.Add(name,color);
+            if(color<0 && !spill)throw new NotSupportedException($"Scalar register allocation exceeded {available.Length} registers for interfering values (no spilling).");
+            colors.Add(name,color<0 ? available.Length+colors.Count : color);
         }
-        return colors.ToDictionary(p=>p.Key,p=>"x"+available[p.Value],StringComparer.Ordinal);
+        return colors.ToDictionary(p=>p.Key,p=>p.Value<available.Length ? "x"+available[p.Value] : "spill"+p.Value,StringComparer.Ordinal);
     }
 }
