@@ -12,7 +12,7 @@ Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub
 |---|---|---|---|
 | [Reconcile language contracts and publish a backend capability matrix](https://github.com/actionjdjackson/TRIAD/issues/2) | P1 | documentation and conformance | None |
 | [Automate portable regression tests and pinned backend validation](https://github.com/actionjdjackson/TRIAD/issues/3) | P1 | validation | None |
-| [Specify checked RV32I buffer memory layout and runtime contract](https://github.com/actionjdjackson/TRIAD/issues/4) | P1 | design | None |
+| [Specify checked RV32I buffer memory layout and runtime contract](https://github.com/actionjdjackson/TRIAD/issues/4) ([approved contract](rv32-buffer-contract.md)) | P1 | design | None |
 | [Implement checked scalar TIR buffers in the shared RV32I emitter](https://github.com/actionjdjackson/TRIAD/issues/5) | P1 | implementation | #4 |
 | [Lower source-array copy and mutation operations to the RV32I buffer runtime](https://github.com/actionjdjackson/TRIAD/issues/6) | P2 | implementation | #5 |
 | [Establish matching direct-native REBEL6 execution validation](https://github.com/actionjdjackson/TRIAD/issues/7) | P1 | validation | None |

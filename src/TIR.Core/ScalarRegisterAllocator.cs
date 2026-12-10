@@ -5,7 +5,8 @@ internal static class ScalarRegisterAllocator
 {
         internal static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
         {
-            ConstOp=>[], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
+            ConstOp=>[], AllocOp a=>[a.Count], LengthOp a=>[a.Buffer], LoadOp a=>[a.Buffer,a.Index],
+            StoreOp a=>[a.Buffer,a.Index,a.Value], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
             MulOp a=>[a.Left,a.Right], DivOp a=>[a.Left,a.Right], RemOp a=>[a.Left,a.Right],
             EnumCheckOp a=>[a.Operand], CmpBandOp a=>[a.Left,a.Right,a.Tolerance],
             RangeOp a=>[a.Value,a.Minimum,a.Maximum], AbsOp a=>[a.Operand],
@@ -47,7 +48,10 @@ internal static class ScalarRegisterAllocator
             {
                 var live=LiveOut(block);
                 foreach(var instruction in block.Instructions.Reverse())
-                {live.Remove(instruction.Dest!);live.UnionWith(Uses(instruction));}
+                {
+                    if(instruction.Dest is { } destination)live.Remove(destination);
+                    live.UnionWith(Uses(instruction));
+                }
                 if(!entry[name].SetEquals(live)){entry[name]=live;changed=true;}
             }
         }while(changed);
@@ -69,10 +73,14 @@ internal static class ScalarRegisterAllocator
             foreach(var instruction in block.Instructions.Reverse())
             {
                 // A dead definition still writes a register and must preserve live values.
-                Interfere(instruction.Dest!,live);
-                // Software sequences may overwrite their result before the final operand read.
-                if(TernaryScalarLowering.ResultType(instruction) is not null)Interfere(instruction.Dest!,Uses(instruction));
-                live.Remove(instruction.Dest!);live.UnionWith(Uses(instruction));Clique(live);
+                if(instruction.Dest is { } destination)
+                {
+                    Interfere(destination,live);
+                    // Software sequences may overwrite their result before the final operand read.
+                    if(TernaryScalarLowering.ResultType(instruction) is not null)Interfere(destination,Uses(instruction));
+                    live.Remove(destination);
+                }
+                live.UnionWith(Uses(instruction));Clique(live);
             }
             // All edge destinations need distinct registers, including unused parameters.
             Clique(live.Concat(block.Parameters.Select(p=>p.Name)));

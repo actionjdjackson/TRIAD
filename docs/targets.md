@@ -89,13 +89,42 @@ RV32I shares one emitter between target compilation and the compatibility harnes
 with 20 reusable registers (18 when binary tritwise operations need extra scratch),
 plus [bounded stack spilling](rv32-stack-spilling.md) under register pressure.
 Native REBEL6 shares the allocator and parallel-copy scheduler, using 21 registers.
-Neither spills. Native emission retains its 400-line cap; RV32I uses nearby
-conditional-branch stubs, a 64-block limit, and a 40,000-line jump-reach cap.
+Neither spills. Native emission retains its 400-line cap; RV32I uses nearby conditional-branch stubs, a 64-block limit, and a 40,000-line
+jump-reach cap.
 See [RV32I consolidation](rv32-consolidation.md).
 
-Typed memory remains unsupported by REBEL6 and RV32I. MacOS_ARM64 now supports
-typed buffers as described below. Scalar widths above 12 trits remain unsupported
-by all three native targets.
+The shared RV32I emitter supports `mem.alloc`, `mem.len`, `mem.load`, and
+`mem.store` for `buf<bool>`, `buf<trit>`, and `buf<ti<N>>` where `1 <= N <= 19`.
+Memory instructions consume one TIR step each, matching the interpreter. The
+backend uses a 65,536-byte stack-relative arena, with default compile-time
+budgets of 6,384 cells and 10,000 allocations; their sum must not exceed
+16,384. Both `R2RBackend.Emit` and `Rebel6Rv32CompatBackend.Emit/Compile` accept
+`maxCells` and `maxAllocations`. Allocation, bounds, and `mem.len` overflow traps
+use statuses 8, 9, 10, and 1 respectively. See the [RV32I buffer contract](rv32-buffer-contract.md)
+for layout, limits, and exact trap ordering.
+
+For example, the following TIR round-trip is supported by RV32I:
+
+```tir
+func @buffer_roundtrip() -> trit {
+  entry:
+    %one: ti<12> = const 1
+    %zero: ti<12> = const 0
+    %value: trit = const -1
+    %buffer: buf<trit> = mem.alloc %one
+    mem.store %buffer, %zero, %value
+    %result: trit = mem.load %buffer, %zero
+    ret %result
+}
+```
+
+In contrast, `buf<tf<3,2>>` and `ti<20>` count/index values are valid in some
+general TIR programs but are rejected by this RV32I subset before assembly is
+emitted. Direct native REBEL6 emission also continues to reject all buffers.
+
+MacOS_ARM64 also supports typed buffers as described below. RV32I scalar types
+remain limited to widths through ti<19>; scalar widths above 12 trits remain unsupported by
+direct native REBEL6 and MacOS_ARM64's C11 path.
 `trit.mul` is a per-digit logical operation, distinct from integer `tmul.checked`.
 
 ## Checked scalar arithmetic
@@ -145,6 +174,9 @@ with its exit status also copied to `a0`. A trapped result is zero.
 | 5 | Negative digit shift/rotation count |
 | 6 | Digit index outside the value width |
 | 7 | Division or remainder by zero |
+| 8 | Invalid allocation size |
+| 9 | Memory budget or arena exhausted |
+| 10 | Buffer index out of bounds |
 
 Traps occur only on executed paths, after the instruction-budget check. Unit
 checks compare emitted instruction semantics with the interpreter, including

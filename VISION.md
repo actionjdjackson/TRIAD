@@ -21,7 +21,7 @@ Baseline: commit e1d3e5b. This is an implementation snapshot, not a new language
 - Source supports typed scalars and ternary floats, bool short-circuit logic, polarity control flow, lexical algebra scopes, enums, arrays, text, modules, value structs, methods, and statically resolved protocols within documented limits.
 - TIR provides typed SSA, validation, checked scalar operations, typed buffers, and bounded reference execution.
 - The Apple Silicon path supports host execution, including a NativeAOT path for richer features; it is not direct REBEL6 execution.
-- Program RV32I emission and the RV32I-to-REBEL6 compatibility harness share an emitter. Scalar register spilling uses a bounded 2,032-unit frame. This does not yet implement source-array memory on these targets.
+- Program RV32I emission and the RV32I-to-REBEL6 compatibility harness share an emitter. The RV32I path supports bounded scalar TIR buffers; scalar spilling remains in its disjoint 2,032-byte frame region. Source-array memory is not yet implemented on these targets.
 - Direct native REBEL6 emits assembly for the pinned Workbench ISA. Assembly/encoding checks exist; matching native execution is still unverified.
 - The recorded stack-spilling validation passed 855 tests and 873 dual-simulator cases. These are dated results, not a promise that every future checkout has been tested.
 

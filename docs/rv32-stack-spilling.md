@@ -5,11 +5,19 @@ The shared RV32I emitter uses a compiler-owned, downward-growing stack frame whe
 ## Stack convention
 
 - Use the simulator-provided initial `sp`; never hard-code a memory address.
-- Reserve a frame rounded up to 16 address units with `addi sp, sp, -frame`.
+- For scalar-only programs, reserve the spill frame rounded up to 16 bytes with
+  `addi sp, sp, -frame`.
 - Each spilled scalar has a distinct four-byte word slot, accessed with RV32I `sw` and `lw` at nonnegative offsets from the adjusted `sp`. Signed scalar values retain their integer representation; these are not packed ternary digits.
-- Limit frames to 2,032 address units (508 slots), with offsets at most 2,028. Both allocation and release fit signed 12-bit immediates.
+- Limit spill storage to 2,032 bytes (508 slots), with offsets at most 2,028.
+  Spill-only allocation and release fit signed 12-bit immediates.
 - Release the frame exactly once at the common exit, before result/status handling, including arithmetic traps and execution-limit exits.
-- Keep `ra` untouched. No frame pointer, nested calls, recursion, callee-saved register contract, heap, or external-function ABI is provided.
+- Keep `ra` untouched. No frame pointer, nested calls, recursion, callee-saved register contract, general-purpose heap, or external-function ABI is provided.
+
+Programs using TIR buffers reserve a larger 67,584-byte frame with register
+spills at offsets 0–2,031, runtime state at 2,032–2,047, and the bounded buffer
+arena at 2,048–67,583. The arena layout, budgets, and startup image check are
+specified in the [RV32I buffer contract](rv32-buffer-contract.md). The larger
+reservation is released at the same common exit, including memory traps.
 
 The translator preserves word load/store offsets. Its REBEL6 simulator initializes `sp` differently from RV32I; this convention preserves the incoming alignment rather than promising binary 16-byte absolute alignment on REBEL6. The frame size is a multiple of 16 on both paths.
 
@@ -25,6 +33,8 @@ This is deterministic greedy spilling, without spill-cost optimization, remateri
 
 Tests exercise adjacent slots, signed 32-bit extremes, the far end of the maximum frame, stack restoration, scalar helpers under pressure, traps, budget exhaustion, and 24-parameter loop rotations across register/stack locations. The integration harness runs the same assembly on both upstream simulators and compares against the TIR interpreter; it also checks that spilled programs restore their incoming stack pointer.
 
-Direct native REBEL6 emission still rejects register exhaustion. Source-level buffers, arrays, strings, and floating-point memory are not enabled by compiler spill slots.
+Direct native REBEL6 emission still rejects register exhaustion. Source arrays,
+strings, and floating-point memory remain unsupported on the RV32I path; the
+typed TIR buffer arena is separate from compiler spill slots.
 
 Validation on December 10, 2026: all 855 Release tests passed with no skips. The integration test passed 873 cases through both unmodified simulators and rejected a deliberately corrupted oracle. Results are in each test project's ignored `TestResults/stack-spills-full_*.trx` files.

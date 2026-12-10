@@ -53,6 +53,51 @@ public sealed class Rebel6Rv32CompatBackendTests
         _=Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(20));
         StringAssert.Contains(Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(21)),"sw ");
     }
+
+    [TestMethod]
+    public void MemoryOracleUsesTargetBudgetsAndMapsMemoryTraps()
+    {
+        static ValidatedProgram P(string body,string type="ti<12>")=>
+            TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
+        var value=Rebel6Rv32CompatBackend.Compile(P("""
+            %n: ti<12> = const 1 %i: ti<12> = const 0
+            %v: ti<12> = const 42 %b: buf<ti<12>> = mem.alloc %n
+            mem.store %b, %i, %v %r: ti<12> = mem.load %b, %i ret %r
+            """));
+        Assert.AreEqual(0,value.ExpectedStatus);
+        Assert.AreEqual(new BigInteger(42),value.ExpectedValue!.Value.Number);
+        var limited=Rebel6Rv32CompatBackend.Compile(P(
+            "%n: ti<12> = const 1 %b: buf<trit> = mem.alloc %n %r: ti<12> = const 0 ret %r"),maxCells:0);
+        Assert.AreEqual(9,limited.ExpectedStatus);
+        var negative=Rebel6Rv32CompatBackend.Compile(P(
+            "%n: ti<12> = const -1 %b: buf<trit> = mem.alloc %n %r: ti<12> = const 0 ret %r"));
+        Assert.AreEqual(8,negative.ExpectedStatus);
+        var bounds=Rebel6Rv32CompatBackend.Compile(P(
+            "%n: ti<12> = const 0 %i: ti<12> = const 0 %b: buf<trit> = mem.alloc %n %r: trit = mem.load %b, %i ret %r","trit"));
+        Assert.AreEqual(10,bounds.ExpectedStatus);
+        var negativeIndex=Rebel6Rv32CompatBackend.Compile(P(
+            "%n: ti<12> = const 1 %i: ti<12> = const -1 %b: buf<trit> = mem.alloc %n %r: trit = mem.load %b, %i ret %r","trit"));
+        Assert.AreEqual(10,negativeIndex.ExpectedStatus);
+        var overflow=Rebel6Rv32CompatBackend.Compile(P(
+            "%n: ti<12> = const 3 %b: buf<trit> = mem.alloc %n %r: ti<1> = mem.len %b ret %r","ti<1>"));
+        Assert.AreEqual(1,overflow.ExpectedStatus);
+    }
+
+    [TestMethod]
+    public void MemoryInstructionsRetainOneStepTrapPrecedence()
+    {
+        var p=TirParser.ParseAndValidate("""
+            func @f() -> ti<12> {
+              entry:
+                %n: ti<12> = const -1
+                %b: buf<trit> = mem.alloc %n
+                %r: ti<12> = const 0
+                ret %r
+            }
+            """);
+        var artifact=Rebel6Rv32CompatBackend.Compile(p,maxInstructions:1);
+        Assert.AreEqual(2,artifact.ExpectedStatus);
+    }
     [TestMethod]
     [TestCategory("Rebel6Simulator")]
     public void UnmodifiedSimulatorMatchesResultsAndExpectedTraps()
@@ -89,6 +134,12 @@ public sealed class Rebel6Rv32CompatBackendTests
             {Check(Rebel6Rv32CompatBackend.Emit(program),true);cases++;}
             foreach(var program in UnifiedRv32Tests.Cases())
             {Check(Rebel6Rv32CompatBackend.Emit(program),true);cases++;}
+            foreach(var (program,cells,allocations) in MemoryCases())
+            {
+                string assembly=Rebel6Rv32CompatBackend.Emit(program,maxCells:cells,maxAllocations:allocations);
+                CheckMemory(assembly,true);cases++;
+            }
+            CheckMemory(Rebel6Rv32CompatBackend.Emit(TirValidator.Validate(R2RBackendTests.BufferPressureProgram())),true);cases++;
             // Corrupt only the oracle, proving the simulator's pass markers are meaningful.
             Check(Rebel6Rv32CompatBackend.Emit(Program(12,7,5,"tadd.checked")).Replace("li t5, 12","li t5, 11"),false);
             Console.WriteLine($"Passed {cases} RV32I/REBEL6 differential cases and rejected a corrupted oracle.");
@@ -105,7 +156,63 @@ public sealed class Rebel6Rv32CompatBackendTests
                 }
                 else {Assert.AreNotEqual(0,process.ExitCode);StringAssert.Contains(output,"TEST FAILED");}
             }
+            void CheckMemory(string assembly,bool pass)
+            {
+                assembly=assembly.Replace("main:\n","main:\n    addi a0, sp, 0\n");
+                int check=assembly.LastIndexOf("    li t4, ",StringComparison.Ordinal);
+                Assert.IsGreaterThanOrEqualTo(0,check,"Memory oracle marker is missing.");
+                assembly=assembly.Insert(check,"    bne sp, a0, fail\n");
+                Check(assembly,pass);
+            }
         }
         finally {Directory.Delete(directory,true);}
+    }
+
+    private static IEnumerable<(ValidatedProgram Program,long Cells,long Allocations)> MemoryCases()
+    {
+        static ValidatedProgram P(string body,string type="ti<12>")=>
+            TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
+        yield return (P("%n: ti<12> = const 1 %i: ti<12> = const 0 %v: ti<12> = const 42 %c: trit = const 0 %b: buf<ti<12>> = mem.alloc %n mem.store %b, %i, %v %alias: buf<ti<12>> = tselect3 %c, %b, %b, %b %r: ti<12> = mem.load %alias, %i ret %r"),6_384,10_000);
+        yield return (P("%n: ti<12> = const 0 %b: buf<trit> = mem.alloc %n %r: ti<12> = mem.len %b ret %r"),6_384,10_000);
+        yield return (P("%n: ti<12> = const 1 %b: buf<trit> = mem.alloc %n %r: trit = mem.load %b, %n ret %r","trit"),6_384,10_000);
+        yield return (P("%n: ti<12> = const -1 %b: buf<trit> = mem.alloc %n %r: trit = const 0 ret %r","trit"),0,0);
+        yield return (P("%n: ti<12> = const 1 %b: buf<trit> = mem.alloc %n %r: ti<12> = const 0 ret %r"),0,10_000);
+        yield return (P("%n: ti<12> = const 0 %b: buf<trit> = mem.alloc %n %r: ti<12> = const 0 ret %r"),0,0);
+        yield return (P("%n: ti<12> = const 3 %b: buf<trit> = mem.alloc %n %r: ti<1> = mem.len %b ret %r","ti<1>"),6_384,10_000);
+        yield return (P("%n: ti<12> = const 1 %i: ti<12> = const 0 %v: ti<12> = const 17 %b: buf<ti<12>> = mem.alloc %n mem.store %b, %i, %v %other: buf<ti<12>> = mem.alloc %n %r: ti<12> = mem.load %b, %i ret %r"),6_384,10_000);
+        yield return (P("%n: ti<12> = const 1 %i: ti<12> = const -1 %b: buf<trit> = mem.alloc %n %r: trit = mem.load %b, %i ret %r","trit"),6_384,10_000);
+        yield return (TirParser.ParseAndValidate("""
+            func @f() -> ti<12> {
+              entry:
+                %zero: ti<12> = const 0
+                %one: ti<12> = const 1
+                %two: ti<12> = const 2
+                %initial: buf<trit> = mem.alloc %one
+                br loop(%zero, %initial)
+              loop(%i: ti<12>, %previous: buf<trit>):
+                %fresh: buf<trit> = mem.alloc %one
+                %before: trit = mem.load %previous, %zero
+                %next: ti<12> = tadd.checked %i, %one
+                %condition: trit = tcmp3 %next, %two
+                switch3 %condition, loop(%next, %fresh), exit, exit
+              exit:
+                %result: ti<12> = const 0
+                ret %result
+            }
+            """),3,3);
+        yield return (TirParser.ParseAndValidate("""
+            func @f() -> ti<12> {
+              entry:
+                %n: ti<12> = const 1
+                %i: ti<12> = const 0
+                %v: ti<12> = const 42
+                %b: buf<ti<12>> = mem.alloc %n
+                br update(%b)
+              update(%parameter: buf<ti<12>>):
+                mem.store %parameter, %i, %v
+                %result: ti<12> = mem.load %b, %i
+                ret %result
+            }
+            """),6_384,10_000);
     }
 }

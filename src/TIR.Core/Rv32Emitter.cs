@@ -5,13 +5,36 @@ namespace Triad.Tir;
 
 internal static class Rv32Emitter
 {
-    internal static string Emit(ValidatedProgram validated,int maxInstructions,Rebel6CompatArtifact? oracle=null)
+    private const int SpillBytes=2032;
+    private const int BufferControlOffset=2032;
+    private const int BufferArenaOffset=2048;
+    private const int BufferArenaBytes=65_536;
+    private const int ReservedFrameBytes=BufferArenaOffset+BufferArenaBytes;
+    private const int BufferArenaWords=BufferArenaBytes/4;
+
+    internal static string Emit(ValidatedProgram validated,int maxInstructions,Rebel6CompatArtifact? oracle=null,
+        long maxCells=6_384,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if(maxInstructions is <1 or >1_000_000)throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program=validated.Program;
+        bool hasMemory=program.Blocks.Values.SelectMany(block=>block.Instructions)
+            .Any(instruction=>instruction is AllocOp or LengthOp or LoadOp or StoreOp);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
+        if(maxAllocations>BufferArenaWords)
+            throw new ArgumentOutOfRangeException(nameof(maxAllocations),"RV32I memory budgets require maxCells + maxAllocations <= 16,384.");
+        if(maxCells>BufferArenaWords-maxAllocations)
+            throw new ArgumentOutOfRangeException(nameof(maxCells),"RV32I memory budgets require maxCells + maxAllocations <= 16,384.");
         void Type(TirType type)
         {
+            if(type.Kind=="buf")
+            {
+                TirType? element=type.ElementType;
+                if(element==TirType.Bool||element==TirType.Trit||element is {Kind:"ti",Width:>=1 and <=19})
+                    return;
+                throw new NotSupportedException($"RV32I buffers support bool, trit, and ti<1..19> elements, not {type}.");
+            }
             if(!type.IsScalar || type.Width>19)
                 throw new NotSupportedException($"RV32I backend requires bool, trit or ti<1..19>, not {type}.");
         }
@@ -33,7 +56,9 @@ internal static class Rv32Emitter
             foreach(var parameter in block.Parameters)Define(parameter.Name,parameter.Type);
             foreach(var instruction in block.Instructions)
             {
+                if(instruction is StoreOp)continue;
                 var type=instruction switch {
+                    AllocOp a=>a.ResultType,LengthOp a=>a.ResultType,LoadOp a=>a.ResultType,
                     ConstOp c=>c.Value.Type, AddOp a=>a.ResultType, SubOp a=>a.ResultType,
                     NegOp a=>a.ResultType,ConvertOp a=>a.ResultType,EnumCheckOp a=>a.ResultType,Cmp3Op=>TirType.Trit,Select3Op a=>a.ResultType,
                     _=>TernaryScalarLowering.ResultType(instruction)??throw new NotSupportedException($"RV32I backend does not support {instruction.GetType().Name}.")
@@ -53,7 +78,7 @@ internal static class Rv32Emitter
         var slots=registers.Where(p=>p.Value.StartsWith("spill",StringComparison.Ordinal))
             .Select((p,i)=>(p.Key,Offset:i*4)).ToDictionary(p=>p.Key,p=>p.Offset);
         int frame=((slots.Count*4+15)/16)*16;
-        if(frame>2032)throw new NotSupportedException("RV32I spill frame exceeds 2032 bytes.");
+        if(frame>SpillBytes)throw new NotSupportedException($"RV32I spill frame exceeds {SpillBytes} bytes.");
         foreach(var (name,offset) in slots)registers[name]=$"{offset}(sp)";
         var reloads=new Dictionary<string,string>();
         var text=new StringBuilder();
@@ -61,10 +86,10 @@ internal static class Rv32Emitter
         void Line(string s)
         {
             var parts=s.Trim().Split(' ',2);
-            if(parts.Length==2&&parts[0] is "blt" or "beq" or "bne")
+            if(parts.Length==2&&parts[0] is "blt" or "bge" or "beq" or "bne")
             {
                 var args=parts[1].Split(',').Select(x=>x.Trim()).ToArray();string near="near"+branchSerial++;
-                string inverse=parts[0] switch {"blt"=>"bge","beq"=>"bne",_=>"beq"};
+                string inverse=parts[0] switch {"blt"=>"bge","bge"=>"blt","beq"=>"bne",_=>"beq"};
                 text.AppendLine($"    {inverse} {args[0]}, {args[1]}, {near}");
                 text.AppendLine($"    jal zero, {args[2]}");text.AppendLine(near+":");
             }
@@ -109,6 +134,17 @@ internal static class Rv32Emitter
             Li("t3",type.MinValue);OverflowIfLess(register,"t3");
             Li("t3",type.MaxValue);OverflowIfLess("t3",register);
         }
+        void CheckBufferIndex(string handle,string index)
+        {
+            Line($"    addi t3, {R(index)}, 0");
+            JumpIf($"blt t3, zero, out_of_bounds");
+            Line($"    lw t4, 0({R(handle)})");
+            JumpIf($"bge t3, t4, out_of_bounds");
+            Line("    slli t4, t3, 2");
+            Line($"    add t4, {R(handle)}, t4");
+            Line("    addi t4, t4, 4");
+        }
+        void JumpIf(string instruction)=>Line("    "+instruction);
         void Edge(BranchTarget edge)
         {
             ParallelCopies.Emit(program.Blocks[edge.Block].Parameters.Select((p,i)=>(registers[p.Name],registers[edge.Arguments[i]])),"t5",Move);
@@ -117,7 +153,17 @@ internal static class Rv32Emitter
         var scalar=new TernaryScalarLowering(false,Line,Fresh,R,n=>types[n]);
         Line("# TRIAD shared RV32I emitter");
         Line(".text\n.align 6\n.globl main\nmain:");Li("gp",1);Li("tp",maxInstructions);
-        if(frame!=0)Line($"    addi sp, sp, -{frame}");
+        int reservedFrame=hasMemory?ReservedFrameBytes:frame;
+        if(hasMemory)
+        {
+            Li("t0",reservedFrame);Line("    sub sp, sp, t0");
+            Line("    la t0, imageend");JumpIf("blt sp, t0, memory_limit");
+            Li("t0",BufferArenaOffset);Line("    add t0, sp, t0");
+            Line($"    sw t0, {BufferControlOffset}(sp)");
+            Li("t0",maxCells);Line($"    sw t0, {BufferControlOffset+4}(sp)");
+            Li("t0",maxAllocations);Line($"    sw t0, {BufferControlOffset+8}(sp)");
+        }
+        else if(frame!=0)Line($"    addi sp, sp, -{frame}");
         Jump(labels[program.Entry]);
         foreach(var (name,block) in program.Blocks)
         {
@@ -125,10 +171,47 @@ internal static class Rv32Emitter
             foreach(var instruction in block.Instructions)
             {
                 Step();LoadUses(ScalarRegisterAllocator.Uses(instruction));
+                if(instruction is StoreOp store)
+                {
+                    CheckBufferIndex(store.Buffer,store.Index);
+                    Line($"    sw {R(store.Value)}, 0(t4)");
+                    continue;
+                }
                 string dest=slots.ContainsKey(instruction.Dest!)?"x9":registers[instruction.Dest!];
                 if(!scalar.Emit(instruction,dest))
                 switch(instruction)
                 {
+                    case AllocOp allocation:
+                        Line($"    addi t3, {R(allocation.Count)}, 0");
+                        JumpIf("blt t3, zero, invalid_allocation_size");
+                        Line($"    lw t4, {BufferControlOffset+4}(sp)");
+                        JumpIf("blt t4, t3, memory_limit");
+                        Line($"    lw t5, {BufferControlOffset+8}(sp)");
+                        JumpIf("beq t5, zero, memory_limit");
+                        Line("    sub t4, t4, t3");
+                        Line($"    sw t4, {BufferControlOffset+4}(sp)");
+                        Line("    addi t5, t5, -1");
+                        Line($"    sw t5, {BufferControlOffset+8}(sp)");
+                        Line($"    lw t6, {BufferControlOffset}(sp)");
+                        Move(dest,"t6");
+                        Line("    sw t3, 0(t6)");
+                        Line("    addi t4, t6, 4");
+                        string initialize=Fresh(),initialized=Fresh();
+                        Line(initialize+":");JumpIf($"beq t3, zero, {initialized}");
+                        Line("    sw zero, 0(t4)");Line("    addi t4, t4, 4");
+                        Line("    addi t3, t3, -1");Jump(initialize);Line(initialized+":");
+                        Line($"    sw t4, {BufferControlOffset}(sp)");
+                        break;
+                    case LengthOp length:
+                        Line($"    lw t3, 0({R(length.Buffer)})");
+                        Li("t4",length.ResultType.MaxValue);
+                        JumpIf("blt t4, t3, overflow");
+                        Move(dest,"t3");
+                        break;
+                    case LoadOp load:
+                        CheckBufferIndex(load.Buffer,load.Index);
+                        Line($"    lw {dest}, 0(t4)");
+                        break;
                     case ConstOp c:Li(dest,c.Value.Number);break;
                     case AddOp a:Line($"    add {dest}, {R(a.Left)}, {R(a.Right)}");Check(dest,a.ResultType);break;
                     case SubOp a:Line($"    sub {dest}, {R(a.Left)}, {R(a.Right)}");Check(dest,a.ResultType);break;
@@ -163,10 +246,11 @@ internal static class Rv32Emitter
                     Edge(s.Greater);Line(less+":");Edge(s.Less);Line(equal+":");Edge(s.Equal);break;
             }
         }
-        foreach(var (label,status) in new[]{("overflow",1),("limit",2),("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7),("invalid_enum",13)})
+        foreach(var (label,status) in new[]{("overflow",1),("limit",2),("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7),("invalid_allocation_size",8),("memory_limit",9),("out_of_bounds",10),("invalid_enum",13)})
         {Line(label+":");Li("a1",status);Li("a4",0);Jump("verify");}
         Line("verify:");
-        if(frame!=0)Line($"    addi sp, sp, {frame}");
+        if(reservedFrame>2047){Li("t0",reservedFrame);Line("    add sp, sp, t0");}
+        else if(reservedFrame!=0)Line($"    addi sp, sp, {reservedFrame}");
         if(oracle is null)
         {
             // Preserve the existing R2R program ABI: gp=status, a1=result.
@@ -179,7 +263,8 @@ internal static class Rv32Emitter
             Jump("pass");
             Line("fail:");Li("a0",1);Line("    ecall\npass:");Li("a0",0);Line("    ecall");
         }
-        Line(".data");
+        if(hasMemory){Line(".data");Line("    .word 0");Line("imageend:");}
+        else Line(".data");
         if(text.ToString().Split('\n').Length>40000)throw new NotSupportedException("RV32I image exceeds the bounded jump-reach limit.");
         return text.ToString();
     }
