@@ -1,4 +1,6 @@
-# TRIAD / TIR — Steps 1–4
+# TRIAD / TIR
+
+Start with the [project vision](VISION.md), [shared roadmap](docs/roadmap.md), and [contribution guide](CONTRIBUTING.md). Codex, Astra, and Copilot share the instructions in [AGENTS.md](AGENTS.md). The original prototype notes below are historical; current target limits are documented in [target contracts](docs/targets.md).
 
 A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches, block parameters, Step 2 checked arithmetic and explicit numeric conversions, and a Step 3 textual parser and file runner.
 
