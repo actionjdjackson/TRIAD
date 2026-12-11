@@ -984,3 +984,9 @@ in TIR; constants that fit one 27-trit word and RAM-bounded mem.len results
 are accepted losslessly, but arbitrary wider arithmetic, block parameters,
 returns and buffer elements remain unsupported. Concatenation and slicing
 (including push/pop) are still unsupported. See examples/ternary-vm/typed-print.triad.
+
+
+## UTF-9T literal and output extension
+
+See [ternary-vm-utf9t.md](ternary-vm-utf9t.md) for the version-2 SYS 7 ABI,
+immutable literal pool, memory layout, validation and remaining limitations.

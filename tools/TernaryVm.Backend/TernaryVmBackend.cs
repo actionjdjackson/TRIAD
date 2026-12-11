@@ -3,6 +3,7 @@ using System.Text;
 using System.Numerics;
 using Triad.Float;
 using Triad.Tir;
+using Triad.Text;
 
 namespace Triad.TernaryVm;
 
@@ -31,11 +32,14 @@ public static class TernaryVmBackend
         if (program.ReturnType != TirType.Void) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
         bool usesBuffers = false;
+        bool usesStrings = false;
+        var literals = new List<TextConstOp>();
         var types = new Dictionary<string, TirType>(StringComparer.Ordinal);
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         void Define(string name, TirType type, bool boundedWide = false)
         {
             if (type.Kind == "buf") { CheckType(type.ElementType!); usesBuffers = true; }
+            else if (type == TirType.String) usesStrings = true;
             else if (!boundedWide) CheckType(type);
             usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
             types.Add(name, type);
@@ -50,6 +54,7 @@ public static class TernaryVmBackend
                 TirType type = instruction switch
                 {
                     BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                    TextConstOp a when a.Value.Type == TirType.String => a.Value.Type,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -70,6 +75,7 @@ public static class TernaryVmBackend
                     _ => false
                 });
                 Define(instruction.Dest!, type, boundedWide);
+                if (instruction is TextConstOp literal) literals.Add(literal);
             }
             if (block.Terminator is not (Branch or Switch3 or Return or ReturnVoid))
                 throw new NotSupportedException("Unsupported Ternary VM terminator.");
@@ -77,7 +83,9 @@ public static class TernaryVmBackend
 
         bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
             .OfType<PrintOp>().Any(p => types[p.Value].Kind is "bool" or "buf");
-        int imageVersion = usesFloat || usesExtendedMonitor ? 2 : 1;
+        int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
+
+        usesBuffers |= usesStrings;
 
         // Conservative baseline: each SSA value has a permanent spill home.
         // Edge staging implements simultaneous copies even on cyclic backedges.
@@ -194,6 +202,13 @@ public static class TernaryVmBackend
             Line("LI r7, 0 ; heap-start relocation");
             Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
         }
+        // Literal SSA homes are initialized to a null pointer, then allocated
+        // lazily on first execution. A loop reuses its immutable descriptor.
+        if (literals.Count != 0)
+        {
+            Line("LI r0, 0");
+            foreach (var literal in literals) Store(literal.Dest!);
+        }
         Line($"BR {labels[program.Entry]}");
         foreach (var (name, block) in program.Blocks)
         {
@@ -216,13 +231,41 @@ public static class TernaryVmBackend
                     case PrintOp a:
                         Load(a.Value, 0);
                         var printType = types[a.Value];
-                        if (printType.Kind == "buf")
+                        if (printType == TirType.String)
+                        {
+                            Line("MOV r3, r7"); Line("SYS 7");
+                        }
+                        else if (printType.Kind == "buf")
                         {
                             Line($"LI r2, {ElementTag(printType.ElementType!)}");
                             Line("MOV r3, r7"); Line("SYS 6");
                         }
                         else Line(printType.IsFloat ? "SYS 4" : printType.Kind == "bool" ? "SYS 5" : "SYS 2");
                         break;
+                    case TextConstOp a:
+                    {
+                        var packed = Utf9TEncoding.Instance.Encode(a.Value.Text!);
+                        int size = checked(3 + packed.Words.Length);
+                        if (size > TernaryVmMachine.RamWordCount)
+                            throw new NotSupportedException("UTF-9T literal exceeds VM RAM capacity.");
+                        string cached = Fresh();
+                        Load(a.Dest!, 0); Line($"BRP r0, {cached}");
+                        Line("SUB r2, r6, r7"); Line($"LI r1, {size}");
+                        Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
+                        Line("MOV r4, r7");
+                        void WriteWord(long value, int offset)
+                        {
+                            Line($"LI r0, {value.ToString(CultureInfo.InvariantCulture)}");
+                            Line($"ST r0, r4, {offset}");
+                        }
+                        WriteWord(packed.ScalarCount, 0);
+                        WriteWord(packed.EncodingId, 1);
+                        WriteWord(packed.CodeUnitCount, 2);
+                        for (int i = 0; i < packed.Words.Length; i++) WriteWord(packed.Words[i], i + 3);
+                        Line($"ADDI r7, r7, {size}");
+                        Line("MOV r0, r4"); Line(cached + ":");
+                        break;
+                    }
                     case ConstOp a: Line($"LI r0, {a.Value.Number.ToString(CultureInfo.InvariantCulture)}"); break;
                     case FloatConstOp a:
                         FloatConstant(FloatRounder.Round(a.Value, a.ResultType.FloatFormat, a.Rounding)); break;

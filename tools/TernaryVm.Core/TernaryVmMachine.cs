@@ -1,4 +1,5 @@
 using System.Globalization;
+using Triad.Text;
 using System.Text;
 
 namespace Triad.TernaryVm;
@@ -491,6 +492,9 @@ public sealed class TernaryVmMachine
             case 6 when ImageVersion == 2:
                 WriteBuffer(nextProgramCounter);
                 return;
+            case 7 when ImageVersion == 2:
+                WriteUtf9T(nextProgramCounter);
+                return;
             default:
                 SetTrap(TernaryVmTrap.InvalidSystemCall);
                 return;
@@ -545,6 +549,35 @@ public sealed class TernaryVmMachine
                 return false;
 
         return long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
+    // r0 = immutable text descriptor address; r3 = exclusive allocated heap end.
+    private void WriteUtf9T(int nextProgramCounter)
+    {
+        long address = TernaryVmInteger.ToInt64(registers[0]);
+        long end = TernaryVmInteger.ToInt64(registers[3]);
+        if (end < imageEnd || end > stackPointer || address < imageEnd || address > end - 3)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        int start = (int)address;
+        long scalars = TernaryVmInteger.ToInt64(memory[start]);
+        long encoding = TernaryVmInteger.ToInt64(memory[start + 1]);
+        long units = TernaryVmInteger.ToInt64(memory[start + 2]);
+        if (encoding != Utf9TEncoding.Id || scalars < 0 || units < 0 || scalars > units || units > 2 * scalars)
+        { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+        long words = (units + 2) / 3;
+        if (words > end - address - 3)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        var payload = new long[(int)words];
+        for (int i = 0; i < payload.Length; i++)
+            payload[i] = TernaryVmInteger.ToInt64(memory[start + 3 + i]);
+        string decoded;
+        try
+        {
+            var packed = new PackedTernaryText((int)encoding, (int)scalars, (int)units, payload);
+            decoded = Utf9TEncoding.Instance.Decode(packed);
+        }
+        catch (FormatException) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+        WriteLine(decoded, nextProgramCounter);
     }
 
     private void WriteBoolean(int nextProgramCounter)

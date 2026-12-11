@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../TernaryAlu/TernaryAlu.csproj" />
       <ProjectReference Include="../../src/TRIAD.Float/TRIAD.Float.csproj" />
+    <ProjectReference Include="../../src/TRIAD.Text/TRIAD.Text.csproj" />
   </ItemGroup>
 </Project>

@@ -92,8 +92,8 @@ public static class TernaryVmInstructionCodec
                 break;
             case TernaryVmOpcode.SystemCall:
                 EnsureUnused(instruction, hasRegisters: false, hasImmediate: true, nameof(instruction));
-                if (instruction.Immediate is < 1 or > 6)
-                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1 through 6.");
+                if (instruction.Immediate is < 1 or > 7)
+                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1 through 7.");
                 // Preserve the original two-trit field; use its following reserved trit as the high digit.
                 long high = instruction.Immediate > 4 ? 1 : 0;
                 WriteBalanced(digits, 3, 2, instruction.Immediate - 9 * high);
@@ -256,7 +256,7 @@ public static class TernaryVmInstructionCodec
             long extension = ReadBalanced(digits, 5, 1);
             serviceId += 9 * extension;
             RequireZero(digits, 6, 21);
-            if (extension != 0 && serviceId is not (5 or 6))
+            if (extension != 0 && serviceId is not (5 or 6 or 7))
                 throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid extended monitor service encoding.");
         }
         else RequireZero(digits, 5, 22);

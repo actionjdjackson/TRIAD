@@ -121,7 +121,7 @@ public sealed class TernaryVmPrintTests
     {
         foreach (string source in new[] {
             "func main() -> void { let x: tf<18,9> = 1.0; print(x); return; }",
-            "func main() -> void { print(\"hello\"); return; }" })
+            "func main() -> void { let a: string = \"hello\"; print(a + a); return; }" })
             Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(TriadCompiler.Compile(source).Validated));
         var buffer = TirParser.ParseAndValidate("func @f() -> void { entry: %n: ti<12> = const 1 %b: buf<string> = mem.alloc %n print %b ret }");
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(buffer));

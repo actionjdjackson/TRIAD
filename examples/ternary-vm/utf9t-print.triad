@@ -1,0 +1,11 @@
+// UTF-9T strings in packed 27-trit VM memory.
+func main() -> ti<12> {
+    let greeting: string = "Hello, ternary world!";
+    print(greeting);
+    print("Greek: λόγος");
+    print("Hebrew: בראשית");
+    print("Chinese: 世界");
+    print("Emoji: 😀");
+    print("");
+    return 0;
+}
