@@ -4,12 +4,15 @@ namespace Triad.TernaryVm;
 
 public sealed class TernaryVmAssembler
 {
-    public TernaryVmImage Assemble(string source)
+    public TernaryVmImage Assemble(string source, int? imageVersion = null)
     {
         ArgumentNullException.ThrowIfNull(source);
+        if (imageVersion is not (null or 1 or 2))
+            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1 and 2.");
         var labels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var parsedLines = new List<ParsedLine>();
         int address = 0;
+        bool usesFloat = false;
         using var reader = new StringReader(source);
 
         string? text;
@@ -36,6 +39,14 @@ public sealed class TernaryVmAssembler
                     continue;
 
                 var parsed = new ParsedLine(lineNumber, address, tokens[0].ToUpperInvariant(), tokens[1..]);
+                if (parsed.Mnemonic == "FLI" || FloatFunction(parsed.Mnemonic) is not null)
+                {
+                    usesFloat = true;
+                    if (imageVersion == 1) throw Error(lineNumber, "Float assembly requires image version 2.");
+                }
+                if (parsed.Mnemonic == "FLI")
+                    parsed = parsed with { Mnemonic = "LI", Operands = [parsed.Operands.Length > 0 ? parsed.Operands[0] : "",
+                        FloatLiteral(parsed).ToString(CultureInfo.InvariantCulture)] };
                 int instructionCount = GetInstructionCount(parsed);
                 if (instructionCount > TernaryVmMachine.RamWordCount - address)
                     throw Error(lineNumber, $"Program exceeds the {TernaryVmMachine.RamWordCount}-word image limit.");
@@ -72,14 +83,20 @@ public sealed class TernaryVmAssembler
             }
         }
 
-        TernaryVmImageCodec.ValidateBranchTargets(words);
-        return new TernaryVmImage(words);
+        int version = imageVersion ?? (usesFloat ? 2 : 1);
+        TernaryVmImageCodec.ValidateBranchTargets(words, version);
+        return new TernaryVmImage(words, version: version);
     }
 
     private static void Emit(ParsedLine line, IReadOnlyDictionary<string, int> labels, List<TritNumber> words)
     {
         string[] operands = line.Operands;
         TernaryVmInstruction instruction;
+        if (FloatFunction(line.Mnemonic) is { } function)
+        {
+            EmitFloat(line, function, words);
+            return;
+        }
         switch (line.Mnemonic)
         {
             case "HALT":
@@ -183,6 +200,89 @@ public sealed class TernaryVmAssembler
         }
 
         Add(instruction, words);
+    }
+
+    private static TernaryVmFloatFunction? FloatFunction(string mnemonic) => mnemonic switch
+    {
+        "FADD" => TernaryVmFloatFunction.Add, "FSUB" => TernaryVmFloatFunction.Subtract,
+        "FMUL" => TernaryVmFloatFunction.Multiply, "FDIV" => TernaryVmFloatFunction.Divide,
+        "FNEG" => TernaryVmFloatFunction.Negate, "FCMP" => TernaryVmFloatFunction.Compare,
+        "FCLASS" => TernaryVmFloatFunction.Classify, "ITOF" => TernaryVmFloatFunction.FromInteger,
+        "FTOI" => TernaryVmFloatFunction.ToInteger, "FCHK" => TernaryVmFloatFunction.Check,
+        _ => null
+    };
+
+    private static int NamedMode(ParsedLine line, string value, params string[] names)
+    {
+        int mode = Array.FindIndex(names, n => string.Equals(value, n, StringComparison.OrdinalIgnoreCase));
+        if (mode < 0) throw Error(line.LineNumber, $"Invalid {line.Mnemonic} mode '{value}'.");
+        return mode;
+    }
+
+    private static void EmitFloat(ParsedLine line, TernaryVmFloatFunction function, List<TritNumber> words)
+    {
+        var operands = line.Operands;
+        bool binary = function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
+            TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;
+        int count = function == TernaryVmFloatFunction.Check ? 1 : binary ? 4 :
+            function is TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.Classify ? 3 : 2;
+        RequireCount(line, count);
+        int mode = function switch
+        {
+            TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or TernaryVmFloatFunction.Multiply or
+            TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.FromInteger =>
+                NamedMode(line, operands[^1], "EvenRank", "TowardZero"),
+            TernaryVmFloatFunction.Compare =>
+                NamedMode(line, operands[^1], "equal", "notEqual", "less", "lessEqual", "greater", "greaterEqual", "ordered", "unordered"),
+            TernaryVmFloatFunction.Classify =>
+                NamedMode(line, operands[^1], "nan", "infinity", "finite", "zero", "normal", "subnormal"),
+            _ => 0
+        };
+        int destination = function == TernaryVmFloatFunction.Check ? 0 : ParseRegister(line, operands[0]);
+        int source = ParseRegister(line, operands[function == TernaryVmFloatFunction.Check ? 0 : 1]);
+        Add(new(TernaryVmOpcode.Float, destination, source,
+            binary ? ParseRegister(line, operands[2]) : 0, FloatFunction: function, Mode: mode), words);
+    }
+
+    private static long FloatLiteral(ParsedLine line)
+    {
+        if (line.Operands.Length is not (2 or 3)) throw Error(line.LineNumber, "FLI expects a register, literal, and explicit rounding for finite values.");
+        string token = line.Operands[1];
+        var format = new Triad.Float.FloatFormat(21, 6);
+        Triad.Float.TernaryFloat value;
+        if (token.ToLowerInvariant() is "nan" or "+inf" or "-inf")
+        {
+            RequireCount(line, 2);
+            value = token.ToLowerInvariant() switch
+            {
+                "nan" => Triad.Float.TernaryFloat.NaN(format),
+                "+inf" => Triad.Float.TernaryFloat.PositiveInfinity(format),
+                _ => Triad.Float.TernaryFloat.NegativeInfinity(format)
+            };
+        }
+        else
+        {
+            RequireCount(line, 3);
+            int mode = NamedMode(line, line.Operands[2], "EvenRank", "TowardZero");
+            if (token.Length > 1024 || !System.Text.RegularExpressions.Regex.IsMatch(token,
+                @"^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+                throw Error(line.LineNumber, "Invalid decimal/scientific float literal (maximum 1024 characters).");
+            string[] pieces = token.Split(['e', 'E']);
+            int exponent = 0;
+            if (pieces.Length == 2 && (!int.TryParse(pieces[1], NumberStyles.AllowLeadingSign,
+                    CultureInfo.InvariantCulture, out exponent) || exponent is < -4096 or > 4096))
+                throw Error(line.LineNumber, "Float literal exponent must be -4096..4096.");
+            int dot = pieces[0].IndexOf('.');
+            int fractional = dot < 0 ? 0 : pieces[0].Length - dot - 1;
+            var numerator = System.Numerics.BigInteger.Parse(pieces[0].Replace(".", ""), CultureInfo.InvariantCulture);
+            int scale = exponent - fractional;
+            var rational = scale >= 0
+                ? new Triad.Float.Rational(numerator * System.Numerics.BigInteger.Pow(10, scale), 1)
+                : new Triad.Float.Rational(numerator, System.Numerics.BigInteger.Pow(10, -scale));
+            value = Triad.Float.FloatRounder.Round(rational, format, (Triad.Float.TieMode)mode);
+        }
+        return checked((long)(value.Exponent * System.Numerics.BigInteger.Pow(3, 21) + value.Significand));
     }
 
     private static void EmitLoadImmediate(ParsedLine line, int destination, long value, List<TritNumber> words)

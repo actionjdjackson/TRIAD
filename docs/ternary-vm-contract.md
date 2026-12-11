@@ -1,7 +1,8 @@
 # Ternary CPU VM contract
 
 Status: v0.1 headless milestone contract. This milestone implements the VM
-core, encoded image loader/writer, assembler, CLI, and initial scalar TIR backend.
+core, encoded image loader/writer, assembler, CLI, initial integer scalar TIR backend,
+and version-2 F27 assembly execution.
 The GUI remains deferred. Nothing here changes approved TRIAD language semantics
 or claims hardware behavior.
 
@@ -112,7 +113,7 @@ words <count>
 ```
 
 Each following code line contains exactly 27 characters from `-`, `0`, and
-`+`. The loader accepts only version 1, requires the entry to be inside the
+`+`. The loader accepts versions 1 and 2, preserves the version, requires the entry to be inside the
 image, rejects images larger than RAM, loads words beginning at address 0, and
 zero-fills the rest of RAM. There is no separate static-data segment in v0.1.
 
@@ -154,8 +155,8 @@ dotnet run --project tools/TernaryVm/TernaryVm.csproj -c Release -- run /tmp/sum
 Each instruction occupies exactly one 27-trit word. Its three-trit opcode is
 decoded as a balanced value in -13 through +13; adding 13 gives the opcode ID.
 Opcode ID 13 (the all-zero opcode field) is invalid, so zero-filled RAM cannot
-accidentally execute as a valid instruction. IDs 0 and 26 are reserved and
-also trap if executed.
+accidentally execute as a valid instruction. ID 0 is reserved; ID 26 is invalid
+in version 1 and selects the F27 extension in version 2.
 
 The two-trit register selector uses all nine balanced values from -4 through
 +4, mapped to `r0` through `r8`. Instruction formats are selected by opcode:
@@ -222,7 +223,7 @@ protection. `LDSP`/`STSP` must address an allocated stack word between the
 current SP and 4095. `ADJSP` may not move SP above 4096 or below `imageEnd`.
 The monitor is not mapped into RAM.
 
-Opcode 13 is invalid, and opcode IDs 0 and 26 are reserved. Reserved fields
+Opcode 13 is invalid and opcode ID 0 is reserved; ID 26 requires version 2. Reserved fields
 and selectors outside their format trap as `InvalidEncoding`. `TRAP 1` raises
 `ExplicitTrap`; `TRAP 2` raises `TirInstructionLimit`; other trap codes are
 invalid encodings. An instruction that traps does not update its destination
@@ -284,9 +285,9 @@ the validated TIR subset; the VM has no `CALL`/`RET` instructions in v0.1.
 The main function's return value is placed in `r0`; a void return places zero
 there. The monitor reports `r0` on normal `HALT`.
 
-The existing float ALU is not included in the initial VM instruction set.
-Adding it later requires explicit instruction and format semantics; its
-availability in the hybrid runner is not evidence that the VM supports floats.
+The version-1 instruction set has no floats. Version 2 now executes the F27
+extension specified below. The scalar TRIAD-to-VM compiler remains integer-only;
+float source lowering is still a separate milestone.
 
 ## Traps, monitor, and terminal
 
@@ -476,3 +477,350 @@ The source countdown sample compiled to 122 encoded words and a 15-word frame,
 then halted with result 6 after 274 machine steps. These are instruction counts,
 not timing, energy, or cycle measurements. The handwritten sample is smaller
 because it contains no compiler-generated TIR budget checks or SSA spill traffic.
+
+## Float extension design — F27 (`tf<21,6>`)
+
+**Status: F27 codec, versioned containers, instruction execution, and assembly
+implemented.** Version-2 images execute the ten F27 functions below using the
+digit-level ALU and canonical word adapters. The assembler supports FLI and
+automatically selects version 2 when F27 features appear. The TRIAD-to-VM
+compiler remains integer-only and emits version 1; float source/TIR lowering
+is deferred. This does not add a source default format or native REBEL6 support.
+
+### First format and scope
+
+Use **tf<21,6>**, called **F27** in this machine contract, as the first and only
+VM float format. This is a recommended machine format, not a change to TRIAD's
+source defaults, type inference, or existing tf<P,E> semantics. Source continues
+to spell the type explicitly. Other formats must be rejected until separately
+specified, including conversions to/from unsupported formats.
+
+Twenty-one balanced significand trits already encode positive and negative
+values: no separate sign trit is needed. Six exponent trits include a reserved
+special-value exponent. Consequently 21 + 6 really does fit one architectural
+word, including infinities and NaN. No tag, second word, or separate float register
+file is necessary. The format has roughly ten decimal digits of significand
+capacity (21 log10(3) is about 10.02), not a promise of ten correctly rounded
+decimal digits for every value or operation.
+
+This trades some exponent range for precision relative to tf<18,9>. It is a
+practical initial educational/scientific format; tf<18,9> remains valid in the
+language and reference tools but is not silently converted by this backend.
+
+### Canonical word layout
+
+Number trit positions from zero at the least significant end. The most-significant
+first image/debug representation is:
+
+```text
+[ signed exponent e: 6 trits ][ signed significand m: 21 trits ]
+            positions 26..21                positions 20..0
+```
+
+Both fields are independently decoded balanced-ternary integers. This is not a
+biased exponent, IEEE binary layout, or an integer-to-float numerical conversion.
+The raw signed-integer value of the packed word is `e * 3^21 + m`; this identity
+is useful for materializing constants, but is not the float's numerical value.
+All field combinations fit a 27-trit word, although only canonical combinations
+below are valid floats.
+
+For finite values:
+
+```text
+value = m * 3^(e - 20)
+H = (3^21 - 1)/2 = 5,230,176,601
+L = (3^20 + 1)/2 = 1,743,392,201
+Emin = -364
+Emax = +363
+```
+
+| Category | Exponent | Significand |
+|---|---:|---|
+| Canonical zero | -364 | 0 |
+| Subnormal | -364 | 0 < abs(m) < L |
+| Normal | -364 through +363 | L <= abs(m) <= H |
+| Positive infinity | +364 | +H |
+| Negative infinity | +364 | -H |
+| Canonical NaN | +364 | 0 |
+
+Every other combination is an invalid float encoding. In particular, zero at
+any exponent other than -364 is invalid, and small unnormalized significands
+are invalid above Emin. Special exponent +364 with m other than 0/+H/-H is
+reserved, not an alternate NaN. There is one zero, no negative zero, no NaN
+payload, and no signaling NaN.
+
+Examples: +1 has m=3^20 and e=0; -1 has m=-3^20 and e=0; 1/3 has m=3^20
+and e=-1. The smallest positive subnormal is 3^-384 (about 6.10e-184);
+the greatest finite magnitude is H * 3^343 (about 2.35e173). Decimal quantities
+here are explanatory approximations; codecs and execution must use exact trits.
+
+**Raw zero-filled RAM/registers are not encoded float zero:** raw word zero
+would decode to m=0, e=0. Float consumers must trap on that noncanonical encoding.
+Compiler-created float zero must explicitly materialize m=0, e=-364. Future float
+buffer initialization must fill with that word rather than assume zeroed RAM is
+sufficient. This extension does not itself add source buffers.
+
+### Registers, loads, spills, and results
+
+F27 values use the existing r0–r8 registers and one RAM/stack word each. Registers
+remain untagged. MOV, LD/ST, LDSP/STSP preserve the entire raw word without rounding
+or float validation. Integer instructions still interpret their inputs as integers;
+raw assembly may reinterpret words, but the TRIAD compiler must enforce declared
+types and use explicit numerical conversion instructions.
+
+The compiler retains r8 as the integer TIR-budget register. Float values and
+spills use the same scalar storage and simultaneous edge-copy rules as integers.
+A float return leaves its packed word in r0. Because TRIADVM images carry no
+source return-type tag, the monitor must not guess that any r0 pattern is a float.
+A future explicit CLI result-view option may decode it; the default integer/raw
+view remains unchanged. Decimal integer SYS calls keep their current ABI and do
+not become float I/O. Source-level printing remains outside this milestone.
+
+### Opcode extension and versioning
+
+Allocate previously reserved **primary opcode ID 26** to an F27 extension group.
+It occupies one ordinary 27-trit instruction word; it is not an escape followed by
+a second instruction word. Primary opcode 0 stays reserved and 13 stays invalid.
+Existing primary IDs 1–25 keep their exact encodings and semantics.
+
+```text
+opcode(3) | function(3) | rd(2) | ra(2) | rb(2) | mode(2) | reserved(13)
+```
+
+The widths sum to 27. Primary opcode and function IDs use the existing convention:
+ID = signed balanced field + 13. Thus primary ID 26 is `+++`. Function IDs 0,
+13, 26, and unassigned IDs are reserved. Registers retain selector + 4 mapping.
+Mode IDs use `signed balanced two-trit field + 4`, so IDs 0..8 are available;
+**mode ID 0 is encoded `--`, not `00`**. All reserved trits and unused register
+fields must be literal zero trits; an unused register field is not an operand.
+This rule is independent of the active-register selector encoding of r0.
+
+| Function ID | Assembly mnemonic | Active fields | Mode IDs |
+|---:|---|---|---|
+| 1 | FADD rd, ra, rb, rounding | rd, ra, rb | 0 EvenRank; 1 TowardZero ties |
+| 2 | FSUB rd, ra, rb, rounding | rd, ra, rb | same |
+| 3 | FMUL rd, ra, rb, rounding | rd, ra, rb | same |
+| 4 | FDIV rd, ra, rb, rounding | rd, ra, rb | same |
+| 5 | FNEG rd, ra | rd, ra | 0 only |
+| 6 | FCMP rd, ra, rb, predicate | rd, ra, rb | predicate table below |
+| 7 | FCLASS rd, ra, category | rd, ra | classification table below |
+| 8 | ITOF rd, ra, rounding | rd, ra | 0 EvenRank; 1 TowardZero ties |
+| 9 | FTOI rd, ra | rd, ra | 0 only |
+| 10 | FCHK ra | ra | 0 only |
+
+All rounding/predicate/category operands are explicit in assembly; encode no
+ambient rounding register. This permits lexical source rounding scopes to lower
+without machine-global state. Initial assembly accepts the case-insensitive
+names in these tables, not an unspecified default numeric mode. Modes not listed
+for a function are invalid encodings. FCHK validates its operand without writing
+a destination. There is no format selector: this group always means tf<21,6>.
+Further float formats need a separate reviewed encoding/version decision.
+
+FCMP modes: 0 equal, 1 notEqual, 2 less, 3 lessEqual, 4 greater, 5 greaterEqual,
+6 ordered, 7 unordered; 8 reserved. FCLASS modes: 0 nan, 1 infinity, 2 finite,
+3 zero, 4 normal, 5 subnormal; 6..8 reserved. Results are integer Boolean 0/+1,
+not comparison trits and not packed floats. No float CMP3 is introduced: an
+unordered NaN comparison has no honest mapping to the three ordering outcomes.
+
+Introduce **TRIADVM 2** for images declaring the F27 feature set. Its remaining
+container lines and 27-character word lines are unchanged. The upgraded loader
+accepts versions 1 and 2; the machine retains the loaded version as an execution
+feature profile. Version 1 continues to trap on primary opcode 26, including
+code written at runtime. The version-2 execution profile accepts existing integer instructions
+plus the F27 group. Existing version-1 files remain runnable and are not rewritten.
+Old loaders reject version 2 clearly rather than partially executing it.
+
+Integer-only compilation/assembly continues to emit version 1. Float compilation
+or assembly containing an F27 instruction emits version 2. The assembler
+offers an explicit version-2 option for writable-code programs that construct
+F27 instructions dynamically. Serialization must preserve the image version;
+feature detection by scanning only initially loaded code is not sufficient.
+Unknown primary/function IDs trap as InvalidOpcode; malformed fields/modes trap
+as InvalidEncoding. Arithmetic cannot start before those checks complete.
+
+### Floating execution semantics
+
+FADD/FSUB/FMUL/FDIV delegate arithmetic to the existing digit-level float ALU,
+with adapters that decode and encode the canonical F27 word. Arithmetic rounds
+once to tf<21,6>. EvenRank and TowardZero are the existing **nearest rounding
+with different tie policies**; TowardZero does not mean truncation of every
+inexact arithmetic result. Overflow thresholds, gradual underflow, exponent
+boundaries, and infinity/NaN behavior follow [the float contract](floating-point.md)
+and [the ALU contract](ternary-alu-contract.md), without a binary float shortcut.
+
+Examples: finite nonzero divided by zero yields signed infinity; 0/0 yields NaN;
+infinity times zero yields NaN. These are valid float results, not the integer
+DivideByZero or ArithmeticOverflow traps. Exact overflow midpoints obey the
+selected tie policy. FNEG reverses finite/infinite polarity, preserves canonical
+zero, and maps NaN to canonical NaN. No sticky exception flags or signed zero are
+introduced.
+
+FCMP follows existing TIR predicates: any NaN makes ordered comparisons false,
+notEqual true, ordered false, and unordered true. Infinities compare by their
+mathematical ordering. FCLASS evaluates one named category, returning bool.
+Comparison and conversion use dedicated digit-level ALU helpers; classification
+uses canonical fields and digit comparisons. Existing binary arithmetic
+support alone would not establish these additional operations. The reference
+FloatExecution/TRIAD.Float code supplies differential expectations, not a license
+to replace runtime digit arithmetic with host binary floating point.
+
+ITOF interprets its input as a signed ti<27> integer and rounds to F27 with the
+specified tie policy. FTOI truncates a finite float toward zero, then requires
+that integer to fit ti<27>; out-of-range integers trap with ArithmeticOverflow.
+NaN or infinity conversion traps with a new InvalidFloatConversion category,
+matching TIR's InvalidFloatConversionException. A narrower integer destination
+requires the compiler's existing CHK after FTOI. Unlike TowardZero tie rounding,
+FTOI truncation applies to every fractional value. Bool is not implicitly numeric.
+
+Before any float operation (including FCHK, FCMP, and FCLASS), validate every
+float operand's canonical encoding, left operand before right for binary ops.
+A malformed word traps with new **InvalidFloatEncoding**, distinct from a malformed
+instruction's InvalidEncoding. NaN itself is canonical and does not cause this
+trap. ITOF reads an integer, so it performs no float-input validation. Float decode,
+conversion, and arithmetic traps preserve the faulting PC and destination; source
+and destination registers may alias. All source words must be captured before
+writing a result.
+
+Every F27 instruction attempt consumes one machine step, regardless of its ALU
+work. Float ALU metrics must be reported separately from integer ALU metrics and
+machine steps. TIR-budget accounting is unchanged: check/decrement once per TIR
+operation or terminator, not per helper instruction. A terminal trap retains the
+frame; a machine-budget stop remains resumable as in v0.1.
+
+### Constants and compiler boundary
+
+No float immediate is embedded in the instruction extension. An assembler pseudo
+instruction `FLI rd, literal` rounds an exact decimal/scientific literal with an
+explicit rounding operand (or names canonical nan/+inf/-inf without rounding),
+packs the F27 word, then uses the existing large-integer LI expansion to materialize
+that raw word. The finite syntax is `FLI rd, literal, EvenRank|TowardZero`; special
+syntax is `FLI rd, nan|+inf|-inf`. This is compile-time conversion, not a runtime
+SYS call. Its expansion contains only ordinary integer instructions and still
+declares version 2 because it denotes the F27 assembly feature. Snapshots between
+expansion instructions show partial integer construction, not an atomic float LI.
+
+Compiler constant lowering follows the validated FloatConstOp's own exact rational
+and rounding mode; it must not convert the source through host double or reround
+an already encoded canonical value. FloatSpecialOp materializes the three canonical
+specials. FloatBinaryOp maps to the four arithmetic functions; FloatCompareOp and
+FloatClassOp use the enumerated mode tables. FloatConvertOp supports integer/F27
+conversion and identity F27-format conversion only; other formats are rejected.
+Float copies, Select3Op, block parameters, and returns use raw-word moves while
+retaining static typing. All runtime-producing float operations return canonical
+encodings. No generic CHK is applied to packed float words.
+
+This extension does not implement float buffers, source output, aggregate layout,
+float spaceship comparison, float custom algebras, or direct REBEL6 float execution.
+
+### Required regression evidence
+
+1. Codec round trips for canonical zero, subnormal/normal boundaries, signed
+   finite extremes, infinities, and NaN; reject every malformed category. Test
+   raw zero explicitly and verify one-word spill/load preservation.
+2. Instruction round trips for every function/mode and register alias pattern;
+   reject reserved fields, modes, and functions. Check version-1 compatibility,
+   version-2 rejection by old loaders, and feature gating after self-modification.
+3. Differential arithmetic against TRIAD.Float/TirInterpreter: thirds, cancellation,
+   ties under both modes, exponent transitions, underflow/overflow midpoints,
+   infinities/NaNs, and division by zero. Use exact reference values.
+4. Predicate truth tables and class boundaries; conversions around zero, integer
+   limits, fractional truncation, invalid specials, and narrower CHK failures.
+5. Compiler-to-VM loops, lazy bool flow, mixed integer/float variables, spilled
+   floats and cyclic parameters, returns, and separate TIR/machine budget limits.
+6. Tests that malformed float operands and conversion failures leave destination
+   and PC unchanged, including destination/source aliasing. Confirm no integer
+   overflow trap is accidentally applied to normal float overflow.
+
+Implement in stages: canonical word codec and versioned images; F27 execution
+and assembly; compiler lowering and differential tests. The existing integer
+path must remain available throughout. The current integer validation snapshot
+above is not evidence that this float design has been implemented or tested.
+
+
+### Codec/container stage (historical validation)
+
+- TernaryVmFloatCodec.Encode(TernaryFloatValue) accepts only tf<21,6>, including
+  equivalent independently constructed format objects. It preserves exact
+  significand/exponent/special values without rounding.
+- Decode(TritNumber) returns a canonical ALU float value. Wrong-width or
+  noncanonical words raise TernaryVmDecodeException with InvalidFloatEncoding.
+  Null arguments raise ArgumentNullException; Encode on another format raises
+  ArgumentException. No normalization or reinterpretation is performed.
+- TernaryVmImage(words, entryPoint: 0, version: 1) defaults to the legacy version.
+  Its immutable Version must be 1 or 2. Serialization preserves that value.
+  The loader accepts exactly TRIADVM 1 and TRIADVM 2; unknown/malformed headers
+  are FormatException. Entry, word-count, branch-target, and word-shape validation
+  remain in force for both versions.
+- TernaryVmMachine.ImageVersion and snapshot.ImageVersion expose the loaded
+  execution profile, retained independently of mutable guest RAM.
+- At that codec-only stage, Assemble(source, imageVersion: 1) defaulted to
+  version 1 and --image-version selected the container explicitly. F27 execution
+  and FLI were not yet available. The execution milestone below supersedes this
+  assembler default with automatic feature-based selection; compile remains
+  integer-only and still emits version 1.
+
+```sh
+dotnet run --project tools/TernaryVm -c Release -- assemble examples/ternary-vm/sum-countdown.asm -o /tmp/sum-v2.tvm --image-version 2
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/sum-v2.tvm
+```
+
+Validation: 34 VM tests passed with no skips (vm-f27-codec TRX prefix). Coverage
+includes 6,561 exponent/significand boundary combinations, 1,000 seeded canonical
+round trips, exact special/zero/third layouts, wrong widths/formats, raw-zero
+rejection, raw-word stack preservation, version preservation, malformed versions,
+unchanged container/branch checks, explicit CLI selection, and the existing
+integer compiler differential tests. That codec-only run did not validate float execution; the execution milestone
+below supersedes the earlier capability limitation.
+
+
+### F27 execution milestone — December 11, 2026
+
+This supersedes the codec-only capability snapshot above.
+
+Version 2 now implements FADD, FSUB, FMUL, FDIV, FNEG, FCMP, FCLASS,
+ITOF, FTOI, and FCHK. Decode(word, imageVersion: 1) still defaults to the old
+profile; the machine supplies its immutable loaded profile on every fetch,
+including after guest writes to code. Version-1 execution of any F27 word traps
+as InvalidOpcode before operand decoding. Unknown version-2 function IDs also
+trap as InvalidOpcode; reserved fields/unused operands/modes are InvalidEncoding.
+
+The instruction API uses Opcode.Float, FloatFunction, and Mode. Integer
+instructions reject nondefault float fields. Image loading validates branch
+targets with the selected profile; as before, malformed non-branch instructions
+may be loaded and trap only if fetched.
+
+Assemble(source, imageVersion: null) now selects version 1 for integer-only
+assembly and version 2 for F27 instructions or FLI. An explicit version 1
+rejects float assembly rather than silently upgrading. Explicit version 2 is
+still supported for writable-code programs without initial F27 instructions.
+The CLI --image-version option implements the same selection. FLI finite
+literals are limited to 1,024 characters and decimal exponents -4096..4096;
+malformed/oversized literals fail before output is replaced.
+
+FLI uses exact Rational/FloatRounder logic from TRIAD.Float at assembly time.
+This adds a compile-time literal-conversion dependency to the assembler's
+project, not a host-float runtime implementation. The ALU project remains free
+of TRIAD.Float, TIR, and BigInteger. Runtime arithmetic and integer conversion
+use digit-vector workspaces; comparisons align digit vectors and compare them.
+No runtime float value is computed through host double/float or BigInteger.
+
+TernaryVmRunResult.FloatMetrics reports cumulative float ALU work separately
+from AluMetrics (integer work) and machine-step counts. Constant materialization
+uses ordinary integer instructions, so that work belongs to integer metrics;
+assembly-time rounding is not execution work. Resuming a run preserves both
+sets of counters. Format/operand validation itself is not included in ALU work.
+
+The runnable example examples/ternary-vm/float-thirds.asm computes three exact
+thirds, converts the result to an integer, and halts with r0=1. Integer monitor
+I/O and raw/default result display are unchanged. Float arithmetic is available
+in assembly only; compiling float TRIAD/TIR still rejects it explicitly.
+
+Validation for the execution milestone: Release solution build passed with zero
+warnings/errors. All 921 solution tests passed with no skips (`f27-full` TRX
+prefix): 43 VM, 19 ALU, 807 TIR, and 52 reference-float tests. VM coverage includes
+1,352 arithmetic differential cases, all eight comparison predicates over the
+same special/finite corpus, all six classifications, conversion limits, exact
+rounding midpoints, reserved encodings, and writable-code version gating.
+The float-thirds assembly sample assembled to eight words and halted with integer
+result 1 in eight machine steps. These checks validate VM execution, not native
+ternary hardware or compiler float lowering.

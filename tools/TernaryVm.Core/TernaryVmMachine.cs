@@ -12,6 +12,7 @@ public sealed class TernaryVmMachine
     private readonly TextReader input;
     private readonly TextWriter output;
     private readonly int imageEnd;
+    public int ImageVersion { get; }
     private int programCounter;
     private int stackPointer = RamWordCount;
     private long machineSteps;
@@ -19,6 +20,7 @@ public sealed class TernaryVmMachine
     private TernaryVmTrap? trap;
     private TernaryVmState state = TernaryVmState.Ready;
     private AluMetrics aluMetrics;
+    private TernaryFloatAluMetrics floatMetrics;
 
     public TernaryVmMachine(TernaryVmImage image, TextReader? input = null, TextWriter? output = null)
     {
@@ -26,6 +28,7 @@ public sealed class TernaryVmMachine
         this.input = input ?? Console.In;
         this.output = output ?? Console.Out;
         imageEnd = image.Words.Count;
+        ImageVersion = image.Version;
         programCounter = image.EntryPoint;
 
         TritNumber zero = TritNumber.Parse(new string('0', TernaryVmInteger.WordWidth));
@@ -49,7 +52,7 @@ public sealed class TernaryVmMachine
             trap,
             exitCode,
             registerSnapshot,
-            memorySnapshot);
+            memorySnapshot) { ImageVersion = ImageVersion };
     }
 
     public TernaryVmSnapshot Step()
@@ -68,7 +71,7 @@ public sealed class TernaryVmMachine
         TernaryVmInstruction instruction;
         try
         {
-            instruction = TernaryVmInstructionCodec.Decode(memory[programCounter]);
+            instruction = TernaryVmInstructionCodec.Decode(memory[programCounter], ImageVersion);
         }
         catch (TernaryVmDecodeException exception)
         {
@@ -97,7 +100,7 @@ public sealed class TernaryVmMachine
             TernaryVmState.Trapped => TernaryVmStopReason.Trapped,
             _ => TernaryVmStopReason.VmInstructionLimit
         };
-        return new TernaryVmRunResult(reason, executed, Snapshot(), aluMetrics);
+        return new TernaryVmRunResult(reason, executed, Snapshot(), aluMetrics) { FloatMetrics = floatMetrics };
     }
 
     private void Execute(TernaryVmInstruction instruction)
@@ -105,6 +108,9 @@ public sealed class TernaryVmMachine
         int nextProgramCounter = programCounter + 1;
         switch (instruction.Opcode)
         {
+            case TernaryVmOpcode.Float:
+                ExecuteFloat(instruction);
+                return;
             case TernaryVmOpcode.Halt:
                 state = TernaryVmState.Halted;
                 return;
@@ -189,6 +195,106 @@ public sealed class TernaryVmMachine
                 return;
         }
     }
+
+    private void ExecuteFloat(TernaryVmInstruction instruction)
+    {
+        // Capture and validate inputs before any destination update (including aliases).
+        TritNumber result;
+        try
+        {
+            var function = instruction.FloatFunction;
+            if (function == TernaryVmFloatFunction.FromInteger)
+            {
+                var converted = BalancedTernaryFloatAlu.FromInteger(registers[instruction.SourceA],
+                    TernaryVmFloatCodec.Format, (TernaryFloatTieMode)instruction.Mode);
+                AddFloatMetrics(converted.Metrics);
+                result = TernaryVmFloatCodec.Encode(converted.Value);
+            }
+            else
+            {
+                var left = TernaryVmFloatCodec.Decode(registers[instruction.SourceA]);
+                if (function == TernaryVmFloatFunction.Check) { programCounter++; return; }
+                if (function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
+                    TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare)
+                {
+                    var right = TernaryVmFloatCodec.Decode(registers[instruction.SourceB]);
+                    if (function == TernaryVmFloatFunction.Compare)
+                    {
+                        var comparison = BalancedTernaryFloatAlu.Compare(left, right);
+                        AddFloatMetrics(comparison.Metrics);
+                        int? c = comparison.Comparison;
+                        bool yes = instruction.Mode switch
+                        {
+                            0 => c == 0, 1 => c != 0, 2 => c < 0, 3 => c <= 0,
+                            4 => c > 0, 5 => c >= 0, 6 => c.HasValue, 7 => !c.HasValue,
+                            _ => throw new InvalidOperationException()
+                        };
+                        result = TernaryVmInteger.FromInt64(yes ? 1 : 0);
+                    }
+                    else
+                    {
+                        var outcome = BalancedTernaryFloatAlu.Run(
+                            (TernaryFloatAluOperation)((int)function - 1), left, right,
+                            (TernaryFloatTieMode)instruction.Mode);
+                        AddFloatMetrics(outcome.Metrics);
+                        result = TernaryVmFloatCodec.Encode(outcome.Value);
+                    }
+                }
+                else if (function == TernaryVmFloatFunction.Negate)
+                {
+                    var outcome = BalancedTernaryFloatAlu.Negate(left);
+                    AddFloatMetrics(outcome.Metrics);
+                    result = TernaryVmFloatCodec.Encode(outcome.Value);
+                }
+                else if (function == TernaryVmFloatFunction.ToInteger)
+                {
+                    if (left.Kind != TernaryFloatAluKind.Finite)
+                    { SetTrap(TernaryVmTrap.InvalidFloatConversion); return; }
+                    var converted = BalancedTernaryFloatAlu.ToInteger(left, 27);
+                    AddFloatMetrics(converted.Metrics);
+                    if (converted.Value is null) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+                    result = converted.Value;
+                }
+                else if (function == TernaryVmFloatFunction.Classify)
+                {
+                    bool normal = false;
+                    if (left.Kind == TernaryFloatAluKind.Finite && !left.IsZero)
+                    {
+                        var magnitude = left.Sign < 0 ? BalancedTernaryFloatAlu.Negate(left) :
+                            new TernaryFloatAluOutcome(left, default);
+                        AddFloatMetrics(magnitude.Metrics);
+                        var minimum = TernaryFloatValue.Finite(left.Format, left.Format.MinimumNormalSignificand, left.Exponent);
+                        var compared = BalancedTernaryFloatAlu.Compare(magnitude.Value, minimum);
+                        AddFloatMetrics(compared.Metrics);
+                        normal = compared.Comparison >= 0;
+                    }
+                    bool yes = instruction.Mode switch
+                    {
+                        0 => left.Kind == TernaryFloatAluKind.NaN,
+                        1 => left.Kind is TernaryFloatAluKind.PositiveInfinity or TernaryFloatAluKind.NegativeInfinity,
+                        2 => left.Kind == TernaryFloatAluKind.Finite,
+                        3 => left.IsZero, 4 => normal,
+                        5 => left.Kind == TernaryFloatAluKind.Finite && !left.IsZero && !normal,
+                        _ => throw new InvalidOperationException()
+                    };
+                    result = TernaryVmInteger.FromInt64(yes ? 1 : 0);
+                }
+                else throw new InvalidOperationException("Unvalidated float instruction.");
+            }
+        }
+        catch (TernaryVmDecodeException exception) { SetTrap(exception.Trap); return; }
+        registers[instruction.Destination] = result;
+        programCounter++;
+    }
+
+    private void AddFloatMetrics(TernaryFloatAluMetrics m) => floatMetrics = new(
+        checked(floatMetrics.FullAdderSteps + m.FullAdderSteps),
+        checked(floatMetrics.TritProducts + m.TritProducts),
+        checked(floatMetrics.CompareDigitChecks + m.CompareDigitChecks),
+        checked(floatMetrics.DigitwiseNegations + m.DigitwiseNegations),
+        checked(floatMetrics.DivisionSubtractions + m.DivisionSubtractions),
+        checked(floatMetrics.TritShiftPositions + m.TritShiftPositions),
+        checked(floatMetrics.ExponentOperations + m.ExponentOperations));
 
     private void ExecuteAlu(AluOperation operation, int destination, int sourceA, int sourceB)
     {

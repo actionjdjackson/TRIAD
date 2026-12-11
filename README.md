@@ -552,3 +552,16 @@ conservative stack spilling. Buffers, floats, text, source I/O, and extended
 trit operations are rejected. See the [VM contract](docs/ternary-vm-contract.md)
 for the exact operation list, 4,096-word code/stack limit, CLI, and independent
 TIR/machine budgets.
+
+Version-2 VM assembly now supports `tf<21,6>` arithmetic, comparisons,
+classification, and integer conversions through the digit-level float ALU:
+
+```sh
+dotnet run --project tools/TernaryVm -c Release -- assemble examples/ternary-vm/float-thirds.asm -o /tmp/float-thirds.tvm
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/float-thirds.tvm
+```
+
+This computes three exact thirds and explicitly converts the sum to integer 1
+for the existing monitor result display. The assembler selects version 2 for
+float instructions; integer-only assembly still defaults to version 1. Float
+TRIAD/TIR compiler lowering is the next stage and remains unsupported here.

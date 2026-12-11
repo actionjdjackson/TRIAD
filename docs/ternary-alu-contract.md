@@ -310,3 +310,15 @@ about physical cycles, hardware execution, or performance superiority.
   executable with benchmark dependencies; reuse as a runtime library would
   require a separately designed library/package boundary.
 - Any change to TRIAD language semantics, type distinctions, or target support.
+
+
+## VM float helpers
+
+The float ALU also exposes digit-level FromInteger, ToInteger (finite values,
+truncation toward zero), Negate, and Compare helpers for version-2 VM execution.
+ToInteger returns a null value on destination-width overflow; nonfinite inputs
+are invalid arguments. Compare returns a null comparison for unordered NaNs.
+Each helper returns separate float metrics. They retain the ALU's dependency
+boundary: no TRIAD.Float, TIR, BigInteger, or host binary floating-point runtime
+arithmetic. The VM maps invalid float conversions and range failures to its
+documented traps.

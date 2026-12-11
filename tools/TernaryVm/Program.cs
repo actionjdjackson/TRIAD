@@ -38,11 +38,18 @@ public static class TernaryVmCli
 
     static int Assemble(string[] arguments)
     {
-        if (arguments.Length != 4 || arguments[2] != "-o")
+        if (arguments.Length is not (4 or 6) || arguments[2] != "-o")
             return InvalidCommand();
 
+        int? version = null;
+        int selectedVersion = 0;
+        if (arguments.Length == 6 && (arguments[4] != "--image-version" ||
+            !int.TryParse(arguments[5], NumberStyles.None, CultureInfo.InvariantCulture, out selectedVersion) ||
+            selectedVersion is not (1 or 2)))
+            return InvalidCommand();
+        if (arguments.Length == 6) version = selectedVersion;
         string source = File.ReadAllText(arguments[1]);
-        var image = new TernaryVmAssembler().Assemble(source);
+        var image = new TernaryVmAssembler().Assemble(source, version);
         File.WriteAllText(arguments[3], TernaryVmImageCodec.Serialize(image));
         Console.Error.WriteLine($"Assembled {image.Words.Count} words to {arguments[3]}.");
         return 0;
@@ -130,7 +137,7 @@ public static class TernaryVmCli
     static void PrintUsage()
     {
         Console.Error.WriteLine("Usage:");
-        Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm>");
+        Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-max-steps <positive-integer>]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>]");
     }

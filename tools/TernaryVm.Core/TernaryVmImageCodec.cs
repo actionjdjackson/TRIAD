@@ -9,7 +9,7 @@ public static class TernaryVmImageCodec
     {
         ArgumentNullException.ThrowIfNull(image);
         var output = new StringBuilder();
-        output.AppendLine("TRIADVM 1");
+        output.Append("TRIADVM ").AppendLine(image.Version.ToString(CultureInfo.InvariantCulture));
         output.Append("entry ").AppendLine(image.EntryPoint.ToString(CultureInfo.InvariantCulture));
         output.Append("words ").AppendLine(image.Words.Count.ToString(CultureInfo.InvariantCulture));
         foreach (TritNumber word in image.Words)
@@ -21,8 +21,12 @@ public static class TernaryVmImageCodec
     {
         ArgumentNullException.ThrowIfNull(text);
         using var reader = new StringReader(text);
-        if (reader.ReadLine() != "TRIADVM 1")
-            throw new FormatException("Image header must be 'TRIADVM 1'.");
+        int version = reader.ReadLine() switch
+        {
+            "TRIADVM 1" => 1,
+            "TRIADVM 2" => 2,
+            _ => throw new FormatException("Image header must be 'TRIADVM 1' or 'TRIADVM 2'.")
+        };
 
         string? entryLine = reader.ReadLine();
         if (entryLine is null || !entryLine.StartsWith("entry ", StringComparison.Ordinal) ||
@@ -54,10 +58,10 @@ public static class TernaryVmImageCodec
         if (reader.ReadLine() is not null)
             throw new FormatException("Image contains extra lines after its declared words.");
 
-        ValidateBranchTargets(words);
+        ValidateBranchTargets(words, version);
         try
         {
-            return new TernaryVmImage(words, entryPoint);
+            return new TernaryVmImage(words, entryPoint, version);
         }
         catch (ArgumentOutOfRangeException exception)
         {
@@ -65,14 +69,14 @@ public static class TernaryVmImageCodec
         }
     }
 
-    internal static void ValidateBranchTargets(IReadOnlyList<TritNumber> words)
+    internal static void ValidateBranchTargets(IReadOnlyList<TritNumber> words, int version = 1)
     {
         for (int address = 0; address < words.Count; address++)
         {
             TernaryVmInstruction instruction;
             try
             {
-                instruction = TernaryVmInstructionCodec.Decode(words[address]);
+                instruction = TernaryVmInstructionCodec.Decode(words[address], version);
             }
             catch (TernaryVmDecodeException)
             {

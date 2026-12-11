@@ -10,12 +10,24 @@ public static class TernaryVmInstructionCodec
         if (!Enum.IsDefined(opcode))
             throw new ArgumentOutOfRangeException(nameof(instruction), "Unknown VM opcode.");
 
+        if (opcode != TernaryVmOpcode.Float && (instruction.FloatFunction != default || instruction.Mode != 0))
+            throw new ArgumentException("Integer instruction contains float extension fields.", nameof(instruction));
         var digits = new char[InstructionWidth];
         Array.Fill(digits, '0');
         WriteBalanced(digits, 0, 3, (int)opcode - 13);
 
         switch (opcode)
         {
+            case TernaryVmOpcode.Float:
+                ValidateFloat(instruction);
+                WriteBalanced(digits, 3, 3, (int)instruction.FloatFunction - 13);
+                if (instruction.FloatFunction != TernaryVmFloatFunction.Check)
+                    WriteRegister(digits, 6, instruction.Destination);
+                WriteRegister(digits, 8, instruction.SourceA);
+                if (FloatBinary(instruction.FloatFunction))
+                    WriteRegister(digits, 10, instruction.SourceB);
+                WriteBalanced(digits, 12, 2, instruction.Mode - 4);
+                break;
             case TernaryVmOpcode.Halt:
                 EnsureUnused(instruction, hasRegisters: false, hasImmediate: false, nameof(instruction));
                 break;
@@ -91,20 +103,22 @@ public static class TernaryVmInstructionCodec
         return TritNumber.Parse(new string(digits));
     }
 
-    public static TernaryVmInstruction Decode(TritNumber word)
+    public static TernaryVmInstruction Decode(TritNumber word, int imageVersion = 1)
     {
         ArgumentNullException.ThrowIfNull(word);
+        if (imageVersion is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(imageVersion));
         if (word.Width != InstructionWidth)
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "VM instruction words must contain exactly 27 trits.");
 
         string digits = word.ToString();
         int opcodeId = checked((int)ReadBalanced(digits, 0, 3) + 13);
-        if (opcodeId is 0 or 13 or 26 || !Enum.IsDefined(typeof(TernaryVmOpcode), opcodeId))
+        if (opcodeId is 0 or 13 || opcodeId == 26 && imageVersion == 1 || !Enum.IsDefined(typeof(TernaryVmOpcode), opcodeId))
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Invalid VM opcode ID {opcodeId}.");
 
         var opcode = (TernaryVmOpcode)opcodeId;
         return opcode switch
         {
+            TernaryVmOpcode.Float => DecodeFloat(digits),
             TernaryVmOpcode.Halt => DecodeNoOperand(opcode, digits),
             TernaryVmOpcode.LoadImmediate => DecodeRi(opcode, digits),
             TernaryVmOpcode.Move or TernaryVmOpcode.Negate or TernaryVmOpcode.MultiplyByThree =>
@@ -123,6 +137,47 @@ public static class TernaryVmInstructionCodec
             TernaryVmOpcode.SystemCall => DecodeSystemCall(opcode, digits),
             _ => throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Unsupported VM opcode {opcode}.")
         };
+    }
+
+    private static bool FloatBinary(TernaryVmFloatFunction function) =>
+        function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
+            TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;
+
+    private static void ValidateFloat(TernaryVmInstruction i)
+    {
+        if (!Enum.IsDefined(i.FloatFunction))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, "Unknown float function.");
+        int maximum = i.FloatFunction switch
+        {
+            TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
+            TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or
+            TernaryVmFloatFunction.FromInteger => 1,
+            TernaryVmFloatFunction.Compare => 7,
+            TernaryVmFloatFunction.Classify => 5,
+            _ => 0
+        };
+        if (i.Mode < 0 || i.Mode > maximum || i.Immediate != 0 ||
+            !FloatBinary(i.FloatFunction) && i.SourceB != 0 ||
+            i.FloatFunction == TernaryVmFloatFunction.Check && i.Destination != 0)
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid float mode or unused operand.");
+    }
+
+    private static TernaryVmInstruction DecodeFloat(string digits)
+    {
+        var function = (TernaryVmFloatFunction)(ReadBalanced(digits, 3, 3) + 13);
+        if (!Enum.IsDefined(function))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, "Unknown float function.");
+        RequireZero(digits, 14, 13);
+        int destination = 0, sourceB = 0;
+        if (function == TernaryVmFloatFunction.Check) RequireZero(digits, 6, 2);
+        else destination = ReadRegister(digits, 6);
+        if (FloatBinary(function)) sourceB = ReadRegister(digits, 10);
+        else RequireZero(digits, 10, 2);
+        var result = new TernaryVmInstruction(TernaryVmOpcode.Float, destination,
+            ReadRegister(digits, 8), sourceB, FloatFunction: function,
+            Mode: checked((int)ReadBalanced(digits, 12, 2) + 4));
+        ValidateFloat(result);
+        return result;
     }
 
     private static TernaryVmInstruction DecodeNoOperand(TernaryVmOpcode opcode, string digits)

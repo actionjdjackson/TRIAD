@@ -25,7 +25,14 @@ public enum TernaryVmOpcode
     LoadStack = 22,
     StoreStack = 23,
     SystemCall = 24,
-    Trap = 25
+    Trap = 25,
+    Float = 26
+}
+
+public enum TernaryVmFloatFunction
+{
+    Add = 1, Subtract = 2, Multiply = 3, Divide = 4, Negate = 5,
+    Compare = 6, Classify = 7, FromInteger = 8, ToInteger = 9, Check = 10
 }
 
 public enum TernaryVmTrap
@@ -40,7 +47,9 @@ public enum TernaryVmTrap
     InvalidSystemCall,
     MonitorIoError,
     TirInstructionLimit,
-    ExplicitTrap
+    ExplicitTrap,
+    InvalidFloatEncoding,
+    InvalidFloatConversion
 }
 
 public enum TernaryVmState
@@ -65,7 +74,9 @@ public readonly record struct TernaryVmInstruction(
     int Destination = 0,
     int SourceA = 0,
     int SourceB = 0,
-    long Immediate = 0);
+    long Immediate = 0,
+    TernaryVmFloatFunction FloatFunction = default,
+    int Mode = 0);
 
 public sealed class TernaryVmDecodeException(TernaryVmTrap trap, string message) : Exception(message)
 {
@@ -80,7 +91,10 @@ public sealed record TernaryVmSnapshot(
     TernaryVmTrap? Trap,
     long? ExitCode,
     IReadOnlyList<TritNumber> Registers,
-    IReadOnlyList<TritNumber> Memory);
+    IReadOnlyList<TritNumber> Memory)
+{
+    public int ImageVersion { get; init; } = 1;
+}
 
 public sealed record TernaryVmRunResult(
     TernaryVmStopReason StopReason,
@@ -88,5 +102,6 @@ public sealed record TernaryVmRunResult(
     TernaryVmSnapshot Snapshot,
     AluMetrics AluMetrics)
 {
+    public TernaryFloatAluMetrics FloatMetrics { get; init; }
     public TritNumber Result => Snapshot.Registers[0];
 }

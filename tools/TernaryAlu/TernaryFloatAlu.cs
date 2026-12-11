@@ -216,6 +216,73 @@ public static class BalancedTernaryFloatAlu
         return new(result, metrics.ToMetrics());
     }
 
+    public static TernaryFloatAluOutcome FromInteger(TritNumber value, TernaryFloatFormat format, TernaryFloatTieMode rounding)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(format);
+        if (!Enum.IsDefined(rounding)) throw new ArgumentOutOfRangeException(nameof(rounding));
+        var metrics = new FloatMetricsBuilder();
+        var integer = TernaryDigitInteger.FromTritNumber(value);
+        var result = RoundRational(integer.Sign, integer.Sign < 0 ? integer.Negate(metrics) : integer,
+            One, 0, format, rounding, metrics);
+        return new(result, metrics.ToMetrics());
+    }
+
+    public static (TritNumber? Value, TernaryFloatAluMetrics Metrics) ToInteger(TernaryFloatValue value, int width)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (width is < 1 or > 256) throw new ArgumentOutOfRangeException(nameof(width));
+        if (value.Kind != TernaryFloatAluKind.Finite)
+            throw new ArgumentException("Cannot convert NaN or infinity to integer.", nameof(value));
+        var metrics = new FloatMetricsBuilder();
+        var numerator = TernaryDigitInteger.FromTritNumber(value.Significand);
+        int sign = numerator.Sign;
+        if (sign < 0) numerator = numerator.Negate(metrics);
+        int power = value.Exponent - (value.Format.Precision - 1);
+        metrics.ExponentOperations++;
+        var magnitude = power >= 0 ? numerator.Shift(power, metrics) :
+            DividePositive(numerator, One.Shift(-power, metrics), metrics).Quotient;
+        if (sign < 0) magnitude = magnitude.Negate(metrics);
+        return (magnitude.Length > width ? null : magnitude.ToTritNumber(width), metrics.ToMetrics());
+    }
+
+    public static TernaryFloatAluOutcome Negate(TernaryFloatValue value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var metrics = new FloatMetricsBuilder();
+        var result = value.Kind switch
+        {
+            TernaryFloatAluKind.NaN => TernaryFloatValue.NaN(value.Format),
+            TernaryFloatAluKind.PositiveInfinity => TernaryFloatValue.NegativeInfinity(value.Format),
+            TernaryFloatAluKind.NegativeInfinity => TernaryFloatValue.PositiveInfinity(value.Format),
+            _ => TernaryFloatValue.Finite(value.Format,
+                TernaryDigitInteger.FromTritNumber(value.Significand).Negate(metrics).ToTritNumber(value.Format.Precision),
+                value.Exponent)
+        };
+        return new(result, metrics.ToMetrics());
+    }
+
+    public static (int? Comparison, TernaryFloatAluMetrics Metrics) Compare(TernaryFloatValue left, TernaryFloatValue right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        if (left.Format != right.Format) throw new ArgumentException("Float formats differ.", nameof(right));
+        var metrics = new FloatMetricsBuilder();
+        if (left.Kind == TernaryFloatAluKind.NaN || right.Kind == TernaryFloatAluKind.NaN)
+            return (null, metrics.ToMetrics());
+        if (left.Kind == right.Kind && left.Kind != TernaryFloatAluKind.Finite)
+            return (0, metrics.ToMetrics());
+        if (left.Kind == TernaryFloatAluKind.NegativeInfinity || right.Kind == TernaryFloatAluKind.PositiveInfinity)
+            return (-1, metrics.ToMetrics());
+        if (left.Kind == TernaryFloatAluKind.PositiveInfinity || right.Kind == TernaryFloatAluKind.NegativeInfinity)
+            return (1, metrics.ToMetrics());
+        int common = Math.Min(left.Exponent, right.Exponent);
+        metrics.ExponentOperations += 3;
+        var a = TernaryDigitInteger.FromTritNumber(left.Significand).Shift(left.Exponent-common, metrics);
+        var b = TernaryDigitInteger.FromTritNumber(right.Significand).Shift(right.Exponent-common, metrics);
+        return (a.CompareTo(b, metrics), metrics.ToMetrics());
+    }
+
     private static TernaryFloatValue AddOrSubtract(
         TernaryFloatValue left,
         TernaryFloatValue right,
