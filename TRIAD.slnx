@@ -18,6 +18,7 @@
     <Project Path="tools/TernaryAlu.Runner/TernaryAlu.Runner.csproj" />
     <Project Path="tools/TernaryAlu.PackedResearch/TernaryAlu.PackedResearch.csproj" />
     <Project Path="tools/TernaryVm.Core/TernaryVm.Core.csproj" />
+    <Project Path="tools/TernaryVm.Backend/TernaryVm.Backend.csproj" />
     <Project Path="tools/TernaryVm/TernaryVm.csproj" />
   </Folder>
 </Solution>

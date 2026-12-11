@@ -5,4 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="../TernaryVm.Core/TernaryVm.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TernaryVm.Backend/TernaryVm.Backend.csproj" />
+    <ProjectReference Include="../../src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TernaryVm.Core/TernaryVm.Core.csproj" />
+    <ProjectReference Include="../../src/TIR.Core/TIR.Core.csproj" />
+  </ItemGroup>
+</Project>

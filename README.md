@@ -534,3 +534,21 @@ dotnet run --project tools/Rebel6Compat -- examples/triad/rebel6-add.triad /tmp/
 ```
 
 This tool supports ti<1..19>, bool/trit, checked arithmetic, comparisons, branches, bounded loops, and block-parameter merges. Registers are reused across non-overlapping SSA lifetimes, including loops; see [register allocation and limits](docs/rebel6-register-reuse.md). An optional final max-steps argument sets the shared interpreter/simulator execution budget. See [Phase 3 scope and simulator commands](docs/rebel6-compat-phase3.md) and the [Phase 1 baseline](docs/TRIAD-v0.7.0-RV32I-COMPAT.md).
+
+
+## ALU-backed ternary VM
+
+Compile an unannotated scalar TRIAD program to the 27-trit educational VM:
+
+```sh
+dotnet run --project tools/TernaryVm -c Release -- compile examples/ternary-vm/sum-countdown.triad -o /tmp/sum.tvm --tir-max-steps 1000
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/sum.tvm --max-steps 10000
+```
+
+This returns 6. The VM executes encoded instructions through the digit-level
+ternary ALU; it is separate from the hybrid TIR runner and native REBEL6.
+The initial compiler supports basic scalar arithmetic/control flow with
+conservative stack spilling. Buffers, floats, text, source I/O, and extended
+trit operations are rejected. See the [VM contract](docs/ternary-vm-contract.md)
+for the exact operation list, 4,096-word code/stack limit, CLI, and independent
+TIR/machine budgets.

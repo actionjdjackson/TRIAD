@@ -1,0 +1,10 @@
+// Compile to TRIADVM 1 and execute on the 27-trit ALU-backed VM.
+func main() -> ti<12> {
+    var n: ti<12> = 3
+    var sum: ti<12> = 0
+    while n > 0 {
+        sum += n
+        n--
+    }
+    return sum
+}

@@ -12,4 +12,9 @@
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../tools/TernaryVm.Backend/TernaryVm.Backend.csproj" />
+    <ProjectReference Include="../../src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../tools/TernaryVm/TernaryVm.csproj" /></ItemGroup>
 </Project>

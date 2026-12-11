@@ -1,8 +1,8 @@
 # Ternary CPU VM contract
 
 Status: v0.1 headless milestone contract. This milestone implements the VM
-core, encoded image loader/writer, assembler, and CLI; the TRIAD backend and
-GUI remain deferred. Nothing here changes approved TRIAD language semantics
+core, encoded image loader/writer, assembler, CLI, and initial scalar TIR backend.
+The GUI remains deferred. Nothing here changes approved TRIAD language semantics
 or claims hardware behavior.
 
 ## Purpose and boundary
@@ -54,7 +54,7 @@ The assembly language is a human-editable input to the assembler. The loader
 executes encoded 27-trit words, not assembly text. The assembly grammar,
 image container, and instruction fields are specified below.
 
-## Proposed execution model
+## Execution model
 
 The VM has one core and executes one instruction atomically per step. The first
 version is instruction-stepped, not cycle-accurate: it models no pipeline,
@@ -64,13 +64,13 @@ run mode repeatedly steps until halt, trap, or budget exhaustion.
 
 An instruction fetch reads the word at the program counter (PC), decodes it,
 and either updates VM state or reports a defined trap. RAM is unified and
-word-addressed with addresses `0..4095`. The proposed model permits stores to
+word-addressed with addresses `0..4095`. The model permits stores to
 loaded code; memory protection and privilege separation are deferred. The PC
 and load/store addresses are word addresses. Fetching outside the loaded image
 or an out-of-range load/store traps; addresses do not wrap.
 
-Every fetched instruction attempt consumes one machine step, including an
-instruction that traps. The step limit is checked before the next fetch. A
+Every Step attempt consumes one machine step, including an invalid-PC fetch
+or an instruction that traps. Calling Step on a terminal machine does nothing. The step limit is checked before the next fetch. A
 successful non-branch instruction advances PC by one word; a branch sets PC to
 the address after itself plus its signed offset. `HALT` leaves PC at the halt
 word. A trap leaves PC at the faulting word.
@@ -81,7 +81,7 @@ An image occupies `0..imageEnd-1`; stack allocation must not cross `imageEnd`.
 The monitor handles one program at a time and provides synchronous console I/O
 and exit. It provides no process isolation or privilege separation.
 
-## Proposed machine state
+## Machine state
 
 The architectural state is:
 
@@ -89,7 +89,7 @@ The architectural state is:
 - a 27-trit PC and SP, interpreted as word addresses;
 - a halt/trap status and faulting PC for the GUI and test harness;
 - 4,096 RAM words, each 27 trits;
-- a machine-step count and configured step limit.
+- a machine-step count and a per-Run invocation machine-step limit.
 
 The two-trit register selector maps balanced values -4 through +4 to `r0`
 through `r8` by adding 4. There is no hidden condition-code register:
@@ -100,7 +100,7 @@ Booleans remain encoded as `0` or `+1`; numerical trits remain `-1`, `0`, or
 `+1`. The compiler and validator preserve the distinction even though both
 are held in machine words. The VM does not add implicit source conversions.
 
-## Proposed program image and loading
+## Program image and loading
 
 The v0.1 image is a line-oriented text container so encoded words remain easy
 to inspect and version. Its exact header is:
@@ -187,7 +187,7 @@ multiword instructions or literal extension words.
 
 ## Initial instruction set
 
-The opcode IDs and formats below are the proposed v0.1 set. Unused IDs remain
+The opcode IDs and formats below are the v0.1 set. Unused IDs remain
 reserved and trap rather than acting as no-ops.
 
 | ID | Mnemonic | Format | Semantics |
@@ -260,11 +260,23 @@ separate safety limit and counts every encoded instruction, including compiler
 generated checks. Hand-written assembly is subject only to the VM
 machine-step budget. Since the budget counter is a 27-trit value, the backend
 rejects TIR instruction limits greater than the positive 27-trit maximum.
-The compiler allocates TIR values to `r0` through `r7` and uses `ADJSP`,
-`LDSP`, and `STSP` for spill slots when needed; `r8` is not allocated to TIR
-values. Stack allocation and release must be balanced on every return path.
+The first backend uses a conservative spill-every-value strategy: one permanent
+stack word per SSA definition (including block parameters), plus staging words
+equal to the maximum block-parameter count. It reloads operands into r0/r1 and
+stores results from r0; r2–r7 remain available for future allocation improvements.
+r8 is never allocated to TIR values. Outgoing arguments are all staged before
+any incoming parameter is overwritten, preserving swaps, repeated sources, and
+cycles on backedges. Slots are reused on each dynamic visit to their static
+definition, rather than allocating new stack words in loops.
 
-The proposed lowerings support scalar constants, arithmetic, conversions
+The frame is allocated once before entry and released on every normal scalar
+or void return. Terminal traps retain the frame and faulting PC for inspection;
+they do not unwind or resume. Machine-budget stops also retain the frame, but
+can resume. Image words plus stack words must fit 4,096 words: the backend
+checks the actual expanded image size before returning an artifact. The
+assembler's 4,096-word image limit alone is insufficient for compiled programs.
+
+The lowerings support scalar constants, arithmetic, conversions
 between supported scalar types when explicitly present in validated TIR,
 three-way and Boolean comparisons, conditional branches, switches, loops,
 block parameters, and scalar returns. Functions must already be lowered to
@@ -278,7 +290,7 @@ availability in the hybrid runner is not evidence that the VM supports floats.
 
 ## Traps, monitor, and terminal
 
-Normal `HALT` is distinct from a trap. The proposed trap status set is:
+Normal `HALT` is distinct from a trap. Terminal trap categories are:
 
 | Status | Meaning |
 |---|---|
@@ -292,14 +304,17 @@ Normal `HALT` is distinct from a trap. The proposed trap status set is:
 | `InvalidSystemCall` | Unknown monitor service |
 | `MonitorIoError` | Host terminal input/output failure |
 | `TirInstructionLimit` | Compiler-inserted TIR budget exhausted |
-| `VmInstructionLimit` | Host-configured machine-step budget exhausted |
 | `ExplicitTrap` | Executed `TRAP` instruction |
 
 Instruction decoding and operand validation happen before execution. Memory
 addresses are checked before loads or stores. A divide-by-zero trap happens
 before any destination write. Trap state retains the faulting PC and does not
 retire the trapping instruction. The machine-step limit is checked before
-fetching the next instruction; reaching it stops with `VmInstructionLimit`.
+fetching the next instruction; reaching it returns the **stop reason**
+`VmInstructionLimit`, not a terminal trap. Snapshot.Trap remains null and the
+PC/SP/registers/RAM remain resumable. Each Run(n) permits up to n additional
+attempts; MachineSteps is cumulative. Step has no implicit per-call budget.
+A halt or trap on the last permitted attempt takes precedence over budget stop.
 TIR-budget exhaustion is produced by compiled code at the corresponding TIR
 instruction boundary. Invalid decimal input is a syscall result, not a VM
 trap.
@@ -344,8 +359,8 @@ Before calling the VM usable, tests should establish:
 - monitor input/output/exit behavior and GUI-independent state snapshots;
 - differential result and trap agreement with `TirInterpreter` for every
   supported compiler-lowered TIR operation;
-- equivalent hand-written assembly and compiler-generated programs produce
-  the same encoded image and VM behavior.
+- generated assembly reassembles to the same encoded image, and equivalent
+  handwritten/compiled programs agree on results (instruction counts may differ).
 
 Report VM instruction counts separately from ALU algorithm-step counters.
 Neither establishes wall-clock timing, physical cycles, switching, energy, or
@@ -356,13 +371,108 @@ native hardware execution.
 The headless implementation follows the specified compact 27-trit instruction
 words, nine GPRs, unified RAM with a descending checked stack, checked integer
 operations, line-oriented image format, writable code, opcode assignments,
-trap/status behavior, and decimal monitor ABI. The scalar TRIAD backend with
-no source-level I/O and the desktop GUI remain deferred until this assembly
-path is validated and the VM API is stable.
+trap/status behavior, and decimal monitor ABI. The scalar TRIAD backend uses the same assembler, codec, and loader. It provides
+no source-level I/O. The desktop GUI remains deferred.
 
-Before adding the TRIAD backend, verify that the opcode set covers every
+When extending the TRIAD backend, verify that the opcode set covers every
 operation in the chosen validated-TIR subset and that the assembler, compiler
 backend, and loader agree on the same encodings. If a capability cannot be
 implemented without changing TRIAD behavior, reject it with a diagnostic and
 revise this contract before adding support. This VM contract does not change
 TRIAD language semantics or claim native hardware execution.
+
+
+## Implemented scalar backend contract
+
+The adapter lives in tools/TernaryVm.Backend. VM core and ALU remain independent
+of TIR; the adapter references both. TernaryVmBackend.Compile accepts raw TIR
+(validated first) or ValidatedProgram and returns assembly, an encoded image,
+and the frame word count. Compilation never runs the interpreter.
+
+The complete accepted instruction set is:
+
+| TIR record | Lowering |
+|---|---|
+| ConstOp | LI (expanded by the assembler), then store |
+| AddOp / SubOp / MulOp / DivOp / RemOp | corresponding ALU instruction, then CHK at declared width |
+| NegOp | NEG and CHK |
+| ConvertOp | value-preserving load and CHK at destination width |
+| Cmp3Op | CMP, producing numerical trit |
+| Select3Op | sign branches selecting already-computed operands |
+| Branch / Switch3 | staged simultaneous block arguments and BR/sign branches |
+| Return / ReturnVoid | result in r0 (zero for void), release frame, HALT |
+
+Every parameter, constant, and result must be bool, numerical trit, or ti<1..27>.
+Bool/trit identity and legal conversions are checked by TIR validation; CHK is
+a numerical range check, not a source type conversion. Source Boolean
+comparisons and short-circuit operators are accepted when lowered to this set.
+Lazy source selection remains CFG-based; eager TIR selection does not evaluate
+unselected source expressions.
+
+All other TIR instructions are rejected, including enum membership checks,
+tolerance bands, ranges, tritwise/digit operations, buffers, text, printing,
+and floats. Source structs/methods have no special machine representation:
+only code that the existing frontend fully flattens/inlines into the accepted
+scalar TIR subset can pass. This is not general aggregate or runtime-call support.
+No new @target spelling is introduced; this dedicated CLI requires unannotated
+source and rejects existing target annotations rather than overriding them.
+
+```sh
+dotnet run --project tools/TernaryVm -c Release -- compile examples/ternary-vm/sum-countdown.triad -o /tmp/sum.tvm --tir-max-steps 1000
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/sum.tvm --max-steps 10000
+```
+
+compile also accepts a .tir input. The output uses TRIADVM 1, exactly like
+assemble. TIR and machine limits both default to 100,000; they are independent,
+so machine execution may need a larger limit for compiled code. TIR limits
+must be 1..3,812,798,742,493. All other supported widths and resource bounds
+are checked before replacing output. Infinite TIR loops may compile and then
+trap at the TIR limit. compile does not manufacture an interpreter oracle.
+
+CLI exit codes: 0 for successful assembly/compilation, HALT, or SYS EXIT 0;
+1 for terminal machine traps, machine-budget stops, or nonzero SYS EXIT;
+2 for invalid arguments/input or unsupported compilation. Missing option
+values and unknown options are rejected. The CLI reports machine-budget
+stops but cannot resume across invocations; the core Run API can.
+
+Budget checks precede each original TIR instruction and terminator, including
+returns, stores of dead scalar results, and empty-block branches. Prologue,
+epilogue, constant expansion, CHK, edge staging, and spill traffic consume
+machine steps only. ArithmeticOverflow and DivideByZero correspond to the
+interpreter's checked traps; TRAP 2 corresponds to ExecutionLimitExceededException.
+A narrow operation may write its machine temporary before CHK traps; no TIR
+result is committed to its spill slot until all checks succeed. Debug snapshots
+show machine state, not an atomic multi-instruction TIR operation.
+
+Loader validation checks container shape, entry, and statically decoded branch
+targets. Invalid opcode/reserved-field words are permitted in the image and
+trap if fetched. Direct TernaryVmImage construction checks shape and entry but
+does not perform static branch validation; runtime bounds checks remain required
+for that API and writable-code programs. HALT retains its PC; a successful SYS
+EXIT advances it. Falling off the image traps on the next Step attempt.
+
+Validation is in TernaryVmBackendTests and TernaryVmCliTests. It compares results
+and trap categories with TirInterpreter across narrow/27-trit boundaries,
+signed arithmetic and division, conversions, bool/trit control flow, loops,
+cyclic spilled parameters, void returns, and TIR-budget precedence. It also
+checks serialized image round trips, deterministic compilation, machine-budget
+resumption, capacity rejection, malformed CLI options, and output preservation.
+Handwritten and generated assembly share an encoding; semantically equivalent
+programs need not have byte-identical images when budget/spill sequences differ.
+
+## Validation snapshot — December 10, 2026
+
+Release solution build: zero warnings/errors. Final VM suite: 24 passed, no
+skips (`vm-backend-final` TRX prefix), including 504 binary arithmetic/comparison
+cases and 12 negation cases against TirInterpreter plus control-flow, conversion,
+spilling, budget, CLI, and machine-boundary checks. Existing suites passed 807
+TIR, 52 float, and 19 ALU tests (`vm-backend-full` prefix); the VM suite was
+rerun separately after correcting a new test fixture's compilation error.
+The existing integration also passed 900 RV32I/REBEL6 cases and rejected a
+corrupted oracle. These simulator results are regression checks for those
+backends, not evidence that TRIADVM is native REBEL6.
+
+The source countdown sample compiled to 122 encoded words and a 15-word frame,
+then halted with result 6 after 274 machine steps. These are instruction counts,
+not timing, energy, or cycle measurements. The handwritten sample is smaller
+because it contains no compiler-generated TIR budget checks or SSA spill traffic.
