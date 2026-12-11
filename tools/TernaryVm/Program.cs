@@ -1,4 +1,5 @@
 using System.Globalization;
+using Triad.Float;
 using Triad.TernaryAlu;
 using Triad.TernaryVm;
 using Triad.Language;
@@ -100,10 +101,10 @@ public static class TernaryVmCli
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
         var machine = new TernaryVmMachine(image, Console.In, Console.Out);
         TernaryVmRunResult result = machine.Run(maxSteps);
-        long programResult = TernaryVmIntegerValue(result.Result);
         switch (result.StopReason)
         {
             case TernaryVmStopReason.Halted:
+                string programResult = FormatResult(image, result.Result);
                 Console.Error.WriteLine($"HALT result={programResult} steps={result.Snapshot.MachineSteps}");
                 return 0;
             case TernaryVmStopReason.Exited:
@@ -118,6 +119,28 @@ public static class TernaryVmCli
             default:
                 throw new InvalidOperationException($"Unexpected VM stop reason {result.StopReason}.");
         }
+    }
+
+    static string FormatResult(TernaryVmImage image, TritNumber word)
+    {
+        if (image.ResultFormat == TernaryVmResultFormat.Raw)
+            return TernaryVmIntegerValue(word).ToString(CultureInfo.InvariantCulture);
+        TernaryFloatValue value;
+        try { value = TernaryVmFloatCodec.Decode(word); }
+        catch (TernaryVmDecodeException exception)
+        {
+            throw new FormatException("HALT result is not a canonical tf<21,6> word: " + exception.Message, exception);
+        }
+        // Presentation only: execution remains in the digit-level ALU.
+        var format = new FloatFormat(21, 6);
+        var displayValue = value.Kind switch
+        {
+            TernaryFloatAluKind.NaN => TernaryFloat.NaN(format),
+            TernaryFloatAluKind.PositiveInfinity => TernaryFloat.PositiveInfinity(format),
+            TernaryFloatAluKind.NegativeInfinity => TernaryFloat.NegativeInfinity(format),
+            _ => TernaryFloat.Finite(format, TernaryVmIntegerValue(value.Significand), value.Exponent)
+        };
+        return FloatDisplay.Decimal(displayValue);
     }
 
     static long TernaryVmIntegerValue(TritNumber number)

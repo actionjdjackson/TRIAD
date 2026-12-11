@@ -548,7 +548,7 @@ dotnet run --project tools/TernaryVm -c Release -- run /tmp/sum.tvm --max-steps 
 This returns 6. The VM executes encoded instructions through the digit-level
 ternary ALU; it is separate from the hybrid TIR runner and native REBEL6.
 The initial compiler supports basic scalar arithmetic/control flow with
-conservative stack spilling. Buffers, floats, text, source I/O, and extended
+conservative stack spilling and `tf<21,6>` float lowering. Buffers, text, source I/O, and extended
 trit operations are rejected. See the [VM contract](docs/ternary-vm-contract.md)
 for the exact operation list, 4,096-word code/stack limit, CLI, and independent
 TIR/machine budgets.
@@ -563,5 +563,18 @@ dotnet run --project tools/TernaryVm -c Release -- run /tmp/float-thirds.tvm
 
 This computes three exact thirds and explicitly converts the sum to integer 1
 for the existing monitor result display. The assembler selects version 2 for
-float instructions; integer-only assembly still defaults to version 1. Float
-TRIAD/TIR compiler lowering is the next stage and remains unsupported here.
+float instructions; integer-only assembly still defaults to version 1. The compiler also lowers `tf<21,6>` TRIAD/TIR to these instructions. Try
+`compile examples/ternary-vm/float-thirds.triad -o /tmp/float-thirds.tvm`
+with the same tool, then run the resulting image. Other float formats remain
+unsupported by this VM backend; the source default format is unchanged.
+
+
+Compiled VM float returns now display readable decimals automatically. For example:
+
+```sh
+dotnet run --project tools/TernaryVm -c Release -- compile examples/ternary-vm/float-result.triad -o /tmp/float-result.tvm
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/float-result.tvm
+```
+
+The result is `0.333333333333`. Recompile older float images to include the new
+result-type metadata; unmarked images retain their signed-integer word display.

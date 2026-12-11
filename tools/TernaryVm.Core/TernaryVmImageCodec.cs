@@ -11,6 +11,7 @@ public static class TernaryVmImageCodec
         var output = new StringBuilder();
         output.Append("TRIADVM ").AppendLine(image.Version.ToString(CultureInfo.InvariantCulture));
         output.Append("entry ").AppendLine(image.EntryPoint.ToString(CultureInfo.InvariantCulture));
+        if (image.ResultFormat == TernaryVmResultFormat.F27) output.AppendLine("result tf<21,6>");
         output.Append("words ").AppendLine(image.Words.Count.ToString(CultureInfo.InvariantCulture));
         foreach (TritNumber word in image.Words)
             output.AppendLine(word.ToString());
@@ -34,6 +35,14 @@ public static class TernaryVmImageCodec
             throw new FormatException("Image must contain a decimal 'entry' line.");
 
         string? wordsLine = reader.ReadLine();
+        var resultFormat = TernaryVmResultFormat.Raw;
+        if (wordsLine is not null && wordsLine.StartsWith("result", StringComparison.Ordinal))
+        {
+            if (version != 2 || wordsLine != "result tf<21,6>")
+                throw new FormatException("Only version-2 images support 'result tf<21,6>'.");
+            resultFormat = TernaryVmResultFormat.F27;
+            wordsLine = reader.ReadLine();
+        }
         if (wordsLine is null || !wordsLine.StartsWith("words ", StringComparison.Ordinal) ||
             !int.TryParse(wordsLine.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int count) ||
             count is < 1 or > TernaryVmMachine.RamWordCount)
@@ -61,7 +70,7 @@ public static class TernaryVmImageCodec
         ValidateBranchTargets(words, version);
         try
         {
-            return new TernaryVmImage(words, entryPoint, version);
+            return new TernaryVmImage(words, entryPoint, version, resultFormat);
         }
         catch (ArgumentOutOfRangeException exception)
         {

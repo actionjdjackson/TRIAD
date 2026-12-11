@@ -1,0 +1,5 @@
+// The image records the return type so the VM runner displays a decimal.
+@rounding(evenRank)
+func main() -> tf<21,6> {
+    return 1.0 / 3.0;
+}

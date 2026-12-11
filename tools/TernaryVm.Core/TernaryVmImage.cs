@@ -1,14 +1,20 @@
 namespace Triad.TernaryVm;
 
+public enum TernaryVmResultFormat { Raw, F27 }
+
 public sealed class TernaryVmImage
 {
     private readonly TritNumber[] words;
 
-    public TernaryVmImage(IEnumerable<TritNumber> words, int entryPoint = 0, int version = 1)
+    public TernaryVmImage(IEnumerable<TritNumber> words, int entryPoint = 0, int version = 1,
+        TernaryVmResultFormat resultFormat = TernaryVmResultFormat.Raw)
     {
         ArgumentNullException.ThrowIfNull(words);
         if (version is not (1 or 2))
             throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1 and 2.");
+        if (!Enum.IsDefined(resultFormat) || (resultFormat == TernaryVmResultFormat.F27 && version != 2))
+            throw new ArgumentOutOfRangeException(nameof(resultFormat), "F27 result display requires a version-2 image.");
+        ResultFormat = resultFormat;
         Version = version;
         this.words = words.ToArray();
         if (this.words.Length is < 1 or > TernaryVmMachine.RamWordCount)
@@ -22,6 +28,7 @@ public sealed class TernaryVmImage
         Words = Array.AsReadOnly(this.words);
     }
 
+    public TernaryVmResultFormat ResultFormat { get; }
     public int Version { get; }
     public int EntryPoint { get; }
     public IReadOnlyList<TritNumber> Words { get; }

@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using System.Numerics;
+using Triad.Float;
 using Triad.Tir;
 
 namespace Triad.TernaryVm;
@@ -22,14 +24,17 @@ public static class TernaryVmBackend
         var program = validated.Program;
         static void CheckType(TirType type)
         {
+            if (type.IsFloat && type.FloatFormat == new FloatFormat(21, 6)) return;
             if (!type.IsScalar || type.Width > 27)
-                throw new NotSupportedException($"Ternary VM requires bool, trit or ti<1..27>, not {type}.");
+                throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>, not {type}.");
         }
         if (program.ReturnType != TirType.Void) CheckType(program.ReturnType);
+        bool usesFloat = program.ReturnType.IsFloat;
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         void Define(string name, TirType type)
         {
             CheckType(type);
+            usesFloat |= type.IsFloat;
             slots.Add(name, slots.Count);
         }
         foreach (var block in program.Blocks.Values)
@@ -40,6 +45,9 @@ public static class TernaryVmBackend
                 TirType type = instruction switch
                 {
                     ConstOp a => a.Value.Type,
+                    FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
+                    FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
+                    FloatCompareOp or FloatClassOp => TirType.Bool,
                     AddOp a => a.ResultType, SubOp a => a.ResultType,
                     MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                     NegOp a => a.ResultType, ConvertOp a => a.ResultType,
@@ -96,6 +104,13 @@ public static class TernaryVmBackend
             if (type is not null) Line($"CHK r0, {type.Width}");
         }
 
+        void FloatConstant(TernaryFloat value)
+        {
+            // Pack the already rounded reference value exactly; never round via decimal text.
+            var packed = value.Exponent * BigInteger.Pow(3, 21) + value.Significand;
+            Line($"LI r0, {packed.ToString(CultureInfo.InvariantCulture)}");
+        }
+
         Line("; TRIAD scalar VM backend; r8 = TIR budget");
         Line($"LI r8, {maxInstructions.ToString(CultureInfo.InvariantCulture)}");
         if (frame != 0) Line($"ADJSP -{frame}");
@@ -109,6 +124,38 @@ public static class TernaryVmBackend
                 switch (instruction)
                 {
                     case ConstOp a: Line($"LI r0, {a.Value.Number.ToString(CultureInfo.InvariantCulture)}"); break;
+                    case FloatConstOp a:
+                        FloatConstant(FloatRounder.Round(a.Value, a.ResultType.FloatFormat, a.Rounding)); break;
+                    case FloatSpecialOp a:
+                        FloatConstant(a.Kind switch
+                        {
+                            FloatKind.NaN => TernaryFloat.NaN(a.ResultType.FloatFormat),
+                            FloatKind.PositiveInfinity => TernaryFloat.PositiveInfinity(a.ResultType.FloatFormat),
+                            _ => TernaryFloat.NegativeInfinity(a.ResultType.FloatFormat)
+                        }); break;
+                    case FloatBinaryOp a:
+                        Load(a.Left, 0); Load(a.Right, 1);
+                        string opcode = a.Operation switch
+                        {
+                            FloatBinaryKind.Add => "FADD", FloatBinaryKind.Subtract => "FSUB",
+                            FloatBinaryKind.Multiply => "FMUL", _ => "FDIV"
+                        };
+                        Line($"{opcode} r0, r0, r1, {a.Rounding}"); break;
+                    case FloatCompareOp a:
+                        Load(a.Left, 0); Load(a.Right, 1);
+                        Line($"FCMP r0, r0, r1, {a.Predicate}"); break;
+                    case FloatClassOp a:
+                        Load(a.Operand, 0); Line($"FCLASS r0, r0, {a.Class}"); break;
+                    case FloatConvertOp a:
+                        Load(a.Operand, 0);
+                        if (a.Conversion == FloatConversion.FromInteger)
+                            Line($"ITOF r0, r0, {a.Rounding}");
+                        else if (a.Conversion == FloatConversion.ToInteger)
+                        {
+                            Line("FTOI r0, r0"); Line($"CHK r0, {a.ResultType.Width}");
+                        }
+                        // The sole supported format converts to itself without changing its bits.
+                        break;
                     case AddOp a: Binary("ADD", a.Left, a.Right, a.ResultType); break;
                     case SubOp a: Binary("SUB", a.Left, a.Right, a.ResultType); break;
                     case MulOp a: Binary("MUL", a.Left, a.Right, a.ResultType); break;
@@ -149,10 +196,12 @@ public static class TernaryVmBackend
         Line("HALT");
         string assembly = text.ToString();
         TernaryVmImage image;
-        try { image = new TernaryVmAssembler().Assemble(assembly); }
+        try { image = new TernaryVmAssembler().Assemble(assembly, usesFloat ? 2 : 1); }
         catch (FormatException e) { throw new NotSupportedException("VM image cannot be encoded within the 4096-word envelope.", e); }
         if (image.Words.Count + frame > TernaryVmMachine.RamWordCount)
             throw new NotSupportedException("VM code and spill frame exceed 4096 RAM words.");
+        if (program.ReturnType.IsFloat)
+            image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version, TernaryVmResultFormat.F27);
         return new(assembly, image, frame);
     }
 }

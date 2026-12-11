@@ -1,0 +1,8 @@
+// F27 arithmetic runs on the VM's digit-level float ALU.
+@rounding(evenRank)
+func main() -> ti<12> {
+    let third: tf<21,6> = 1.0 / 3.0;
+    let sum: tf<21,6> = third + third + third;
+    // The current VM monitor displays integer words.
+    return TruncateToInt<ti<12>>(sum);
+}

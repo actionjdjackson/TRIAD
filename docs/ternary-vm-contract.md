@@ -286,8 +286,8 @@ The main function's return value is placed in `r0`; a void return places zero
 there. The monitor reports `r0` on normal `HALT`.
 
 The version-1 instruction set has no floats. Version 2 now executes the F27
-extension specified below. The scalar TRIAD-to-VM compiler remains integer-only;
-float source lowering is still a separate milestone.
+extension specified below. The scalar TRIAD-to-VM compiler now lowers the
+F27 subset described below.
 
 ## Traps, monitor, and terminal
 
@@ -403,7 +403,8 @@ The complete accepted instruction set is:
 | Branch / Switch3 | staged simultaneous block arguments and BR/sign branches |
 | Return / ReturnVoid | result in r0 (zero for void), release frame, HALT |
 
-Every parameter, constant, and result must be bool, numerical trit, or ti<1..27>.
+Every parameter, constant, and result must be bool, numerical trit, ti<1..27>,
+or tf<21,6>. Float operation lowering is specified in the F27 compiler section below.
 Bool/trit identity and legal conversions are checked by TIR validation; CHK is
 a numerical range check, not a source type conversion. Source Boolean
 comparisons and short-circuit operators are accepted when lowered to this set.
@@ -412,7 +413,7 @@ unselected source expressions.
 
 All other TIR instructions are rejected, including enum membership checks,
 tolerance bands, ranges, tritwise/digit operations, buffers, text, printing,
-and floats. Source structs/methods have no special machine representation:
+and float formats other than tf<21,6>. Source structs/methods have no special machine representation:
 only code that the existing frontend fully flattens/inlines into the accepted
 scalar TIR subset can pass. This is not general aggregate or runtime-call support.
 No new @target spelling is introduced; this dedicated CLI requires unannotated
@@ -484,8 +485,8 @@ because it contains no compiler-generated TIR budget checks or SSA spill traffic
 implemented.** Version-2 images execute the ten F27 functions below using the
 digit-level ALU and canonical word adapters. The assembler supports FLI and
 automatically selects version 2 when F27 features appear. The TRIAD-to-VM
-compiler remains integer-only and emits version 1; float source/TIR lowering
-is deferred. This does not add a source default format or native REBEL6 support.
+compiler lowers tf<21,6> operations and emits version 2 for any float value;
+integer-only compilation continues to emit version 1. This does not add a source default format or native REBEL6 support.
 
 ### First format and scope
 
@@ -570,10 +571,9 @@ types and use explicit numerical conversion instructions.
 
 The compiler retains r8 as the integer TIR-budget register. Float values and
 spills use the same scalar storage and simultaneous edge-copy rules as integers.
-A float return leaves its packed word in r0. Because TRIADVM images carry no
-source return-type tag, the monitor must not guess that any r0 pattern is a float.
-A future explicit CLI result-view option may decode it; the default integer/raw
-view remains unchanged. Decimal integer SYS calls keep their current ABI and do
+A float return leaves its packed word in r0. The optional version-2 result tag
+now identifies float returns for decimal display; unmarked images retain the
+integer/raw view. The monitor never guesses a type from register bits. Decimal integer SYS calls keep their current ABI and do
 not become float I/O. Source-level printing remains outside this milestone.
 
 ### Opcode extension and versioning
@@ -623,7 +623,8 @@ not comparison trits and not packed floats. No float CMP3 is introduced: an
 unordered NaN comparison has no honest mapping to the three ordering outcomes.
 
 Introduce **TRIADVM 2** for images declaring the F27 feature set. Its remaining
-container lines and 27-character word lines are unchanged. The upgraded loader
+container lines and 27-character word lines are unchanged except for the optional
+result-display metadata described below. The upgraded loader
 accepts versions 1 and 2; the machine retains the loaded version as an execution
 feature profile. Version 1 continues to trap on primary opcode 26, including
 code written at runtime. The version-2 execution profile accepts existing integer instructions
@@ -756,8 +757,8 @@ above is not evidence that this float design has been implemented or tested.
 - At that codec-only stage, Assemble(source, imageVersion: 1) defaulted to
   version 1 and --image-version selected the container explicitly. F27 execution
   and FLI were not yet available. The execution milestone below supersedes this
-  assembler default with automatic feature-based selection; compile remains
-  integer-only and still emits version 1.
+  assembler default with automatic feature-based selection. The subsequent
+  compiler milestone below adds version-2 float compilation.
 
 ```sh
 dotnet run --project tools/TernaryVm -c Release -- assemble examples/ternary-vm/sum-countdown.asm -o /tmp/sum-v2.tvm --image-version 2
@@ -813,7 +814,7 @@ sets of counters. Format/operand validation itself is not included in ALU work.
 The runnable example examples/ternary-vm/float-thirds.asm computes three exact
 thirds, converts the result to an integer, and halts with r0=1. Integer monitor
 I/O and raw/default result display are unchanged. Float arithmetic is available
-in assembly only; compiling float TRIAD/TIR still rejects it explicitly.
+through assembly and the scalar TRIAD/TIR compiler described below.
 
 Validation for the execution milestone: Release solution build passed with zero
 warnings/errors. All 921 solution tests passed with no skips (`f27-full` TRX
@@ -824,3 +825,76 @@ rounding midpoints, reserved encodings, and writable-code version gating.
 The float-thirds assembly sample assembled to eight words and halted with integer
 result 1 in eight machine steps. These checks validate VM execution, not native
 ternary hardware or compiler float lowering.
+
+
+## F27 compiler lowering (December 11, 2026)
+
+The VM backend accepts `tf<21,6>` alongside its existing integer subset.
+Validated TIR is emitted without executing the reference program. All defined
+values, block parameters, and return types are checked before emission; other
+float formats are rejected even when used only as conversion inputs.
+
+| TIR operation | VM lowering |
+| --- | --- |
+| FloatConstOp | Exact rational rounding at compile time, then LI of the canonical packed word |
+| FloatSpecialOp | LI of canonical NaN or signed infinity |
+| FloatBinaryOp | FADD, FSUB, FMUL, FDIV with the instruction's tie policy |
+| FloatCompareOp | FCMP with the matching predicate; produces bool |
+| FloatClassOp | FCLASS with the matching classification; produces bool |
+| FloatConvertOp FromInteger | ITOF with the requested tie policy |
+| FloatConvertOp ToInteger | FTOI truncation toward zero followed by destination-width CHK |
+| FloatConvertOp Format | Exact word copy for tf<21,6> to itself; other formats rejected |
+
+Rounding uses EvenRank or TowardZero **for ties**; TowardZero is not directed
+rounding of every arithmetic result. Nonfinite integer conversions trap
+InvalidFloatConversion; finite out-of-range conversions trap ArithmeticOverflow.
+Float division by zero retains the float ALU's infinity/NaN semantics.
+
+Floats occupy one ordinary spill slot. Block arguments use simultaneous staged
+copies, including loop backedges. Select3 and returns copy the packed word
+without integer range checks. A float constant-only program still emits version
+2. Integer-only programs retain version 1. TIR and machine step budgets, stack
+restoration, and the combined 4,096-word code/stack bound are unchanged.
+
+Compiled float return types now carry display metadata; the CLI renders their
+packed words as readable decimals (see below). `examples/ternary-vm/float-thirds.triad` converts its sum
+to integer 1 for a readable result. Source print, text, float buffers, other
+float formats, native REBEL6 float execution, and new target annotations are
+outside this milestone. The source default float format is unchanged.
+
+Differential backend tests compare compiled, serialized, reloaded VM execution
+with the TIR interpreter: constants, specials, all arithmetic and predicate
+variants, classifications, conversion traps and rounding, selections, loop
+merges/spills, and budget exhaustion. Existing F27 ALU differential tests remain
+in place to exercise representation boundaries independently of the compiler.
+
+Validation: the Release solution regression run (`f27-lowering-full` TRX prefix)
+passed all 926 tests with no skips: 48 VM, 19 ALU, 807 TIR, and 52 reference-float
+tests, with the RV32I/REBEL simulator configured. The new source example compiled
+to a 48-word image with six spill words and halted with result 1 in 41 VM steps.
+
+
+## Typed HALT result display
+
+Version-2 containers may include one optional `result tf<21,6>` line between
+`entry` and `words`. It is presentation metadata, not an instruction or RAM word.
+The compiler emits it exactly when the program returns tf<21,6>; using floats
+internally while returning an integer does not mark the result as float.
+The loader rejects unknown formats, duplicate lines, and metadata on version 1.
+
+After HALT, the CLI decodes marked r0 values with the strict F27 codec and uses
+TRIAD's shared culture-independent decimal formatter. It displays rounded decimal
+representations, scientific notation for extreme values, and `nan`, `+inf`, `-inf`.
+This presentation uses exact rational conversion; VM arithmetic still runs in the
+digit-level ALU. A noncanonical marked result produces a display error (CLI exit
+2), not a fabricated VM trap. Trap, exit, and budget reporting do not decode r0.
+
+Unmarked version-1 and version-2 images retain signed-integer word display.
+Existing images must be recompiled to gain automatic float display; assembly
+images are unmarked unless metadata is explicitly supplied through the image API
+or container. Earlier loaders that lack this optional field reject marked images.
+No float result is inferred from the image version or register bits.
+
+Run `compile examples/ternary-vm/float-result.triad -o /tmp/float-result.tvm`,
+then `run /tmp/float-result.tvm` with tools/TernaryVm to see
+`HALT result=0.333333333333 steps=...`. Monitor SYS integer I/O is unchanged.
