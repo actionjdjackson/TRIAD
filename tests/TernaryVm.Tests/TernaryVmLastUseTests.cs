@@ -21,10 +21,10 @@ public sealed class TernaryVmLastUseTests
         return value;
     }
 
-    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000)
+    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false)
     {
         using var actual = new StringWriter();
-        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early);
+        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized);
         var vm = new TernaryVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)), output: actual);
         TernaryVmRunResult result;
         int slices = 0;
@@ -44,16 +44,24 @@ public sealed class TernaryVmLastUseTests
         var expectedResult = new TirInterpreter().Run(program, output: expected);
         var baseline = Run(program, false, expected.ToString());
         var early = Run(program, true, expected.ToString());
+        var optimized = Run(program, false, expected.ToString(), optimized: true);
         if (expectedResult.Type != TirType.Void)
         {
             Assert.AreEqual((long)expectedResult.Number, Number(baseline.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(early.Snapshot().Registers[0]));
+            Assert.AreEqual((long)expectedResult.Number, Number(optimized.Snapshot().Registers[0]));
         }
         var b = baseline.ManagedHeapDiagnostics!.Value;
         var e = early.ManagedHeapDiagnostics!.Value;
         Assert.AreEqual(b.Allocations, e.Allocations);
         Assert.AreEqual(b.Reclamations, e.Reclamations);
         Assert.AreEqual(b.PinnedWords, e.PinnedWords);
+        var o = optimized.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(e.Allocations, o.Allocations);
+        Assert.AreEqual(e.Reclamations, o.Reclamations);
+        Assert.AreEqual(e.PinnedWords, o.PinnedWords);
+        Assert.AreEqual(e.PeakLiveWords, o.PeakLiveWords);
+        Assert.IsLessThanOrEqualTo(early.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
         return (baseline, early);
     }
 
@@ -127,6 +135,34 @@ public sealed class TernaryVmLastUseTests
     }
 
     [TestMethod]
+    public void KnownEmptyFreshHomesAndExitCleanupReduceCodeAndSteps()
+    {
+        var program = TriadCompiler.Compile("""
+            func main() -> ti<12> {
+                var i: ti<12> = 0;
+                while i < 200 {
+                    let text: string = "Iteration {i}";
+                    print(text.slice(0, 9));
+                    i = i + 1;
+                }
+                return i;
+            }
+            """).Validated;
+        using var expected = new StringWriter();
+        _ = new TirInterpreter().Run(program, output: expected);
+        var early = Run(program, true, expected.ToString());
+        var optimized = Run(program, false, expected.ToString(), optimized: true);
+        var a = TernaryVmBackend.Compile(program, lastUseReclamation: true);
+        var b = TernaryVmBackend.Compile(program, optimizeOwnership: true);
+        Assert.IsLessThan(a.Image.Words.Count, b.Image.Words.Count);
+        Assert.AreEqual(a.StackWords, b.StackWords);
+        Assert.IsLessThan(early.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
+        Assert.AreEqual(early.ManagedHeapDiagnostics!.Value.PeakLiveWords, optimized.ManagedHeapDiagnostics!.Value.PeakLiveWords);
+        Assert.AreEqual(600L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
+        Assert.AreEqual(200L, Number(optimized.Snapshot().Registers[0]));
+    }
+
+    [TestMethod]
     public void CliBudgetAliasRejectsDuplicatesAndPreservesExistingOutput()
     {
         string dir = Path.Combine(Path.GetTempPath(), "triad-last-use-" + Guid.NewGuid().ToString("N"));
@@ -143,6 +179,11 @@ public sealed class TernaryVmLastUseTests
             string original = File.ReadAllText(image);
             Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--tir-budget", "1000", "--last-use-reclamation"]));
             Assert.AreEqual(original, File.ReadAllText(image));
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--tir-budget", "1000", "--optimize-ownership"]));
+            string optimizedImage = File.ReadAllText(image);
+            Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--optimize-ownership", "--optimize-ownership"]));
+            Assert.AreEqual(optimizedImage, File.ReadAllText(image));
+            File.WriteAllText(image, original);
             foreach (string[] args in new string[][] { ["--tir-budget"], ["--tir-budget", "0"],
                 ["--tir-budget", "1000", "--tir-max-steps", "1000"], ["--last-use-reclamation", "--last-use-reclamation"] })
             {
