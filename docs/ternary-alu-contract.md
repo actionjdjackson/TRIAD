@@ -4,12 +4,18 @@ Status: design proposal ready for review for [issue #14](https://github.com/acti
 
 ## Integration boundary
 
-The ALU simulator belongs in a standalone research tool, proposed at
-`tools/TernaryAlu`, not in `TIR.Core`, the compiler, or a target backend. It
-models operations on balanced-ternary digit vectors and uses TRIAD's exact TIR
-interpreter as the semantic oracle. The simulator's algorithms must manipulate
-digits and carries directly rather than delegate arithmetic to `BigInteger`,
-`ti<N>`, or `stdTernary.IntT`.
+The ALU core belongs in the standalone research tool at `tools/TernaryAlu`,
+not in `TIR.Core`, the compiler, or a target backend. It models operations on
+balanced-ternary digit vectors and has no TIR or compiler dependency. The
+simulator's algorithms must manipulate digits and carries directly rather
+than delegate arithmetic to `BigInteger`, `ti<N>`, or `stdTernary.IntT`.
+`tools/TernaryAlu.Runner` is a separate hybrid execution adapter: it runs
+validated TIR through `TirInterpreter`, routes the contract's checked `ti<N>`
+arithmetic and three-way comparison operations through the ALU, and leaves
+other TIR operations in the interpreter. TIR values are converted at this
+boundary; conversion counts and ALU algorithm counters are reported separately.
+This runner is a research integration, not a compiler target, native REBEL6
+execution path, or change to language semantics.
 
 The existing optional `TIR.Differential.Tests` integration remains the
 `stdTernary` comparison boundary. It builds unmodified source from a supplied

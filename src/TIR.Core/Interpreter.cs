@@ -2,6 +2,11 @@ namespace Triad.Tir;
 
 public sealed class TirInterpreter
 {
+    private readonly ITirArithmeticBackend? arithmeticBackend;
+
+    public TirInterpreter(ITirArithmeticBackend? arithmeticBackend = null) =>
+        this.arithmeticBackend = arithmeticBackend;
+
     public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations, output);
 
@@ -61,12 +66,12 @@ public sealed class TirInterpreter
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),
                     LengthOp a => MemoryState.Length(values[a.Buffer], a.ResultType),
-                    AddOp a => TirValue.Create(a.ResultType, values[a.Left].Number + values[a.Right].Number),
-                    SubOp a => TirValue.Create(a.ResultType, values[a.Left].Number - values[a.Right].Number),
-                    MulOp a => TirValue.Create(a.ResultType, values[a.Left].Number * values[a.Right].Number),
-                    DivOp a => TirValue.Create(a.ResultType, values[a.Left].Number / values[a.Right].Number),
-                    RemOp a => TirValue.Create(a.ResultType, values[a.Left].Number % values[a.Right].Number),
-                    NegOp a => TirValue.Create(a.ResultType, -values[a.Operand].Number),
+                    AddOp a => ExecuteArithmetic(TirArithmeticOperation.Add, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
+                    SubOp a => ExecuteArithmetic(TirArithmeticOperation.Subtract, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
+                    MulOp a => ExecuteArithmetic(TirArithmeticOperation.Multiply, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
+                    DivOp a => ExecuteArithmetic(TirArithmeticOperation.Divide, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
+                    RemOp a => ExecuteArithmetic(TirArithmeticOperation.Remainder, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
+                    NegOp a => ExecuteArithmetic(TirArithmeticOperation.Negate, a.ResultType, values[a.Operand].Scalar, null),
                     ConvertOp a => TirValue.Create(a.ResultType, values[a.Operand].Number),
                     EnumCheckOp a => EnumRuntime.Check(values[a.Operand].Scalar, a.ResultType, a.AllowedValues),
                     Select3Op s => values[values[s.Condition].Number.Sign switch
@@ -86,7 +91,7 @@ public sealed class TirInterpreter
                     MinOp a => TirValue.Create(a.ResultType, System.Numerics.BigInteger.Min(values[a.Left].Number, values[a.Right].Number)),
                     MaxOp a => TirValue.Create(a.ResultType, System.Numerics.BigInteger.Max(values[a.Left].Number, values[a.Right].Number)),
                     RangeOp a => CompareRange(values[a.Value].Scalar, values[a.Minimum].Scalar, values[a.Maximum].Scalar),
-                    Cmp3Op c => TirValue.Create(TirType.Trit, values[c.Left].Number.CompareTo(values[c.Right].Number)),
+                    Cmp3Op c => ExecuteArithmetic(TirArithmeticOperation.Compare, TirType.Trit, values[c.Left].Scalar, values[c.Right].Scalar),
                     _ => throw new InvalidOperationException("Validated program contains an unknown instruction.")
                 };
             }
@@ -111,6 +116,29 @@ public sealed class TirInterpreter
             current = target.Block;
         }
     }
+
+    private TirValue ExecuteArithmetic(
+        TirArithmeticOperation operation,
+        TirType resultType,
+        TirValue left,
+        TirValue? right)
+    {
+        if (arithmeticBackend is not null)
+            return arithmeticBackend.Execute(operation, resultType, left, right);
+
+        return operation switch
+        {
+            TirArithmeticOperation.Add => TirValue.Create(resultType, left.Number + right!.Value.Number),
+            TirArithmeticOperation.Subtract => TirValue.Create(resultType, left.Number - right!.Value.Number),
+            TirArithmeticOperation.Multiply => TirValue.Create(resultType, left.Number * right!.Value.Number),
+            TirArithmeticOperation.Divide => TirValue.Create(resultType, left.Number / right!.Value.Number),
+            TirArithmeticOperation.Remainder => TirValue.Create(resultType, left.Number % right!.Value.Number),
+            TirArithmeticOperation.Negate => TirValue.Create(resultType, -left.Number),
+            TirArithmeticOperation.Compare => TirValue.Create(TirType.Trit, left.Number.CompareTo(right!.Value.Number)),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+    }
+
     private static TirValue CompareBand(TirValue left, TirValue right, TirValue tolerance)
     {
         if (tolerance.Number.Sign < 0) throw new InvalidToleranceException();

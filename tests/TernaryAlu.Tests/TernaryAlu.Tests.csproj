@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="../../tools/TernaryAlu/TernaryAlu.csproj" />
     <ProjectReference Include="../../tools/TernaryAlu.PackedResearch/TernaryAlu.PackedResearch.csproj" />
+    <ProjectReference Include="../../tools/TernaryAlu.Runner/TernaryAlu.Runner.csproj" />
     <ProjectReference Include="../../src/TIR.Core/TIR.Core.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.0.2" />

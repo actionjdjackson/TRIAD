@@ -63,3 +63,22 @@ generated cases at every supported width with seed `0x54414C55`, including
 extrema, carry chains, zero divisors, and mixed signs. It also checks each
 derived Boolean comparison. No packed representation or hardware execution is
 validated by this tool.
+
+## Hybrid TIR execution
+
+The separate `tools/TernaryAlu.Runner` command runs source TRIAD or validated
+TIR with the reference interpreter handling control flow, memory, printing,
+floats, and other non-ALU operations. It routes checked `ti<N>` arithmetic and
+three-way comparison through the digit-level ALU:
+
+```sh
+dotnet run --project tools/TernaryAlu.Runner -c Release -- run examples/triad/scalar-arithmetic.triad
+dotnet run --project tools/TernaryAlu.Runner -c Release -- run examples/tree-lookup.tir --tir --max-instructions 1000000
+```
+
+By default, the runner treats the input as TRIAD source; pass `--tir` to parse
+TIR explicitly. `--max-cells` and `--max-allocations` preserve the interpreter's
+memory budgets. It reports ALU operation counts and conversion counts separately
+from the algorithmic digit/carry counters. These counts describe the simulated
+ALU algorithm, not target instruction counts, native REBEL6 execution, timing,
+or physical energy.

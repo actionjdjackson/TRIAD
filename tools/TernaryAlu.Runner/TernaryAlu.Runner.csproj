@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TernaryAlu/TernaryAlu.csproj" />
+    <ProjectReference Include="../../src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
+    <ProjectReference Include="../../src/TIR.Text/TIR.Text.csproj" />
+  </ItemGroup>
+</Project>
