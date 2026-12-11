@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace Triad.TernaryVm;
 
@@ -484,6 +485,12 @@ public sealed class TernaryVmMachine
             case 4 when ImageVersion == 2:
                 WriteFloat(nextProgramCounter);
                 return;
+            case 5 when ImageVersion == 2:
+                WriteBoolean(nextProgramCounter);
+                return;
+            case 6 when ImageVersion == 2:
+                WriteBuffer(nextProgramCounter);
+                return;
             default:
                 SetTrap(TernaryVmTrap.InvalidSystemCall);
                 return;
@@ -538,6 +545,66 @@ public sealed class TernaryVmMachine
                 return false;
 
         return long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
+    private void WriteBoolean(int nextProgramCounter)
+    {
+        long value = TernaryVmInteger.ToInt64(registers[0]);
+        if (value is not (0 or 1)) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+        WriteLine(value == 1 ? "true" : "false", nextProgramCounter);
+    }
+
+    // r0 = descriptor address, r2 = expected element tag, r3 = exclusive heap end.
+    // Validate the complete span and all cells before emitting any text.
+    private void WriteBuffer(int nextProgramCounter)
+    {
+        long address = TernaryVmInteger.ToInt64(registers[0]);
+        long tag = TernaryVmInteger.ToInt64(registers[2]);
+        long end = TernaryVmInteger.ToInt64(registers[3]);
+        if (end > stackPointer || end < imageEnd || address < imageEnd || address > end - 2)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        int start = (int)address;
+        long length = TernaryVmInteger.ToInt64(memory[start]);
+        if (length < 0 || length > end - address - 2)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        const int floatTag = 10000 + 256 * 21 + 6;
+        if (TernaryVmInteger.ToInt64(memory[start + 1]) != tag ||
+            !(tag is 1 or 2 || tag == floatTag || tag is >= 101 and <= 127))
+        { SetTrap(TernaryVmTrap.BufferTypeMismatch); return; }
+        var text = new StringBuilder("[");
+        try
+        {
+            for (int i = 0; i < length; i++)
+            {
+                if (i != 0) text.Append(", ");
+                var word = memory[start + 2 + i];
+                if (tag == floatTag) { text.Append(TernaryVmFloatCodec.FormatDecimal(word)); continue; }
+                long value = TernaryVmInteger.ToInt64(word);
+                if (tag == 1)
+                {
+                    if (value is not (0 or 1)) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+                    text.Append(value == 1 ? "true" : "false");
+                }
+                else
+                {
+                    long max = TernaryVmInteger.MaximumForWidth(tag == 2 ? 1 : (int)tag - 100);
+                    if (value < -max || value > max) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+                    text.Append(value.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+        }
+        catch (TernaryVmDecodeException exception) { SetTrap(exception.Trap); return; }
+        text.Append(']');
+        WriteLine(text.ToString(), nextProgramCounter);
+    }
+
+    private void WriteLine(string value, int nextProgramCounter)
+    {
+        try { output.WriteLine(value); }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+        { SetTrap(TernaryVmTrap.MonitorIoError); return; }
+        registers[1] = TernaryVmInteger.FromInt64(0);
+        programCounter = nextProgramCounter;
     }
 
     private void WriteFloat(int nextProgramCounter)

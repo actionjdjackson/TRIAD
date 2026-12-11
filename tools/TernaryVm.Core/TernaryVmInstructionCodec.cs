@@ -92,9 +92,12 @@ public static class TernaryVmInstructionCodec
                 break;
             case TernaryVmOpcode.SystemCall:
                 EnsureUnused(instruction, hasRegisters: false, hasImmediate: true, nameof(instruction));
-                if (instruction.Immediate is < 1 or > 4)
-                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1, 2, 3, or 4.");
-                WriteBalanced(digits, 3, 2, instruction.Immediate);
+                if (instruction.Immediate is < 1 or > 6)
+                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1 through 6.");
+                // Preserve the original two-trit field; use its following reserved trit as the high digit.
+                long high = instruction.Immediate > 4 ? 1 : 0;
+                WriteBalanced(digits, 3, 2, instruction.Immediate - 9 * high);
+                WriteBalanced(digits, 5, 1, high);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(instruction), "Opcode has no encoding.");
@@ -134,7 +137,7 @@ public static class TernaryVmInstructionCodec
             TernaryVmOpcode.CheckWidth => DecodeCheckWidth(opcode, digits),
             TernaryVmOpcode.AdjustStack => DecodeStackImmediate(opcode, digits),
             TernaryVmOpcode.LoadStack or TernaryVmOpcode.StoreStack => DecodeStackRegister(opcode, digits),
-            TernaryVmOpcode.SystemCall => DecodeSystemCall(opcode, digits),
+            TernaryVmOpcode.SystemCall => DecodeSystemCall(opcode, digits, imageVersion),
             _ => throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Unsupported VM opcode {opcode}.")
         };
     }
@@ -245,10 +248,18 @@ public static class TernaryVmInstructionCodec
         return new(opcode, register, Immediate: immediate);
     }
 
-    private static TernaryVmInstruction DecodeSystemCall(TernaryVmOpcode opcode, string digits)
+    private static TernaryVmInstruction DecodeSystemCall(TernaryVmOpcode opcode, string digits, int imageVersion)
     {
         long serviceId = ReadBalanced(digits, 3, 2);
-        RequireZero(digits, 5, 22);
+        if (imageVersion == 2)
+        {
+            long extension = ReadBalanced(digits, 5, 1);
+            serviceId += 9 * extension;
+            RequireZero(digits, 6, 21);
+            if (extension != 0 && serviceId is not (5 or 6))
+                throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid extended monitor service encoding.");
+        }
+        else RequireZero(digits, 5, 22);
         return new(opcode, Immediate: serviceId);
     }
 

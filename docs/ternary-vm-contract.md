@@ -172,7 +172,7 @@ The two-trit register selector uses all nine balanced values from -4 through
 | `BR` | opcode (3), tested register (2), signed PC-relative offset (22) |
 | `SP-I` | opcode (3), signed stack adjustment (24) |
 | `SP-RI` | opcode (3), register (2), signed SP-relative offset (22) |
-| `SYS` | opcode (3), service ID (2), reserved zero (22) |
+| `SYS` | opcode (3), service ID low (2), v2 extension high (1), reserved zero (21); v1 reserves all 22 trailing trits |
 | `CHK` | opcode (3), tested register (2), width (22) |
 
 Reserved fields must be zero. Signed immediates use balanced ternary. Branch
@@ -321,7 +321,7 @@ TIR-budget exhaustion is produced by compiled code at the corresponding TIR
 instruction boundary. Invalid decimal input is a syscall result, not a VM
 trap.
 
-The v0.1 monitor calls use `SYS` service IDs 1, 2, and 3; version 2 additionally supports service 4:
+The v0.1 monitor calls use `SYS` service IDs 1, 2, and 3; version 2 additionally supports services 4–6:
 
 | Service | Inputs | Outputs |
 |---|---|---|
@@ -329,6 +329,8 @@ The v0.1 monitor calls use `SYS` service IDs 1, 2, and 3; version 2 additionally
 | `WRITE_DECIMAL` (2) | Signed value in `r0` | `r1` status |
 | `EXIT` (3) | Exit code in `r0` | Stops the program with that code |
 | `WRITE_F27` (4, image v2) | Canonical Float27 word in `r0` | `r1=0` on success |
+| `WRITE_BOOL` (5, image v2) | Canonical bool in `r0` (0 or 1) | `r1=0` on success |
+| `WRITE_BUFFER` (6, image v2) | Descriptor address `r0`, expected element tag `r2`, exclusive heap end `r3` | `r1=0` on success |
 
 For `READ_DECIMAL`, the monitor reads one line. A valid input is an optional
 sign followed by decimal digits, with no other characters; `r1=0` means
@@ -407,8 +409,8 @@ The complete accepted instruction set is:
 | Branch / Switch3 | staged simultaneous block arguments and BR/sign branches |
 | Return / ReturnVoid | result in r0 (zero for void), release frame, HALT |
 
-Every parameter, constant, and result must be bool, numerical trit, ti<1..27>,
-or tf<21,6>. Float operation lowering is specified in the F27 compiler section below.
+Scalar parameters and results are bool, numerical trit, ti<1..27>,
+or tf<21,6>, with the bounded ti<40> bookkeeping exception described below. Float operation lowering is specified in the F27 compiler section below.
 Bool/trit identity and legal conversions are checked by TIR validation; CHK is
 a numerical range check, not a source type conversion. Source Boolean
 comparisons and short-circuit operators are accepted when lowered to this set.
@@ -416,7 +418,7 @@ Lazy source selection remains CFG-based; eager TIR selection does not evaluate
 unselected source expressions.
 
 All other TIR instructions are rejected, including enum membership checks,
-tolerance bands, ranges, tritwise/digit operations, buffer copy/concat/slice, text, nonnumeric printing (including bool and floats),
+tolerance bands, ranges, tritwise/digit operations, buffer concat/slice, text,
 and float formats other than tf<21,6>. Source structs/methods have no special machine representation:
 only code that the existing frontend fully flattens/inlines into the accepted
 scalar TIR subset can pass. This is not general aggregate or runtime-call support.
@@ -857,12 +859,12 @@ Float division by zero retains the float ALU's infinity/NaN semantics.
 Floats occupy one ordinary spill slot. Block arguments use simultaneous staged
 copies, including loop backedges. Select3 and returns copy the packed word
 without integer range checks. A float constant-only program still emits version
-2. Integer-only programs retain version 1. TIR and machine step budgets, stack
+2. Integer-only programs without extended monitor calls retain version 1. TIR and machine step budgets, stack
 restoration, and the combined 4,096-word code/stack bound are unchanged.
 
 Compiled float return types now carry display metadata; the CLI renders their
 packed words as readable decimals (see below). `examples/ternary-vm/float-thirds.triad` converts its sum
-to integer 1 for a readable result. Float print, text, other
+to integer 1 for a readable result. Text, other
 float formats, native REBEL6 float execution, and new target annotations are
 outside this milestone. The source default float format is unchanged.
 
@@ -914,7 +916,7 @@ Buffer parameters and selections carry handles in ordinary spill slots.
 The 4,096-word limit includes code, heap descriptors/data, and the fixed frame.
 Float buffers use one canonical F27 word per element. Other float formats are
 explicitly rejected while descriptor tags reserve exact precision/exponent pairs.
-Copying source-array operations and buffer return values remain unsupported.
+Buffer copying is supported; concatenation, slicing and buffer returns remain unsupported.
 
 Try `compile examples/ternary-vm/float-buffer-sum.tir -o /tmp/buffer.tvm`, then
 `run /tmp/buffer.tvm`: three stored thirds sum to the decimal result 1.
@@ -935,9 +937,7 @@ preserved. Host I/O failures retain the existing MonitorIoError trap. One TIR
 budget step is charged before the operation, and the load and SYS each consume
 ordinary VM instructions (in addition to budget-check instructions). Resuming
 a suspended VM does not repeat a completed output instruction. No new opcode,
-image version, or runtime numeric representation is introduced. Printing bool,
-text and buffers is explicitly rejected rather than silently printing raw
-words. Decimal conversion is confined to the monitor boundary.
+image version, or runtime numeric representation is introduced. Boolean and typed buffer printing are described below; text remains unsupported. Decimal conversion is confined to the monitor boundary.
 
 ## Float27 source printing
 
@@ -948,3 +948,39 @@ trap with MonitorIoError. Version 1 rejects the service. The formatter is shared
 with HALT display and uses exact rational decimal presentation at the host
 boundary, not binary floating-point execution. The existing two-trit service
 field encodes ID 4 without an opcode or image-format change.
+
+
+## Boolean and typed buffer output (v2 monitor extension)
+
+Source Boolean and numeric/Boolean buffer prints now emit typed PrintOp
+directly, eliminating one text.format instruction. Other backends keep the
+same default display semantics; explicit string conversions are unchanged.
+SYS 5 displays `true`/`false`; all other words trap with InvalidEncoding.
+SYS 6 prints a single bracketed, comma-space-separated line, including `[]`.
+The descriptor uses the existing length/tag/data layout. Before output the
+monitor checks image-end <= address, exclusive heap end <= stack pointer,
+header and full payload within the span, expected and stored tags equal and
+supported, canonical bool/F27 values, and integer/trit width bounds. This is
+a span check, not a proof of allocation provenance for arbitrary assembly.
+Malformed spans trap MemoryBounds, mismatched/unknown tags BufferTypeMismatch,
+and bad numeric cells use the existing encoding/overflow traps. The monitor
+formats all cells before one WriteLine; host I/O can still fail partway.
+Registers other than r1 and RAM are preserved. SYS counts as one VM step even
+though formatting work grows with buffer length; it is not an ALU benchmark.
+
+The old two-trit service field at offsets 3–4 encodes a signed low digit pair;
+service ID = low + 9 * extension at offset 5. The extension is zero for IDs
+1–4, so their words are unchanged; it is +1 for IDs 5–6, with low -4/-3.
+Version 1 requires offset 5 to remain zero. Version 2 accepts only the two
+new extended encodings; all other reserved trits remain zero. Assembly and
+compiler automatically select v2 for these services. Older v2 readers do not
+understand these new calls.
+
+Source arrays require mem.copy: the compiler now lowers it to a new checked
+allocation followed by a word-copy loop, preserving independent array values
+and exact F27 bits. Heap limits include both copies; no host-side allocation
+is used for VM array storage. Source array literal counts/indices are ti<40>
+in TIR; constants that fit one 27-trit word and RAM-bounded mem.len results
+are accepted losslessly, but arbitrary wider arithmetic, block parameters,
+returns and buffer elements remain unsupported. Concatenation and slicing
+(including push/pop) are still unsupported. See examples/ternary-vm/typed-print.triad.

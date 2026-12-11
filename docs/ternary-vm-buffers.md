@@ -70,9 +70,9 @@ precede the entire operation, preserving trap order.
   spilling into the stack, or altering existing allocations.
 - Repeated allocations (including empty allocations) exhaust the heap.
 - TIR and VM budgets remain separate; suspension during initialization resumes.
-- Unsupported formats, wide integers, text, copies/concatenation/slicing, and
-  buffer returns are rejected. Full source array value-copy semantics are not
-  claimed by this subset.
+- Unsupported formats, wide integer elements, text, concatenation/slicing, and
+  buffer returns are rejected. Basic source value-copy semantics use mem.copy;
+  push/pop and general wide arithmetic are still unsupported.
 - Differential cases compare values and semantic traps with the interpreter;
   physical heap exhaustion is tested against the VM layout itself, with matched
   interpreter budgets where meaningful.

@@ -1,0 +1,16 @@
+// Typed monitor output on the TernaryVM.
+func main() -> ti<12> {
+    print(true);
+    print(false);
+    let numbers: [ti<12>] = [1, 2, 3, 5, 7];
+    let trits: [trit] = [-1, 0, 1];
+    let flags: [bool] = [true, false, true];
+    let values: [tf<21,6>] = [1.0, 0.0, 1.0 / 3.0];
+    let empty: [ti<12>] = [];
+    print(numbers);
+    print(trits);
+    print(flags);
+    print(values);
+    print(empty);
+    return 0;
+}

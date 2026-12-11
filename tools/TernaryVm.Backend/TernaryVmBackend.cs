@@ -33,10 +33,10 @@ public static class TernaryVmBackend
         bool usesBuffers = false;
         var types = new Dictionary<string, TirType>(StringComparer.Ordinal);
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
-        void Define(string name, TirType type)
+        void Define(string name, TirType type, bool boundedWide = false)
         {
             if (type.Kind == "buf") { CheckType(type.ElementType!); usesBuffers = true; }
-            else CheckType(type);
+            else if (!boundedWide) CheckType(type);
             usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
             types.Add(name, type);
             slots.Add(name, slots.Count);
@@ -49,7 +49,7 @@ public static class TernaryVmBackend
                 if (instruction is StoreOp or PrintOp) continue;
                 TirType type = instruction switch
                 {
-                    AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                    BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -60,11 +60,24 @@ public static class TernaryVmBackend
                     Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
                     _ => throw new NotSupportedException($"Ternary VM does not support {instruction.GetType().Name}.")
                 };
-                Define(instruction.Dest!, type);
+                // Source arrays use ti<40> for index/length bookkeeping. Only accept
+                // wide definitions whose value is provably representable in one VM word.
+                // General wide arithmetic, storage, block parameters and returns remain rejected.
+                bool boundedWide = type == TirType.Ti(40) && (instruction switch
+                {
+                    ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
+                    LengthOp => true, // at most 4096 words of physical RAM
+                    _ => false
+                });
+                Define(instruction.Dest!, type, boundedWide);
             }
             if (block.Terminator is not (Branch or Switch3 or Return or ReturnVoid))
                 throw new NotSupportedException("Unsupported Ternary VM terminator.");
         }
+
+        bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
+            .OfType<PrintOp>().Any(p => types[p.Value].Kind is "bool" or "buf");
+        int imageVersion = usesFloat || usesExtendedMonitor ? 2 : 1;
 
         // Conservative baseline: each SSA value has a permanent spill home.
         // Edge staging implements simultaneous copies even on cyclic backedges.
@@ -141,20 +154,35 @@ public static class TernaryVmBackend
         }
         void Allocate(AllocOp a)
         {
-            Load(a.Count, 1);
+            Load(a.Count, 1); AllocateBuffer(a.ResultType);
+        }
+        void AllocateBuffer(TirType type)
+        {
             Line("BRN r1, buffer_size_error");
             Line("SUB r2, r6, r7"); Line("ADDI r2, r2, -2");
             Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
             // Capacity checks precede every write and all count/address additions.
             Line("MOV r4, r7"); Line("ST r1, r4, 0");
-            Line($"LI r2, {ElementTag(a.ResultType.ElementType!)}"); Line("ST r2, r4, 1");
+            Line($"LI r2, {ElementTag(type.ElementType!)}"); Line("ST r2, r4, 1");
             Line("ADDI r3, r4, 2"); Line("ADD r7, r3, r1");
-            if (a.ResultType.ElementType!.IsFloat)
+            if (type.ElementType!.IsFloat)
                 FloatConstant(TernaryFloat.Finite(new FloatFormat(21, 6), 0, -364));
             else Line("LI r0, 0");
             string loop = Fresh(), done = Fresh();
             Line(loop + ":"); Line($"BRZ r1, {done}");
             Line("ST r0, r3, 0"); Line("ADDI r3, r3, 1"); Line("ADDI r1, r1, -1");
+            Line($"BR {loop}"); Line(done + ":"); Line("MOV r0, r4");
+        }
+
+        void CopyBuffer(BufferCopyOp a)
+        {
+            BufferHeader(a.Buffer); Line("MOV r5, r0"); Line("LD r1, r5, 0");
+            AllocateBuffer(a.ResultType); // preserves r5 and returns destination in r0/r4
+            Line("LD r1, r5, 0"); Line("ADDI r5, r5, 2"); Line("ADDI r3, r4, 2");
+            string loop = Fresh(), done = Fresh();
+            Line(loop + ":"); Line($"BRZ r1, {done}");
+            Line("LD r0, r5, 0"); Line("ST r0, r3, 0");
+            Line("ADDI r5, r5, 1"); Line("ADDI r3, r3, 1"); Line("ADDI r1, r1, -1");
             Line($"BR {loop}"); Line(done + ":"); Line("MOV r0, r4");
         }
 
@@ -176,16 +204,25 @@ public static class TernaryVmBackend
                 switch (instruction)
                 {
                     case AllocOp a: Allocate(a); break;
+                    case BufferCopyOp a: CopyBuffer(a); break;
                     case LengthOp a:
-                        BufferHeader(a.Buffer); Line("LD r0, r0, 0"); Line($"CHK r0, {a.ResultType.Width}"); break;
+                        BufferHeader(a.Buffer); Line("LD r0, r0, 0");
+                        if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
                     case LoadOp a:
                         BufferAddress(a.Buffer, a.Index); Line("LD r0, r0, 0"); break;
                     case StoreOp a:
                         BufferAddress(a.Buffer, a.Index); Load(a.Value, 1); Line("ST r1, r0, 0"); break;
                     case PrintOp a:
-                        if (types[a.Value].Kind is not ("ti" or "trit") && !types[a.Value].IsFloat)
-                            throw new NotSupportedException($"Ternary VM print supports numerical integers, trits and F27, not {types[a.Value]}.");
-                        Load(a.Value, 0); Line(types[a.Value].IsFloat ? "SYS 4" : "SYS 2"); break;
+                        Load(a.Value, 0);
+                        var printType = types[a.Value];
+                        if (printType.Kind == "buf")
+                        {
+                            Line($"LI r2, {ElementTag(printType.ElementType!)}");
+                            Line("MOV r3, r7"); Line("SYS 6");
+                        }
+                        else Line(printType.IsFloat ? "SYS 4" : printType.Kind == "bool" ? "SYS 5" : "SYS 2");
+                        break;
                     case ConstOp a: Line($"LI r0, {a.Value.Number.ToString(CultureInfo.InvariantCulture)}"); break;
                     case FloatConstOp a:
                         FloatConstant(FloatRounder.Round(a.Value, a.ResultType.FloatFormat, a.Rounding)); break;
@@ -267,13 +304,13 @@ public static class TernaryVmBackend
         TernaryVmImage image;
         try
         {
-            image = new TernaryVmAssembler().Assemble(assembly, usesFloat ? 2 : 1);
+            image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
             if (usesBuffers)
             {
                 // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
                 assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",
                     $"LI r7, {image.Words.Count} ; heap start", StringComparison.Ordinal);
-                image = new TernaryVmAssembler().Assemble(assembly, usesFloat ? 2 : 1);
+                image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
             }
         }
         catch (FormatException e) { throw new NotSupportedException("VM image cannot be encoded within the 4096-word envelope.", e); }

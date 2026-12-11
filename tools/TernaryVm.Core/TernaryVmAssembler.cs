@@ -40,10 +40,10 @@ public sealed class TernaryVmAssembler
 
                 var parsed = new ParsedLine(lineNumber, address, tokens[0].ToUpperInvariant(), tokens[1..]);
                 if (parsed.Mnemonic == "FLI" || FloatFunction(parsed.Mnemonic) is not null ||
-                    (parsed.Mnemonic == "SYS" && parsed.Operands.Length == 1 && ParseInt64(parsed, parsed.Operands[0]) == 4))
+                    (parsed.Mnemonic == "SYS" && parsed.Operands.Length == 1 && ParseInt64(parsed, parsed.Operands[0]) is >= 4 and <= 6))
                 {
                     usesFloat = true;
-                    if (imageVersion == 1) throw Error(lineNumber, "Float assembly requires image version 2.");
+                    if (imageVersion == 1) throw Error(lineNumber, "Float instructions and extended monitor services require image version 2.");
                 }
                 if (parsed.Mnemonic == "FLI")
                     parsed = parsed with { Mnemonic = "LI", Operands = [parsed.Operands.Length > 0 ? parsed.Operands[0] : "",

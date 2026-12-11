@@ -168,11 +168,11 @@ public sealed class TernaryVmBufferTests
     }
 
     [TestMethod]
-    public void UnsupportedElementTypesAndCopyOperationsAreRejected()
+    public void UnsupportedElementTypesAndSliceOperationsAreRejected()
     {
         foreach (string type in new[] { "ti<28>", "tf<20,7>", "tf<18,6>", "string" })
             Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(P($"entry: %n: ti<12> = const 1 %b: buf<{type}> = mem.alloc %n ret %n")));
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(P("entry: %n: ti<28> = const 1 %b: buf<ti<12>> = mem.alloc %n %r: ti<12> = mem.len %b ret %r")));
-        Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(P("entry: %n: ti<12> = const 1 %b: buf<ti<12>> = mem.alloc %n %c: buf<ti<12>> = mem.copy %b ret %n")));
+        Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(P("entry: %n: ti<12> = const 1 %b: buf<ti<12>> = mem.alloc %n %c: buf<ti<12>> = mem.slice %b, %n, %n ret %n")));
     }
 }
