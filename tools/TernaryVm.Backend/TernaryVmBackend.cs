@@ -39,7 +39,7 @@ public static class TernaryVmBackend
         void Define(string name, TirType type, bool boundedWide = false)
         {
             if (type.Kind == "buf") { CheckType(type.ElementType!); usesBuffers = true; }
-            else if (type == TirType.String) usesStrings = true;
+            else if (type.IsText) usesStrings = true;
             else if (!boundedWide) CheckType(type);
             usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
             types.Add(name, type);
@@ -54,7 +54,9 @@ public static class TernaryVmBackend
                 TirType type = instruction switch
                 {
                     BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
-                    TextConstOp a when a.Value.Type == TirType.String => a.Value.Type,
+                    TextConstOp a => a.Value.Type,
+                    TextCountOp a => a.ResultType,
+                    TextAtOp => TirType.Char,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -71,11 +73,11 @@ public static class TernaryVmBackend
                 bool boundedWide = type == TirType.Ti(40) && (instruction switch
                 {
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
-                    LengthOp => true, // at most 4096 words of physical RAM
+                    LengthOp or TextCountOp => true, // at most 4096 words of physical RAM
                     _ => false
                 });
                 Define(instruction.Dest!, type, boundedWide);
-                if (instruction is TextConstOp literal) literals.Add(literal);
+                if (instruction is TextConstOp literal && literal.Value.Type == TirType.String) literals.Add(literal);
             }
             if (block.Terminator is not (Branch or Switch3 or Return or ReturnVoid))
                 throw new NotSupportedException("Unsupported Ternary VM terminator.");
@@ -231,7 +233,8 @@ public static class TernaryVmBackend
                     case PrintOp a:
                         Load(a.Value, 0);
                         var printType = types[a.Value];
-                        if (printType == TirType.String)
+                        if (printType == TirType.Char) Line("SYS 10");
+                        else if (printType == TirType.String)
                         {
                             Line("MOV r3, r7"); Line("SYS 7");
                         }
@@ -242,6 +245,14 @@ public static class TernaryVmBackend
                         }
                         else Line(printType.IsFloat ? "SYS 4" : printType.Kind == "bool" ? "SYS 5" : "SYS 2");
                         break;
+                    case TextConstOp a when a.Value.Type == TirType.Char:
+                        Line($"LI r0, {char.ConvertToUtf32(a.Value.Text!, 0)}"); break;
+                    case TextCountOp a:
+                        Load(a.Operand, 0); Line("MOV r3, r7"); Line("SYS 8");
+                        if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
+                    case TextAtOp a:
+                        Load(a.Operand, 0); Load(a.Index, 2); Line("MOV r3, r7"); Line("SYS 9"); break;
                     case TextConstOp a:
                     {
                         var packed = Utf9TEncoding.Instance.Encode(a.Value.Text!);

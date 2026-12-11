@@ -861,7 +861,7 @@ public static partial class TriadCompiler
                         var printed=Bind(s.Value!,env);
                         // Numeric PrintOp already formats the value at the output boundary.
                         // Keep explicit stringification for structs and other existing paths.
-                        string value=printed.Type.IsScalar || printed.Type.IsFloat ||
+                        string value=printed.Type.IsScalar || printed.Type.IsFloat || printed.Type == TirType.Char ||
                             printed.Type.Kind == "buf" && printed.Type.ElementType is { IsText: false }
                             ? Value(printed,env,ref active)
                             : Stringify(printed,env,ref active);

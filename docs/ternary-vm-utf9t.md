@@ -50,3 +50,6 @@ Future work: data-section literal pool, native trit extraction, control trit
 masks at positions 8/17/26, parallel start detection, indexed traversal,
 streaming validation and alternative balanced ternary encodings. Benchmark
 logical trits, host storage, code size, RAM traffic and traversal separately.
+
+
+See [ternary-vm-text-traversal.md](ternary-vm-text-traversal.md) for the subsequent character, count and indexing extension; it supersedes the earlier exclusions for these three operations.

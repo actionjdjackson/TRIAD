@@ -495,6 +495,18 @@ public sealed class TernaryVmMachine
             case 7 when ImageVersion == 2:
                 WriteUtf9T(nextProgramCounter);
                 return;
+            case 8 when ImageVersion == 2:
+                TraverseUtf9T(false, nextProgramCounter);
+                return;
+            case 9 when ImageVersion == 2:
+                TraverseUtf9T(true, nextProgramCounter);
+                return;
+            case 10 when ImageVersion == 2:
+                long scalar = TernaryVmInteger.ToInt64(registers[0]);
+                if (scalar < 0 || scalar > UnicodeScalar.Maximum || !UnicodeScalar.IsValid((int)scalar))
+                { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+                WriteLine(char.ConvertFromUtf32((int)scalar), nextProgramCounter);
+                return;
             default:
                 SetTrap(TernaryVmTrap.InvalidSystemCall);
                 return;
@@ -552,6 +564,47 @@ public sealed class TernaryVmMachine
     }
 
     // r0 = immutable text descriptor address; r3 = exclusive allocated heap end.
+    // r0 = descriptor; r2 = scalar index (SYS 9); r3 = heap end.
+    // Successful traversal returns a count or Unicode scalar in r0, status in r1.
+    private void TraverseUtf9T(bool indexing, int nextProgramCounter)
+    {
+        long address = TernaryVmInteger.ToInt64(registers[0]);
+        long end = TernaryVmInteger.ToInt64(registers[3]);
+        if (end < imageEnd || end > stackPointer || address < imageEnd || address > end - 3)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        int start = (int)address;
+        long scalars = TernaryVmInteger.ToInt64(memory[start]);
+        long encoding = TernaryVmInteger.ToInt64(memory[start + 1]);
+        long units = TernaryVmInteger.ToInt64(memory[start + 2]);
+        if (encoding != Utf9TEncoding.Id || scalars < 0 || units < 0 || scalars > units || units > 2 * scalars)
+        { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+        long words = (units + 2) / 3;
+        if (words > end - address - 3)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        var payload = memory.AsSpan(start + 3, (int)words);
+        int value;
+        try
+        {
+            if (indexing)
+            {
+                long index = TernaryVmInteger.ToInt64(registers[2]);
+                // An out-of-word-range host index must not narrow silently.
+                if (index < int.MinValue || index > int.MaxValue)
+                {
+                    Utf9TTritTraversal.ValidateAndCount(payload, (int)scalars, (int)units);
+                    SetTrap(TernaryVmTrap.IndexOutOfBounds); return;
+                }
+                value = Utf9TTritTraversal.GetScalar(payload, (int)scalars, (int)units, (int)index);
+            }
+            else value = Utf9TTritTraversal.ValidateAndCount(payload, (int)scalars, (int)units);
+        }
+        catch (FormatException) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+        catch (ArgumentOutOfRangeException) { SetTrap(TernaryVmTrap.IndexOutOfBounds); return; }
+        registers[0] = TernaryVmInteger.FromInt64(value);
+        registers[1] = TernaryVmInteger.FromInt64(0);
+        programCounter = nextProgramCounter;
+    }
+
     private void WriteUtf9T(int nextProgramCounter)
     {
         long address = TernaryVmInteger.ToInt64(registers[0]);

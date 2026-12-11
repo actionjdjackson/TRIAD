@@ -1,0 +1,15 @@
+// Index by Unicode scalar, not code unit.
+func main() -> ti<12> {
+    let text: string = "Aπא中😀";
+    print(text);
+    print(text.count);
+    var i: ti<12> = 0;
+    // This example has five scalars. The source count type is ti<40>,
+    // while the current VM loop index is a ti<12>.
+    while i < 5 {
+        let character: char = text[i];
+        print(character);
+        i = i + 1;
+    }
+    return 0;
+}
