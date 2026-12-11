@@ -1,0 +1,278 @@
+namespace Triad.TernaryVm;
+
+public static class TernaryVmInstructionCodec
+{
+    public const int InstructionWidth = TernaryVmInteger.WordWidth;
+
+    public static TritNumber Encode(TernaryVmInstruction instruction)
+    {
+        var opcode = instruction.Opcode;
+        if (!Enum.IsDefined(opcode))
+            throw new ArgumentOutOfRangeException(nameof(instruction), "Unknown VM opcode.");
+
+        var digits = new char[InstructionWidth];
+        Array.Fill(digits, '0');
+        WriteBalanced(digits, 0, 3, (int)opcode - 13);
+
+        switch (opcode)
+        {
+            case TernaryVmOpcode.Halt:
+                EnsureUnused(instruction, hasRegisters: false, hasImmediate: false, nameof(instruction));
+                break;
+            case TernaryVmOpcode.LoadImmediate:
+                EnsureUnused(instruction, hasRegisters: true, hasImmediate: true, nameof(instruction), registers: 1);
+                WriteRegister(digits, 3, instruction.Destination);
+                WriteBalanced(digits, 5, 22, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.Move:
+            case TernaryVmOpcode.Negate:
+            case TernaryVmOpcode.MultiplyByThree:
+                EnsureUnused(instruction, hasRegisters: true, hasImmediate: false, nameof(instruction), registers: 2);
+                WriteRegister(digits, 3, instruction.Destination);
+                WriteRegister(digits, 5, instruction.SourceA);
+                break;
+            case TernaryVmOpcode.Add:
+            case TernaryVmOpcode.Subtract:
+            case TernaryVmOpcode.Multiply:
+            case TernaryVmOpcode.Divide:
+            case TernaryVmOpcode.Remainder:
+            case TernaryVmOpcode.Compare:
+                EnsureUnused(instruction, hasRegisters: true, hasImmediate: false, nameof(instruction), registers: 3);
+                WriteRegister(digits, 3, instruction.Destination);
+                WriteRegister(digits, 5, instruction.SourceA);
+                WriteRegister(digits, 7, instruction.SourceB);
+                break;
+            case TernaryVmOpcode.AddImmediate:
+            case TernaryVmOpcode.Load:
+            case TernaryVmOpcode.Store:
+                EnsureUnused(instruction, hasRegisters: true, hasImmediate: true, nameof(instruction), registers: 2);
+                WriteRegister(digits, 3, instruction.Destination);
+                WriteRegister(digits, 5, instruction.SourceA);
+                WriteBalanced(digits, 7, 20, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.Branch:
+            case TernaryVmOpcode.Trap:
+                EnsureUnused(instruction, hasRegisters: false, hasImmediate: true, nameof(instruction));
+                WriteBalanced(digits, 3, 24, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.BranchZero:
+            case TernaryVmOpcode.BranchNegative:
+            case TernaryVmOpcode.BranchPositive:
+                if (instruction.Destination != 0 || instruction.SourceB != 0)
+                    throw new ArgumentException("Branch instruction contains an unused register operand.", nameof(instruction));
+                WriteRegister(digits, 3, instruction.SourceA);
+                WriteBalanced(digits, 5, 22, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.CheckWidth:
+                EnsureUnused(instruction, hasRegisters: true, hasImmediate: true, nameof(instruction), registers: 1);
+                WriteRegister(digits, 3, instruction.Destination);
+                WriteBalanced(digits, 5, 22, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.AdjustStack:
+                EnsureUnused(instruction, hasRegisters: false, hasImmediate: true, nameof(instruction));
+                WriteBalanced(digits, 3, 24, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.LoadStack:
+            case TernaryVmOpcode.StoreStack:
+                EnsureUnused(instruction, hasRegisters: true, hasImmediate: true, nameof(instruction), registers: 1);
+                WriteRegister(digits, 3, instruction.Destination);
+                WriteBalanced(digits, 5, 22, instruction.Immediate);
+                break;
+            case TernaryVmOpcode.SystemCall:
+                EnsureUnused(instruction, hasRegisters: false, hasImmediate: true, nameof(instruction));
+                if (instruction.Immediate is < 1 or > 3)
+                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1, 2, or 3.");
+                WriteBalanced(digits, 3, 2, instruction.Immediate);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(instruction), "Opcode has no encoding.");
+        }
+
+        return TritNumber.Parse(new string(digits));
+    }
+
+    public static TernaryVmInstruction Decode(TritNumber word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        if (word.Width != InstructionWidth)
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "VM instruction words must contain exactly 27 trits.");
+
+        string digits = word.ToString();
+        int opcodeId = checked((int)ReadBalanced(digits, 0, 3) + 13);
+        if (opcodeId is 0 or 13 or 26 || !Enum.IsDefined(typeof(TernaryVmOpcode), opcodeId))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Invalid VM opcode ID {opcodeId}.");
+
+        var opcode = (TernaryVmOpcode)opcodeId;
+        return opcode switch
+        {
+            TernaryVmOpcode.Halt => DecodeNoOperand(opcode, digits),
+            TernaryVmOpcode.LoadImmediate => DecodeRi(opcode, digits),
+            TernaryVmOpcode.Move or TernaryVmOpcode.Negate or TernaryVmOpcode.MultiplyByThree =>
+                DecodeR(opcode, digits),
+            TernaryVmOpcode.Add or TernaryVmOpcode.Subtract or TernaryVmOpcode.Multiply or
+                TernaryVmOpcode.Divide or TernaryVmOpcode.Remainder or TernaryVmOpcode.Compare =>
+                DecodeRrr(opcode, digits),
+            TernaryVmOpcode.AddImmediate or TernaryVmOpcode.Load or TernaryVmOpcode.Store =>
+                DecodeRri(opcode, digits),
+            TernaryVmOpcode.Branch or TernaryVmOpcode.Trap => DecodeB(opcode, digits),
+            TernaryVmOpcode.BranchZero or TernaryVmOpcode.BranchNegative or TernaryVmOpcode.BranchPositive =>
+                DecodeBr(opcode, digits),
+            TernaryVmOpcode.CheckWidth => DecodeCheckWidth(opcode, digits),
+            TernaryVmOpcode.AdjustStack => DecodeStackImmediate(opcode, digits),
+            TernaryVmOpcode.LoadStack or TernaryVmOpcode.StoreStack => DecodeStackRegister(opcode, digits),
+            TernaryVmOpcode.SystemCall => DecodeSystemCall(opcode, digits),
+            _ => throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Unsupported VM opcode {opcode}.")
+        };
+    }
+
+    private static TernaryVmInstruction DecodeNoOperand(TernaryVmOpcode opcode, string digits)
+    {
+        RequireZero(digits, 3, 24);
+        return new(opcode);
+    }
+
+    private static TernaryVmInstruction DecodeR(TernaryVmOpcode opcode, string digits)
+    {
+        int destination = ReadRegister(digits, 3);
+        int sourceA = ReadRegister(digits, 5);
+        RequireZero(digits, 7, 20);
+        return new(opcode, destination, sourceA);
+    }
+
+    private static TernaryVmInstruction DecodeRrr(TernaryVmOpcode opcode, string digits)
+    {
+        int destination = ReadRegister(digits, 3);
+        int sourceA = ReadRegister(digits, 5);
+        int sourceB = ReadRegister(digits, 7);
+        RequireZero(digits, 9, 18);
+        return new(opcode, destination, sourceA, sourceB);
+    }
+
+    private static TernaryVmInstruction DecodeRi(TernaryVmOpcode opcode, string digits)
+    {
+        int destination = ReadRegister(digits, 3);
+        long immediate = ReadBalanced(digits, 5, 22);
+        return new(opcode, destination, Immediate: immediate);
+    }
+
+    private static TernaryVmInstruction DecodeRri(TernaryVmOpcode opcode, string digits)
+    {
+        int destination = ReadRegister(digits, 3);
+        int sourceA = ReadRegister(digits, 5);
+        long immediate = ReadBalanced(digits, 7, 20);
+        return new(opcode, destination, sourceA, Immediate: immediate);
+    }
+
+    private static TernaryVmInstruction DecodeB(TernaryVmOpcode opcode, string digits) =>
+        new(opcode, Immediate: ReadBalanced(digits, 3, 24));
+
+    private static TernaryVmInstruction DecodeBr(TernaryVmOpcode opcode, string digits)
+    {
+        int sourceA = ReadRegister(digits, 3);
+        long immediate = ReadBalanced(digits, 5, 22);
+        return new(opcode, SourceA: sourceA, Immediate: immediate);
+    }
+
+    private static TernaryVmInstruction DecodeCheckWidth(TernaryVmOpcode opcode, string digits)
+    {
+        int destination = ReadRegister(digits, 3);
+        long width = ReadBalanced(digits, 5, 22);
+        return new(opcode, destination, Immediate: width);
+    }
+
+    private static TernaryVmInstruction DecodeStackImmediate(TernaryVmOpcode opcode, string digits) =>
+        new(opcode, Immediate: ReadBalanced(digits, 3, 24));
+
+    private static TernaryVmInstruction DecodeStackRegister(TernaryVmOpcode opcode, string digits)
+    {
+        int register = ReadRegister(digits, 3);
+        long immediate = ReadBalanced(digits, 5, 22);
+        return new(opcode, register, Immediate: immediate);
+    }
+
+    private static TernaryVmInstruction DecodeSystemCall(TernaryVmOpcode opcode, string digits)
+    {
+        long serviceId = ReadBalanced(digits, 3, 2);
+        RequireZero(digits, 5, 22);
+        return new(opcode, Immediate: serviceId);
+    }
+
+    private static void EnsureUnused(
+        TernaryVmInstruction instruction,
+        bool hasRegisters,
+        bool hasImmediate,
+        string parameterName,
+        int registers = 0)
+    {
+        if ((!hasRegisters || registers < 1) && instruction.Destination != 0 ||
+            (!hasRegisters || registers < 2) && instruction.SourceA != 0 ||
+            (!hasRegisters || registers < 3) && instruction.SourceB != 0 ||
+            !hasImmediate && instruction.Immediate != 0)
+            throw new ArgumentException("Instruction contains operands not used by its opcode.", parameterName);
+    }
+
+    private static void WriteRegister(char[] digits, int offset, int register)
+    {
+        if (register is < 0 or > 8)
+            throw new ArgumentOutOfRangeException(nameof(register), "Register index must be between 0 and 8.");
+        WriteBalanced(digits, offset, 2, register - 4);
+    }
+
+    private static int ReadRegister(string digits, int offset) =>
+        checked((int)ReadBalanced(digits, offset, 2) + 4);
+
+    private static void WriteBalanced(char[] digits, int offset, int width, long value)
+    {
+        for (int position = offset + width - 1; position >= offset; position--)
+        {
+            long quotient = value / 3;
+            long remainder = value % 3;
+            if (remainder > 1)
+            {
+                remainder -= 3;
+                quotient++;
+            }
+            else if (remainder < -1)
+            {
+                remainder += 3;
+                quotient--;
+            }
+
+            digits[position] = remainder switch
+            {
+                -1 => '-',
+                0 => '0',
+                1 => '+',
+                _ => throw new InvalidOperationException("Balanced conversion produced an invalid trit.")
+            };
+            value = quotient;
+        }
+
+        if (value != 0)
+            throw new ArgumentOutOfRangeException(nameof(value), "Value does not fit the encoded field.");
+    }
+
+    private static long ReadBalanced(string digits, int offset, int width)
+    {
+        long value = 0;
+        for (int i = offset; i < offset + width; i++)
+        {
+            int digit = digits[i] switch
+            {
+                '-' => -1,
+                '0' => 0,
+                '+' => 1,
+                _ => throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Instruction contains an invalid trit.")
+            };
+            value = checked(value * 3 + digit);
+        }
+        return value;
+    }
+
+    private static void RequireZero(string digits, int offset, int width)
+    {
+        for (int i = offset; i < offset + width; i++)
+            if (digits[i] != '0')
+                throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Reserved instruction fields must be zero.");
+    }
+}

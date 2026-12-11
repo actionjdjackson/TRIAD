@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TernaryAlu.Tests/TernaryAlu.Tests.csproj" />
+    <Project Path="tests/TernaryVm.Tests/TernaryVm.Tests.csproj" />
     <Project Path="tests/TIR.Tests/TIR.Tests.csproj" />
     <Project Path="tests/TRIAD.Float.Tests/TRIAD.Float.Tests.csproj" />
   </Folder>
@@ -16,5 +17,7 @@
     <Project Path="tools/TernaryAlu/TernaryAlu.csproj" />
     <Project Path="tools/TernaryAlu.Runner/TernaryAlu.Runner.csproj" />
     <Project Path="tools/TernaryAlu.PackedResearch/TernaryAlu.PackedResearch.csproj" />
+    <Project Path="tools/TernaryVm.Core/TernaryVm.Core.csproj" />
+    <Project Path="tools/TernaryVm/TernaryVm.csproj" />
   </Folder>
 </Solution>

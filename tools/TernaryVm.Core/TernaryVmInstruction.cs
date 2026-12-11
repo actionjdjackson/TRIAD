@@ -1,0 +1,92 @@
+namespace Triad.TernaryVm;
+
+public enum TernaryVmOpcode
+{
+    Halt = 1,
+    LoadImmediate = 2,
+    Move = 3,
+    Add = 4,
+    AddImmediate = 5,
+    Subtract = 6,
+    Negate = 7,
+    Multiply = 8,
+    Divide = 9,
+    Remainder = 10,
+    MultiplyByThree = 11,
+    Compare = 12,
+    Branch = 14,
+    BranchZero = 15,
+    BranchNegative = 16,
+    BranchPositive = 17,
+    Load = 18,
+    Store = 19,
+    CheckWidth = 20,
+    AdjustStack = 21,
+    LoadStack = 22,
+    StoreStack = 23,
+    SystemCall = 24,
+    Trap = 25
+}
+
+public enum TernaryVmTrap
+{
+    InvalidOpcode,
+    InvalidEncoding,
+    InvalidProgramCounter,
+    ArithmeticOverflow,
+    DivideByZero,
+    MemoryBounds,
+    StackBounds,
+    InvalidSystemCall,
+    MonitorIoError,
+    TirInstructionLimit,
+    ExplicitTrap
+}
+
+public enum TernaryVmState
+{
+    Ready,
+    Running,
+    Halted,
+    Exited,
+    Trapped
+}
+
+public enum TernaryVmStopReason
+{
+    Halted,
+    Exited,
+    Trapped,
+    VmInstructionLimit
+}
+
+public readonly record struct TernaryVmInstruction(
+    TernaryVmOpcode Opcode,
+    int Destination = 0,
+    int SourceA = 0,
+    int SourceB = 0,
+    long Immediate = 0);
+
+public sealed class TernaryVmDecodeException(TernaryVmTrap trap, string message) : Exception(message)
+{
+    public TernaryVmTrap Trap { get; } = trap;
+}
+
+public sealed record TernaryVmSnapshot(
+    TernaryVmState State,
+    int ProgramCounter,
+    int StackPointer,
+    long MachineSteps,
+    TernaryVmTrap? Trap,
+    long? ExitCode,
+    IReadOnlyList<TritNumber> Registers,
+    IReadOnlyList<TritNumber> Memory);
+
+public sealed record TernaryVmRunResult(
+    TernaryVmStopReason StopReason,
+    long StepsExecuted,
+    TernaryVmSnapshot Snapshot,
+    AluMetrics AluMetrics)
+{
+    public TritNumber Result => Snapshot.Registers[0];
+}

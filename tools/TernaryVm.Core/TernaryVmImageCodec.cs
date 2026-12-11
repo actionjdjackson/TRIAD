@@ -1,0 +1,94 @@
+using System.Globalization;
+using System.Text;
+
+namespace Triad.TernaryVm;
+
+public static class TernaryVmImageCodec
+{
+    public static string Serialize(TernaryVmImage image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        var output = new StringBuilder();
+        output.AppendLine("TRIADVM 1");
+        output.Append("entry ").AppendLine(image.EntryPoint.ToString(CultureInfo.InvariantCulture));
+        output.Append("words ").AppendLine(image.Words.Count.ToString(CultureInfo.InvariantCulture));
+        foreach (TritNumber word in image.Words)
+            output.AppendLine(word.ToString());
+        return output.ToString();
+    }
+
+    public static TernaryVmImage Parse(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        using var reader = new StringReader(text);
+        if (reader.ReadLine() != "TRIADVM 1")
+            throw new FormatException("Image header must be 'TRIADVM 1'.");
+
+        string? entryLine = reader.ReadLine();
+        if (entryLine is null || !entryLine.StartsWith("entry ", StringComparison.Ordinal) ||
+            !int.TryParse(entryLine.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int entryPoint))
+            throw new FormatException("Image must contain a decimal 'entry' line.");
+
+        string? wordsLine = reader.ReadLine();
+        if (wordsLine is null || !wordsLine.StartsWith("words ", StringComparison.Ordinal) ||
+            !int.TryParse(wordsLine.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int count) ||
+            count is < 1 or > TernaryVmMachine.RamWordCount)
+            throw new FormatException($"Image word count must be between 1 and {TernaryVmMachine.RamWordCount}.");
+
+        var words = new TritNumber[count];
+        for (int i = 0; i < count; i++)
+        {
+            string? line = reader.ReadLine();
+            if (line is null || line.Length != TernaryVmInteger.WordWidth)
+                throw new FormatException($"Image word {i} must contain exactly 27 trits.");
+            try
+            {
+                words[i] = TritNumber.Parse(line);
+            }
+            catch (FormatException exception)
+            {
+                throw new FormatException($"Image word {i} contains an invalid trit.", exception);
+            }
+        }
+
+        if (reader.ReadLine() is not null)
+            throw new FormatException("Image contains extra lines after its declared words.");
+
+        ValidateBranchTargets(words);
+        try
+        {
+            return new TernaryVmImage(words, entryPoint);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw new FormatException("Image entry point is outside the declared words.", exception);
+        }
+    }
+
+    internal static void ValidateBranchTargets(IReadOnlyList<TritNumber> words)
+    {
+        for (int address = 0; address < words.Count; address++)
+        {
+            TernaryVmInstruction instruction;
+            try
+            {
+                instruction = TernaryVmInstructionCodec.Decode(words[address]);
+            }
+            catch (TernaryVmDecodeException)
+            {
+                continue;
+            }
+
+            if (instruction.Opcode is not (
+                TernaryVmOpcode.Branch or
+                TernaryVmOpcode.BranchZero or
+                TernaryVmOpcode.BranchNegative or
+                TernaryVmOpcode.BranchPositive))
+                continue;
+
+            long target = address + 1L + instruction.Immediate;
+            if (target < 0 || target >= words.Count)
+                throw new FormatException($"Branch at image address {address} targets outside the image.");
+        }
+    }
+}
