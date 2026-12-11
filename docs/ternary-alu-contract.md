@@ -1,6 +1,6 @@
 # Balanced-ternary ALU simulator contract
 
-Status: research design for [issue #14](https://github.com/actionjdjackson/TRIAD/issues/14). This contract describes a simulator model; it does not change TRIAD language or backend behavior. It uses the current `ti<N>` rules as a baseline and must be checked against the contract reconciliation in [issue #2](https://github.com/actionjdjackson/TRIAD/issues/2) before issue #14 is considered complete.
+Status: design proposal ready for review for [issue #14](https://github.com/actionjdjackson/TRIAD/issues/14). The language and backend reconciliation in [issue #2](https://github.com/actionjdjackson/TRIAD/issues/2) is closed. This contract describes a simulator model; it does not change TRIAD language or backend behavior.
 
 ## Integration boundary
 
@@ -37,16 +37,49 @@ initially; packed storage is a separate evaluation in
 [issue #16](https://github.com/actionjdjackson/TRIAD/issues/16). This model
 does not collapse `trit` and `ti<1>` into the same source-language type.
 
+## Reference semantics
+
+The oracle is `TirInterpreter` running validated TIR. `ti<N>` has the symmetric
+range `[-M, M]`, where `M = (3^N - 1) / 2`; arithmetic operands and results use
+the same `ti<N>` type. Three-way comparison takes same-width operands and
+returns a numerical `trit`; Boolean comparisons on `ti<N>` values derive their
+`bool` results from that comparison rather than requiring separate digit-level
+comparison algorithms. Exact arithmetic is followed by destination-range
+validation. The simulator must match these result and trap categories:
+
+| Operation | Existing TRIAD behavior |
+|---|---|
+| Add, subtract, multiply | Exact integer result; out-of-range result traps with checked overflow |
+| Negate | Exact sign inversion; always representable because the range is symmetric |
+| Divide | Truncates toward zero; zero divisor traps; minimum divided by -1 is representable |
+| Remainder | `a - (a / b) * b`; zero divisor traps; nonzero remainder has the dividend's sign |
+| Compare | Returns numerical `trit` -1, 0, or +1; it is not a `ti<1>` result |
+
+These are already implemented by the
+[TIR interpreter](../src/TIR.Core/Interpreter.cs), with width bounds in
+[`TirType` and `TirValue`](../src/TIR.Core/Ir.cs). The
+[arithmetic tests](../tests/TIR.Tests/ArithmeticTests.cs) compare interpreter
+results and traps against integer arithmetic, and
+[property tests](../tests/TIR.Tests/PropertyTests.cs) exercise deterministic
+cases across widths 1 through 256. The ALU engine may use larger *digit-vector
+workspaces* internally, but must not use `BigInteger`, source `ti<N>` arithmetic,
+or `stdTernary.IntT` to perform its operations. Those may be used only by tests
+and oracle comparisons.
+
 ## Initial operation set
 
-The initial model covers the current checked integer arithmetic and ordering
-operations:
+Per the selected research scope, the initial model covers the full current
+checked `ti<N>` arithmetic set and a three-way comparison primitive:
 
 - addition and subtraction;
 - multiplication;
 - division and remainder;
 - unary negation;
-- numerical comparison, including the -1/0/+1 result used by `<=>`.
+- numerical three-way comparison, including the -1/0/+1 result used by `<=>`.
+
+The source Boolean comparisons `<`, `<=`, `>`, `>=`, `==`, and `!=` on `ti<N>`
+values are derived by testing this result against -1, 0, and +1. They return
+`bool` at the source level, but are not additional digit-level ALU operations.
 
 These are simulator algorithms for existing TRIAD behavior, not new language
 operators. Digitwise trit operations such as `trit.min` and `trit.sum`, shifts,
@@ -84,48 +117,98 @@ For `carry-in = +1`:
 | +1 | +1 / 0 | -1 / +1 | 0 / +1 |
 
 Addition processes digits from least to most significant, starting with a
-zero carry. A nonzero carry beyond digit N-1 is overflow. Subtraction is
-addition of the digitwise negation of the right operand. The symmetric signed
-range means unary negation is representable for every `ti<N` value.
+zero carry. A nonzero carry beyond digit N-1 is checked overflow. Subtraction
+digitwise negates the right operand and adds it to the left with the same
+full-adder. Unary negation digitwise flips every trit; it cannot overflow in
+the symmetric `ti<N` range.
 
 For example, `(+,-)` is 2 and `(0,+)` is 1, with digits written most
 significant first. At index 0, `-1 + +1 + 0` produces digit 0 and carry 0; at
 index 1, `+1 + 0 + 0` produces digit +1. The result `(+,0)` is 3.
 
-## Other arithmetic algorithms
+For `ti<2>`, `4` is `(+,+)` and `1` is `(0,+)`. Their sum is 5, outside
+`[-4,4]`; the carry out of the most-significant digit therefore reports checked
+overflow, matching the interpreter.
 
-**Multiplication** uses schoolbook partial products: each pair of input digits
-contributes `d[i] * e[j]` to position `i+j`. Normalize the signed coefficients
-from least to most significant using the same balanced carry rule. A nonzero
-normalized digit beyond the N-digit result is overflow. The simulator must
-implement this algorithm itself; the `stdTernary.IntT` implementation may be
-used as a differential comparison, not called as the multiplication engine.
+## Multiplication, division, and comparison algorithms
 
-**Division and remainder** first trap on a zero divisor. Divide the absolute
-magnitudes using shifted subtraction: align the divisor at the highest
-possible trit position, subtract it from the remainder, and accumulate the
-corresponding quotient contribution with balanced carry normalization until
-the remainder is smaller than the divisor. Apply the quotient sign from both
-operands and the remainder sign from the dividend. This preserves TRIAD's
-truncation-toward-zero quotient and dividend-signed remainder. The algorithm
-must make progress on every subtraction and terminate for every representable
-input.
+**Single-trit multiplication** uses the direct digit table:
+
+| `a \\ b` | -1 | 0 | +1 |
+|---:|---:|---:|---:|
+| -1 | +1 | 0 | -1 |
+| 0 | 0 | 0 | 0 |
+| +1 | -1 | 0 | +1 |
+
+**Multiplication** uses schoolbook partial products in a `2N`-trit work vector,
+initially zero. For each input pair in increasing `(i, j)` order, multiply
+`d[i]` and `e[j]` using the single-trit table, add that one-trit term at
+position `i+j`, and propagate carries upward with the full-adder. The
+accumulator remains a canonical balanced representation after each term. A
+`2N`-trit workspace is sufficient: the absolute sum of all partial-product
+weights is at most `M^2`, and `M^2 < (3^(2N)-1)/2`. After accumulation, any
+nonzero trit at an index `N` or higher means the exact product is outside
+`ti<N>` and traps with checked overflow; otherwise the low `N` trits are the
+result. The engine does not multiply the represented integers using a host
+integer operation.
+
+**Division and remainder** first trap on a zero divisor. Digitwise negate
+negative operands to obtain nonnegative magnitudes `n = |a|` and `d = |b|`.
+Use `2N`-trit work vectors for the running remainder and shifted divisor. For
+each position `k` from `N-1` down to 0:
+
+1. Shift the digit vector for `d` left by `k` trits to form `d * 3^k`.
+2. Subtract that shifted vector from the running remainder while the remainder
+   is at least as large; record the number of subtractions as the raw quotient
+   digit `q[k]`.
+
+At the start of position `k`, the remainder is less than `d * 3^(k+1)`, so at
+most two subtractions are possible and each raw quotient digit is 0, 1, or 2.
+At the first position this follows from `n <= M < 3^N <= d * 3^N`; after each
+position the remainder is smaller than the current shifted divisor, establishing
+the invariant for the next position. Normalize the raw base-3 quotient digits
+from least to most significant: with carry 0 or 1, a total of 0 or 1 is emitted
+unchanged, 2 emits -1 and carry 1, and 3 emits 0 and carry 1. The final carry
+must be zero because `|a / b| <= |a| <= M`. The final remainder magnitude is
+less than `d`.
+
+Apply the quotient sign from both operands and the remainder sign from the
+dividend by digitwise negation. This produces the interpreter's
+truncation-toward-zero quotient and dividend-signed remainder. For example,
+`-7 / 3` is `-2` and `-7 % 3` is `-1`. The quotient and remainder fit `ti<N>`;
+the symmetric range means minimum divided by -1 is representable. Each shifted
+divisor fits the `2N` workspace because `k <= N-1`.
 
 **Comparison** scans from the most-significant trit toward index 0 and returns
-the sign of the first differing pair, or zero when all digits match.
+the sign of the first differing pair, or zero when all digits match. This is
+valid because a differing trit at position `k` outweighs the maximum possible
+difference of all lower positions (`3^k - 1`).
 
 ## Results, traps, and evidence
 
-The simulator must match the exact interpreter's result or trap category for
-each operation. Arithmetic overflow remains checked; it must not wrap or
-saturate. Division by zero remains a trap. The simulator may expose digit
-operations and carry traces for research, but those traces are simulator
-details, not TRIAD program results.
+Arithmetic succeeds with a `ti<N>` value or traps with checked overflow;
+division and remainder also trap on a zero divisor. Three-way comparison
+succeeds with a numerical `trit`; derived Boolean comparisons succeed with a
+`bool`. Neither comparison form can overflow. No arithmetic operation wraps or
+saturates. Addition and multiplication may expose digit/carry traces for
+research, but traces and step counts are simulator metrics, not TRIAD program
+results or target instruction counts.
 
-Initial validation should include:
+For the design review, the 27 entries in the full-adder table were checked
+against `t = a + b + c = s + 3*carryOut`; the examples above follow the same
+rule. Existing interpreter evidence includes exhaustive width-3 input pairs for
+subtraction, multiplication, division, and remainder, deterministic
+reference-checked cases for every operation through width 256, and randomized
+digit-wise addition at every width. See the linked `ArithmeticTests` and
+`PropertyTests`.
+
+The simulator implementation in issue #15 must add:
 
 - all 27 full-adder input combinations;
-- exhaustive operand pairs for widths 1 through 4 for each binary operation;
+- exhaustive operand pairs for widths 1 through 4 for addition, subtraction,
+  multiplication, division, remainder, and three-way comparison; exhaustive
+  values for unary negation at those widths. Verify each derived Boolean
+  comparison for all three `Cmp3` results;
 - minimum/maximum values, carry chains, zero, sign combinations, overflow,
   division by zero, and quotient/remainder sign cases;
 - deterministic generated cases at larger widths, including 32 trits for
@@ -144,12 +227,18 @@ about physical cycles, hardware execution, or performance superiority.
 - **Start unpacked or packed:** start with an unpacked digit vector so the
   arithmetic algorithm is independent of storage. Evaluate packed forms
   separately under issue #16.
-- **Start with a subset or the full arithmetic set:** use the full existing
-  `ti<N>` arithmetic and comparison set listed above, as selected for this
-  research phase. This is not a request to add source-language features.
-- **Resolve remaining specification conflicts:** issue #2 is still open. If its
-  audit identifies a discrepancy in widths, overflow, or trap behavior, update
-  this contract before treating it as final.
+- **Choose multiplication and division algorithms:** use deterministic
+  schoolbook multiplication and radix-3 shifted-subtraction division first.
+  Faster algorithms and alternate division strategies are deferred until the
+  digit-level reference is correct and measured.
+- **Use the full arithmetic set:** use the existing `ti<N>` arithmetic and
+  three-way comparison set listed above, as selected for this research phase.
+  Boolean comparisons are derived as described above. This is not a request to
+  add source-language features.
+- **Reconciliation status:** issue #2 is closed. Its current width, overflow,
+  and trap contracts are reflected above. If implementation uncovers a real
+  discrepancy, record it and resolve the contract before changing TRIAD
+  semantics; do not silently make the simulator the new language oracle.
 - **Define algorithm metrics:** choose and document simulator counters during
   issue #15. They must not be presented as physical cycles, timing, switching,
   or energy without a separate measurement model.
