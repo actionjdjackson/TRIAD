@@ -683,7 +683,7 @@ public sealed class TernaryVmMachine
     private void ExtendedSystemCall(int nextProgramCounter)
     {
         long selector=TernaryVmInteger.ToInt64(registers[5]);
-        if (selector is >= 2188 and <= 2194)
+        if (selector is >= 2188 and <= 2195)
         { ManagedHeapCall((int)selector, nextProgramCounter); return; }
         if(selector is not (730 or 731 or 732)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
         long end=TernaryVmInteger.ToInt64(registers[3]);
@@ -836,6 +836,37 @@ public sealed class TernaryVmMachine
             registers[0] = TernaryVmInteger.FromInt64(metric);
         }
         else if (selector == 2193) heap.ValidateInvariants();
+        else if (selector == 2195)
+        {
+            // r4 is a stack-relative pair offset, r0/r2 the incoming handle,
+            // r1 = 0 transfer an existing owner, 1 retain a borrowed reference.
+            // Null is exactly (0,0). Check both handles before changing ownership.
+            long offset = TernaryVmInteger.ToInt64(registers[4]);
+            long generation = TernaryVmInteger.ToInt64(registers[2]);
+            long mode = TernaryVmInteger.ToInt64(registers[1]);
+            if (mode is not (0 or 1)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+            if (!TryGetStackAddress(offset, out int slot) || slot >= RamWordCount - 1)
+            { SetTrap(TernaryVmTrap.StackBounds); return; }
+            long oldAddress = TernaryVmInteger.ToInt64(memory[slot]);
+            long oldGeneration = TernaryVmInteger.ToInt64(memory[slot + 1]);
+            if (!ValidHandle(value, generation) || !ValidHandle(oldAddress, oldGeneration))
+            { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            bool ValidHandle(long address, long gen) => address == 0 ? gen == 0 :
+                address >= imageEnd && address < heapCeiling && gen > 0;
+            var incoming = new HeapHandle((int)value, generation);
+            var outgoing = new HeapHandle((int)oldAddress, oldGeneration);
+            try
+            {
+                if (value != 0) _ = heap.GetSize(incoming);
+                int oldSize = oldAddress == 0 ? 0 : heap.GetSize(outgoing);
+                if (mode == 1 && value != 0) heap.Retain(incoming);
+                if (oldAddress != 0 && heap.Release(outgoing))
+                    Array.Fill(memory, TernaryVmInteger.FromInt64(0), outgoing.Address, oldSize);
+                memory[slot] = registers[0]; memory[slot + 1] = registers[2];
+            }
+            catch (InvalidOperationException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            catch (OverflowException) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+        }
         registers[1] = TernaryVmInteger.FromInt64(0);
         programCounter = nextProgramCounter;
     }

@@ -1,0 +1,13 @@
+
+func main() -> ti<12> {
+    var i: ti<12> = 0;
+
+    while i < 100000 {
+        let text: string = "Iteration {i}";
+        print(text.slice(0, 9));
+
+        i = i + 1;
+    }
+
+    return i;
+}

@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 5_000_000, bool managedMemory = false, bool ownershipSlots = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 5_000_000, bool managedMemory = false, bool ownershipSlots = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,13 +90,28 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
-        bool managed = managedMemory && usesBuffers;
+        bool managed = (managedMemory || ownershipSlots) && usesBuffers;
+        bool owned = ownershipSlots && managed;
+        var ownership = owned ? OwnershipAnalysis.Analyze(validated) : null;
+        bool IsReference(string name) => ownership?.Values[name].IsReference == true;
+        int homeWords = slots.Count;
+        if (owned)
+        {
+            homeWords = 0;
+            foreach (string name in slots.Keys.ToArray())
+            {
+                slots[name] = homeWords;
+                homeWords += IsReference(name) ? 2 : 1;
+            }
+        }
         if (managed) imageVersion = 2;
 
         // Conservative baseline: each SSA value has a permanent spill home.
         // Edge staging implements simultaneous copies even on cyclic backedges.
         int staging = program.Blocks.Values.Max(b => b.Parameters.Count);
-        int frame = checked(slots.Count + staging);
+        int stagingStride = owned ? 2 : 1;
+        int scratch = checked(homeWords + staging * stagingStride);
+        int frame = checked(scratch + (owned ? 1 : 0));
         if (frame >= TernaryVmMachine.RamWordCount)
             throw new NotSupportedException("Ternary VM spill frame leaves no room for code.");
         var labels = program.Blocks.Keys.Select((n, i) => (n, label: "block" + i))
@@ -105,6 +120,19 @@ public static class TernaryVmBackend
         void Line(string line) => text.AppendLine(line);
         void Load(string name, int register) => Line($"LDSP r{register}, {slots[name]}");
         void Store(string name) => Line($"STSP r0, {slots[name]}");
+        void LoadReference(string name)
+        {
+            Load(name, 0);
+            Line($"LDSP r2, {slots[name] + 1}");
+        }
+        // The monitor atomically replaces a paired slot. Borrowed inputs are
+        // retained before the old owner is released; fresh inputs transfer ownership.
+        void ReplaceReference(string name, bool borrowed)
+        {
+            Line($"LI r4, {slots[name]}");
+            Line($"LI r1, {(borrowed ? 1 : 0)}");
+            Line("LI r5, 2195"); Line("SYS 13");
+        }
         int serial = 0;
         string Fresh() => "local" + serial++;
         void Step()
@@ -119,14 +147,31 @@ public static class TernaryVmBackend
         {
             for (int i = 0; i < edge.Arguments.Count; i++)
             {
-                Load(edge.Arguments[i], 0);
-                Line($"STSP r0, {slots.Count + i}");
+                string argument = edge.Arguments[i];
+                int stage = homeWords + i * stagingStride;
+                if (IsReference(argument))
+                {
+                    LoadReference(argument);
+                    // Retain every staged owner before replacing any destination.
+                    Line("LI r5, 2189"); Line("SYS 13");
+                    Line($"STSP r2, {stage + 1}");
+                }
+                else Load(argument, 0);
+                Line($"STSP r0, {stage}");
             }
             var parameters = program.Blocks[edge.Block].Parameters;
             for (int i = 0; i < parameters.Count; i++)
             {
-                Line($"LDSP r0, {slots.Count + i}");
-                Store(parameters[i].Name);
+                int stage = homeWords + i * stagingStride;
+                Line($"LDSP r0, {stage}");
+                if (IsReference(parameters[i].Name))
+                {
+                    Line($"LDSP r2, {stage + 1}");
+                    ReplaceReference(parameters[i].Name, borrowed: false);
+                    // Staging is no longer an owner after the transfer.
+                    Line("LI r0, 0"); Line($"STSP r0, {stage}"); Line($"STSP r0, {stage + 1}");
+                }
+                else Store(parameters[i].Name);
             }
             Line($"BR {labels[edge.Block]}");
         }
@@ -178,6 +223,7 @@ public static class TernaryVmBackend
                 Line("LI r2, 4094"); Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
                 Line("MOV r4, r1"); Line("ADDI r0, r1, 2");
                 Line("LI r5, 2188"); Line("SYS 13");
+                if (owned) Line($"STSP r2, {scratch}");
                 Line("MOV r1, r4"); Line("MOV r4, r0"); Line("MOV r7, r3");
             }
             else
@@ -228,7 +274,15 @@ public static class TernaryVmBackend
         }
         // Literal SSA homes are initialized to a null pointer, then allocated
         // lazily on first execution. A loop reuses its immutable descriptor.
-        if (literals.Count != 0)
+        if (owned)
+        {
+            Line("LI r0, 0");
+            foreach (string name in slots.Keys.Where(IsReference))
+            {
+                Store(name); Line($"STSP r0, {slots[name] + 1}");
+            }
+        }
+        else if (literals.Count != 0)
         {
             Line("LI r0, 0");
             foreach (var literal in literals) Store(literal.Dest!);
@@ -278,7 +332,11 @@ public static class TernaryVmBackend
                     {
                         var type = types[a.Operand];
                         Load(a.Operand, 0);
-                        if (type == TirType.String) break;
+                        if (type == TirType.String)
+                        {
+                            if (owned) LoadReference(a.Operand);
+                            break;
+                        }
                         if (type.Kind == "buf") throw new NotSupportedException("Ternary VM buffer interpolation is not supported yet.");
                         int tag = type == TirType.Char ? 3 : ElementTag(type);
                         Line($"LI r2, {tag}"); Line("MOV r3, r7"); Line($"LI r5, {(a.Exact ? 732 : 731)}");
@@ -302,7 +360,8 @@ public static class TernaryVmBackend
                         if (size > TernaryVmMachine.RamWordCount)
                             throw new NotSupportedException("UTF-9T literal exceeds VM RAM capacity.");
                         string cached = Fresh();
-                        Load(a.Dest!, 0); Line($"BRP r0, {cached}");
+                        if (owned) LoadReference(a.Dest!); else Load(a.Dest!, 0);
+                        Line($"BRP r0, {cached}");
                         if (managed)
                         {
                             Line($"LI r0, {size}"); Line("LI r5, 2191"); Line("SYS 13");
@@ -374,12 +433,27 @@ public static class TernaryVmBackend
                         string negative = Fresh(), zero = Fresh(), done = Fresh();
                         Load(a.Condition, 0);
                         Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
-                        Load(a.Positive, 0); Line($"BR {done}");
-                        Line(negative + ":"); Load(a.Negative, 0); Line($"BR {done}");
-                        Line(zero + ":"); Load(a.Zero, 0); Line(done + ":");
+                        void LoadChoice(string name)
+                        {
+                            if (IsReference(name)) LoadReference(name); else Load(name, 0);
+                        }
+                        LoadChoice(a.Positive); Line($"BR {done}");
+                        Line(negative + ":"); LoadChoice(a.Negative); Line($"BR {done}");
+                        Line(zero + ":"); LoadChoice(a.Zero); Line(done + ":");
                         break;
                 }
-                if (instruction.Dest is { } dest) Store(dest);
+                if (instruction.Dest is { } dest)
+                {
+                    if (IsReference(dest))
+                    {
+                        if (instruction is AllocOp or BufferCopyOp) Line($"LDSP r2, {scratch}");
+                        var origin = ownership!.Values[dest].Origin;
+                        if (origin is not (ReferenceOrigin.FreshAllocation or ReferenceOrigin.PinnedLiteral or ReferenceOrigin.ForwardedReference or ReferenceOrigin.Selection))
+                            throw new NotSupportedException($"Unsupported ownership origin {origin}.");
+                        ReplaceReference(dest, origin != ReferenceOrigin.FreshAllocation);
+                    }
+                    else Store(dest);
+                }
             }
             Step();
             switch (block.Terminator)
@@ -396,6 +470,17 @@ public static class TernaryVmBackend
             }
         }
         Line("finish:");
+        if (owned)
+        {
+            // All VM return types currently supported are scalar. Preserve r0
+            // while dropping the remaining slot owners at normal function exit.
+            Line($"STSP r0, {scratch}");
+            foreach (string name in slots.Keys.Where(IsReference))
+            {
+                Line("LI r0, 0"); Line("LI r2, 0"); ReplaceReference(name, borrowed: false);
+            }
+            Line($"LDSP r0, {scratch}");
+        }
         if (frame != 0) Line($"ADJSP {frame}");
         Line("HALT");
         if (usesBuffers)

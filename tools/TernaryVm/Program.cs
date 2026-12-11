@@ -59,11 +59,12 @@ public static class TernaryVmCli
     {
         if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
-        long budget = 100_000;
-        bool managed = false, budgetSet = false;
+        long budget = 5_000_000;
+        bool managed = false, owned = false, budgetSet = false;
         for (int i = 4; i < arguments.Length; i++)
         {
             if (arguments[i] == "--managed-heap" && !managed) managed = true;
+            else if (arguments[i] == "--ownership-slots" && !owned) owned = true;
             else if (arguments[i] == "--tir-max-steps" && !budgetSet && i + 1 < arguments.Length &&
                 long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out budget) &&
                 budget >= 1 && budget <= TernaryVmBackend.MaximumTirBudget) budgetSet = true;
@@ -82,7 +83,7 @@ public static class TernaryVmCli
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
         }
-        var artifact = TernaryVmBackend.Compile(program, budget, managed);
+        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned);
         File.WriteAllText(output, TernaryVmImageCodec.Serialize(artifact.Image));
         Console.Error.WriteLine($"Compiled {artifact.Image.Words.Count} words; {artifact.StackWords} stack words.");
         return 0;
@@ -93,7 +94,7 @@ public static class TernaryVmCli
         if (arguments.Length is not (2 or 4))
             return InvalidCommand();
 
-        long maxSteps = 100_000;
+        long maxSteps = 5_000_000;
         if (arguments.Length == 4)
         {
             if (arguments[2] != "--max-steps" ||
@@ -156,7 +157,7 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2]");
-        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-max-steps <positive-integer>] [--managed-heap]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>]");
     }
 
