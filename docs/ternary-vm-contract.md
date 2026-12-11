@@ -225,7 +225,8 @@ The monitor is not mapped into RAM.
 
 Opcode 13 is invalid and opcode ID 0 is reserved; ID 26 requires version 2. Reserved fields
 and selectors outside their format trap as `InvalidEncoding`. `TRAP 1` raises
-`ExplicitTrap`; `TRAP 2` raises `TirInstructionLimit`; other trap codes are
+`ExplicitTrap`; `TRAP 2` raises `TirInstructionLimit`. Buffer traps 10–13
+are defined in [the checked buffer contract](ternary-vm-buffers.md); other trap codes are
 invalid encodings. An instruction that traps does not update its destination
 register or PC; the reported PC is the faulting instruction.
 
@@ -399,6 +400,7 @@ The complete accepted instruction set is:
 | NegOp | NEG and CHK |
 | ConvertOp | value-preserving load and CHK at destination width |
 | Cmp3Op | CMP, producing numerical trit |
+| PrintOp (ti or trit) | LDSP r0, operand slot; SYS 2; no result slot |
 | Select3Op | sign branches selecting already-computed operands |
 | Branch / Switch3 | staged simultaneous block arguments and BR/sign branches |
 | Return / ReturnVoid | result in r0 (zero for void), release frame, HALT |
@@ -412,7 +414,7 @@ Lazy source selection remains CFG-based; eager TIR selection does not evaluate
 unselected source expressions.
 
 All other TIR instructions are rejected, including enum membership checks,
-tolerance bands, ranges, tritwise/digit operations, buffers, text, printing,
+tolerance bands, ranges, tritwise/digit operations, buffer copy/concat/slice, text, nonnumeric printing (including bool and floats),
 and float formats other than tf<21,6>. Source structs/methods have no special machine representation:
 only code that the existing frontend fully flattens/inlines into the accepted
 scalar TIR subset can pass. This is not general aggregate or runtime-call support.
@@ -574,7 +576,7 @@ spills use the same scalar storage and simultaneous edge-copy rules as integers.
 A float return leaves its packed word in r0. The optional version-2 result tag
 now identifies float returns for decimal display; unmarked images retain the
 integer/raw view. The monitor never guesses a type from register bits. Decimal integer SYS calls keep their current ABI and do
-not become float I/O. Source-level printing remains outside this milestone.
+not become float I/O. Float printing remains outside this milestone. Integer and trit printing are supported separately through SYS 2.
 
 ### Opcode extension and versioning
 
@@ -858,7 +860,7 @@ restoration, and the combined 4,096-word code/stack bound are unchanged.
 
 Compiled float return types now carry display metadata; the CLI renders their
 packed words as readable decimals (see below). `examples/ternary-vm/float-thirds.triad` converts its sum
-to integer 1 for a readable result. Source print, text, float buffers, other
+to integer 1 for a readable result. Float print, text, other
 float formats, native REBEL6 float execution, and new target annotations are
 outside this milestone. The source default float format is unchanged.
 
@@ -898,3 +900,39 @@ No float result is inferred from the image version or register bits.
 Run `compile examples/ternary-vm/float-result.triad -o /tmp/float-result.tvm`,
 then `run /tmp/float-result.tvm` with tools/TernaryVm to see
 `HALT result=0.333333333333 steps=...`. Monitor SYS integer I/O is unchanged.
+
+
+## Checked integer and F27 buffers
+
+The backend now lowers AllocOp, LengthOp, LoadOp, and StoreOp using checked
+ordinary VM instructions. See [the buffer contract and acceptance criteria](ternary-vm-buffers.md)
+for descriptor tags, heap/stack separation, initialization, aliases, bounds,
+traps, and the distinction between physical VM memory and interpreter budgets.
+Buffer parameters and selections carry handles in ordinary spill slots.
+The 4,096-word limit includes code, heap descriptors/data, and the fixed frame.
+Float buffers use one canonical F27 word per element. Other float formats are
+explicitly rejected while descriptor tags reserve exact precision/exponent pairs.
+Copying source-array operations and buffer return values remain unsupported.
+
+Try `compile examples/ternary-vm/float-buffer-sum.tir -o /tmp/buffer.tvm`, then
+`run /tmp/buffer.tvm`: three stored thirds sum to the decimal result 1.
+
+## Integer and trit source printing
+
+Source `print()` on numerical integers and trits lowers directly to typed
+`PrintOp`, without an intermediate `text.format`. The output text is unchanged;
+the generated TIR charges one fewer instruction per numeric print than the
+previous source lowering. Explicit string conversion, interpolation, and
+struct formatting are unaffected and remain unsupported in this VM subset.
+
+`PrintOp` for `ti<1..27>` and numerical `trit` loads its existing spill slot
+into r0 and invokes `SYS 2`. It has no destination and allocates no spill slot.
+The service emits one signed decimal line to the injected monitor output writer;
+r1 is set to zero on success, and r0, other registers, and spill memory are
+preserved. Host I/O failures retain the existing MonitorIoError trap. One TIR
+budget step is charged before the operation, and the load and SYS each consume
+ordinary VM instructions (in addition to budget-check instructions). Resuming
+a suspended VM does not repeat a completed output instruction. No new opcode,
+image version, or runtime numeric representation is introduced. Printing bool,
+float, text and buffers is explicitly rejected rather than silently printing raw
+words. Decimal conversion is confined to the monitor boundary.

@@ -49,7 +49,11 @@ public enum TernaryVmTrap
     TirInstructionLimit,
     ExplicitTrap,
     InvalidFloatEncoding,
-    InvalidFloatConversion
+    InvalidFloatConversion,
+    InvalidAllocationSize,
+    MemoryLimitExceeded,
+    IndexOutOfBounds,
+    BufferTypeMismatch
 }
 
 public enum TernaryVmState

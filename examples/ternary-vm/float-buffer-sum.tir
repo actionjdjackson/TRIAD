@@ -1,0 +1,22 @@
+func @main() -> tf<21,6> {
+entry:
+    %n: ti<12> = const 3
+    %zero: ti<12> = const 0
+    %one: ti<12> = const 1
+    %two: ti<12> = const 2
+    %buffer: buf<tf<21,6>> = mem.alloc %n
+    %third: tf<21,6> = fconst 1, 3, evenrank
+    mem.store %buffer, %zero, %third
+    mem.store %buffer, %one, %third
+    mem.store %buffer, %two, %third
+    %initial: tf<21,6> = fconst 0, 1, evenrank
+    br loop(%zero, %initial)
+loop(%i: ti<12>, %sum: tf<21,6>):
+    %cell: tf<21,6> = mem.load %buffer, %i
+    %nextSum: tf<21,6> = fadd %sum, %cell, evenrank
+    %next: ti<12> = tadd.checked %i, %one
+    %condition: trit = tcmp3 %next, %n
+    switch3 %condition, loop(%next, %nextSum), done, done
+done:
+    ret %nextSum
+}

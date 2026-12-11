@@ -187,6 +187,10 @@ public sealed class TernaryVmMachine
                 {
                     1 => TernaryVmTrap.ExplicitTrap,
                     2 => TernaryVmTrap.TirInstructionLimit,
+                    10 => TernaryVmTrap.InvalidAllocationSize,
+                    11 => TernaryVmTrap.MemoryLimitExceeded,
+                    12 => TernaryVmTrap.IndexOutOfBounds,
+                    13 => TernaryVmTrap.BufferTypeMismatch,
                     _ => TernaryVmTrap.InvalidEncoding
                 });
                 return;

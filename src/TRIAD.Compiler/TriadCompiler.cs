@@ -851,7 +851,12 @@ public static partial class TriadCompiler
                     case "print":
                     {
                         var printed=Bind(s.Value!,env);
-                        string value=Stringify(printed,env,ref active);Effect(active,$"print {value}");current=active;break;
+                        // Numeric PrintOp already formats the value at the output boundary.
+                        // Keep explicit stringification for structs and other existing paths.
+                        string value=printed.Type.IsNumeric
+                            ? Value(printed,env,ref active)
+                            : Stringify(printed,env,ref active);
+                        Effect(active,$"print {value}");current=active;break;
                     }
                     case "#expression":
                     {

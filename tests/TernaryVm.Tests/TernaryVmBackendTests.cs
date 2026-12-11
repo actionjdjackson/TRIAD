@@ -142,7 +142,7 @@ public sealed class TernaryVmBackendTests
     {
         foreach (string body in new[] {
             "func @f() -> ti<28> { entry: %a: ti<28> = const 0 ret %a }",
-            "func @f() -> ti<2> { entry: %a: ti<2> = const 1 %b: buf<ti<2>> = mem.alloc %a ret %a }",
+            "func @f() -> ti<2> { entry: %a: ti<2> = const 1 %b: buf<ti<28>> = mem.alloc %a ret %a }",
             "func @f() -> trit { entry: %a: ti<2> = const 1 %r: trit = tcmp.band %a,%a,%a ret %r }"
         })
             Assert.ThrowsExactly<NotSupportedException>(()=>TernaryVmBackend.Compile(TirParser.ParseAndValidate(body)));

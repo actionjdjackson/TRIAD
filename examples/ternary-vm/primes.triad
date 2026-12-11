@@ -1,0 +1,26 @@
+func main() -> ti<12> {
+    var n: ti<12> = 2;
+    var count: ti<12> = 0;
+
+    while n <= 127 {
+        var divisor: ti<12> = 2;
+        var isPrime: bool = true;
+
+        while divisor * divisor <= n {
+            if n % divisor == 0 {
+                isPrime = false;
+            }
+
+            divisor = divisor + 1;
+        }
+
+        if isPrime {
+            print(n);
+            count = count + 1;
+        }
+
+        n = n + 1;
+    }
+
+    return count;
+}

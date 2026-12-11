@@ -548,7 +548,9 @@ dotnet run --project tools/TernaryVm -c Release -- run /tmp/sum.tvm --max-steps 
 This returns 6. The VM executes encoded instructions through the digit-level
 ternary ALU; it is separate from the hybrid TIR runner and native REBEL6.
 The initial compiler supports basic scalar arithmetic/control flow with
-conservative stack spilling and `tf<21,6>` float lowering. Buffers, text, source I/O, and extended
+conservative stack spilling, `tf<21,6>` float lowering, and checked basic buffers.
+Integer and trit print use the existing decimal monitor output service.
+Buffer copy/concat/slice, text, other source I/O, and extended
 trit operations are rejected. See the [VM contract](docs/ternary-vm-contract.md)
 for the exact operation list, 4,096-word code/stack limit, CLI, and independent
 TIR/machine budgets.
@@ -578,3 +580,21 @@ dotnet run --project tools/TernaryVm -c Release -- run /tmp/float-result.tvm
 
 The result is `0.333333333333`. Recompile older float images to include the new
 result-type metadata; unmarked images retain their signed-integer word display.
+
+
+The VM now supports checked TIR buffer allocation, length, loads, and stores for
+bool, trit, ti<1..27>, and tf<21,6>. See the [buffer memory contract](docs/ternary-vm-buffers.md)
+and `examples/ternary-vm/float-buffer-sum.tir`. Buffers share the 4,096-word RAM
+with code and spills and remain allocated until execution ends. Source-array
+copying operations are a separate milestone.
+
+### Printing integers in the ternary VM
+
+```sh
+dotnet run --project tools/TernaryVm -c Release -- compile examples/ternary-vm/primes.triad -o /tmp/primes.tvm
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/primes.tvm --max-steps 1000000
+```
+
+The example is expected to print the 31 primes from 2 to 127, one per line,
+and halt with result 31 (reported on stderr). `print` currently accepts `trit`
+and `ti<1..27>`; bool, F27, text and aggregate printing remain unsupported.

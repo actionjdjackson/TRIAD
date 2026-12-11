@@ -30,11 +30,15 @@ public static class TernaryVmBackend
         }
         if (program.ReturnType != TirType.Void) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
+        bool usesBuffers = false;
+        var types = new Dictionary<string, TirType>(StringComparer.Ordinal);
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         void Define(string name, TirType type)
         {
-            CheckType(type);
-            usesFloat |= type.IsFloat;
+            if (type.Kind == "buf") { CheckType(type.ElementType!); usesBuffers = true; }
+            else CheckType(type);
+            usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
+            types.Add(name, type);
             slots.Add(name, slots.Count);
         }
         foreach (var block in program.Blocks.Values)
@@ -42,8 +46,10 @@ public static class TernaryVmBackend
             foreach (var parameter in block.Parameters) Define(parameter.Name, parameter.Type);
             foreach (var instruction in block.Instructions)
             {
+                if (instruction is StoreOp or PrintOp) continue;
                 TirType type = instruction switch
                 {
+                    AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -111,9 +117,55 @@ public static class TernaryVmBackend
             Line($"LI r0, {packed.ToString(CultureInfo.InvariantCulture)}");
         }
 
+        static int ElementTag(TirType type) => type.Kind switch
+        {
+            "bool" => 1, "trit" => 2, "ti" => 100 + type.Width,
+            "tf" => 10000 + 256 * type.Width + type.ExponentWidth,
+            _ => throw new NotSupportedException($"Unsupported buffer element {type}.")
+        };
+        void BufferHeader(string name)
+        {
+            Load(name, 0);
+            Line("LD r2, r0, 1");
+            Line($"LI r3, {ElementTag(types[name].ElementType!)}");
+            Line("CMP r2, r2, r3");
+            string valid = Fresh(); Line($"BRZ r2, {valid}"); Line("TRAP 13"); Line(valid + ":");
+        }
+        void BufferAddress(string buffer, string index)
+        {
+            BufferHeader(buffer); Load(index, 1);
+            Line("BRN r1, buffer_index_error");
+            Line("LD r2, r0, 0"); Line("CMP r2, r1, r2");
+            string valid = Fresh(); Line($"BRN r2, {valid}"); Line("BR buffer_index_error");
+            Line(valid + ":"); Line("ADD r0, r0, r1"); Line("ADDI r0, r0, 2");
+        }
+        void Allocate(AllocOp a)
+        {
+            Load(a.Count, 1);
+            Line("BRN r1, buffer_size_error");
+            Line("SUB r2, r6, r7"); Line("ADDI r2, r2, -2");
+            Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
+            // Capacity checks precede every write and all count/address additions.
+            Line("MOV r4, r7"); Line("ST r1, r4, 0");
+            Line($"LI r2, {ElementTag(a.ResultType.ElementType!)}"); Line("ST r2, r4, 1");
+            Line("ADDI r3, r4, 2"); Line("ADD r7, r3, r1");
+            if (a.ResultType.ElementType!.IsFloat)
+                FloatConstant(TernaryFloat.Finite(new FloatFormat(21, 6), 0, -364));
+            else Line("LI r0, 0");
+            string loop = Fresh(), done = Fresh();
+            Line(loop + ":"); Line($"BRZ r1, {done}");
+            Line("ST r0, r3, 0"); Line("ADDI r3, r3, 1"); Line("ADDI r1, r1, -1");
+            Line($"BR {loop}"); Line(done + ":"); Line("MOV r0, r4");
+        }
+
         Line("; TRIAD scalar VM backend; r8 = TIR budget");
         Line($"LI r8, {maxInstructions.ToString(CultureInfo.InvariantCulture)}");
         if (frame != 0) Line($"ADJSP -{frame}");
+        if (usesBuffers)
+        {
+            Line("LI r7, 0 ; heap-start relocation");
+            Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
+        }
         Line($"BR {labels[program.Entry]}");
         foreach (var (name, block) in program.Blocks)
         {
@@ -123,6 +175,17 @@ public static class TernaryVmBackend
                 Step();
                 switch (instruction)
                 {
+                    case AllocOp a: Allocate(a); break;
+                    case LengthOp a:
+                        BufferHeader(a.Buffer); Line("LD r0, r0, 0"); Line($"CHK r0, {a.ResultType.Width}"); break;
+                    case LoadOp a:
+                        BufferAddress(a.Buffer, a.Index); Line("LD r0, r0, 0"); break;
+                    case StoreOp a:
+                        BufferAddress(a.Buffer, a.Index); Load(a.Value, 1); Line("ST r1, r0, 0"); break;
+                    case PrintOp a:
+                        if (types[a.Value].Kind is not ("ti" or "trit"))
+                            throw new NotSupportedException($"Ternary VM print currently supports numerical integers and trits, not {types[a.Value]}.");
+                        Load(a.Value, 0); Line("SYS 2"); break;
                     case ConstOp a: Line($"LI r0, {a.Value.Number.ToString(CultureInfo.InvariantCulture)}"); break;
                     case FloatConstOp a:
                         FloatConstant(FloatRounder.Round(a.Value, a.ResultType.FloatFormat, a.Rounding)); break;
@@ -175,7 +238,7 @@ public static class TernaryVmBackend
                         Line(zero + ":"); Load(a.Zero, 0); Line(done + ":");
                         break;
                 }
-                Store(instruction.Dest!);
+                if (instruction.Dest is { } dest) Store(dest);
             }
             Step();
             switch (block.Terminator)
@@ -194,9 +257,25 @@ public static class TernaryVmBackend
         Line("finish:");
         if (frame != 0) Line($"ADJSP {frame}");
         Line("HALT");
+        if (usesBuffers)
+        {
+            Line("buffer_size_error:"); Line("TRAP 10");
+            Line("buffer_memory_error:"); Line("TRAP 11");
+            Line("buffer_index_error:"); Line("TRAP 12");
+        }
         string assembly = text.ToString();
         TernaryVmImage image;
-        try { image = new TernaryVmAssembler().Assemble(assembly, usesFloat ? 2 : 1); }
+        try
+        {
+            image = new TernaryVmAssembler().Assemble(assembly, usesFloat ? 2 : 1);
+            if (usesBuffers)
+            {
+                // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
+                assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",
+                    $"LI r7, {image.Words.Count} ; heap start", StringComparison.Ordinal);
+                image = new TernaryVmAssembler().Assemble(assembly, usesFloat ? 2 : 1);
+            }
+        }
         catch (FormatException e) { throw new NotSupportedException("VM image cannot be encoded within the 4096-word envelope.", e); }
         if (image.Words.Count + frame > TernaryVmMachine.RamWordCount)
             throw new NotSupportedException("VM code and spill frame exceed 4096 RAM words.");
