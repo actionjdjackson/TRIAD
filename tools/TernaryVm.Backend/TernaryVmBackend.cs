@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000) =>
-        Compile(TirValidator.Validate(program), maxInstructions);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,6 +90,8 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
+        bool managed = managedMemory && usesBuffers;
+        if (managed) imageVersion = 2;
 
         // Conservative baseline: each SSA value has a permanent spill home.
         // Edge staging implements simultaneous copies even on cyclic backedges.
@@ -171,12 +173,23 @@ public static class TernaryVmBackend
         void AllocateBuffer(TirType type)
         {
             Line("BRN r1, buffer_size_error");
-            Line("SUB r2, r6, r7"); Line("ADDI r2, r2, -2");
-            Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
-            // Capacity checks precede every write and all count/address additions.
-            Line("MOV r4, r7"); Line("ST r1, r4, 0");
+            if (managed)
+            {
+                Line("LI r2, 4094"); Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
+                Line("MOV r4, r1"); Line("ADDI r0, r1, 2");
+                Line("LI r5, 2188"); Line("SYS 13");
+                Line("MOV r1, r4"); Line("MOV r4, r0"); Line("MOV r7, r3");
+            }
+            else
+            {
+                Line("SUB r2, r6, r7"); Line("ADDI r2, r2, -2");
+                Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
+                Line("MOV r4, r7");
+            }
+            Line("ST r1, r4, 0");
             Line($"LI r2, {ElementTag(type.ElementType!)}"); Line("ST r2, r4, 1");
-            Line("ADDI r3, r4, 2"); Line("ADD r7, r3, r1");
+            Line("ADDI r3, r4, 2");
+            if (!managed) Line("ADD r7, r3, r1");
             if (type.ElementType!.IsFloat)
                 FloatConstant(TernaryFloat.Finite(new FloatFormat(21, 6), 0, -364));
             else Line("LI r0, 0");
@@ -188,8 +201,10 @@ public static class TernaryVmBackend
 
         void CopyBuffer(BufferCopyOp a)
         {
-            BufferHeader(a.Buffer); Line("MOV r5, r0"); Line("LD r1, r5, 0");
-            AllocateBuffer(a.ResultType); // preserves r5 and returns destination in r0/r4
+            BufferHeader(a.Buffer);
+            Line(managed ? "MOV r6, r0" : "MOV r5, r0"); Line("LD r1, r0, 0");
+            AllocateBuffer(a.ResultType);
+            if (managed) Line("MOV r5, r6");
             Line("LD r1, r5, 0"); Line("ADDI r5, r5, 2"); Line("ADDI r3, r4, 2");
             string loop = Fresh(), done = Fresh();
             Line(loop + ":"); Line($"BRZ r1, {done}");
@@ -201,7 +216,12 @@ public static class TernaryVmBackend
         Line("; TRIAD scalar VM backend; r8 = TIR budget");
         Line($"LI r8, {maxInstructions.ToString(CultureInfo.InvariantCulture)}");
         if (frame != 0) Line($"ADJSP -{frame}");
-        if (usesBuffers)
+        if (managed)
+        {
+            Line($"LI r0, {TernaryVmMachine.RamWordCount - frame}");
+            Line("LI r5, 2194"); Line("SYS 13"); Line("MOV r7, r3");
+        }
+        else if (usesBuffers)
         {
             Line("LI r7, 0 ; heap-start relocation");
             Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
@@ -283,9 +303,17 @@ public static class TernaryVmBackend
                             throw new NotSupportedException("UTF-9T literal exceeds VM RAM capacity.");
                         string cached = Fresh();
                         Load(a.Dest!, 0); Line($"BRP r0, {cached}");
-                        Line("SUB r2, r6, r7"); Line($"LI r1, {size}");
-                        Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
-                        Line("MOV r4, r7");
+                        if (managed)
+                        {
+                            Line($"LI r0, {size}"); Line("LI r5, 2191"); Line("SYS 13");
+                            Line("MOV r4, r0"); Line("MOV r7, r3");
+                        }
+                        else
+                        {
+                            Line("SUB r2, r6, r7"); Line($"LI r1, {size}");
+                            Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
+                            Line("MOV r4, r7");
+                        }
                         void WriteWord(long value, int offset)
                         {
                             Line($"LI r0, {value.ToString(CultureInfo.InvariantCulture)}");
@@ -295,7 +323,7 @@ public static class TernaryVmBackend
                         WriteWord(packed.EncodingId, 1);
                         WriteWord(packed.CodeUnitCount, 2);
                         for (int i = 0; i < packed.Words.Length; i++) WriteWord(packed.Words[i], i + 3);
-                        Line($"ADDI r7, r7, {size}");
+                        if (!managed) Line($"ADDI r7, r7, {size}");
                         Line("MOV r0, r4"); Line(cached + ":");
                         break;
                     }
@@ -381,7 +409,7 @@ public static class TernaryVmBackend
         try
         {
             image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
-            if (usesBuffers)
+            if (usesBuffers && !managed)
             {
                 // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
                 assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",

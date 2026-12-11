@@ -57,13 +57,18 @@ public static class TernaryVmCli
 
     static int Compile(string[] arguments)
     {
-        if (arguments.Length is not (4 or 6) || arguments[2] != "-o")
+        if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
         long budget = 100_000;
-        if (arguments.Length == 6 && (arguments[4] != "--tir-max-steps" ||
-            !long.TryParse(arguments[5], NumberStyles.None, CultureInfo.InvariantCulture, out budget) ||
-            budget < 1 || budget > TernaryVmBackend.MaximumTirBudget))
-            return InvalidCommand();
+        bool managed = false, budgetSet = false;
+        for (int i = 4; i < arguments.Length; i++)
+        {
+            if (arguments[i] == "--managed-heap" && !managed) managed = true;
+            else if (arguments[i] == "--tir-max-steps" && !budgetSet && i + 1 < arguments.Length &&
+                long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out budget) &&
+                budget >= 1 && budget <= TernaryVmBackend.MaximumTirBudget) budgetSet = true;
+            else return InvalidCommand();
+        }
         string input = Path.GetFullPath(arguments[1]), output = Path.GetFullPath(arguments[3]);
         if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Input and output must differ.");
@@ -77,7 +82,7 @@ public static class TernaryVmCli
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
         }
-        var artifact = TernaryVmBackend.Compile(program, budget);
+        var artifact = TernaryVmBackend.Compile(program, budget, managed);
         File.WriteAllText(output, TernaryVmImageCodec.Serialize(artifact.Image));
         Console.Error.WriteLine($"Compiled {artifact.Image.Words.Count} words; {artifact.StackWords} stack words.");
         return 0;
@@ -100,6 +105,8 @@ public static class TernaryVmCli
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
         var machine = new TernaryVmMachine(image, Console.In, Console.Out);
         TernaryVmRunResult result = machine.Run(maxSteps);
+        if (machine.ManagedHeapDiagnostics is { } heap)
+            Console.Error.WriteLine($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
         switch (result.StopReason)
         {
             case TernaryVmStopReason.Halted:
@@ -149,7 +156,7 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2]");
-        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-max-steps <positive-integer>]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-max-steps <positive-integer>] [--managed-heap]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>]");
     }
 

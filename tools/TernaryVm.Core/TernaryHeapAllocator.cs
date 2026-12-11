@@ -52,6 +52,12 @@ public sealed class TernaryHeapAllocator
         return index;
     }
 
+    internal bool ContainsLiveWord(long address) => blocks.Any(b =>
+        b.State != HeapBlockState.Free && address >= b.Address && address < b.Address + b.Words);
+
+    internal bool ContainsLiveSpan(long address, long words) => blocks.Any(b =>
+        b.State != HeapBlockState.Free && b.Address == address && words >= 0 && words <= b.Words);
+
     public int GetSize(HeapHandle handle) => blocks[FindLive(handle)].Words;
 
     public void Retain(HeapHandle handle)

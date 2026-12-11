@@ -55,3 +55,7 @@ fragmentation, aliases, pinning, stale handles, invalid sizes, 10,000 temporary
 allocation iterations and a seeded 10,000-operation independent cell oracle.
 Run `dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~TernaryHeapAllocatorTests`
 and the full solution regression suite. No existing VM paths are changed.
+
+## Phase 2 integration
+
+See [managed heap](ternary-vm-managed-heap.md) for opt-in VM integration and memory services.

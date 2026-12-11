@@ -14,6 +14,12 @@ public sealed class TernaryVmMachine
     private readonly TextReader input;
     private readonly TextWriter output;
     private readonly int imageEnd;
+    private TernaryHeapAllocator? managedHeap;
+    private int heapCeiling;
+    private bool legacyHeapWritten;
+
+    public HeapDiagnostics? ManagedHeapDiagnostics => managedHeap?.Diagnostics();
+    public IReadOnlyList<HeapBlockSnapshot> ManagedHeapBlocks => managedHeap?.Snapshot() ?? Array.Empty<HeapBlockSnapshot>();
     public int ImageVersion { get; }
     private int programCounter;
     private int stackPointer = RamWordCount;
@@ -405,6 +411,10 @@ public sealed class TernaryVmMachine
             SetTrap(TernaryVmTrap.MemoryBounds);
             return;
         }
+        if (managedHeap is not null && address < imageEnd)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        if (managedHeap is null && address >= imageEnd && address < stackPointer)
+            legacyHeapWritten = true;
         memory[address] = registers[source];
         programCounter = nextProgramCounter;
     }
@@ -437,7 +447,7 @@ public sealed class TernaryVmMachine
     private void AdjustStack(long adjustment, int nextProgramCounter)
     {
         long adjusted = stackPointer + adjustment;
-        if (adjusted < imageEnd || adjusted > RamWordCount)
+        if (adjusted < (managedHeap is null ? imageEnd : heapCeiling) || adjusted > RamWordCount)
         {
             SetTrap(TernaryVmTrap.StackBounds);
             return;
@@ -579,7 +589,7 @@ public sealed class TernaryVmMachine
     {
         long address = TernaryVmInteger.ToInt64(registers[0]);
         long end = TernaryVmInteger.ToInt64(registers[3]);
-        if (end < imageEnd || end > stackPointer || address < imageEnd || address > end - 3)
+        if (!ValidHeapSpan(address, end, 3))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         int start = (int)address;
         long scalars = TernaryVmInteger.ToInt64(memory[start]);
@@ -588,7 +598,7 @@ public sealed class TernaryVmMachine
         if (encoding != Utf9TEncoding.Id || scalars < 0 || units < 0 || scalars > units || units > 2 * scalars)
         { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
         long words = (units + 2) / 3;
-        if (words > end - address - 3)
+        if (words > end - address - 3 || !ValidHeapSpan(address, end, 3 + words))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         var payload = memory.AsSpan(start + 3, (int)words);
         int value;
@@ -617,7 +627,7 @@ public sealed class TernaryVmMachine
     private bool TryTextSpan(long address, long end, out int start, out int scalars, out int units, out int words)
     {
         start = scalars = units = words = 0;
-        if (end < imageEnd || end > stackPointer || address < imageEnd || address > end - 3)
+        if (!ValidHeapSpan(address, end, 3))
         { SetTrap(TernaryVmTrap.MemoryBounds); return false; }
         start = (int)address;
         long s = TernaryVmInteger.ToInt64(memory[start]);
@@ -626,7 +636,7 @@ public sealed class TernaryVmMachine
         if (encoding != Utf9TEncoding.Id || s < 0 || u < 0 || s > u || u > 2 * s)
         { SetTrap(TernaryVmTrap.InvalidEncoding); return false; }
         long w = (u + 2) / 3;
-        if (w > end - address - 3)
+        if (w > end - address - 3 || !ValidHeapSpan(address, end, 3 + w))
         { SetTrap(TernaryVmTrap.MemoryBounds); return false; }
         scalars = (int)s; units = (int)u; words = (int)w;
         return true;
@@ -656,16 +666,11 @@ public sealed class TernaryVmMachine
                 Utf9TTritTraversal.ValidateAndCount(right, bc, bu);
                 int totalUnits = au + bu;
                 int size = 3 + (totalUnits + 2) / 3;
-                if (size > stackPointer - end)
+                if (managedHeap is null && size > stackPointer - end)
                 { SetTrap(TernaryVmTrap.MemoryBounds); return; }
                 var packed = Utf9TTritTraversal.Concat(left, ac, au, right, bc, bu);
-                int destination = (int)end;
-                memory[destination] = TernaryVmInteger.FromInt64(ac + bc);
-                memory[destination + 1] = TernaryVmInteger.FromInt64(Utf9TEncoding.Id);
-                memory[destination + 2] = TernaryVmInteger.FromInt64(totalUnits);
-                packed.AsSpan().CopyTo(memory.AsSpan(destination + 3));
-                registers[0] = TernaryVmInteger.FromInt64(destination);
-                registers[3] = TernaryVmInteger.FromInt64(end + size);
+                AllocateText(end, ac + bc, totalUnits, packed, nextProgramCounter);
+                return;
             }
         }
         catch (FormatException) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
@@ -678,9 +683,11 @@ public sealed class TernaryVmMachine
     private void ExtendedSystemCall(int nextProgramCounter)
     {
         long selector=TernaryVmInteger.ToInt64(registers[5]);
+        if (selector is >= 2188 and <= 2194)
+        { ManagedHeapCall((int)selector, nextProgramCounter); return; }
         if(selector is not (730 or 731 or 732)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
         long end=TernaryVmInteger.ToInt64(registers[3]);
-        if(end<imageEnd||end>stackPointer) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        if(end<imageEnd||end>stackPointer||(managedHeap is not null && end!=heapCeiling)) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         try
         {
             if(selector==730)
@@ -726,23 +733,118 @@ public sealed class TernaryVmMachine
     private void AllocateText(long end,int scalars,int units,TritNumber[] payload,int nextProgramCounter)
     {
         int size=3+payload.Length;
-        if(size>stackPointer-end) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
-        int dest=(int)end;
+        int dest;
+        if (managedHeap is not null)
+        {
+            if (end != heapCeiling) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            if (!TryManagedAllocate(size, false, out var handle)) return;
+            dest = handle.Address;
+            registers[2] = TernaryVmInteger.FromInt64(handle.Generation);
+        }
+        else
+        {
+            if(size>stackPointer-end) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            dest=(int)end;
+            legacyHeapWritten = true;
+        }
         memory[dest]=TernaryVmInteger.FromInt64(scalars);
         memory[dest+1]=TernaryVmInteger.FromInt64(Utf9TEncoding.Id);
         memory[dest+2]=TernaryVmInteger.FromInt64(units);
         payload.AsSpan().CopyTo(memory.AsSpan(dest+3));
         registers[0]=TernaryVmInteger.FromInt64(dest);
-        registers[3]=TernaryVmInteger.FromInt64(end+size);
+        registers[3]=TernaryVmInteger.FromInt64(managedHeap is null ? end+size : heapCeiling);
         registers[1]=TernaryVmInteger.FromInt64(0);
         programCounter=nextProgramCounter;
+    }
+
+    private bool ValidHeapSpan(long address, long end, long words)
+    {
+        if (end < imageEnd || end > stackPointer || address < imageEnd || words < 0 || address > end - words)
+            return false;
+        if (managedHeap is null) return true;
+        return end == heapCeiling && managedHeap.ContainsLiveSpan(address, words);
+    }
+
+    private bool TryManagedAllocate(int words, bool pinned, out HeapHandle handle)
+    {
+        handle = default;
+        var heap = managedHeap!;
+        if (heap.Diagnostics().Allocations >= TernaryVmInteger.MaximumForWidth(TernaryVmInteger.WordWidth) ||
+            !heap.TryAllocate(words, out handle, pinned))
+        { SetTrap(TernaryVmTrap.MemoryLimitExceeded); return false; }
+        Array.Fill(memory, TernaryVmInteger.FromInt64(0), handle.Address, words);
+        return true;
+    }
+
+    // Opt-in managed mode; establish a fixed heap ceiling after reserving the stack.
+    // r0/r2 carry address/generation, r3 the exclusive heap ceiling, r1 status.
+    private void ManagedHeapCall(int selector, int nextProgramCounter)
+    {
+        long value = TernaryVmInteger.ToInt64(registers[0]);
+        if (selector == 2194)
+        {
+            if (managedHeap is not null || legacyHeapWritten)
+            { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+            if (value < imageEnd || value > stackPointer)
+            { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            heapCeiling = (int)value;
+            managedHeap = new TernaryHeapAllocator(imageEnd, heapCeiling);
+            registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
+        }
+        else if (managedHeap is not { } heap)
+        { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+        else if (selector is 2188 or 2191)
+        {
+            if (value <= 0) { SetTrap(TernaryVmTrap.InvalidAllocationSize); return; }
+            if (value > RamWordCount) { SetTrap(TernaryVmTrap.MemoryLimitExceeded); return; }
+            if (!TryManagedAllocate((int)value, selector == 2191, out var handle)) return;
+            registers[0] = TernaryVmInteger.FromInt64(handle.Address);
+            registers[2] = TernaryVmInteger.FromInt64(handle.Generation);
+            registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
+        }
+        else if (selector is 2189 or 2190)
+        {
+            if (value < imageEnd || value >= heapCeiling)
+            { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            var handle = new HeapHandle((int)value, TernaryVmInteger.ToInt64(registers[2]));
+            try
+            {
+                if (selector == 2189) heap.Retain(handle);
+                else
+                {
+                    int size = heap.GetSize(handle);
+                    if (heap.Release(handle)) Array.Fill(memory, TernaryVmInteger.FromInt64(0), handle.Address, size);
+                }
+            }
+            catch (InvalidOperationException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            catch (OverflowException) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+        }
+        else if (selector == 2192)
+        {
+            var d = heap.Diagnostics();
+            long metric = value switch
+            {
+                0 => d.CapacityWords, 1 => d.LiveWords, 2 => d.PinnedWords,
+                3 => d.FreeWords, 4 => d.LargestFreeBlock, 5 => d.LiveBlocks,
+                6 => d.FreeBlocks, 7 => d.PeakLiveWords, 8 => d.Allocations,
+                9 => d.Reclamations, 10 => d.ReclaimedWords, 11 => d.FailedAllocations,
+                _ => -1
+            };
+            if (metric < 0) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+            if (metric > TernaryVmInteger.MaximumForWidth(TernaryVmInteger.WordWidth))
+            { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+            registers[0] = TernaryVmInteger.FromInt64(metric);
+        }
+        else if (selector == 2193) heap.ValidateInvariants();
+        registers[1] = TernaryVmInteger.FromInt64(0);
+        programCounter = nextProgramCounter;
     }
 
     private void WriteUtf9T(int nextProgramCounter)
     {
         long address = TernaryVmInteger.ToInt64(registers[0]);
         long end = TernaryVmInteger.ToInt64(registers[3]);
-        if (end < imageEnd || end > stackPointer || address < imageEnd || address > end - 3)
+        if (!ValidHeapSpan(address, end, 3))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         int start = (int)address;
         long scalars = TernaryVmInteger.ToInt64(memory[start]);
@@ -751,7 +853,7 @@ public sealed class TernaryVmMachine
         if (encoding != Utf9TEncoding.Id || scalars < 0 || units < 0 || scalars > units || units > 2 * scalars)
         { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
         long words = (units + 2) / 3;
-        if (words > end - address - 3)
+        if (words > end - address - 3 || !ValidHeapSpan(address, end, 3 + words))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         var payload = new long[(int)words];
         for (int i = 0; i < payload.Length; i++)
@@ -780,11 +882,11 @@ public sealed class TernaryVmMachine
         long address = TernaryVmInteger.ToInt64(registers[0]);
         long tag = TernaryVmInteger.ToInt64(registers[2]);
         long end = TernaryVmInteger.ToInt64(registers[3]);
-        if (end > stackPointer || end < imageEnd || address < imageEnd || address > end - 2)
+        if (!ValidHeapSpan(address, end, 2))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         int start = (int)address;
         long length = TernaryVmInteger.ToInt64(memory[start]);
-        if (length < 0 || length > end - address - 2)
+        if (length < 0 || length > end - address - 2 || !ValidHeapSpan(address, end, 2 + length))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
         const int floatTag = 10000 + 256 * 21 + 6;
         if (TernaryVmInteger.ToInt64(memory[start + 1]) != tag ||
@@ -860,7 +962,8 @@ public sealed class TernaryVmMachine
             return false;
         }
         address = (int)calculated;
-        return true;
+        return managedHeap is null || address < imageEnd || address >= stackPointer ||
+            managedHeap.ContainsLiveWord(calculated);
     }
 
     private bool TryGetStackAddress(long offset, out int address)
