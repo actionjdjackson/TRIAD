@@ -68,17 +68,23 @@ validated by this tool.
 
 The separate `tools/TernaryAlu.Runner` command runs source TRIAD or validated
 TIR with the reference interpreter handling control flow, memory, printing,
-floats, and other non-ALU operations. It routes checked `ti<N>` arithmetic and
-three-way comparison through the digit-level ALU:
+float comparisons/conversions, and other non-ALU operations. It routes checked
+`ti<N>` arithmetic and three-way comparison, plus `tf<P,E>` addition,
+subtraction, multiplication, and division, through digit-level ALU algorithms:
 
 ```sh
 dotnet run --project tools/TernaryAlu.Runner -c Release -- run examples/triad/scalar-arithmetic.triad
+dotnet run --project tools/TernaryAlu.Runner -c Release -- run examples/triad/float-thirds.triad
 dotnet run --project tools/TernaryAlu.Runner -c Release -- run examples/tree-lookup.tir --tir --max-instructions 1000000
 ```
 
 By default, the runner treats the input as TRIAD source; pass `--tir` to parse
 TIR explicitly. `--max-cells` and `--max-allocations` preserve the interpreter's
-memory budgets. It reports ALU operation counts and conversion counts separately
-from the algorithmic digit/carry counters. These counts describe the simulated
-ALU algorithm, not target instruction counts, native REBEL6 execution, timing,
-or physical energy.
+memory budgets. Ternary floats use all TIR-supported formats (`tf<2..256,2..9>`),
+both existing tie policies, gradual underflow, overflow, canonical zero, NaN,
+and signed infinities. Float comparisons and conversions intentionally remain
+interpreter fallbacks. The runner reports integer and float ALU operation,
+finite-significand conversion, and algorithm-step counters separately. Its
+instruction budget still counts TIR instructions; algorithm-step counters are
+not an additional execution limit. These counts describe simulated algorithms,
+not target instructions, native REBEL6 execution, timing, or physical energy.

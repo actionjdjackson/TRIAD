@@ -3,9 +3,20 @@ namespace Triad.Tir;
 public sealed class TirInterpreter
 {
     private readonly ITirArithmeticBackend? arithmeticBackend;
+    private readonly ITirFloatArithmeticBackend? floatArithmeticBackend;
 
-    public TirInterpreter(ITirArithmeticBackend? arithmeticBackend = null) =>
+    public TirInterpreter(ITirArithmeticBackend? arithmeticBackend = null)
+        : this(arithmeticBackend, null)
+    {
+    }
+
+    public TirInterpreter(
+        ITirArithmeticBackend? arithmeticBackend,
+        ITirFloatArithmeticBackend? floatArithmeticBackend)
+    {
         this.arithmeticBackend = arithmeticBackend;
+        this.floatArithmeticBackend = floatArithmeticBackend;
+    }
 
     public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations, output);
@@ -49,7 +60,7 @@ public sealed class TirInterpreter
                 {
                     FloatConstOp a=>FloatExecution.Constant(a),
                     FloatSpecialOp a=>FloatExecution.Special(a),
-                    FloatBinaryOp a=>FloatExecution.Binary(a,values[a.Left].Scalar.Float!,values[a.Right].Scalar.Float!),
+                    FloatBinaryOp a=>ExecuteFloatArithmetic(a,values[a.Left].Scalar,values[a.Right].Scalar),
                     FloatCompareOp a=>FloatExecution.Compare(a.Predicate,values[a.Left].Scalar.Float!,values[a.Right].Scalar.Float!),
                     FloatClassOp a=>FloatExecution.Classify(a.Class,values[a.Operand].Scalar.Float!),
                     FloatConvertOp a=>FloatExecution.Convert(a,values[a.Operand].Scalar),
@@ -138,6 +149,11 @@ public sealed class TirInterpreter
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
     }
+
+    private TirValue ExecuteFloatArithmetic(FloatBinaryOp instruction, TirValue left, TirValue right) =>
+        floatArithmeticBackend is null
+            ? FloatExecution.Binary(instruction, left.Float!, right.Float!)
+            : floatArithmeticBackend.Execute(instruction, left, right);
 
     private static TirValue CompareBand(TirValue left, TirValue right, TirValue tolerance)
     {

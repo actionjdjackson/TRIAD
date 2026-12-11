@@ -1,4 +1,5 @@
 using System.Numerics;
+using Triad.Float;
 using Triad.TernaryAlu;
 using Triad.Tir;
 
@@ -8,7 +9,13 @@ public sealed record TirAluMetrics(
     long AluOperations,
     long InputTritConversions,
     long OutputTritConversions,
-    AluMetrics AlgorithmSteps);
+    AluMetrics AlgorithmSteps)
+{
+    public long FloatAluOperations { get; init; }
+    public long FloatInputTritConversions { get; init; }
+    public long FloatOutputTritConversions { get; init; }
+    public TernaryFloatAluMetrics FloatAlgorithmSteps { get; init; }
+}
 
 public sealed class TirAluRunner
 {
@@ -25,15 +32,65 @@ public sealed class TirAluRunner
     {
         ArgumentNullException.ThrowIfNull(program);
         var arithmetic = new BalancedTernaryArithmeticBackend();
+        var floatArithmetic = new BalancedTernaryFloatArithmeticBackend();
         Metrics = EmptyMetrics;
         try
         {
-            return new TirInterpreter(arithmetic).Run(program, maxInstructions, maxCells, maxAllocations, output);
+            return new TirInterpreter(arithmetic, floatArithmetic).Run(program, maxInstructions, maxCells, maxAllocations, output);
         }
         finally
         {
-            Metrics = arithmetic.ToMetrics();
+            Metrics = new(
+                arithmetic.AluOperations,
+                arithmetic.InputTritConversions,
+                arithmetic.OutputTritConversions,
+                arithmetic.AlgorithmSteps)
+            {
+                FloatAluOperations = floatArithmetic.AluOperations,
+                FloatInputTritConversions = floatArithmetic.InputTritConversions,
+                FloatOutputTritConversions = floatArithmetic.OutputTritConversions,
+                FloatAlgorithmSteps = floatArithmetic.AlgorithmSteps
+            };
         }
+    }
+
+    private static TritNumber FromBigInteger(BigInteger value, int width)
+    {
+        var digits = new char[width];
+        for (int position = 0; position < width; position++)
+        {
+            BigInteger quotient = BigInteger.DivRem(value, 3, out BigInteger remainder);
+            if (remainder > 1)
+            {
+                remainder -= 3;
+                quotient += 1;
+            }
+            else if (remainder < -1)
+            {
+                remainder += 3;
+                quotient -= 1;
+            }
+
+            digits[width - position - 1] = remainder == -1
+                ? '-'
+                : remainder.IsZero
+                    ? '0'
+                    : remainder.IsOne
+                        ? '+'
+                        : throw new InvalidOperationException("Balanced conversion produced an invalid trit.");
+            value = quotient;
+        }
+        if (!value.IsZero)
+            throw new OverflowException("TIR value does not fit the ALU digit width.");
+        return TritNumber.Parse(new string(digits));
+    }
+
+    private static BigInteger ToBigInteger(TritNumber value)
+    {
+        BigInteger result = BigInteger.Zero;
+        for (int index = value.Width - 1; index >= 0; index--)
+            result = result * 3 + value.GetDigit(index);
+        return result;
     }
 
     private sealed class BalancedTernaryArithmeticBackend : ITirArithmeticBackend
@@ -42,6 +99,11 @@ public sealed class TirAluRunner
         private long inputTritConversions;
         private long outputTritConversions;
         private AluMetrics algorithmSteps;
+
+        public long AluOperations => aluOperations;
+        public long InputTritConversions => inputTritConversions;
+        public long OutputTritConversions => outputTritConversions;
+        public AluMetrics AlgorithmSteps => algorithmSteps;
 
         public TirValue Execute(
             TirArithmeticOperation operation,
@@ -62,12 +124,12 @@ public sealed class TirAluRunner
                 (operation != TirArithmeticOperation.Compare && resultType != left.Type))
                 throw new InvalidOperationException($"{operation} received an invalid result type {resultType}.");
 
-            var leftDigits = FromBigInteger(left.Number, width);
+            var leftDigits = TirAluRunner.FromBigInteger(left.Number, width);
             inputTritConversions = checked(inputTritConversions + width);
             TritNumber? rightDigits = null;
             if (right is { } rightValue)
             {
-                rightDigits = FromBigInteger(rightValue.Number, width);
+                rightDigits = TirAluRunner.FromBigInteger(rightValue.Number, width);
                 inputTritConversions = checked(inputTritConversions + width);
             }
 
@@ -82,7 +144,7 @@ public sealed class TirAluRunner
             {
                 case IntegerOutcome integer:
                     outputTritConversions = checked(outputTritConversions + integer.Value.Width);
-                    return TirValue.Create(resultType, ToBigInteger(integer.Value));
+                    return TirValue.Create(resultType, TirAluRunner.ToBigInteger(integer.Value));
                 case TritOutcome trit:
                     outputTritConversions = checked(outputTritConversions + 1);
                     return TirValue.Create(TirType.Trit, new BigInteger(trit.Value));
@@ -94,9 +156,6 @@ public sealed class TirAluRunner
                     throw new InvalidOperationException($"Unsupported ALU outcome {outcome.GetType().Name}.");
             }
         }
-
-        public TirAluMetrics ToMetrics() =>
-            new(aluOperations, inputTritConversions, outputTritConversions, algorithmSteps);
 
         private static AluOperation ToAluOperation(TirArithmeticOperation operation) => operation switch
         {
@@ -110,45 +169,6 @@ public sealed class TirAluRunner
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
 
-        private static TritNumber FromBigInteger(BigInteger value, int width)
-        {
-            var digits = new char[width];
-            for (int position = 0; position < width; position++)
-            {
-                BigInteger quotient = BigInteger.DivRem(value, 3, out BigInteger remainder);
-                if (remainder > 1)
-                {
-                    remainder -= 3;
-                    quotient += 1;
-                }
-                else if (remainder < -1)
-                {
-                    remainder += 3;
-                    quotient -= 1;
-                }
-
-                digits[width - position - 1] = remainder == -1
-                    ? '-'
-                    : remainder.IsZero
-                        ? '0'
-                        : remainder.IsOne
-                            ? '+'
-                            : throw new InvalidOperationException("Balanced conversion produced an invalid trit.");
-                value = quotient;
-            }
-            if (!value.IsZero)
-                throw new OverflowException("TIR value does not fit the ALU digit width.");
-            return TritNumber.Parse(new string(digits));
-        }
-
-        private static BigInteger ToBigInteger(TritNumber value)
-        {
-            BigInteger result = BigInteger.Zero;
-            for (int index = value.Width - 1; index >= 0; index--)
-                result = result * 3 + value.GetDigit(index);
-            return result;
-        }
-
         private static AluMetrics Add(AluMetrics left, AluMetrics right) => new(
             checked(left.FullAdderSteps + right.FullAdderSteps),
             checked(left.SingleTritProducts + right.SingleTritProducts),
@@ -156,5 +176,104 @@ public sealed class TirAluRunner
             checked(left.SignDigitChecks + right.SignDigitChecks),
             checked(left.DigitwiseNegations + right.DigitwiseNegations),
             checked(left.DivisionSubtractions + right.DivisionSubtractions));
+    }
+
+    private sealed class BalancedTernaryFloatArithmeticBackend : ITirFloatArithmeticBackend
+    {
+        private long aluOperations;
+        private long inputTritConversions;
+        private long outputTritConversions;
+        private TernaryFloatAluMetrics algorithmSteps;
+
+        public long AluOperations => aluOperations;
+        public long InputTritConversions => inputTritConversions;
+        public long OutputTritConversions => outputTritConversions;
+        public TernaryFloatAluMetrics AlgorithmSteps => algorithmSteps;
+
+        public TirValue Execute(FloatBinaryOp instruction, TirValue left, TirValue right)
+        {
+            ArgumentNullException.ThrowIfNull(instruction);
+            if (left.Type != instruction.ResultType || right.Type != instruction.ResultType ||
+                !instruction.ResultType.IsFloat)
+                throw new InvalidOperationException("Float ALU operands must match the instruction format.");
+
+            TernaryFloat leftFloat = left.Float
+                ?? throw new InvalidOperationException("Float ALU received a non-float left operand.");
+            TernaryFloat rightFloat = right.Float
+                ?? throw new InvalidOperationException("Float ALU received a non-float right operand.");
+            var format = new TernaryFloatFormat(instruction.ResultType.Width, instruction.ResultType.ExponentWidth);
+            var aluLeft = FromTernaryFloat(leftFloat, format);
+            var aluRight = FromTernaryFloat(rightFloat, format);
+            if (leftFloat.Kind == FloatKind.Finite)
+                inputTritConversions = checked(inputTritConversions + format.Precision);
+            if (rightFloat.Kind == FloatKind.Finite)
+                inputTritConversions = checked(inputTritConversions + format.Precision);
+
+            var outcome = BalancedTernaryFloatAlu.Run(
+                ToAluOperation(instruction.Operation),
+                aluLeft,
+                aluRight,
+                ToAluRounding(instruction.Rounding));
+            aluOperations = checked(aluOperations + 1);
+            algorithmSteps = Add(algorithmSteps, outcome.Metrics);
+
+            var result = ToTernaryFloat(outcome.Value, instruction.ResultType.FloatFormat);
+            if (outcome.Value.Kind == TernaryFloatAluKind.Finite)
+                outputTritConversions = checked(outputTritConversions + format.Precision);
+            return TirValue.FromFloat(instruction.ResultType, result);
+        }
+
+        private static TernaryFloatValue FromTernaryFloat(TernaryFloat value, TernaryFloatFormat format) =>
+            value.Kind switch
+            {
+                FloatKind.Finite => TernaryFloatValue.Finite(
+                    format,
+                    FromBigInteger(value.Significand, format.Precision),
+                    value.Exponent),
+                FloatKind.PositiveInfinity => TernaryFloatValue.PositiveInfinity(format),
+                FloatKind.NegativeInfinity => TernaryFloatValue.NegativeInfinity(format),
+                FloatKind.NaN => TernaryFloatValue.NaN(format),
+                _ => throw new ArgumentOutOfRangeException(nameof(value))
+            };
+
+        private static TernaryFloat ToTernaryFloat(TernaryFloatValue value, FloatFormat format) =>
+            value.Kind switch
+            {
+                TernaryFloatAluKind.Finite => TernaryFloat.Finite(
+                    format,
+                    TirAluRunner.ToBigInteger(value.Significand),
+                    value.Exponent),
+                TernaryFloatAluKind.PositiveInfinity => TernaryFloat.PositiveInfinity(format),
+                TernaryFloatAluKind.NegativeInfinity => TernaryFloat.NegativeInfinity(format),
+                TernaryFloatAluKind.NaN => TernaryFloat.NaN(format),
+                _ => throw new ArgumentOutOfRangeException(nameof(value))
+            };
+
+        private static TernaryFloatAluOperation ToAluOperation(FloatBinaryKind operation) => operation switch
+        {
+            FloatBinaryKind.Add => TernaryFloatAluOperation.Add,
+            FloatBinaryKind.Subtract => TernaryFloatAluOperation.Subtract,
+            FloatBinaryKind.Multiply => TernaryFloatAluOperation.Multiply,
+            FloatBinaryKind.Divide => TernaryFloatAluOperation.Divide,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        };
+
+        private static TernaryFloatTieMode ToAluRounding(TieMode rounding) => rounding switch
+        {
+            TieMode.EvenRank => TernaryFloatTieMode.EvenRank,
+            TieMode.TowardZero => TernaryFloatTieMode.TowardZero,
+            _ => throw new ArgumentOutOfRangeException(nameof(rounding))
+        };
+
+        private static TernaryFloatAluMetrics Add(
+            TernaryFloatAluMetrics left,
+            TernaryFloatAluMetrics right) => new(
+                checked(left.FullAdderSteps + right.FullAdderSteps),
+                checked(left.TritProducts + right.TritProducts),
+                checked(left.CompareDigitChecks + right.CompareDigitChecks),
+                checked(left.DigitwiseNegations + right.DigitwiseNegations),
+                checked(left.DivisionSubtractions + right.DivisionSubtractions),
+                checked(left.TritShiftPositions + right.TritShiftPositions),
+                checked(left.ExponentOperations + right.ExponentOperations));
     }
 }

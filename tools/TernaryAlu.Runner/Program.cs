@@ -136,4 +136,15 @@ static void PrintMetrics(TirAluMetrics metrics)
         $"sign-digits={metrics.AlgorithmSteps.SignDigitChecks}, " +
         $"digit-negations={metrics.AlgorithmSteps.DigitwiseNegations}, " +
         $"division-subtractions={metrics.AlgorithmSteps.DivisionSubtractions}");
+    Console.Error.WriteLine(
+        $"Float ALU operations: {metrics.FloatAluOperations}; input trit conversions: {metrics.FloatInputTritConversions}; " +
+        $"output trit conversions: {metrics.FloatOutputTritConversions}");
+    Console.Error.WriteLine(
+        $"Float ALU algorithm steps: full-adder={metrics.FloatAlgorithmSteps.FullAdderSteps}, " +
+        $"trit-products={metrics.FloatAlgorithmSteps.TritProducts}, " +
+        $"compare-digits={metrics.FloatAlgorithmSteps.CompareDigitChecks}, " +
+        $"digit-negations={metrics.FloatAlgorithmSteps.DigitwiseNegations}, " +
+        $"division-subtractions={metrics.FloatAlgorithmSteps.DivisionSubtractions}, " +
+        $"trit-shift-positions={metrics.FloatAlgorithmSteps.TritShiftPositions}, " +
+        $"exponent-operations={metrics.FloatAlgorithmSteps.ExponentOperations}");
 }

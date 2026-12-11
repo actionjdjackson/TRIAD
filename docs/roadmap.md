@@ -45,7 +45,9 @@ This is a research proposal, not a current backend capability, language contract
 or approved storage encoding. Its work is tracked by [the ALU contract](https://github.com/actionjdjackson/TRIAD/issues/14),
 [the digit-level simulator](https://github.com/actionjdjackson/TRIAD/issues/15),
 and [packed-representation evaluation](https://github.com/actionjdjackson/TRIAD/issues/16).
-The current simulator-model proposal is in [the draft contract](ternary-alu-contract.md).
+The integer model and its separate digit-level floating-point extension are
+specified in [the ALU contract](ternary-alu-contract.md). The float ALU remains
+simulator research, not a target capability.
 The goal is to simulate ALU algorithms that operate on balanced-ternary digits and
 carry rules directly, rather than only applying ternary range checks to
 binary-backed arithmetic.
@@ -67,8 +69,8 @@ Suggested stages:
 4. Only after correctness is established, compare the simulator and packed
    operations with existing binary-backed implementations using reproducible
    workloads and clearly labeled operation counts, memory use, and measured
-   timing. SIMD mappings, ternary floating-point ALUs, REBEL6 comparison, and
-   hardware-oriented co-design are later experiments, not assumed outcomes.
+   timing. SIMD mappings, REBEL6 comparison, and hardware-oriented co-design
+   are later experiments, not assumed outcomes.
 
 Keep the first simulator independent of existing target behavior. Do not add a
 `--representation` option or claim performance, native ternary execution, or

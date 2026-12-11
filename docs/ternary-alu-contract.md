@@ -1,6 +1,6 @@
 # Balanced-ternary ALU simulator contract
 
-Status: design proposal ready for review for [issue #14](https://github.com/actionjdjackson/TRIAD/issues/14). The language and backend reconciliation in [issue #2](https://github.com/actionjdjackson/TRIAD/issues/2) is closed. This contract describes a simulator model; it does not change TRIAD language or backend behavior.
+Status: the integer simulator model was reviewed for [issue #14](https://github.com/actionjdjackson/TRIAD/issues/14). The language and backend reconciliation in [issue #2](https://github.com/actionjdjackson/TRIAD/issues/2) is closed. The floating-point extension below adds a separate simulator model without changing TRIAD language or backend behavior.
 
 ## Integration boundary
 
@@ -10,12 +10,13 @@ balanced-ternary digit vectors and has no TIR or compiler dependency. The
 simulator's algorithms must manipulate digits and carries directly rather
 than delegate arithmetic to `BigInteger`, `ti<N>`, or `stdTernary.IntT`.
 `tools/TernaryAlu.Runner` is a separate hybrid execution adapter: it runs
-validated TIR through `TirInterpreter`, routes the contract's checked `ti<N>`
-arithmetic and three-way comparison operations through the ALU, and leaves
-other TIR operations in the interpreter. TIR values are converted at this
-boundary; conversion counts and ALU algorithm counters are reported separately.
-This runner is a research integration, not a compiler target, native REBEL6
-execution path, or change to language semantics.
+validated TIR through `TirInterpreter`, routes checked `ti<N>` arithmetic,
+three-way comparison, and `tf<P,E>` addition, subtraction, multiplication, and
+division through digit-level ALU models, and leaves other TIR operations in the
+interpreter. TIR values are converted at this boundary; conversion counts and
+integer/float ALU algorithm counters are reported separately. This runner is a
+research integration, not a compiler target, native REBEL6 execution path, or
+change to language semantics.
 
 The existing optional `TIR.Differential.Tests` integration remains the
 `stdTernary` comparison boundary. It builds unmodified source from a supplied
@@ -92,7 +93,51 @@ values are derived by testing this result against -1, 0, and +1. They return
 
 These are simulator algorithms for existing TRIAD behavior, not new language
 operators. Digitwise trit operations such as `trit.min` and `trit.sum`, shifts,
-rotations, and floating-point operations are outside this first model.
+and rotations are outside this integer model. Floating-point arithmetic uses
+the separate extension below.
+
+## Floating-point arithmetic extension
+
+The simulator supports the existing four rounded `tf<P,E>` arithmetic
+operations: add, subtract, multiply, and divide. Supported formats match TIR:
+`2 <= P <= 256` and `2 <= E <= 9`. Float comparison predicates, classification,
+integer/float conversions, and float-format conversions remain interpreter
+fallbacks in the hybrid runner.
+
+A finite value is a signed P-trit significand `m` and bounded exponent `e`,
+representing `m * 3^(e - (P - 1))`. Let `H = (3^P - 1)/2` and
+`L = (3^(P - 1) + 1)/2`. The exponent range is
+`Emin = -(3^E - 1)/2` through `Emax = -Emin - 1`. Finite significands satisfy
+`|m| <= H`; nonzero values with `e > Emin` require `|m| >= L`. Smaller
+significands are subnormal and are allowed only at `Emin`. Zero is canonical
+and has no sign.
+
+The ALU performs significand arithmetic on balanced digit vectors:
+
+- Addition and subtraction align operands to a common exponent with radix-3
+  digit shifts, then add with the balanced full-adder.
+- Multiplication uses schoolbook trit products and carry propagation in a
+  double-width significand workspace.
+- Division uses radix-3 shifted-subtraction division, retaining the exact
+  remainder for final rounding.
+- Every finite result is rounded once to the destination format. Exponent
+  selection, subnormal handling, midpoint selection, and overflow thresholds
+  match [`FloatRounder`](../src/TRIAD.Float/FloatRounder.cs). `evenrank` selects
+  the even-ranked encoding at an exact midpoint; `towardzero` selects the
+  smaller magnitude only at an exact tie. Neither mode is directed rounding.
+
+NaN, signed infinities, zero, underflow, overflow, and divide-by-zero follow
+[`FloatArithmetic`](../src/TRIAD.Float/FloatArithmetic.cs) and
+[`floating-point.md`](floating-point.md). In particular, float divide-by-zero
+returns the specified infinity or NaN; it is not an integer-style trap. The
+float ALU core has no dependency on `TRIAD.Float`, TIR, or `BigInteger`.
+The runner converts significands at the TIR/ALU boundary; the existing
+`TRIAD.Float` implementation remains the correctness oracle.
+
+Float algorithm metrics separately report full-adder steps, trit products,
+digit comparisons, digitwise negations, division subtractions, shifted trit
+positions, and bounded exponent operations. These are algorithmic work counts,
+not target instructions, physical cycles, timing, switching, or energy.
 
 ## Full-adder rule
 
@@ -259,8 +304,8 @@ about physical cycles, hardware execution, or performance superiority.
 
 - Selecting or adopting a packed encoding; `stdTernary`'s current two-bit
   mapping is evidence for one candidate, not an automatic TRIAD decision.
-- SIMD, ternary floating point, native REBEL6 integration, and hardware
-  co-design.
+- SIMD, float comparisons/conversions in the ALU, native REBEL6 integration,
+  and hardware co-design.
 - A production `stdTernary` package dependency. Its current project is an
   executable with benchmark dependencies; reuse as a runtime library would
   require a separately designed library/package boundary.

@@ -111,3 +111,10 @@ This includes parser, validator, interpreter, and API support, plus
 [Float buffers](../MEMORY.md#float-buffers) are supported with exact typed stores/loads and canonical zero initialization. Custom float algebra operators remain unsupported. REBEL6/RV32I
 still reject floats. NativeAOT embeds exact software ternary arithmetic;
 Apple Silicon binary floating-point instructions are not substituted for it.
+
+The separate ALU-backed runner routes `fadd`, `fsub`, `fmul`, and `fdiv` through
+digit-level balanced-ternary float algorithms, using `TRIAD.Float` as the
+correctness reference. Float comparisons, classifications, and conversions
+remain interpreter operations. This is simulator execution, not a compiler
+target or native REBEL6 floating-point support; see the
+[ALU simulator contract](ternary-alu-contract.md).

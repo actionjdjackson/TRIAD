@@ -19,3 +19,8 @@ public interface ITirArithmeticBackend
         TirValue left,
         TirValue? right);
 }
+
+public interface ITirFloatArithmeticBackend
+{
+    TirValue Execute(FloatBinaryOp instruction, TirValue left, TirValue right);
+}

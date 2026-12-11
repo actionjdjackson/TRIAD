@@ -124,4 +124,32 @@ public sealed class TirAluRunnerTests
         Assert.ThrowsExactly<ExecutionLimitExceededException>(() =>
             new TirAluRunner().Run(program, maxInstructions: 1));
     }
+
+    [TestMethod]
+    public void FloatArithmeticUsesTheDigitAluAndFloatComparisonUsesInterpreterFallback()
+    {
+        var program = TirParser.ParseAndValidate("""
+            func @f() -> bool {
+            entry:
+                %third: tf<2,2> = fconst 1, 3, evenrank
+                %sum: tf<2,2> = fadd %third, %third, evenrank
+                %product: tf<2,2> = fmul %sum, %third, towardzero
+                %quotient: tf<2,2> = fdiv %product, %third, evenrank
+                %zero: tf<2,2> = fconst 0, 1, evenrank
+                %nan: tf<2,2> = fdiv %zero, %zero, evenrank
+                %unordered: bool = fcmp.uno %nan, %quotient
+                ret %unordered
+            }
+            """);
+
+        var runner = new TirAluRunner();
+        TirValue actual = runner.Run(program);
+
+        Assert.AreEqual(new TirInterpreter().Run(program), actual);
+        Assert.AreEqual(new TirValue(TirType.Bool, 1), actual);
+        Assert.AreEqual(4L, runner.Metrics.FloatAluOperations);
+        Assert.AreEqual(16L, runner.Metrics.FloatInputTritConversions);
+        Assert.AreEqual(6L, runner.Metrics.FloatOutputTritConversions);
+        Assert.IsGreaterThan(0L, runner.Metrics.FloatAlgorithmSteps.FullAdderSteps);
+    }
 }
