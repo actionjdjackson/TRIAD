@@ -8,8 +8,11 @@
     <Project Path="src/TRIAD.Float/TRIAD.Float.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TernaryAlu.Tests/TernaryAlu.Tests.csproj" />
     <Project Path="tests/TIR.Tests/TIR.Tests.csproj" />
     <Project Path="tests/TRIAD.Float.Tests/TRIAD.Float.Tests.csproj" />
   </Folder>
-  <Folder Name="/tools/"><Project Path="tools/Rebel6Compat/Rebel6Compat.csproj" /><Project Path="tools/BackendExperiment/BackendExperiment.csproj" /><Project Path="tools/ExportExamples/ExportExamples.csproj" /></Folder>
+  <Folder Name="/tools/"><Project Path="tools/Rebel6Compat/Rebel6Compat.csproj" /><Project Path="tools/BackendExperiment/BackendExperiment.csproj" /><Project Path="tools/ExportExamples/ExportExamples.csproj" />
+    <Project Path="tools/TernaryAlu/TernaryAlu.csproj" />
+  </Folder>
 </Solution>

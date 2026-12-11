@@ -239,9 +239,12 @@ about physical cycles, hardware execution, or performance superiority.
   and trap contracts are reflected above. If implementation uncovers a real
   discrepancy, record it and resolve the contract before changing TRIAD
   semantics; do not silently make the simulator the new language oracle.
-- **Define algorithm metrics:** choose and document simulator counters during
-  issue #15. They must not be presented as physical cycles, timing, switching,
-  or energy without a separate measurement model.
+- **Define algorithm metrics:** issue #15 records separate counters for
+  full-adder applications, single-trit product lookups, comparison digit
+  checks, sign digit checks, digitwise negations, and shifted-divisor
+  subtractions in the [simulator README](../tools/TernaryAlu/README.md). These
+  must not be presented as physical cycles, timing, switching, or energy
+  without a separate measurement model.
 
 ## Explicitly deferred
 
