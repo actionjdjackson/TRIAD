@@ -10,6 +10,26 @@ import subprocess
 
 PIN = "b83a384804da7fd30cb35410a6a7a9adeec8a78a"
 ROOT = Path(__file__).resolve().parents[2]
+SPILL_BYTES = 2032
+
+
+def count_static_spill_accesses(assembly):
+    counts = {"loads": 0, "stores": 0, "offsets": set()}
+    for line in assembly.splitlines():
+        match = re.fullmatch(r"\s*(lw|sw)\s+[^,]+,\s*(\d+)\(sp\)\s*", line)
+        if match is None:
+            continue
+        offset = int(match.group(2))
+        if offset >= SPILL_BYTES or offset % 4:
+            continue
+        key = "loads" if match.group(1) == "lw" else "stores"
+        counts[key] += 1
+        counts["offsets"].add(offset)
+    return {
+        "staticLoads": counts["loads"],
+        "staticStores": counts["stores"],
+        "staticSlotsTouched": len(counts["offsets"]),
+    }
 
 
 def run(command, cwd=None, timeout=60, include_stderr=False):
@@ -23,6 +43,12 @@ def run(command, cwd=None, timeout=60, include_stderr=False):
 def cases():
     for name in ["diamond", "sum", "infinite-loop", "select3"]:
         yield name, (ROOT / "examples" / f"{name}.tir").read_text(), 1000
+    for name, limit in [
+        ("reaction-direction", 1000),
+        ("tritwise", 1000),
+        ("tree-lookup", 10_000),
+    ]:
+        yield name, (ROOT / "examples" / f"{name}.tir").read_text(), limit
     diamond = (ROOT / "examples/diamond.tir").read_text()
     for a in [5, 9]:
         yield f"diamond-{a}", diamond.replace("const 2", f"const {a}"), 1000
@@ -113,13 +139,36 @@ def main():
             if not match:
                 raise AssertionError(f"{name}: missing {target} counters")
             measurements[target] = {"instructions": int(match[1]), "registerFlips": int(match[2])}
+        assembly_text = assembly.read_text()
         results.append({"name": name, "sourceSha256": hashlib.sha256(source.encode()).hexdigest(),
-                        "expected": expected, "targets": measurements})
-    report = {"r2rRevision": revision, "host": platform.platform(),
+                        "expected": expected, "targets": measurements,
+                        "assemblyText": {
+                            "utf8Bytes": len(assembly_text.encode("utf-8")),
+                            "lines": len(assembly_text.splitlines())
+                        },
+                        "spillTraffic": count_static_spill_accesses(assembly_text)})
+    working_tree_changes = run(["git", "-C", ROOT, "status", "--porcelain"]).strip()
+    backend_sources = ["R2RBackend.cs", "Rv32Emitter.cs", "ScalarRegisterAllocator.cs",
+                       "TernaryScalarLowering.cs", "Interpreter.cs"]
+    report = {"triadRevision": run(["git", "-C", ROOT, "rev-parse", "HEAD"]).strip(),
+              "triadWorkingTreeClean": not working_tree_changes,
+              "r2rRevision": revision,
+              "r2rBinarySha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+              "host": platform.platform(),
               "dotnetSdk": run([args.dotnet, "--version"]).strip(),
               "compiler": run([args.cxx, "--version"]).splitlines()[0],
               "buildFlags": ["-std=c++20", "-O2", "-include algorithm", "-include limits", "-include cmath"],
-              "backendSha256": hashlib.sha256((ROOT / "src/TIR.Core/R2RBackend.cs").read_bytes()).hexdigest(),
+              "backendSha256": {
+                  name: hashlib.sha256((ROOT / "src/TIR.Core" / name).read_bytes()).hexdigest()
+                  for name in backend_sources
+              },
+              "measurementDefinitions": {
+                  "instructions": "Dynamic target instructions reported by the pinned R2R simulator.",
+                  "registerFlips": "Simulator register-write flip proxy; not physical switching or energy.",
+                  "assemblyText": "UTF-8 bytes and lines of emitted RV32I assembly, not encoded machine-code size.",
+                  "spillTraffic": "Static lw/sw instructions using aligned offsets in the 2,032-byte scalar spill region; dynamic spill traffic is unavailable.",
+                  "timing": "Not measured."
+              },
               "cases": results}
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"PASS: {len(results)} programs matched TIR on both RV32I and REBEL-6; {output / 'report.json'}")
