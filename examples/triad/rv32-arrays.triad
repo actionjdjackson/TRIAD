@@ -1,0 +1,15 @@
+func main() -> ti<12> {
+    var original: [ti<12>] = [2,3,5];
+    var copy: [ti<12>] = original;
+    copy[1] = 7;
+
+    var pushed: [ti<12>] = copy.push(11);
+    let tail: [ti<12>] = pushed.pop(2);
+
+    var total: ti<12> = 0;
+    for value in original {
+        total += value;
+    }
+
+    return total + copy[1] + tail[0] * 10 + tail[1];
+}

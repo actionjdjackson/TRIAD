@@ -16,22 +16,42 @@ TRIAD is also a research platform. It should make it possible to compare impleme
 
 ## Current foundation — December 10, 2026
 
-Baseline: commit e1d3e5b. This is an implementation snapshot, not a new language-version declaration.
+Audit snapshot: HEAD `1ad4c70` plus uncommitted issue #6 RV32I source-array
+changes. This is an implementation snapshot, not a new language-version
+declaration.
 
 - Source supports typed scalars and ternary floats, bool short-circuit logic, polarity control flow, lexical algebra scopes, enums, arrays, text, modules, value structs, methods, and statically resolved protocols within documented limits.
 - TIR provides typed SSA, validation, checked scalar operations, typed buffers, and bounded reference execution.
 - The Apple Silicon path supports host execution, including a NativeAOT path for richer features; it is not direct REBEL6 execution.
-- Program RV32I emission and the RV32I-to-REBEL6 compatibility harness share an emitter. The RV32I path supports bounded scalar TIR buffers; scalar spilling remains in its disjoint 2,032-byte frame region. Source-array memory is not yet implemented on these targets.
+- Program RV32I emission and the RV32I-to-REBEL6 compatibility harness share an emitter. The RV32I path supports bounded scalar TIR buffers and source arrays of bool, trit, and ti<1..19>, including ti<1..40> counts and indices. Scalar and paired-wide spills remain disjoint from the buffer arena. Printing, text arrays, float arrays, and direct native REBEL6 buffer execution remain unsupported.
 - Direct native REBEL6 emits assembly for the pinned Workbench ISA. Assembly/encoding checks exist; matching native execution is still unverified.
-- The recorded stack-spilling validation passed 855 tests and 873 dual-simulator cases. These are dated results, not a promise that every future checkout has been tested.
+- The latest full Release validation on this working tree passed 807 TIR tests and 52 floating-point tests (859 total), with no failures or skips when `TRIAD_R2R_SIMULATOR` was configured. An earlier stack-spilling snapshot recorded 855 tests and 873 dual-simulator cases. These are dated results, not a promise that every future checkout has been tested.
 
 See [language implementation](docs/language-spec.md), [conformance](docs/v0.3-conformance.md), [target contracts](docs/targets.md), [RV32I consolidation](docs/rv32-consolidation.md), and [stack convention](docs/rv32-stack-spilling.md).
 
 ## Near-term direction
 
-Establish a current capability matrix and repeatable validation; design target memory layouts; implement checked scalar buffers and then source-array operations on the RV32I compatibility path. In parallel, establish a matching native REBEL6 execution harness. Native stack spilling depends on verified native memory semantics.
+Keep the capability matrix and repeatable validation current. The checked scalar-buffer and source-array layers are implemented on the RV32I compatibility path; next establish a matching direct-native REBEL6 execution harness. Native stack spilling depends on verified native memory semantics.
 
 Subsequent design work covers runtime calls and aggregate ABI, explicit float implementation policy for integer-only targets, better diagnostics, and reproducible research workloads. Each design must resolve its contract before implementation depends on it.
+
+## Longer-term research direction: a ternary ALU simulator
+
+Explore an executable ALU model whose arithmetic algorithms operate directly on
+balanced-ternary digits, including digit-level addition and carry propagation,
+before mapping those algorithms to a compiler backend or physical processor.
+Keep the existing exact interpreter as a correctness oracle and compare values,
+overflow, traps, and edge cases—not just final arithmetic examples.
+
+Packed storage is part of this research, not a settled TRIAD representation. A
+two-bit encoding per trit (for example, `-1 = 10`, `0 = 00`, `+1 = 01`, with
+`11` reserved) is one candidate to evaluate against other layouts. Its invalid
+code behavior, arithmetic algorithms, and performance must be specified and
+measured before adoption. The simulator should first establish correctness;
+packed operations, SIMD, ternary floating-point arithmetic, and hardware
+co-design can follow as separately validated experiments. None of these
+proposals changes current language semantics or claims native ternary hardware
+execution.
 
 ## Not promises
 

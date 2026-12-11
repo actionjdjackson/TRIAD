@@ -122,8 +122,21 @@ dotnet run --project src/TRIAD.Cli -c Release -- build examples/triad/arrays.tri
 dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/float-arrays.triad
 ```
 
-`emit-csharp` shows the lowering. The Clang C/LLVM path and REBEL6/RV32I do not
-support the new copy/slice/output instructions and reject these programs explicitly.
+`emit-csharp` shows the lowering. The RV32I compatibility path also supports
+source arrays of `bool`, `trit`, and `ti<1..19>` using the bounded buffer arena.
+Counts, indices, and `mem.len` results preserve the source `ti<40>` type; RV32I
+lowers these values through paired 32-bit stack words. Integer return values
+remain limited to `ti<1..19>`. Printing, text arrays, float arrays, and array element
+types wider than `ti<19>` remain unsupported on RV32I. The Clang C/LLVM path and
+direct native REBEL6 still reject source-array copy/slice operations.
+
+The RV32I-compatible example preserves assignment copies, indexed mutation,
+push/pop copying, and snapshot iteration:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/rv32-arrays.triad
+dotnet run --project src/TRIAD.Cli -c Release -- emit-asm examples/triad/rv32-arrays.triad --target RV32I
+```
 
 Strings also support `for character in text` over Unicode scalars; see
 [string interpolation and operations](string-operations.md).

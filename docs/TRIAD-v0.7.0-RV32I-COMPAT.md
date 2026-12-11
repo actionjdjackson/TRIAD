@@ -1,6 +1,10 @@
 # TRIAD v0.7.0 — RV32I-to-REBEL6 Compatibility Backend, Phase 1
 
-This document records the Phase 1 baseline. [Phase 2](rebel6-compat-phase2.md) now adds comparisons, branches, and block-parameter merges to the same tool.
+Historical Phase 1 snapshot. [Phase 2](rebel6-compat-phase2.md) added
+comparisons, branches, and block-parameter merges; current register reuse,
+spilling, memory, and capability limits are in
+[RV32I consolidation](rv32-consolidation.md) and the
+[target matrix](targets.md#current-capability-matrix).
 
 This implements the Phase 1 plan from “TRIAD Syntax Design” against the current repository. `Rebel6Rv32CompatBackend` and `tools/Rebel6Compat` generate self-checking RV32I assembly for Soppe's unmodified RV32I-to-REBEL6 translator. The translator assembles and executes both architectures. This is a compatibility test path, not direct native REBEL6 instruction selection.
 

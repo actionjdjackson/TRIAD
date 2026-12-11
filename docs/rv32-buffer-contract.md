@@ -1,26 +1,30 @@
-# Proposed RV32I TIR buffer contract
+# RV32I TIR buffer contract
 
-**Status: reviewed and approved for implementation on December 10, 2026.** The
+**Status: base contract reviewed and approved on December 10, 2026.** The
 project owner approved the configurable budget profile and proposed default:
 `maxCells = 6,384`, `maxAllocations = 10,000`, combined maximum 16,384 words.
 Insufficient stack/image space fails at startup with target memory-limit status
-9. This contract applies to issue #5's RV32I compatibility path; it does not
-change interpreter semantics or authorize direct native REBEL6 memory.
+9. This contract governs issue #5's RV32I compatibility path and issue #6's
+source-array lowering; it does not change interpreter semantics or authorize
+direct native REBEL6 memory.
 
 ## Scope and supported values
 
-The first target subset is `buf<bool>`, `buf<trit>`, and `buf<ti<N>>` for
-`1 <= N <= 19`. These values already have an exact signed 32-bit representation
-in the RV32I compatibility backend. `bool` is 0 or 1; `trit` is -1, 0, or 1;
-`ti<N>` retains its existing checked range. Floats, text, nested buffers,
-arrays, and aggregate values remain unsupported by this target path and must be
-rejected before assembly is written. Other backends and interpreter support are
-unchanged.
+The buffer element subset is `bool`, `trit`, and `ti<N>` for `1 <= N <= 19`.
+These values have an exact signed 32-bit representation in the RV32I
+compatibility backend. `bool` is 0 or 1; `trit` is -1, 0, or 1; `ti<N>` retains
+its existing checked range. Source-array copy, concatenation, slicing, indexing,
+count, push/pop, and snapshot iteration use this same element subset.
 
-Allocation counts, load/store indices, and `mem.len` result types are limited to
-the backend's supported scalar range, `ti<1..19>`. Wider count/index/result
-types that are valid in general TIR remain unsupported by RV32I emission and
-must be diagnosed before assembly generation.
+Allocation counts, load/store indices, and `mem.len` result types support
+`ti<1..40>`, matching source-array semantics. Values in `ti<20..40>` are
+represented by paired signed 32-bit stack words and support checked add,
+subtract, negate, conversion, comparison, selection, and control-flow edge
+copies needed by array lowering. Integer program return values remain limited
+to `ti<1..19>`; other operations on wide values and widths above `ti<40>` are
+rejected before assembly generation. Floats, text, and aggregate buffer
+elements remain unsupported by this target path. Other backends and interpreter
+support are unchanged.
 
 ## Handles and word layout
 
@@ -53,18 +57,19 @@ The proposed arena is 65,536 bytes (16,384 words) reserved from the incoming
 stack pointer, independently of spill storage:
 
 ```text
-new sp +     0 .. 2031    scalar spill frame (508 four-byte slots)
+new sp +     0 .. 2031    scalar and paired-wide spill frame
 new sp +  2032 .. 2047    16 bytes of runtime control state
 new sp +  2048 .. 67583   65,536-byte buffer arena
 new sp + 67584            incoming sp
 ```
 
-The total reservation is 67,584 bytes. Spill slots use the existing RV32I
-emitter convention and remain disjoint from buffer headers/cells and runtime
-counters. The arena grows upward from `new sp + 2048`; it must not overlap the
-image/data boundary or incoming stack. Entry setup checks the available stack
-range before executing the program. Failure to reserve the frame is a target
-resource failure, not a TIR allocation instruction.
+The total reservation is 67,584 bytes. Scalar spill slots use four bytes and
+each `ti<20..40>` spill uses an adjacent low/high word pair; both remain within
+the 2,032-byte spill region and are disjoint from buffer headers/cells and
+runtime counters. The arena grows upward from `new sp + 2048`; it must not
+overlap the image/data boundary or incoming stack. Entry setup checks the
+available stack range before executing the program. Failure to reserve the
+frame is a target resource failure, not a TIR allocation instruction.
 
 The layout depends on the simulator-provided initial `sp`, ordinary RV32I
 byte-addressed `lw`/`sw`, four-byte word alignment, and the image-end symbol.
@@ -110,11 +115,11 @@ status 9. The compatibility-test oracle must run the interpreter with that same
 profile. Compile-time validation applies to the *profile*, not to individual
 `mem.alloc` counts: counts are values evaluated at runtime, and rejecting a
 large count in an untaken branch would change the interpreter's lazy execution
-semantics. The general interpreter defaults remain unchanged. The current
-emitter API does not expose memory-budget options, so adding a target profile
-and choosing its default is part of issue #5, subject to review here. General
-programs with data-dependent or looped allocations cannot in general be proven
-to fit at compile time.
+semantics. The general interpreter defaults remain unchanged. The emitter
+exposes `maxCells` and `maxAllocations` through `R2RBackend.Emit` and
+`Rebel6Rv32CompatBackend.Emit/Compile`; the compatibility oracle uses the same
+profile. General programs with data-dependent or looped allocations cannot in
+general be proven to fit at compile time.
 
 ## Traps and precedence
 
@@ -164,22 +169,22 @@ fixed arena and must not be used to change interpreter semantics.
    rejected explicitly; runtime allocations that exhaust accepted capacity
    should trap.
 
-## Limits and implementation plan for issue #5
+## Limits and implementation status
 
 - The arena holds at most 16,384 combined header/cell words; spill-frame and
   control reservations are separate. Actual usable capacity can be lower if
   stack/image space is insufficient.
-- No deallocation, resizing, source-array copy/push/pop/slice, float/text
-  storage, direct native REBEL6 memory, pointer arithmetic, external ABI, or
-  cross-run handles.
-- Both RV32I program emission and the compatibility wrapper must call the same
-  memory lowering. Type rejection must happen before output is written.
-- Add explicit runtime state for arena cursor, remaining cells/allocations (or
-  equivalent accepted profile limits), and memory-failure status, disjoint from
-  spill slots. The compatibility wrapper must use the same accepted budget
-  profile for its interpreter oracle.
-- Lower `mem.alloc`, `mem.len`, `mem.load`, and side-effect-only `mem.store`;
-  preserve one-step charging, aliasing, fresh loop allocations, and trap order.
+- No deallocation, resizing, float/text storage, direct native REBEL6 memory,
+  pointer arithmetic, external ABI, or cross-run handles. Source-array
+  copy/push/pop/slice are lowered by issue #6 on top of these TIR operations.
+- Both RV32I program emission and the compatibility wrapper use the same memory
+  lowering and accepted budget profile. Type rejection happens before
+  assembly generation.
+- The runtime tracks the arena cursor and remaining cells/allocations in state
+  disjoint from scalar and paired-wide spill slots.
+- The lowering covers `mem.alloc`, `mem.len`, `mem.load`, side-effect-only
+  `mem.store`, and source-array `mem.copy`, `mem.concat`, and `mem.slice`;
+  preserves one-step charging, aliasing, fresh loop allocations, and trap order.
 - Cover zero initialization, signed extrema, distinct zero-length allocations,
   aliases through block parameters and selection, negative/upper-bound indices,
   `mem.len` overflow, repeated loop allocation, budget edges, stack/image
@@ -219,7 +224,8 @@ memory execution.
 
 ## Decision record
 
-The approved profile is configurable at compile/emission time and must satisfy
+The approved profile is configurable at compile/emission time through
+`R2RBackend.Emit` and `Rebel6Rv32CompatBackend.Emit/Compile`, and must satisfy
 `maxCells + maxAllocations <= 16,384`; invalid profiles are rejected, never
 silently clamped. The default profile is 6,384 cells and 10,000 allocations.
 The profile is also passed to the compatibility wrapper's interpreter oracle.

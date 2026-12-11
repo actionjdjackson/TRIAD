@@ -1,6 +1,8 @@
 # RV32I-to-REBEL6 compatibility backend — Phase 2
 
-This document records the acyclic Phase 2 baseline. [Phase 3](rebel6-compat-phase3.md) now supports bounded loops in the same backend.
+Historical Phase 2 snapshot. [Phase 3](rebel6-compat-phase3.md) added bounded
+loops, and the current [RV32I consolidation](rv32-consolidation.md) supersedes
+the register-capacity, spilling, memory, and void-return limits described here.
 
 Phase 2 extends `Rebel6Rv32CompatBackend` and the existing `tools/Rebel6Compat` command with comparisons and acyclic control flow. The Phase 1 arithmetic tests and simulator verification protocol remain supported.
 
@@ -20,7 +22,11 @@ Branch arguments are captured into temporary registers before destination parame
 
 Programs must have an acyclic CFG with at most 64 blocks. Cycles are rejected before reference interpretation, so unsupported loops cannot hang the tool. The interpreter reference budget is the sum of all instructions and terminators, which bounds every path in an acyclic program.
 
-Twenty registers are available for **all SSA definitions plus the largest simultaneous branch-argument copy**. There is no register reuse or spilling yet. Larger programs receive a capacity diagnostic. Void returns, memory, floats, text, multiplication/division, and enum runtime-check instructions remain unsupported by this compatibility path. The broader existing backends retain their own capabilities.
+At this milestone, twenty registers were available for **all SSA definitions
+plus the largest simultaneous branch-argument copy**. There was no register
+reuse or spilling. Void returns, memory, floats, text, multiplication/division,
+and enum runtime-check instructions were unsupported by this compatibility
+path. These are historical limits, not the current capability contract.
 
 ## Run the decision example
 

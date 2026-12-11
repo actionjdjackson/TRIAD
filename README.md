@@ -1,8 +1,20 @@
-# TRIAD / TIR
+# TRIAD
 
-Start with the [project vision](VISION.md), [shared roadmap](docs/roadmap.md), and [contribution guide](CONTRIBUTING.md). Codex, Astra, and Copilot share the instructions in [AGENTS.md](AGENTS.md). The original prototype notes below are historical; current target limits are documented in [target contracts](docs/targets.md).
+Start with the [project vision](VISION.md), [shared roadmap](docs/roadmap.md), and [contribution guide](CONTRIBUTING.md). Codex, Astra, and Copilot share the instructions in [AGENTS.md](AGENTS.md). Early prototype milestones and their limitations are labeled as historical; current target limits are documented in [target contracts](docs/targets.md).
 
-A .NET 10 reference interpreter for statically validated typed SSA TIR, based on the single-file C# prototype in the preceding “Ternary PhD Proposal” conversation. No existing TIR source was mounted. This implementation separates the IR, validator, interpreter, examples, and tests. It retains `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, and adds unconditional branches, block parameters, Step 2 checked arithmetic and explicit numeric conversions, and a Step 3 textual parser and file runner.
+TRIAD is a statically typed balanced-ternary language. Source is bound and lowered
+to validated typed SSA TIR, which can run in the reference interpreter or be
+lowered to a target-specific backend. Target support is not universal; see the
+[architecture overview](docs/architecture.md) and [feature-by-target matrix](docs/targets.md#current-capability-matrix).
+
+## Historical TIR prototype background
+
+The original .NET 10 reference interpreter was based on a single-file C# prototype
+and separated the IR, validator, interpreter, examples, and tests. Its early
+milestones retained `const`, `tadd.checked`, `tcmp3`, `switch3`, and `ret`, then
+added branches, block parameters, checked arithmetic, conversions, and a textual
+parser. The prototype roadmap and limitations below are historical, not current
+product scope.
 
 ## Build and run
 
@@ -125,7 +137,7 @@ Each run uses fresh execution state. A validated program can be reused, includin
 
 Validation errors are `TirValidationException`; arithmetic or conversion overflow is `OverflowException`; division/remainder by zero is `DivideByZeroException`; nonpositive budgets are `ArgumentOutOfRangeException`. The execution limit bounds dynamic operations, not validation time, wall-clock duration, input graph size, or total allocation. The simple set-based dominator solver favors clarity over large-graph performance.
 
-## Verification
+## Historical TIR prototype verification
 
 Built and executed with SDK 10.0.404 / runtime 10.0.15 on macOS arm64:
 
@@ -141,7 +153,10 @@ Step 2 tests additionally enumerate all 729 pairs of three-trit operands for eac
 
 Step 3 adds parser tests covering every operation, examples, self-loop argument binding, signed/large constants, comments and line endings, exact diagnostic locations, malformed syntax, and validation/runtime failures after parsing.
 
-## Remaining roadmap
+## Historical prototype roadmap (superseded)
+
+Use the [shared roadmap](docs/roadmap.md) for current work and the
+[target matrix](docs/targets.md#current-capability-matrix) for current support.
 
 1. **Static validator and block parameters — complete.** Typed SSA, CFG validation, merges, loops, and bounded execution.
 2. **More ternary operations — complete.** Checked subtraction, multiplication, negation, division, remainder, and explicit numeric conversions; numerical `trit` stays separate from future logical `tlogic`.
@@ -149,7 +164,7 @@ Step 3 adds parser tests covering every operation, examples, self-loop argument 
 4. **Automated correctness tests — initial milestone complete.** Deterministic property tests across all 256 widths, mathematical and digit-wise references, generated loops, and an optional `stdTernary.IntT` comparison (8 passing cases). See [CORRECTNESS.md](CORRECTNESS.md) for scope, pinned baseline provenance, and commands.
 5. **REBEL-6 backend experiments — pending.** Translate a restricted subset to direct REBEL-6 assembly or R6CC-supported C/C++; compare results and execution measurements with the interpreter and conventional RISC-V where available.
 
-## Deliberate scope limits
+## Historical prototype limitations (superseded)
 
 One program/function, no external function arguments or calls, program I/O, logical `tlogic`, binary/floating-point conversions, optimizer, or native backend. Only entry must be parameterless; all other blocks may have typed parameters. Unreachable blocks are rejected rather than assigned special dominance semantics. This is a small mathematical reference implementation, not a performance benchmark or a proof of equivalence. The bounded `stdTernary.IntT` comparisons are described in [CORRECTNESS.md](CORRECTNESS.md); no REBEL-6 comparison has been implemented.
 
@@ -268,9 +283,13 @@ least-significant-digit indexing. `trit.imp` uses stdTernary's `max(-a,b)` digit
 See [DIGIT-OPERATIONS.md](DIGIT-OPERATIONS.md) for full semantics, error rules, and
 verification, and run `examples/digit-motion.tir` for a complete example.
 
-## Step 5: compiled backend baseline
+## Historical Step 5: compiled backend baseline
 
-A restricted TIR backend now emits RV32I input for the pinned thesis R2R toolchain, which assembles and simulates both RV32I and mixed binary/ternary REBEL-6. It supports scalar constants, checked add/subtract/negate/conversion, comparison, selection, joins, and loops, preserving overflow and step-limit outcomes. Unsupported operations are rejected explicitly.
+A restricted TIR backend emitted RV32I input for the pinned thesis R2R
+toolchain, which assembles and simulates both RV32I and mixed binary/ternary
+REBEL-6. That early baseline supported scalar operations, joins, and loops.
+Current support, including buffers and source arrays, is in the
+[target matrix](docs/targets.md#current-capability-matrix).
 
 See [BACKEND.md](BACKEND.md) for the supported subset, reproduction commands, measurements, and distinction from a future direct native ternary backend. Run `python3 tools/backend/run_experiment.py` after building and installing the pinned optional simulator checkout as documented there.
 
@@ -454,8 +473,10 @@ for item in items { print(item); }
 
 Run `dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.triad`.
 Array assignment copies values; `let` protects contents; iteration uses a snapshot.
-The interpreter and Apple Silicon NativeAOT support these operations. See
-[the array guide](docs/arrays.md) for syntax, semantics, budgets, and current limits.
+The interpreter, Apple Silicon NativeAOT, and the bounded RV32I compatibility
+path support the documented array subsets. Direct native REBEL6 and the MacOS
+C11 source-array path reject them. See [the array guide](docs/arrays.md) and
+[target matrix](docs/targets.md#current-capability-matrix).
 
 
 ### Characters and strings

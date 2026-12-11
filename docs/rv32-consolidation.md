@@ -11,11 +11,16 @@ The common body uses the same register pool for both wrappers. `@target(RV32I)` 
 
 Both wrappers support bool, numerical trit, constants, checked add/subtract/negate/conversion, comparisons, select, branches, block parameters, loops, runtime enum checks, and scalar or void returns. Basic types extend through `ti<19>`. Numerical trit remains distinct from `ti<1>`.
 
-Shared software lowering adds multiplication/division/remainder, tolerance bands, ranges, abs/min/max, tritwise operators, shifts, rotations, and digit extraction/insertion. Their operands and results remain limited to 12 trits, including indices/counts, preserving the audited intermediate bounds. Wider values in unrelated basic operations are permitted. This is a deliberate conservative limit, not a claim about the full ISA.
+Shared software lowering adds multiplication/division/remainder, tolerance bands, ranges, abs/min/max, tritwise operators, shifts, rotations, and digit extraction/insertion. These scalar operations and their own counts/indices remain limited to 12 trits, preserving the audited intermediate bounds. The separate buffer path supports `ti<20..40>` counts and indices as described below. Wider values in unrelated basic operations are permitted. This is a deliberate conservative limit, not a claim about the full ISA.
 
 Trap statuses are 1 overflow, 2 TIR execution limit, 3 invalid tolerance, 4 invalid range, 5 invalid digit count, 6 invalid digit index, 7 division by zero, and 13 invalid enum value. Success is 0. Each original TIR instruction/terminator consumes one budget unit; generated helper loops do not consume extra TIR units. Limits remain 1–1,000,000 TIR steps.
 
-Unsupported: buffers/memory, strings, print/formatting, floats, and a general executable ABI. Structs, protocols, initializers, constants, and derived equality work when their lowered operations fit this subset.
+Source arrays and typed TIR buffers are now supported by the RV32I path for
+`bool`, `trit`, and `ti<1..19>`; `ti<20..40>` counts and indices use paired
+spill words. Printing, strings, floats, and a general executable ABI remain
+unsupported. Direct native REBEL6 still rejects buffers. Structs, protocols,
+initializers, constants, and derived equality work when their lowered operations
+fit this subset.
 
 ## Register and branch safety
 
@@ -27,10 +32,17 @@ RV32I conditional branches use a nearby inverse branch plus `jal`, including bra
 
 Historical Phase 1–3 documents describe earlier restrictions; this document describes the consolidated implementation.
 
-## Validation (December 10, 2026)
+## Validation snapshot (December 10, 2026)
 
 - Release solution build: zero warnings/errors.
-- Full suite: 853 tests passed, no failures or skips (`unified-rv32-full` TRX prefix).
+- Latest full Release suite on the current working tree: 807 TIR tests plus 52 floating-point tests passed (859 total), no failures or skips. `TRIAD_R2R_SIMULATOR` was configured; the run includes uncommitted issue #6 source-array changes at HEAD `1ad4c70`.
+- The simulator integration test passed in this run. Its earlier focused snapshots and corpus counts below remain dated evidence and are not additive to the 859-test total.
+
+### Retained focused and corpus reports
+
+These are separate retained reports, not a decomposition of the latest full
+suite above:
+
 - Self-checking wrapper: 515 RV32I/REBEL6 differential cases passed; a deliberately corrupted oracle failed as expected. This includes software scalar operators, every supported trap status, void returns, named trit literals, struct constants/initializers/equality, and protocol specialization/default methods.
 - Standalone program wrapper: 127 ternary/arithmetic cases matched interpreter result/status on both pinned simulators. The same cases assembled and encoding-round-tripped as native REBEL6 (`TestResults/unified-ternary/report.json`).
 - Direct native baseline: 98 programs assembled and encoding-round-tripped with the pinned Workbench (`TestResults/native-shared-allocation/report.json`).

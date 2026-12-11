@@ -1,6 +1,9 @@
 # RV32I-to-REBEL6 compatibility backend — Phase 3
 
-Historical bounded-loop milestone. See [RV32I consolidation](rv32-consolidation.md) for current shared emission, operations, trap statuses, and limits.
+Historical bounded-loop milestone. Its limits and validation counts describe
+that snapshot only. See [RV32I consolidation](rv32-consolidation.md) and the
+[target capability matrix](targets.md#current-capability-matrix) for current
+shared emission, spilling, source-array support, operations, and target status.
 
 Phase 3 adds backward branches and bounded loop execution to `Rebel6Rv32CompatBackend` and `tools/Rebel6Compat`. The scalar types and operations from Phase 2 are retained. Source while and counted for loops, including break/continue, now execute on both simulators when their generated IR fits the existing capacity limits.
 
@@ -56,7 +59,12 @@ Both runs should report RV32I TEST PASSED and REBEL-6 TEST PASSED.
 
 ## Limits and tests
 
-The 64-block cap still applies. Register reuse now allows arbitrarily many SSA definitions when the interference graph can be colored with 20 registers; see [register allocation](rebel6-register-reuse.md). High simultaneous register pressure now uses [bounded stack spilling](rv32-stack-spilling.md). Memory operations and array/string for-in loops remain unsupported, as do floats, text, and operations outside the existing scalar subset. Void returns are now supported. The broader compiler and other backends are unaffected.
+The 64-block cap still applies. Register reuse and bounded stack spilling are
+described in the [current allocation contract](rv32-stack-spilling.md). At this
+historical Phase 3 snapshot, memory operations and array/string for-in loops
+were unsupported; later RV32I work added bounded buffers and source arrays.
+Floats, text, and operations outside the supported scalar subset remain
+unsupported on this path. Void returns are supported.
 
 Tests cover sums, zero-iteration loops, while and counted-loop continue, break skipping an overflowing update, loop overflow, nested TIR loops, simultaneous parameter swaps, exact budget boundaries, overflow-versus-budget precedence, and empty infinite loops. Existing arithmetic and branching cases run through the new countdown too.
 

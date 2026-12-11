@@ -99,6 +99,33 @@ public sealed class Rebel6Rv32CompatBackendTests
         Assert.AreEqual(2,artifact.ExpectedStatus);
     }
     [TestMethod]
+    public void SourceArrayLoweringPreservesCopiesWideIndicesAndTraps()
+    {
+        foreach(var testCase in SourceArrayCases())
+        {
+            var artifact=Rebel6Rv32CompatBackend.Compile(testCase.Program,maxCells:testCase.Cells,maxAllocations:testCase.Allocations);
+            int actualStatus=artifact.ExpectedStatus;
+            BigInteger? actualValue=artifact.ExpectedValue?.Number;
+            Assert.AreEqual(testCase.Status,actualStatus);
+            Assert.AreEqual(testCase.Value,actualValue);
+        }
+        var floatArrays=TriadCompiler.Compile("""
+            func main() -> ti<12> {
+                let values: [tf<18,9>] = [1.0];
+                return 0;
+            }
+            """).Validated;
+        Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(floatArrays));
+        var widerIndex=TriadCompiler.Compile("""
+            func main() -> ti<12> {
+                let values: [ti<12>] = [1];
+                let index: ti<41> = 0;
+                return values[index];
+            }
+            """).Validated;
+        Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(widerIndex));
+    }
+    [TestMethod]
     [TestCategory("Rebel6Simulator")]
     public void UnmodifiedSimulatorMatchesResultsAndExpectedTraps()
     {
@@ -139,6 +166,11 @@ public sealed class Rebel6Rv32CompatBackendTests
                 string assembly=Rebel6Rv32CompatBackend.Emit(program,maxCells:cells,maxAllocations:allocations);
                 CheckMemory(assembly,true);cases++;
             }
+            foreach(var testCase in SourceArrayCases())
+            {
+                string assembly=Rebel6Rv32CompatBackend.Emit(testCase.Program,maxCells:testCase.Cells,maxAllocations:testCase.Allocations);
+                CheckMemory(assembly,true);cases++;
+            }
             CheckMemory(Rebel6Rv32CompatBackend.Emit(TirValidator.Validate(R2RBackendTests.BufferPressureProgram())),true);cases++;
             // Corrupt only the oracle, proving the simulator's pass markers are meaningful.
             Check(Rebel6Rv32CompatBackend.Emit(Program(12,7,5,"tadd.checked")).Replace("li t5, 12","li t5, 11"),false);
@@ -152,7 +184,7 @@ public sealed class Rebel6Rv32CompatBackendTests
                 string output=stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult();
                 if(pass)
                 {
-                    Assert.AreEqual(0,process.ExitCode,output);StringAssert.Contains(output,"RV32I TEST PASSED");StringAssert.Contains(output,"REBEL-6 TEST PASSED");
+                    Assert.AreEqual(0,process.ExitCode,$"Differential case {cases}:\n{output}");StringAssert.Contains(output,"RV32I TEST PASSED");StringAssert.Contains(output,"REBEL-6 TEST PASSED");
                 }
                 else {Assert.AreNotEqual(0,process.ExitCode);StringAssert.Contains(output,"TEST FAILED");}
             }
@@ -214,5 +246,99 @@ public sealed class Rebel6Rv32CompatBackendTests
                 ret %result
             }
             """),6_384,10_000);
+    }
+    private sealed record SourceArrayCase(ValidatedProgram Program,BigInteger? Value,int Status,long Cells=6_384,long Allocations=10_000);
+    private static IEnumerable<SourceArrayCase> SourceArrayCases()
+    {
+        static ValidatedProgram P(string body)=>TriadCompiler.Compile($"func main() -> ti<12> {{ {body} }}").Validated;
+        yield return new(P("""
+            var original: [ti<12>] = [2,3,5];
+            var copied: [ti<12>] = original;
+            copied[1] = 7;
+            var extended: [ti<12>] = copied.push(11);
+            let removed: [ti<12>] = extended.pop(2);
+            return original[1] * 100 + copied[1] * 10 + removed[0] - removed[1];
+            """),364,0);
+        yield return new(P("""
+            var values: [ti<12>] = [1,2,3];
+            values.push(values);
+            var total: ti<12> = 0;
+            for item in values {
+                if item == 2 { values.pop; continue; }
+                total += item;
+                if item == 3 { break; }
+            }
+            return total;
+            """),4,0);
+        yield return new(P("""
+            var values: [ti<12>] = [4,5,6];
+            let index: ti<40> = 1;
+            values[index] = 9;
+            if values.count == 3 { return values[index]; }
+            return 0;
+            """),9,0);
+        yield return new(P("""
+            var values: [ti<12>] = [3,4,5];
+            var index: ti<40> = 0;
+            index += 2;
+            return values[index];
+            """),5,0);
+        yield return new(P("""
+            var values: [ti<12>] = [1,2,3,4];
+            let amount: ti<40> = 2;
+            let removed: [ti<12>] = values.pop(amount);
+            return removed[0] + removed[1];
+            """),7,0);
+        yield return new(P("""
+            let flags: [bool] = [true,false];
+            let values: [trit] = [-1,0,1];
+            if flags[0] && !flags[1] && values[0] == -1 && values[2] == 1 { return 1; }
+            return 0;
+            """),1,0);
+        yield return new(P("""
+            var values: [ti<12>] = [8];
+            let removed: [ti<12>] = values.pop(0);
+            if removed.count == 0 { return values[0]; }
+            return 0;
+            """),8,0);
+        yield return new(P("""
+            var values: [ti<12>] = [1];
+            let index: ti<40> = -1;
+            return values[index];
+            """),null,10);
+        yield return new(P("""
+            var values: [ti<12>] = [1];
+            let index: ti<40> = 1;
+            return values[index];
+            """),null,10);
+        yield return new(P("""
+            var values: [ti<12>] = [1];
+            values.pop(-1);
+            return 0;
+            """),null,10);
+        yield return new(P("""
+            var values: [ti<12>] = [1];
+            values.pop(2);
+            return 0;
+            """),null,10);
+        yield return new(P("""
+            var values: [ti<12>] = [];
+            return values.pop;
+            """),null,10);
+        yield return new(P("""
+            var values: [ti<12>] = [1];
+            return 0;
+            """),null,9,0,10);
+        yield return new(P("""
+            var original: [ti<12>] = [1,2];
+            let copy: [ti<12>] = original;
+            return 0;
+            """),null,9,3,10);
+        string wideMaximum=TirType.Ti(40).MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        yield return new(P($"""
+            var index: ti<40> = {wideMaximum};
+            index += 1;
+            return 0;
+            """),null,1);
     }
 }

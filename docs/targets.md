@@ -16,6 +16,45 @@ toolchain, not every RISC-V profile or a general operating-system ABI.
 `REBEL6` selects direct assembly for the pinned Workbench ISA. Native assembly
 and encoding checks exist; native execution remains unverified.
 
+## Current capability matrix
+
+Audited December 10, 2026 against the current source, tests, and target
+contracts. Status terms are deliberate: **Executed** means a corresponding
+runtime/integration test ran; **Emitted only** means code was produced and
+validated as assembly/encoding but not run; **Rejected** means the path diagnoses
+the feature as unsupported; **Unverified** means no execution evidence exists.
+Subsets in a cell are intentional; support on one path does not imply support on
+another.
+
+| Feature | TIR interpreter | MacOS_ARM64 C11 | MacOS_ARM64 NativeAOT | RV32I / R2R compatibility | Direct native REBEL6 |
+|---|---|---|---|---|---|
+| Scalars and control flow | **Executed**; source/TIR integer widths through `ti<256>`, bool, trit, and void | **Executed**; bool, trit, and integer widths through `ti<12>`; **Rejected** above `ti<12>` | **Executed**; integer widths through `ti<256>` and float-bearing programs within documented limits | **Executed**; basic scalar operations through `ti<19>`, software scalar operations through `ti<12>`; **Rejected** for wider operations/results; includes void returns | **Emitted only**; bool, trit, and `ti<1..12>` subset; **Rejected** above `ti<12>` |
+| Typed buffers and source arrays | **Executed**; TIR buffers and documented source-array subset | **Executed** for typed TIR buffers of bool, trit, and `ti<1..12>`; **Rejected** source-array lowering | **Executed**; source arrays, text/float arrays, and documented TIR buffer subset | **Executed**; buffers and source arrays of bool, trit, and `ti<1..19>`; counts/indices through `ti<40>` | **Rejected**; buffers and source-array copy/slice operations |
+| Ternary floating point | **Executed** | **Rejected** | **Executed** | **Rejected** | **Rejected** |
+| Text and output | **Executed** | **Rejected** | **Executed** | **Rejected** | **Rejected** |
+| Value structs and statically resolved protocols | **Executed** | **Emitted only** when lowered operations fit the C11 subset | **Executed** when lowered operations fit the NativeAOT route | **Executed** when lowered operations fit the shared scalar subset | **Emitted only** when lowered operations fit the native scalar subset |
+| Machine execution status | **Executed** by definition | **Executed** on Apple Silicon | **Executed** on Apple Silicon | **Executed** through both pinned compatibility simulators when configured | **Unverified**; Workbench assembly/encoding checks are not execution |
+
+Evidence: [MacOS C11 tests](../tests/TIR.Tests/MacOSArm64BackendTests.cs),
+[MacOS typed-memory tests](../tests/TIR.Tests/MacOSArm64MemoryTests.cs),
+[NativeAOT tests](../tests/TIR.Tests/NativeAotBackendTests.cs),
+[float target tests](../tests/TIR.Tests/FloatTirTests.cs),
+[RV32I/R2R tests](../tests/TIR.Tests/Rebel6Rv32CompatBackendTests.cs) and
+[R2R backend tests](../tests/TIR.Tests/R2RBackendTests.cs), and
+[struct tests](../tests/TIR.Tests/TriadStructTests.cs),
+[protocol tests](../tests/TIR.Tests/TriadProtocolTests.cs), and
+[native REBEL6 tests](../tests/TIR.Tests/NativeRebel6BackendTests.cs). The
+RV32I-to-REBEL6 execution test requires `TRIAD_R2R_SIMULATOR`; a missing-tool
+skip is not execution evidence. Native assembly evidence is summarized in
+[`NATIVE-BACKEND.md`](../NATIVE-BACKEND.md).
+
+Latest full Release validation on this working tree: **807 TIR tests and 52
+floating-point tests passed (859 total), with no failures or skips**, with
+`TRIAD_R2R_SIMULATOR` set. `dotnet build TRIAD.slnx -c Release` completed with
+zero warnings or errors. This snapshot includes uncommitted issue #6 RV32I
+source-array changes at HEAD `1ad4c70`; it is not a claim about a clean commit
+or universal backend parity.
+
 `@target(Name);` applies to the entire compilation. It requires a semicolon and
 may appear only once, before declarations. It is not a function or block attribute.
 It can coexist with `@algebra(Name)`: algebra chooses operator meaning; the target
@@ -82,8 +121,9 @@ with remainders -1, 0, or +1, rather than binary shifts or truncating signed div
 This implementation favors correctness over speed: extraction can take many machine
 instructions for large magnitudes, and rotation-count reduction uses repeated
 subtraction. Each TIR instruction still consumes exactly one TIR budget unit; the
-finite internal lowering steps do not consume extra units. All input widths remain
-bounded to 12 trits, including counts and indices.
+finite internal lowering steps do not consume extra units. For these scalar
+lowerings, input widths, counts, and digit indices remain bounded to 12 trits.
+The separate RV32I buffer path supports counts and indices through `ti<40>`.
 
 RV32I shares one emitter between target compilation and the compatibility harness,
 with 20 reusable registers (18 when binary tritwise operations need extra scratch),
@@ -95,13 +135,19 @@ See [RV32I consolidation](rv32-consolidation.md).
 
 The shared RV32I emitter supports `mem.alloc`, `mem.len`, `mem.load`, and
 `mem.store` for `buf<bool>`, `buf<trit>`, and `buf<ti<N>>` where `1 <= N <= 19`.
-Memory instructions consume one TIR step each, matching the interpreter. The
-backend uses a 65,536-byte stack-relative arena, with default compile-time
-budgets of 6,384 cells and 10,000 allocations; their sum must not exceed
-16,384. Both `R2RBackend.Emit` and `Rebel6Rv32CompatBackend.Emit/Compile` accept
-`maxCells` and `maxAllocations`. Allocation, bounds, and `mem.len` overflow traps
-use statuses 8, 9, 10, and 1 respectively. See the [RV32I buffer contract](rv32-buffer-contract.md)
-for layout, limits, and exact trap ordering.
+It also lowers source-array `mem.copy`, `mem.concat`, and `mem.slice` operations,
+so RV32I supports source arrays of those element types, including indexing,
+count, push/pop, and snapshot iteration. `ti<1..40>` counts, indices, and
+`mem.len` results use paired 32-bit stack words; other RV32I program results
+remain limited to `ti<1..19>`. Memory and copying instructions consume one TIR
+step each, matching the interpreter; their internal initialization/copy loops
+do not consume extra steps. The backend uses a 65,536-byte stack-relative arena,
+with default compile-time budgets of 6,384 cells and 10,000 allocations; their
+sum must not exceed 16,384. Both `R2RBackend.Emit` and
+`Rebel6Rv32CompatBackend.Emit/Compile` accept `maxCells` and `maxAllocations`.
+Allocation, bounds, and `mem.len` overflow traps use statuses 8, 9, 10, and 1
+respectively. See the [RV32I buffer contract](rv32-buffer-contract.md) for
+layout, limits, and exact trap ordering.
 
 For example, the following TIR round-trip is supported by RV32I:
 
@@ -118,13 +164,14 @@ func @buffer_roundtrip() -> trit {
 }
 ```
 
-In contrast, `buf<tf<3,2>>` and `ti<20>` count/index values are valid in some
-general TIR programs but are rejected by this RV32I subset before assembly is
-emitted. Direct native REBEL6 emission also continues to reject all buffers.
+See the source example [rv32-arrays.triad](../examples/triad/rv32-arrays.triad).
+In contrast, `buf<tf<3,2>>`, `ti<41>` counts/indices, and unsupported wide
+scalar operations are rejected by this RV32I subset before assembly is emitted.
+Direct native REBEL6 emission also continues to reject all buffers.
 
-MacOS_ARM64 also supports typed buffers as described below. RV32I scalar types
-remain limited to widths through ti<19>; scalar widths above 12 trits remain unsupported by
-direct native REBEL6 and MacOS_ARM64's C11 path.
+MacOS_ARM64 also supports typed buffers as described below. RV32I `ti<N>` return
+values remain limited to widths through `ti<19>`; scalar widths above 12 trits
+remain unsupported by direct native REBEL6 and MacOS_ARM64's C11 path.
 `trit.mul` is a per-digit logical operation, distinct from integer `tmul.checked`.
 
 ## Checked scalar arithmetic

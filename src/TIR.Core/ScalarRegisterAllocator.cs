@@ -7,6 +7,8 @@ internal static class ScalarRegisterAllocator
         {
             ConstOp=>[], AllocOp a=>[a.Count], LengthOp a=>[a.Buffer], LoadOp a=>[a.Buffer,a.Index],
             StoreOp a=>[a.Buffer,a.Index,a.Value], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
+            BufferCopyOp a=>[a.Buffer],BufferConcatOp a=>[a.Left,a.Right],
+            BufferSliceOp a=>[a.Buffer,a.Start,a.Count],
             MulOp a=>[a.Left,a.Right], DivOp a=>[a.Left,a.Right], RemOp a=>[a.Left,a.Right],
             EnumCheckOp a=>[a.Operand], CmpBandOp a=>[a.Left,a.Right,a.Tolerance],
             RangeOp a=>[a.Value,a.Minimum,a.Maximum], AbsOp a=>[a.Operand],
@@ -18,8 +20,10 @@ internal static class ScalarRegisterAllocator
             Select3Op a=>[a.Condition,a.Negative,a.Zero,a.Positive],
             _=>throw new NotSupportedException(instruction.GetType().Name)
         };
-    internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available,bool spill=false)
+    internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available,
+        bool spill=false,IReadOnlySet<string>? stackOnly=null)
     {
+        stackOnly??=new HashSet<string>(StringComparer.Ordinal);
         static IEnumerable<BranchTarget> Edges(TirTerminator terminator)=>terminator switch
         {
             Branch b=>[b.Target], Switch3 s=>[s.Less,s.Equal,s.Greater], _=>[]
@@ -86,10 +90,11 @@ internal static class ScalarRegisterAllocator
             Clique(live.Concat(block.Parameters.Select(p=>p.Name)));
         }
         var colors=new Dictionary<string,int>(StringComparer.Ordinal);
-        while(colors.Count<definitions.Count)
+        int registerDefinitionCount=definitions.Count(name=>!stackOnly.Contains(name));
+        while(colors.Count<registerDefinitionCount)
         {
             // Stable definition order breaks ties, keeping output reproducible.
-            string name=definitions.Where(n=>!colors.ContainsKey(n))
+            string name=definitions.Where(n=>!stackOnly.Contains(n)&&!colors.ContainsKey(n))
                 .OrderByDescending(n=>graph[n].Where(colors.ContainsKey).Select(v=>colors[v]).Distinct().Count())
                 .ThenByDescending(n=>graph[n].Count).First();
             var used=graph[name].Where(colors.ContainsKey).Select(n=>colors[n]).ToHashSet();
@@ -97,6 +102,17 @@ internal static class ScalarRegisterAllocator
             if(color<0 && !spill)throw new NotSupportedException($"Scalar register allocation exceeded {available.Length} registers for interfering values (no spilling).");
             colors.Add(name,color<0 ? available.Length+colors.Count : color);
         }
-        return colors.ToDictionary(p=>p.Key,p=>p.Value<available.Length ? "x"+available[p.Value] : "spill"+p.Value,StringComparer.Ordinal);
+        var stackColors=new Dictionary<string,int>(StringComparer.Ordinal);
+        foreach(string name in definitions.Where(stackOnly.Contains)
+            .OrderByDescending(n=>graph[n].Count(other=>stackOnly.Contains(other))))
+        {
+            var used=graph[name].Where(stackColors.ContainsKey).Select(other=>stackColors[other]).ToHashSet();
+            int color=Enumerable.Range(0,stackOnly.Count).First(c=>!used.Contains(c));
+            stackColors.Add(name,color);
+        }
+        return definitions.ToDictionary(name=>name,
+            name=>stackOnly.Contains(name)?"wide"+stackColors[name]:
+                colors[name]<available.Length?"x"+available[colors[name]]:"spill"+colors[name],
+            StringComparer.Ordinal);
     }
 }

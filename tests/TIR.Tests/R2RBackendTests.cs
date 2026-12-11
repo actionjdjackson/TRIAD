@@ -72,10 +72,19 @@ public sealed class R2RBackendTests
                 ret %length
             }
             """));
-        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(TirParser.ParseAndValidate("""
+        _=R2RBackend.Emit(TirParser.ParseAndValidate("""
             func @wide_count() -> ti<12> {
               entry:
                 %one: ti<20> = const 1
+                %buffer: buf<trit> = mem.alloc %one
+                %result: ti<12> = const 0
+                ret %result
+            }
+            """));
+        Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(TirParser.ParseAndValidate("""
+            func @wider_count() -> ti<12> {
+              entry:
+                %one: ti<41> = const 1
                 %buffer: buf<trit> = mem.alloc %one
                 %result: ti<12> = const 0
                 ret %result

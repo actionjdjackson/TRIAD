@@ -103,7 +103,7 @@ dotnet run --project src/TRIAD.Cli -c Release --no-build -- emit-r2r examples/tr
 
 Each command accepts an optional final positive `max-steps` argument (default 100,000). The REBEL6 and RV32I research backends additionally restrict this to at most 1,000,000; MacOS_ARM64 accepts any positive 32-bit budget. Emission writes to standard output; redirect it to a file if desired. Shell redirection can truncate an existing file before compilation runs, so choose a fresh destination.
 
-Exit codes: 0 success, 1 runtime trap, 2 invalid source/options or unsupported backend feature. `run` executes compiled TIR in the reference interpreter. It does not execute native machine code. The scalar backends support a smaller subset than the frontend, so valid programs using integers wider than 12 trits can run in the interpreter while being rejected by assembly emission. Integer multiplication, division, and remainder now lower to all three targets with checked TIR semantics; see [target coverage](targets.md). See [the baseline backend](../BACKEND.md) and [native emission](../NATIVE-BACKEND.md).
+Exit codes: 0 success, 1 runtime trap, 2 invalid source/options or unsupported backend feature. `run` executes compiled TIR in the reference interpreter. It does not execute native machine code. Backend support depends on the selected path. The interpreter supports source integer widths through `ti<256>`. RV32I basic scalar operations support `ti<1..19>`, while its software scalar operations are limited to `ti<1..12>`; direct native REBEL6 and the MacOS C11 route have scalar limits through `ti<12>`. MacOS NativeAOT supports the richer documented source subset, including wider integers and floats. Unsupported emission is rejected rather than approximated. Integer multiplication, division, and remainder lower only on paths and widths listed in the [target capability matrix](targets.md#current-capability-matrix).
 
 `@target(MacOS_ARM64);` selects native Apple Silicon compilation. `build` requires
 `-o executable`; it compiles through generated C11 and Apple Clang/LLVM, then links
@@ -128,7 +128,13 @@ and advanced string APIs remain future work.
 
 ## Verification
 
-As of December 7, 2026, the latest full `dotnet test --no-restore` run passed 799 TIR tests and 52 floating-point tests; one TIR test was skipped. The Release solution build completed with zero warnings or errors. Coverage includes the current struct and statically resolved protocol features as well as source floats, SSA validation, control flow, diagnostics, overflow, and execution bounds. These results validate the implemented subset, not full v0.3 conformance.
+Historical snapshot: the December 7, 2026 run passed 799 TIR tests and 52
+floating-point tests, with one TIR test skipped. The latest full Release run,
+on the December 10 working tree with `TRIAD_R2R_SIMULATOR` configured, passed
+807 TIR tests and 52 floating-point tests with no failures or skips; the Release
+solution build had zero warnings or errors. See the [current target matrix](targets.md#current-capability-matrix)
+for the audited checkout and backend-specific evidence. These runs validate the
+implemented subset, not full v0.3 conformance.
 
 The source-language sum and diamond examples return 55 and −1 respectively. Earlier recorded runs emitted both through R2R and matched them on its RV32I and older REBEL-6 simulators. Their directly emitted native programs assemble with pinned Workbench; execution on the matching newer simulator remains unverified. Local artifacts are in `TestResults/triad`.
 

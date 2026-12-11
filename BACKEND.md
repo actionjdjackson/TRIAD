@@ -1,6 +1,9 @@
-# Step 5: restricted REBEL-6 backend experiment
+# Historical Step 5: restricted REBEL-6 backend experiment
 
-The RV32I paths now share one emitter; see [current consolidation and limits](docs/rv32-consolidation.md).
+This document preserves the original restricted backend experiment and its
+dated measurements. Current RV32I limits, including bounded spilling and typed
+buffers, are in [the consolidation contract](docs/rv32-consolidation.md) and
+[target matrix](docs/targets.md#current-capability-matrix).
 
 This experiment compiles validated TIR to RV32I assembly, then uses the **unmodified thesis R2R translator, assemblers, and simulators** to execute both RV32I and mixed binary/ternary REBEL-6. Both results are checked against the existing BigInteger TIR interpreter, including overflow and execution-limit outcomes.
 
@@ -18,7 +21,7 @@ The target is explicitly [Soppe/RV32IToREBEL](https://github.com/Soppe/RV32IToRE
 - Branch arguments are copied into temporary registers before any parameter is overwritten. This preserves simultaneous assignment on self-edges and loop swaps.
 - Liveness-based register reuse supports 20 registers (18 when tritwise operations reserve extra scratch). Parallel copies break cycles with reserved scratch space. Excess live values spill into a bounded stack frame; see [stack convention](docs/rv32-stack-spilling.md). Basic scalar operations support ti<1..19>; software scalar lowerings remain limited to operands/results of at most 12 trits. RV32I programs are limited to 64 blocks and 40,000 emitted lines, with conditional branches routed through nearby jumps.
 
-Output convention: `a1` contains the result on success; `gp` is 0 for success, 1 for overflow, 2 for execution limit, 3 for negative tolerance, 4 for invalid range, 5 for negative digit count, 6 for invalid digit index, 7 for division/remainder by zero, or 13 for invalid enum values. Trap results are normalized to zero. `a0=0` satisfies the upstream test harness convention; its “TEST PASSED” message alone does **not** establish TIR success. The comparison runner checks `gp` and `a1` for both targets. `tp` holds the budget; `ra` retains the simulator's return sentinel. Scalar multiplication/division/remainder and ternary digit operations now have software lowerings; see [current target coverage](docs/targets.md). No OS ABI, calls, spills, memory lowering, or machine-code executable deployment is provided.
+Output convention: `a1` contains the result on success; `gp` is 0 for success, 1 for overflow, 2 for execution limit, 3 for negative tolerance, 4 for invalid range, 5 for negative digit count, 6 for invalid digit index, 7 for division/remainder by zero, or 13 for invalid enum values. Trap results are normalized to zero. `a0=0` satisfies the upstream test harness convention; its “TEST PASSED” message alone does **not** establish TIR success. The comparison runner checks `gp` and `a1` for both targets. `tp` holds the budget; `ra` retains the simulator's return sentinel. Scalar multiplication/division/remainder and ternary digit operations now have software lowerings; see [current target coverage](docs/targets.md). This experiment's original baseline did not include spills or memory lowering; current support is documented above. No OS ABI, runtime calls, general-purpose heap, or machine-code executable deployment is provided.
 
 ## Emit one program
 
