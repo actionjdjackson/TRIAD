@@ -1,0 +1,13 @@
+func main() -> ti<12> {
+    let first: string = "Hello";
+    let second: string = "世界";
+    let combined: string = first + ", " + second + "!";
+    print(combined);
+    print(combined.count);
+    print(first == "Hello");
+    print(first != second);
+    print("Apple" <=> "Banana");
+    print("Apple" <=> "Apple");
+    print("Banana" <=> "Apple");
+    return 0;
+}

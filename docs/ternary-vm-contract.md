@@ -990,3 +990,7 @@ returns and buffer elements remain unsupported. Concatenation and slicing
 
 See [ternary-vm-utf9t.md](ternary-vm-utf9t.md) for the version-2 SYS 7 ABI,
 immutable literal pool, memory layout, validation and remaining limitations.
+
+See [UTF-9T comparison and concatenation](ternary-vm-text-binary.md) for SYS 11–12.
+
+See [extended text services](ternary-vm-extended-text.md) for SYS 13.

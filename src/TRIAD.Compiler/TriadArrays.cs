@@ -41,7 +41,8 @@ public static partial class TriadCompiler
             {
                 if(e.At.Text=="#index")return new(e.At,TirType.Char,"text-at",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
                 if(e.At.Text==".count"&&e.Arguments is null)return new(e.At,CountType,"text-count",Left:receiver);
-                throw Error(e.At,"Strings are immutable; supported access is string.count and string[index].");
+                if(e.At.Text==".slice"&&e.Arguments is {Length:2})return new(e.At,TirType.String,"text-slice",Left:receiver,Choices:e.Arguments.Select(a=>BindIndex(a,env,nesting)).ToArray());
+                throw Error(e.At,"Strings are immutable; supported access is string.count, string[index], and string.slice(start, count).");
             }
             if(receiver.Type.Kind!="buf")throw Error(e.At,"Array operations require an array receiver.");
             if(e.At.Text=="#index")return new(e.At,receiver.Type.ElementType!,"array-index",Left:receiver,Right:BindIndex(e.Right!,env,nesting));

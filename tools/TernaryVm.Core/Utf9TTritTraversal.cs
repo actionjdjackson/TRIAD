@@ -58,6 +58,91 @@ public static class Utf9TTritTraversal
         return count;
     }
 
+    // Both inputs must have been validated by the caller before using this helper.
+    private static int NextScalar(ReadOnlySpan<TritNumber> words, ref int unit)
+    {
+        int w = unit / 3, lane = unit % 3;
+        int value = Payload(words[w], lane);
+        unit++;
+        if (words[w].GetDigit(lane * 9 + 8) == 0) return value;
+        value = value * 6561 + Payload(words[unit / 3], unit % 3);
+        unit++;
+        return value;
+    }
+
+    /// <summary>Strict ordinal Unicode scalar comparison; returns -1, 0 or +1.</summary>
+    public static int Compare(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
+        ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits)
+    {
+        ValidateAndCount(left, leftScalars, leftUnits);
+        ValidateAndCount(right, rightScalars, rightUnits);
+        int a = 0, b = 0;
+        while (a < leftUnits && b < rightUnits)
+        {
+            int result = NextScalar(left, ref a).CompareTo(NextScalar(right, ref b));
+            if (result != 0) return Math.Sign(result);
+        }
+        return (leftUnits - a).CompareTo(rightUnits - b);
+    }
+
+    /// <summary>Validate and copy occupied lanes directly, with canonical zero padding.</summary>
+    public static TritNumber[] Concat(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
+        ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits)
+    {
+        ValidateAndCount(left, leftScalars, leftUnits);
+        ValidateAndCount(right, rightScalars, rightUnits);
+        int total = checked(leftUnits + rightUnits);
+        var result = new TritNumber[total / 3 + (total % 3 == 0 ? 0 : 1)];
+        Span<char> digits = stackalloc char[27];
+        for (int w = 0; w < result.Length; w++)
+        {
+            digits.Fill('0');
+            for (int lane = 0; lane < 3 && 3 * w + lane < total; lane++)
+            {
+                int index = 3 * w + lane;
+                bool fromLeft = index < leftUnits;
+                int sourceIndex = fromLeft ? index : index - leftUnits;
+                TritNumber source = fromLeft ? left[sourceIndex / 3] : right[sourceIndex / 3];
+                for (int d = 0; d < 9; d++)
+                {
+                    int trit = source.GetDigit(9 * (sourceIndex % 3) + d);
+                    digits[26 - (9 * lane + d)] = trit == -1 ? '-' : trit == 1 ? '+' : '0';
+                }
+            }
+            result[w] = TritNumber.Parse(new string(digits));
+        }
+        return result;
+    }
+
+    // Copy a scalar range as occupied nine-trit lanes, not host Unicode text.
+    public static TritNumber[] Slice(ReadOnlySpan<TritNumber> words,int scalars,int units,long start,long count,out int resultUnits)
+    {
+        ValidateAndCount(words,scalars,units);
+        if(start<0||count<0||start>scalars||count>scalars-start)throw new ArgumentOutOfRangeException(nameof(start));
+        int first=0,last=0;
+        for(int i=0;i<start;i++) { first+=words[first/3].GetDigit(9*(first%3)+8)==1?2:1; }
+        last=first;
+        for(int i=0;i<count;i++) { last+=words[last/3].GetDigit(9*(last%3)+8)==1?2:1; }
+        resultUnits=last-first;
+        var result=new TritNumber[(resultUnits+2)/3];
+        Span<char> digits=stackalloc char[27];
+        for(int w=0;w<result.Length;w++)
+        {
+            digits.Fill('0');
+            for(int lane=0;lane<3&&3*w+lane<resultUnits;lane++)
+            {
+                int source=first+3*w+lane;
+                for(int d=0;d<9;d++)
+                {
+                    int t=words[source/3].GetDigit(9*(source%3)+d);
+                    digits[26-(9*lane+d)]=t==-1?'-':t==1?'+':'0';
+                }
+            }
+            result[w]=TritNumber.Parse(new string(digits));
+        }
+        return result;
+    }
+
     public static int GetScalar(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, int index)
     {
         ValidateAndCount(words, scalarCount, unitCount);

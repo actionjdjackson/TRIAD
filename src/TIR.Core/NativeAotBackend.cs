@@ -16,7 +16,7 @@ public static class NativeAotBackend
         static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
         var p=validated.Program;
         return TextType(p.ReturnType)||p.Blocks.Values.Any(b=>b.Parameters.Any(p=>TextType(p.Type))||b.Instructions.Any(i=>i switch
-        {TextConstOp or TextConcatOp or TextFormatOp or TextCountOp or TextAtOp or TextCompareOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
+        {TextSliceOp or TextConstOp or TextConcatOp or TextFormatOp or TextCountOp or TextAtOp or TextCompareOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
     }
     public static bool UsesFloats(ValidatedProgram validated)
     {
@@ -116,6 +116,7 @@ public static class NativeAotBackend
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
+            TextSliceOp a=>$"TextOperations.Slice({S(a.Operand)}, {N(a.Start)}, {N(a.Count)})",
             TextConcatOp a=>$"TextOperations.Concat({S(a.Left)}, {S(a.Right)})",
             TextFormatOp a=>$"TextOperations.Format({V(a.Operand)}, {(a.Exact?"true":"false")})",
             TextCountOp a=>$"TextOperations.Count({S(a.Operand)}, {T(a.ResultType)})",

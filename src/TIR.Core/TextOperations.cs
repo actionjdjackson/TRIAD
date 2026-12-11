@@ -8,6 +8,18 @@ namespace Triad.Tir;
 internal static class TextOperations
 {
     internal static TirValue Concat(TirValue left,TirValue right)=>TirValue.FromText(TirType.String,string.Concat(left.Text!,right.Text!));
+    internal static TirValue Slice(TirValue value,BigInteger start,BigInteger count)
+    {
+        if(start.Sign<0||count.Sign<0)throw new MemoryTrapException("IndexOutOfBounds","Invalid string slice.");
+        var result=new StringBuilder(); BigInteger index=0;
+        foreach(var rune in value.Text!.EnumerateRunes())
+        {
+            if(index>=start&&index<start+count)result.Append(rune.ToString());
+            index++;
+        }
+        if(start+count>index)throw new MemoryTrapException("IndexOutOfBounds","String slice exceeds scalar count.");
+        return TirValue.FromText(TirType.String,result.ToString());
+    }
     internal static TirValue Count(TirValue value,TirType type)
     {
         int count=0;foreach(var rune in value.Text!.EnumerateRunes())count++;

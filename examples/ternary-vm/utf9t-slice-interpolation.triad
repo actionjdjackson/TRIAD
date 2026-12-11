@@ -1,0 +1,13 @@
+func main() -> ti<12> {
+    let name: string = "Jacob";
+    let language: string = "TRIAD";
+    let version: ti<12> = 1;
+    print("Hello, {name}!");
+    print("{language} version {version}");
+    let text: string = "Aπא中😀";
+    print(text.slice(1, 3));
+    print("Character count: {text.count}");
+    let pi: tf<21,6> = 3.14159265;
+    print("Pi: {pi}");
+    return 0;
+}

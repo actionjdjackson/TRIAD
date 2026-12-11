@@ -163,6 +163,11 @@ public static class TirParser
                 return new TextFormatOp(dest,ValueName(),op.Text=="text.format.exact");
             }
             if(op.Text=="text.count")return new TextCountOp(dest,type,ValueName());
+            if(op.Text=="text.slice")
+            {
+                if(type!=TirType.String)throw Error("text.slice must return string.");
+                var operand=ValueName();Expect(",");var start=ValueName();Expect(",");return new TextSliceOp(dest,operand,start,ValueName());
+            }
             if(op.Text=="text.at")
             {
                 if(type!=TirType.Char)throw Error("text.at must return char.");

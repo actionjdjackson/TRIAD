@@ -53,7 +53,9 @@ public static class TernaryVmFloatCodec
     }
 
     /// <summary>Presentation only; does not perform VM arithmetic or alter the word.</summary>
-    public static string FormatDecimal(TritNumber word)
+    public static string FormatDecimal(TritNumber word) => FormatText(word, false);
+
+    public static string FormatText(TritNumber word, bool exact)
     {
         var value = Decode(word);
         var format = new FloatFormat(Precision, ExponentWidth);
@@ -64,7 +66,10 @@ public static class TernaryVmFloatCodec
             TernaryFloatAluKind.NegativeInfinity => TernaryFloat.NegativeInfinity(format),
             _ => TernaryFloat.Finite(format, TernaryVmInteger.ToInt64(value.Significand), value.Exponent)
         };
-        return FloatDisplay.Decimal(displayValue);
+        if (!exact || displayValue.Kind != FloatKind.Finite) return FloatDisplay.Decimal(displayValue);
+        var q = displayValue.ToExactRational().Normalize();
+        return q.Denominator.IsOne ? q.Numerator.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : q.Numerator.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + q.Denominator.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static TernaryVmDecodeException Invalid(string message) =>

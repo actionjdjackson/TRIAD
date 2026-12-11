@@ -507,6 +507,15 @@ public sealed class TernaryVmMachine
                 { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
                 WriteLine(char.ConvertFromUtf32((int)scalar), nextProgramCounter);
                 return;
+            case 11 when ImageVersion == 2:
+                BinaryUtf9T(false, nextProgramCounter);
+                return;
+            case 12 when ImageVersion == 2:
+                BinaryUtf9T(true, nextProgramCounter);
+                return;
+            case 13 when ImageVersion == 2:
+                ExtendedSystemCall(nextProgramCounter);
+                return;
             default:
                 SetTrap(TernaryVmTrap.InvalidSystemCall);
                 return;
@@ -603,6 +612,130 @@ public sealed class TernaryVmMachine
         registers[0] = TernaryVmInteger.FromInt64(value);
         registers[1] = TernaryVmInteger.FromInt64(0);
         programCounter = nextProgramCounter;
+    }
+
+    private bool TryTextSpan(long address, long end, out int start, out int scalars, out int units, out int words)
+    {
+        start = scalars = units = words = 0;
+        if (end < imageEnd || end > stackPointer || address < imageEnd || address > end - 3)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return false; }
+        start = (int)address;
+        long s = TernaryVmInteger.ToInt64(memory[start]);
+        long encoding = TernaryVmInteger.ToInt64(memory[start + 1]);
+        long u = TernaryVmInteger.ToInt64(memory[start + 2]);
+        if (encoding != Utf9TEncoding.Id || s < 0 || u < 0 || s > u || u > 2 * s)
+        { SetTrap(TernaryVmTrap.InvalidEncoding); return false; }
+        long w = (u + 2) / 3;
+        if (w > end - address - 3)
+        { SetTrap(TernaryVmTrap.MemoryBounds); return false; }
+        scalars = (int)s; units = (int)u; words = (int)w;
+        return true;
+    }
+
+    // r0/r2 = operand pointers; r3 = exclusive heap end. Concat returns
+    // a fresh descriptor in r0 and advances r3 only on successful completion.
+    private void BinaryUtf9T(bool concatenate, int nextProgramCounter)
+    {
+        long end = TernaryVmInteger.ToInt64(registers[3]);
+        if (!TryTextSpan(TernaryVmInteger.ToInt64(registers[0]), end, out int a, out int ac, out int au, out int aw) ||
+            !TryTextSpan(TernaryVmInteger.ToInt64(registers[2]), end, out int b, out int bc, out int bu, out int bw)) return;
+        var left = memory.AsSpan(a + 3, aw);
+        var right = memory.AsSpan(b + 3, bw);
+        try
+        {
+            if (!concatenate)
+            {
+                int comparison = Utf9TTritTraversal.Compare(left, ac, au, right, bc, bu);
+                registers[0] = TernaryVmInteger.FromInt64(comparison);
+            }
+            else
+            {
+                // Validate even when allocation would fail. No RAM mutation until
+                // both inputs and the complete destination span have been checked.
+                Utf9TTritTraversal.ValidateAndCount(left, ac, au);
+                Utf9TTritTraversal.ValidateAndCount(right, bc, bu);
+                int totalUnits = au + bu;
+                int size = 3 + (totalUnits + 2) / 3;
+                if (size > stackPointer - end)
+                { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+                var packed = Utf9TTritTraversal.Concat(left, ac, au, right, bc, bu);
+                int destination = (int)end;
+                memory[destination] = TernaryVmInteger.FromInt64(ac + bc);
+                memory[destination + 1] = TernaryVmInteger.FromInt64(Utf9TEncoding.Id);
+                memory[destination + 2] = TernaryVmInteger.FromInt64(totalUnits);
+                packed.AsSpan().CopyTo(memory.AsSpan(destination + 3));
+                registers[0] = TernaryVmInteger.FromInt64(destination);
+                registers[3] = TernaryVmInteger.FromInt64(end + size);
+            }
+        }
+        catch (FormatException) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+        registers[1] = TernaryVmInteger.FromInt64(0);
+        programCounter = nextProgramCounter;
+    }
+
+    // Extended selector = family * 729 + operation (unsigned six-trit operation).
+    // Family 1: slice=1, display format=2, exact format=3.
+    private void ExtendedSystemCall(int nextProgramCounter)
+    {
+        long selector=TernaryVmInteger.ToInt64(registers[5]);
+        if(selector is not (730 or 731 or 732)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+        long end=TernaryVmInteger.ToInt64(registers[3]);
+        if(end<imageEnd||end>stackPointer) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        try
+        {
+            if(selector==730)
+            {
+                if(!TryTextSpan(TernaryVmInteger.ToInt64(registers[0]),end,out int address,out int scalars,out int units,out int words))return;
+                long start=TernaryVmInteger.ToInt64(registers[2]),count=TernaryVmInteger.ToInt64(registers[4]);
+                var packed=Utf9TTritTraversal.Slice(memory.AsSpan(address+3,words),scalars,units,start,count,out int resultUnits);
+                AllocateText(end,(int)count,resultUnits,packed,nextProgramCounter);
+                return;
+            }
+            long tag=TernaryVmInteger.ToInt64(registers[2]);
+            long value=TernaryVmInteger.ToInt64(registers[0]);
+            string text;
+            if(tag==15382) text=TernaryVmFloatCodec.FormatText(registers[0],selector==732);
+            else if(tag==3)
+            {
+                if(value<0||value>UnicodeScalar.Maximum||!UnicodeScalar.IsValid((int)value)) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+                text=char.ConvertFromUtf32((int)value);
+            }
+            else if(tag==1)
+            {
+                if(value is not (0 or 1)) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+                text=value==1?"true":"false";
+            }
+            else if(tag==2||tag is >=101 and <=127||tag==140)
+            {
+                int width=tag==2?1:tag==140?27:(int)tag-100;
+                long max=TernaryVmInteger.MaximumForWidth(width);
+                if(value < -max||value>max) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+                text=value.ToString(CultureInfo.InvariantCulture);
+            }
+            else { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
+            var encoded=Utf9TEncoding.Instance.Encode(text);
+            var payload=new TritNumber[encoded.Words.Length];
+            for(int i=0;i<payload.Length;i++)payload[i]=TernaryVmInteger.FromInt64(encoded.Words[i]);
+            AllocateText(end,encoded.ScalarCount,encoded.CodeUnitCount,payload,nextProgramCounter);
+        }
+        catch(TernaryVmDecodeException e) { SetTrap(e.Trap); }
+        catch(FormatException) { SetTrap(TernaryVmTrap.InvalidEncoding); }
+        catch(ArgumentOutOfRangeException) { SetTrap(TernaryVmTrap.IndexOutOfBounds); }
+    }
+
+    private void AllocateText(long end,int scalars,int units,TritNumber[] payload,int nextProgramCounter)
+    {
+        int size=3+payload.Length;
+        if(size>stackPointer-end) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        int dest=(int)end;
+        memory[dest]=TernaryVmInteger.FromInt64(scalars);
+        memory[dest+1]=TernaryVmInteger.FromInt64(Utf9TEncoding.Id);
+        memory[dest+2]=TernaryVmInteger.FromInt64(units);
+        payload.AsSpan().CopyTo(memory.AsSpan(dest+3));
+        registers[0]=TernaryVmInteger.FromInt64(dest);
+        registers[3]=TernaryVmInteger.FromInt64(end+size);
+        registers[1]=TernaryVmInteger.FromInt64(0);
+        programCounter=nextProgramCounter;
     }
 
     private void WriteUtf9T(int nextProgramCounter)

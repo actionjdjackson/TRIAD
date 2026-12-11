@@ -57,6 +57,8 @@ public static class TernaryVmBackend
                     TextConstOp a => a.Value.Type,
                     TextCountOp a => a.ResultType,
                     TextAtOp => TirType.Char,
+                    TextCompareOp => TirType.Trit,
+                    TextConcatOp or TextSliceOp or TextFormatOp => TirType.String,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -245,6 +247,26 @@ public static class TernaryVmBackend
                         }
                         else Line(printType.IsFloat ? "SYS 4" : printType.Kind == "bool" ? "SYS 5" : "SYS 2");
                         break;
+                    case TextCompareOp a:
+                        if (types[a.Left] == TirType.Char) Binary("CMP", a.Left, a.Right, null);
+                        else { Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 11"); }
+                        break;
+                    case TextSliceOp a:
+                        Load(a.Operand, 0); Load(a.Start, 2); Load(a.Count, 4);
+                        Line("MOV r3, r7"); Line("LI r5, 730"); Line("SYS 13"); Line("MOV r7, r3"); break;
+                    case TextFormatOp a:
+                    {
+                        var type = types[a.Operand];
+                        Load(a.Operand, 0);
+                        if (type == TirType.String) break;
+                        if (type.Kind == "buf") throw new NotSupportedException("Ternary VM buffer interpolation is not supported yet.");
+                        int tag = type == TirType.Char ? 3 : ElementTag(type);
+                        Line($"LI r2, {tag}"); Line("MOV r3, r7"); Line($"LI r5, {(a.Exact ? 732 : 731)}");
+                        Line("SYS 13"); Line("MOV r7, r3"); break;
+                    }
+                    case TextConcatOp a:
+                        Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 12");
+                        Line("MOV r7, r3"); break;
                     case TextConstOp a when a.Value.Type == TirType.Char:
                         Line($"LI r0, {char.ConvertToUtf32(a.Value.Text!, 0)}"); break;
                     case TextCountOp a:

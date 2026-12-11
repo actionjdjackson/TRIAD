@@ -37,7 +37,7 @@ let removed: string = "{items.pop}, {items.pop}, left={items}";
 ```
 
 Scalars use their existing value display: booleans are `true`/`false`, integers are
-exact decimal values, and ternary floats are exact rationals or `nan`/`+inf`/`-inf`.
+exact decimal values, and ternary floats use decimal display or `nan`/`+inf`/`-inf`; explicit `.toString(.exact)` uses exact rationals.
 Strings and chars contribute their content without quotes. Arrays use the same
 bracketed representation as `print`, with text elements quoted and escaped.
 Interpolation does not add implicit numeric conversions elsewhere. A float literal
@@ -93,7 +93,7 @@ for character in word { print(character); }
 `.count` counts Unicode scalars and returns `ti<40>`. Indexing is zero-based by
 scalar and returns `char`; any `ti<N>` may be an index. Negative indices, indices
 at/above count, and indexing an empty string raise an `IndexOutOfBounds` memory
-trap. There is no implicit slicing or UTF-16 indexing. For example, `"e\u{301}"`
+trap. Explicit `word.slice(start, count)` returns a new string by Unicode scalar range. Zero-length slices at the end are valid; negative or out-of-range arguments trap `IndexOutOfBounds`. There is no UTF-16 indexing. For example, `"e\u{301}"`
 has count 2, despite often displaying as one character.
 
 `for` evaluates its string expression once and visits the immutable snapshot in
@@ -111,6 +111,7 @@ The compiler lowers interpolation and operations to validated instructions:
 | `text.concat %left, %right` | string, string → string |
 | `text.count %string` | string → checked `ti<N>` scalar count |
 | `text.at %string, %index` | string, `ti<N>` → char |
+| `text.slice %string, %start, %count` | string, two integer arguments → string |
 | `text.cmp3 %left, %right` | Matching string/string or char/char → trit |
 
 These operations each consume one execution step. `text.const` in TIR is always
@@ -130,6 +131,6 @@ iteration can be quadratic in string length. Iteration's count is computed once.
 Helper work and text bytes are not separately charged to the instruction or buffer
 cell budgets. There is no performance or wall-clock bound from those budgets.
 
-Formatting specifications, string slicing/search/replace, grapheme-cluster APIs,
+Formatting specifications, string search/replace, grapheme-cluster APIs,
 normalization, case conversion, and explicit char/string/array conversions remain
 future operations.

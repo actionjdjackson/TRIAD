@@ -23,8 +23,7 @@ The backend supports TextConstOp for char, TextCountOp, TextAtOp, and printing
 char. A ti<40> count result fits a VM word because the RAM capacity bounds it;
 general ti<40> arithmetic and loop parameters remain unsupported. Source
 comparisons require matching widths, so the example uses a fixed ti<12> loop
-bound instead of mixing a ti<12> index and a ti<40> count. String comparison,
-concatenation, interpolation, and character arrays are still out of scope.
+bound instead of mixing a ti<12> index and a ti<40> count. String comparison and concatenation are covered by [the subsequent extension](ternary-vm-text-binary.md). Interpolation and character arrays remain out of scope.
 
 ## Traversal research baseline
 

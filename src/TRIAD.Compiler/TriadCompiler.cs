@@ -663,7 +663,7 @@ public static partial class TriadCompiler
         {
             if(e.Operation is "struct-new" or "struct-init" or "struct-field")return StructValue(e,env,ref current);
             if(e.Operation is "struct-eq" or "struct-ne")return StructEqualityValue(e,env,ref current);
-            if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat")return TextValue(e,env,ref current);
+            if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat" or "text-slice")return TextValue(e,env,ref current);
             if(e.Operation is "format-exact" or "format-decimal")
             {
                 string operand=Value(e.Left!,env,ref current);
