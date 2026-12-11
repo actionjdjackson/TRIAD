@@ -59,10 +59,11 @@ Suggested stages:
 2. Implement a correctness-first digit-level simulator. Compare results and
    traps against the exact interpreter, using exhaustive small-width tests,
    boundary cases, and reproducible generated cases.
-3. Evaluate packed representations independently. One candidate is two bits
-   per trit (`-1 = 10`, `0 = 00`, `+1 = 01`, `11` reserved); specify invalid
-   code handling and compare storage, conversion, and operation costs with
-   alternatives before selecting an encoding.
+3. Evaluate packed representations independently. The [issue #16
+   evaluation](packed-representation-evaluation.md) compares two bits per trit
+   (`-1 = 10`, `0 = 00`, `+1 = 01`, `11` reserved) with an unpacked
+   byte-per-trit baseline. It records storage and conversion evidence without
+   selecting an official encoding or implementing packed arithmetic.
 4. Only after correctness is established, compare the simulator and packed
    operations with existing binary-backed implementations using reproducible
    workloads and clearly labeled operation counts, memory use, and measured

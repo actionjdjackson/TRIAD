@@ -14,5 +14,6 @@
   </Folder>
   <Folder Name="/tools/"><Project Path="tools/Rebel6Compat/Rebel6Compat.csproj" /><Project Path="tools/BackendExperiment/BackendExperiment.csproj" /><Project Path="tools/ExportExamples/ExportExamples.csproj" />
     <Project Path="tools/TernaryAlu/TernaryAlu.csproj" />
+    <Project Path="tools/TernaryAlu.PackedResearch/TernaryAlu.PackedResearch.csproj" />
   </Folder>
 </Solution>

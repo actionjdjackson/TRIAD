@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TernaryAlu/TernaryAlu.csproj" />
+    <ProjectReference Include="../../src/TIR.Core/TIR.Core.csproj" />
+  </ItemGroup>
+</Project>

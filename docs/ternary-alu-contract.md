@@ -35,7 +35,10 @@ Index 0 is the least-significant trit. The representable signed range is
 `[-(3^N - 1)/2, +(3^N - 1)/2]`. The simulator uses an unpacked digit vector
 initially; packed storage is a separate evaluation in
 [issue #16](https://github.com/actionjdjackson/TRIAD/issues/16). This model
-does not collapse `trit` and `ti<1>` into the same source-language type.
+does not collapse `trit` and `ti<1>` into the same source-language type. The
+[packed-representation evaluation](packed-representation-evaluation.md) records
+storage and conversion evidence without changing this unpacked simulator
+contract.
 
 ## Reference semantics
 
