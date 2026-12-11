@@ -39,7 +39,8 @@ public sealed class TernaryVmAssembler
                     continue;
 
                 var parsed = new ParsedLine(lineNumber, address, tokens[0].ToUpperInvariant(), tokens[1..]);
-                if (parsed.Mnemonic == "FLI" || FloatFunction(parsed.Mnemonic) is not null)
+                if (parsed.Mnemonic == "FLI" || FloatFunction(parsed.Mnemonic) is not null ||
+                    (parsed.Mnemonic == "SYS" && parsed.Operands.Length == 1 && ParseInt64(parsed, parsed.Operands[0]) == 4))
                 {
                     usesFloat = true;
                     if (imageVersion == 1) throw Error(lineNumber, "Float assembly requires image version 2.");

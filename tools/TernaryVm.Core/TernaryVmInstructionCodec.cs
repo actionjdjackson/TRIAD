@@ -92,8 +92,8 @@ public static class TernaryVmInstructionCodec
                 break;
             case TernaryVmOpcode.SystemCall:
                 EnsureUnused(instruction, hasRegisters: false, hasImmediate: true, nameof(instruction));
-                if (instruction.Immediate is < 1 or > 3)
-                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1, 2, or 3.");
+                if (instruction.Immediate is < 1 or > 4)
+                    throw new ArgumentOutOfRangeException(nameof(instruction), "System call ID must be 1, 2, 3, or 4.");
                 WriteBalanced(digits, 3, 2, instruction.Immediate);
                 break;
             default:

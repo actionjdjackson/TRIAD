@@ -1,5 +1,4 @@
 using System.Globalization;
-using Triad.Float;
 using Triad.TernaryAlu;
 using Triad.TernaryVm;
 using Triad.Language;
@@ -125,22 +124,11 @@ public static class TernaryVmCli
     {
         if (image.ResultFormat == TernaryVmResultFormat.Raw)
             return TernaryVmIntegerValue(word).ToString(CultureInfo.InvariantCulture);
-        TernaryFloatValue value;
-        try { value = TernaryVmFloatCodec.Decode(word); }
+        try { return TernaryVmFloatCodec.FormatDecimal(word); }
         catch (TernaryVmDecodeException exception)
         {
             throw new FormatException("HALT result is not a canonical tf<21,6> word: " + exception.Message, exception);
         }
-        // Presentation only: execution remains in the digit-level ALU.
-        var format = new FloatFormat(21, 6);
-        var displayValue = value.Kind switch
-        {
-            TernaryFloatAluKind.NaN => TernaryFloat.NaN(format),
-            TernaryFloatAluKind.PositiveInfinity => TernaryFloat.PositiveInfinity(format),
-            TernaryFloatAluKind.NegativeInfinity => TernaryFloat.NegativeInfinity(format),
-            _ => TernaryFloat.Finite(format, TernaryVmIntegerValue(value.Significand), value.Exponent)
-        };
-        return FloatDisplay.Decimal(displayValue);
     }
 
     static long TernaryVmIntegerValue(TritNumber number)

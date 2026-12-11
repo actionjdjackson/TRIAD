@@ -183,9 +183,9 @@ public static class TernaryVmBackend
                     case StoreOp a:
                         BufferAddress(a.Buffer, a.Index); Load(a.Value, 1); Line("ST r1, r0, 0"); break;
                     case PrintOp a:
-                        if (types[a.Value].Kind is not ("ti" or "trit"))
-                            throw new NotSupportedException($"Ternary VM print currently supports numerical integers and trits, not {types[a.Value]}.");
-                        Load(a.Value, 0); Line("SYS 2"); break;
+                        if (types[a.Value].Kind is not ("ti" or "trit") && !types[a.Value].IsFloat)
+                            throw new NotSupportedException($"Ternary VM print supports numerical integers, trits and F27, not {types[a.Value]}.");
+                        Load(a.Value, 0); Line(types[a.Value].IsFloat ? "SYS 4" : "SYS 2"); break;
                     case ConstOp a: Line($"LI r0, {a.Value.Number.ToString(CultureInfo.InvariantCulture)}"); break;
                     case FloatConstOp a:
                         FloatConstant(FloatRounder.Round(a.Value, a.ResultType.FloatFormat, a.Rounding)); break;

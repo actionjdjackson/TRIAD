@@ -481,6 +481,9 @@ public sealed class TernaryVmMachine
                 programCounter = nextProgramCounter;
                 state = TernaryVmState.Exited;
                 return;
+            case 4 when ImageVersion == 2:
+                WriteFloat(nextProgramCounter);
+                return;
             default:
                 SetTrap(TernaryVmTrap.InvalidSystemCall);
                 return;
@@ -535,6 +538,16 @@ public sealed class TernaryVmMachine
                 return false;
 
         return long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
+    private void WriteFloat(int nextProgramCounter)
+    {
+        try { output.WriteLine(TernaryVmFloatCodec.FormatDecimal(registers[0])); }
+        catch (TernaryVmDecodeException exception) { SetTrap(exception.Trap); return; }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException)
+        { SetTrap(TernaryVmTrap.MonitorIoError); return; }
+        registers[1] = TernaryVmInteger.FromInt64(0);
+        programCounter = nextProgramCounter;
     }
 
     private void WriteInteger(int nextProgramCounter)

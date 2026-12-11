@@ -597,4 +597,4 @@ dotnet run --project tools/TernaryVm -c Release -- run /tmp/primes.tvm --max-ste
 
 The example is expected to print the 31 primes from 2 to 127, one per line,
 and halt with result 31 (reported on stderr). `print` currently accepts `trit`
-and `ti<1..27>`; bool, F27, text and aggregate printing remain unsupported.
+and `ti<1..27>` as well as F27 (`tf<21,6>`, via SYS 4); bool, text and aggregate printing remain unsupported.

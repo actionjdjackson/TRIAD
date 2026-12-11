@@ -66,6 +66,14 @@ public static partial class TriadCompiler
                     try {int end=SourceLiteralEnd(text,i);tokens.Add(new(text[i..end],line,column,source));column+=end-i;i=end;continue;}
                     catch(FormatException e){throw new TriadException(source,line,column,e.Message);}
                 }
+                if(text[i]=='/' && i+1<text.Length && text[i+1]=='*')
+                {
+                    int end=text.IndexOf("*/",i+2,StringComparison.Ordinal);
+                    if(end<0)throw new TriadException(source,line,column,"Unterminated block comment.");
+                    end+=2;
+                    while(i<end){if(text[i++]=='\n'){line++;column=1;}else column++;}
+                    continue;
+                }
                 var m=pattern.Match(text,i);
                 if(!m.Success)throw new TriadException(source,line,column,$"Unexpected character '{text[i]}'.");
                 string s=m.Value;
@@ -853,7 +861,7 @@ public static partial class TriadCompiler
                         var printed=Bind(s.Value!,env);
                         // Numeric PrintOp already formats the value at the output boundary.
                         // Keep explicit stringification for structs and other existing paths.
-                        string value=printed.Type.IsNumeric
+                        string value=printed.Type.IsNumeric || printed.Type.IsFloat
                             ? Value(printed,env,ref active)
                             : Stringify(printed,env,ref active);
                         Effect(active,$"print {value}");current=active;break;

@@ -1,0 +1,11 @@
+// Float27 output uses the ternary ALU and a typed monitor service.
+func main() -> tf<21,6> {
+    let one: tf<21,6> = 1.0;
+    let three: tf<21,6> = 3.0;
+    /* Calculate one third, then display it.
+       The comment is ignored by the compiler. */
+    let third: tf<21,6> = one / three;
+    print(third); // 0.333333333333
+    print(-one);
+    return third;
+}

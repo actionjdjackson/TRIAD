@@ -1,3 +1,5 @@
+using Triad.Float;
+
 namespace Triad.TernaryVm;
 
 /// <summary>Canonical F27 data words: six exponent trits followed by 21 significand trits.</summary>
@@ -48,6 +50,21 @@ public static class TernaryVmFloatCodec
         {
             throw Invalid("Noncanonical F27 finite value: zero/subnormal significands require exponent -364.");
         }
+    }
+
+    /// <summary>Presentation only; does not perform VM arithmetic or alter the word.</summary>
+    public static string FormatDecimal(TritNumber word)
+    {
+        var value = Decode(word);
+        var format = new FloatFormat(Precision, ExponentWidth);
+        var displayValue = value.Kind switch
+        {
+            TernaryFloatAluKind.NaN => TernaryFloat.NaN(format),
+            TernaryFloatAluKind.PositiveInfinity => TernaryFloat.PositiveInfinity(format),
+            TernaryFloatAluKind.NegativeInfinity => TernaryFloat.NegativeInfinity(format),
+            _ => TernaryFloat.Finite(format, TernaryVmInteger.ToInt64(value.Significand), value.Exponent)
+        };
+        return FloatDisplay.Decimal(displayValue);
     }
 
     private static TernaryVmDecodeException Invalid(string message) =>

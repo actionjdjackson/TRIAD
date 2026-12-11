@@ -321,13 +321,14 @@ TIR-budget exhaustion is produced by compiled code at the corresponding TIR
 instruction boundary. Invalid decimal input is a syscall result, not a VM
 trap.
 
-The v0.1 monitor calls use `SYS` service IDs 1, 2, and 3:
+The v0.1 monitor calls use `SYS` service IDs 1, 2, and 3; version 2 additionally supports service 4:
 
 | Service | Inputs | Outputs |
 |---|---|---|
 | `READ_DECIMAL` (1) | None | `r0` value on success; `r1` status |
 | `WRITE_DECIMAL` (2) | Signed value in `r0` | `r1` status |
 | `EXIT` (3) | Exit code in `r0` | Stops the program with that code |
+| `WRITE_F27` (4, image v2) | Canonical Float27 word in `r0` | `r1=0` on success |
 
 For `READ_DECIMAL`, the monitor reads one line. A valid input is an optional
 sign followed by decimal digits, with no other characters; `r1=0` means
@@ -401,6 +402,7 @@ The complete accepted instruction set is:
 | ConvertOp | value-preserving load and CHK at destination width |
 | Cmp3Op | CMP, producing numerical trit |
 | PrintOp (ti or trit) | LDSP r0, operand slot; SYS 2; no result slot |
+| PrintOp (tf<21,6>) | LDSP r0, operand slot; SYS 4; no result slot |
 | Select3Op | sign branches selecting already-computed operands |
 | Branch / Switch3 | staged simultaneous block arguments and BR/sign branches |
 | Return / ReturnVoid | result in r0 (zero for void), release frame, HALT |
@@ -576,7 +578,7 @@ spills use the same scalar storage and simultaneous edge-copy rules as integers.
 A float return leaves its packed word in r0. The optional version-2 result tag
 now identifies float returns for decimal display; unmarked images retain the
 integer/raw view. The monitor never guesses a type from register bits. Decimal integer SYS calls keep their current ABI and do
-not become float I/O. Float printing remains outside this milestone. Integer and trit printing are supported separately through SYS 2.
+not become float I/O. Float printing uses the separate version-2 service SYS 4. Integer and trit printing are supported separately through SYS 2.
 
 ### Opcode extension and versioning
 
@@ -934,5 +936,15 @@ budget step is charged before the operation, and the load and SYS each consume
 ordinary VM instructions (in addition to budget-check instructions). Resuming
 a suspended VM does not repeat a completed output instruction. No new opcode,
 image version, or runtime numeric representation is introduced. Printing bool,
-float, text and buffers is explicitly rejected rather than silently printing raw
+text and buffers is explicitly rejected rather than silently printing raw
 words. Decimal conversion is confined to the monitor boundary.
+
+## Float27 source printing
+
+Float source prints lower to typed PrintOp without text.format. F27 uses SYS 4
+(version 2 only), preserving r0 and all registers except success status r1.
+Noncanonical words trap with InvalidFloatEncoding before output; I/O errors
+trap with MonitorIoError. Version 1 rejects the service. The formatter is shared
+with HALT display and uses exact rational decimal presentation at the host
+boundary, not binary floating-point execution. The existing two-trit service
+field encodes ID 4 without an opcode or image-format change.

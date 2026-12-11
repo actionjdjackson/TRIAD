@@ -27,6 +27,13 @@ public static partial class TriadCompiler
         {
             if(text[i] is '\r' or '\n')throw new FormatException("Interpolation must remain on one source line.");
             if(text[i]=='/'&&i+1<text.Length&&text[i+1]=='/')throw new FormatException("Line comments are not supported inside interpolation.");
+            if(text[i]=='/'&&i+1<text.Length&&text[i+1]=='*')
+            {
+                int end=text.IndexOf("*/",i+2,StringComparison.Ordinal);
+                if(end<0)throw new FormatException("Unterminated block comment.");
+                for(int j=i;j<end+2;j++)if(text[j] is '\r' or '\n')throw new FormatException("Interpolation must remain on one source line.");
+                i=end+1;continue;
+            }
             if(text[i] is '\'' or '"'){i=SourceLiteralEnd(text,i,nesting+1)-1;continue;}
             if(text[i]=='{')braces++;
             if(text[i]=='}'){if(braces==0)return i;braces--;}
