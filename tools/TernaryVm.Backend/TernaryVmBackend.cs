@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 5_000_000, bool managedMemory = false, bool ownershipSlots = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 5_000_000, bool managedMemory = false, bool ownershipSlots = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,8 +90,9 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
-        bool managed = (managedMemory || ownershipSlots) && usesBuffers;
-        bool owned = ownershipSlots && managed;
+        bool managed = (managedMemory || ownershipSlots || lastUseReclamation) && usesBuffers;
+        bool owned = (ownershipSlots || lastUseReclamation) && managed;
+        bool early = lastUseReclamation && owned;
         var ownership = owned ? OwnershipAnalysis.Analyze(validated) : null;
         bool IsReference(string name) => ownership?.Values[name].IsReference == true;
         int homeWords = slots.Count;
@@ -133,6 +134,17 @@ public static class TernaryVmBackend
             Line($"LI r1, {(borrowed ? 1 : 0)}");
             Line("LI r5, 2195"); Line("SYS 13");
         }
+        // Pinned literal homes are also lazy caches. Never clear them early:
+        // repeated execution would allocate another permanent literal each time.
+        bool CanClearEarly(string name) => IsReference(name) &&
+            ownership!.Values[name].Origin != ReferenceOrigin.PinnedLiteral;
+        void ClearEarly(IEnumerable<string> names)
+        {
+            foreach (string name in names.Where(CanClearEarly).Distinct(StringComparer.Ordinal).OrderBy(n => slots[n]))
+            {
+                Line("LI r0, 0"); Line("LI r2, 0"); ReplaceReference(name, borrowed: false);
+            }
+        }
         int serial = 0;
         string Fresh() => "local" + serial++;
         void Step()
@@ -143,7 +155,7 @@ public static class TernaryVmBackend
             Line(ready + ":");
             Line("ADDI r8, r8, -1");
         }
-        void Edge(BranchTarget edge)
+        void Edge(BranchTarget edge, EdgeLifetime? lifetime)
         {
             for (int i = 0; i < edge.Arguments.Count; i++)
             {
@@ -172,6 +184,15 @@ public static class TernaryVmBackend
                     Line("LI r0, 0"); Line($"STSP r0, {stage}"); Line($"STSP r0, {stage + 1}");
                 }
                 else Store(parameters[i].Name);
+            }
+            if (early)
+            {
+                // Copies have already captured and retained incoming handles.
+                // Never clear an old name if the same home now holds a live
+                // successor parameter (including self-loop swaps/duplicates).
+                var newHomes = parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+                ClearEarly(lifetime!.EndingNames.Where(n => !newHomes.Contains(n))
+                    .Concat(ownership!.Blocks[edge.Block].UnusedParameters));
             }
             Line($"BR {labels[edge.Block]}");
         }
@@ -291,6 +312,7 @@ public static class TernaryVmBackend
         foreach (var (name, block) in program.Blocks)
         {
             Line(labels[name] + ":");
+            int instructionIndex = 0;
             foreach (var instruction in block.Instructions)
             {
                 Step();
@@ -454,19 +476,29 @@ public static class TernaryVmBackend
                     }
                     else Store(dest);
                 }
+                if (early)
+                {
+                    var point = ownership!.Blocks[name].Instructions[instructionIndex];
+                    // The result owner has been installed before any operand
+                    // owner is dropped, including forwarded or selected aliases.
+                    ClearEarly(point.DeadDefinition is { } dead
+                        ? point.LastUses.Append(dead) : point.LastUses);
+                }
+                instructionIndex++;
             }
             Step();
             switch (block.Terminator)
             {
                 case Return a: Load(a.Value, 0); Line("BR finish"); break;
                 case ReturnVoid: Line("LI r0, 0"); Line("BR finish"); break;
-                case Branch a: Edge(a.Target); break;
+                case Branch a: Edge(a.Target, early ? ownership!.Blocks[name].Edges[0] : null); break;
                 case Switch3 a:
                     string negative = Fresh(), zero = Fresh();
                     Load(a.Condition, 0);
                     Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
-                    Edge(a.Greater); Line(negative + ":"); Edge(a.Less);
-                    Line(zero + ":"); Edge(a.Equal); break;
+                    Edge(a.Greater, early ? ownership!.Blocks[name].Edges[2] : null);
+                    Line(negative + ":"); Edge(a.Less, early ? ownership!.Blocks[name].Edges[0] : null);
+                    Line(zero + ":"); Edge(a.Equal, early ? ownership!.Blocks[name].Edges[1] : null); break;
             }
         }
         Line("finish:");

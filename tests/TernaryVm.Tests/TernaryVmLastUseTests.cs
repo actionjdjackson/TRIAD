@@ -1,0 +1,155 @@
+using Triad.Language;
+using Triad.TernaryVm;
+using Triad.Tir;
+
+namespace TernaryVm.Tests;
+
+[TestClass]
+public sealed class TernaryVmLastUseTests
+{
+    private static readonly TirType S = TirType.String;
+    private static readonly TirType I = TirType.Ti(12);
+    private static TextConstOp Text(string name, string value) => new(name, TirValue.FromText(S, value));
+    private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
+    private static ValidatedProgram Program(params (string Label, TirBlock Block)[] blocks) =>
+        TirValidator.Validate(new TirProgram("entry", TirType.Void, blocks.ToDictionary(b => b.Label, b => b.Block)));
+
+    private static long Number(Triad.TernaryAlu.TritNumber word)
+    {
+        long value = 0;
+        for (int i = word.Width - 1; i >= 0; i--) value = checked(value * 3 + word.GetDigit(i));
+        return value;
+    }
+
+    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000)
+    {
+        using var actual = new StringWriter();
+        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early);
+        var vm = new TernaryVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)), output: actual);
+        TernaryVmRunResult result;
+        int slices = 0;
+        do { result = vm.Run(113); }
+        while (result.StopReason == TernaryVmStopReason.VmInstructionLimit && ++slices < 10000);
+        Assert.AreEqual(TernaryVmStopReason.Halted, result.StopReason);
+        Assert.AreEqual(expected, actual.ToString());
+        Assert.AreEqual(4096, result.Snapshot.StackPointer);
+        var d = vm.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(d.PinnedWords, d.LiveWords);
+        return vm;
+    }
+
+    private static (TernaryVmMachine Baseline, TernaryVmMachine Early) Compare(ValidatedProgram program)
+    {
+        using var expected = new StringWriter();
+        var expectedResult = new TirInterpreter().Run(program, output: expected);
+        var baseline = Run(program, false, expected.ToString());
+        var early = Run(program, true, expected.ToString());
+        if (expectedResult.Type != TirType.Void)
+        {
+            Assert.AreEqual((long)expectedResult.Number, Number(baseline.Snapshot().Registers[0]));
+            Assert.AreEqual((long)expectedResult.Number, Number(early.Snapshot().Registers[0]));
+        }
+        var b = baseline.ManagedHeapDiagnostics!.Value;
+        var e = early.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(b.Allocations, e.Allocations);
+        Assert.AreEqual(b.Reclamations, e.Reclamations);
+        Assert.AreEqual(b.PinnedWords, e.PinnedWords);
+        return (baseline, early);
+    }
+
+    [TestMethod]
+    public void IndependentTemporariesAndDeadDefinitionsReducePeakHeap()
+    {
+        var program = Program(("entry", new([], [Text("literal", "abcdefghijklmno"),
+            new TextConcatOp("a", "literal", "literal"), new PrintOp("a"),
+            new TextConcatOp("b", "literal", "literal"), new TextFormatOp("alias", "b"), new PrintOp("alias"),
+            new TextConcatOp("dead", "literal", "literal"),
+            new TextConcatOp("c", "literal", "literal"), new PrintOp("c")], new ReturnVoid())));
+        var (baseline, early) = Compare(program);
+        var b = baseline.ManagedHeapDiagnostics!.Value;
+        var e = early.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(4L, e.Reclamations);
+        Assert.IsLessThan(b.PeakLiveWords, e.PeakLiveWords);
+    }
+
+    [TestMethod]
+    public void LoopSwapsDuplicateAliasesAndKeepsDominatingReference()
+    {
+        var program = Program(
+            ("entry", new([], [Text("a", "A"), Text("b", "B"), new TextConcatOp("aa", "a", "a"),
+                new TextConcatOp("bb", "b", "b"), new TextConcatOp("suffix", "a", "b"),
+                Int("zero", 0), Int("one", 1), Int("two", 2)], new Branch(new("loop", "aa", "bb", "zero")))),
+            ("loop", new([new("x", S), new("y", S), new("n", I)], [new PrintOp("x"), new PrintOp("y"),
+                new PrintOp("suffix"), new AddOp("next", I, "n", "one"), new Cmp3Op("sign", "next", "two")],
+                new Switch3("sign", new("loop", "y", "x", "next"), new("exit", "y", "y"), new("exit", "x", "x")))),
+            ("exit", new([new("u", S), new("unused", S)], [new TextFormatOp("alias", "u"), new PrintOp("alias")], new ReturnVoid())));
+        var (_, early) = Compare(program);
+        Assert.AreEqual(3L, early.ManagedHeapDiagnostics!.Value.Reclamations);
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(0)]
+    [DataRow(1)]
+    public void BranchSpecificReleasePreservesSelectedAndDirectLiveThrough(int sign)
+    {
+        var program = Program(
+            ("entry", new([], [Text("a", "A"), Text("b", "B"), new TextConcatOp("aa", "a", "a"),
+                new TextConcatOp("bb", "b", "b"), new ConstOp("cond", TirValue.Create(TirType.Trit, sign))],
+                new Switch3("cond", new("join", "aa", "aa"), new("join", "bb", "aa"), new("exit")))),
+            ("join", new([new("x", S), new("unused", S)], [new PrintOp("x"), new PrintOp("bb")], new ReturnVoid())),
+            ("exit", new([], [], new ReturnVoid())));
+        var (_, early) = Compare(program);
+        Assert.AreEqual(2L, early.ManagedHeapDiagnostics!.Value.Reclamations);
+    }
+
+    [TestMethod]
+    public void PinnedLiteralCacheSurvivesLoopAndBufferCopiesRemainIndependent()
+    {
+        var program = TriadCompiler.Compile("""
+            func main() -> ti<12> {
+                var i: ti<12> = 0;
+                while i < 200 {
+                    let text: string = "Iteration {i}";
+                    print(text.slice(0, 9));
+                    var a: [ti<12>] = [1, 2, 3];
+                    var b: [ti<12>] = a;
+                    b[0] = 9;
+                    print(a); print(b);
+                    i = i + 1;
+                }
+                return i;
+            }
+            """).Validated;
+        var (baseline, early) = Compare(program);
+        Assert.IsLessThan(baseline.ManagedHeapDiagnostics!.Value.PeakLiveWords,
+            early.ManagedHeapDiagnostics!.Value.PeakLiveWords);
+    }
+
+    [TestMethod]
+    public void CliBudgetAliasRejectsDuplicatesAndPreservesExistingOutput()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "triad-last-use-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string source = Path.Combine(dir, "main.triad"), image = Path.Combine(dir, "main.tvm");
+            File.WriteAllText(source, "func main() -> ti<12> { print(\"a\" + \"b\"); return 0; }");
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--tir-budget", "1", "--last-use-reclamation"]));
+            using var output = new StringWriter();
+            var result = new TernaryVmMachine(TernaryVmImageCodec.Parse(File.ReadAllText(image)), output: output).Run(10000);
+            Assert.AreEqual(TernaryVmTrap.TirInstructionLimit, result.Snapshot.Trap);
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--tir-max-steps", "1000", "--last-use-reclamation"]));
+            string original = File.ReadAllText(image);
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--tir-budget", "1000", "--last-use-reclamation"]));
+            Assert.AreEqual(original, File.ReadAllText(image));
+            foreach (string[] args in new string[][] { ["--tir-budget"], ["--tir-budget", "0"],
+                ["--tir-budget", "1000", "--tir-max-steps", "1000"], ["--last-use-reclamation", "--last-use-reclamation"] })
+            {
+                Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, .. args]));
+                Assert.AreEqual(original, File.ReadAllText(image));
+            }
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+}
