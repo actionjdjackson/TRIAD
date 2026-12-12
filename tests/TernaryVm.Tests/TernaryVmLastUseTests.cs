@@ -21,10 +21,10 @@ public sealed class TernaryVmLastUseTests
         return value;
     }
 
-    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false)
+    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false, bool moving = false, bool edges = false)
     {
         using var actual = new StringWriter();
-        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized);
+        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized, moveOwnership: moving, optimizeEdges: edges);
         var vm = new TernaryVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)), output: actual);
         TernaryVmRunResult result;
         int slices = 0;
@@ -45,11 +45,15 @@ public sealed class TernaryVmLastUseTests
         var baseline = Run(program, false, expected.ToString());
         var early = Run(program, true, expected.ToString());
         var optimized = Run(program, false, expected.ToString(), optimized: true);
+        var moved = Run(program, false, expected.ToString(), moving: true);
+        var edgeOptimized = Run(program, false, expected.ToString(), edges: true);
         if (expectedResult.Type != TirType.Void)
         {
             Assert.AreEqual((long)expectedResult.Number, Number(baseline.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(early.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(optimized.Snapshot().Registers[0]));
+            Assert.AreEqual((long)expectedResult.Number, Number(moved.Snapshot().Registers[0]));
+            Assert.AreEqual((long)expectedResult.Number, Number(edgeOptimized.Snapshot().Registers[0]));
         }
         var b = baseline.ManagedHeapDiagnostics!.Value;
         var e = early.ManagedHeapDiagnostics!.Value;
@@ -62,6 +66,17 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(e.PinnedWords, o.PinnedWords);
         Assert.AreEqual(e.PeakLiveWords, o.PeakLiveWords);
         Assert.IsLessThanOrEqualTo(early.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
+        var m = moved.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(o.Allocations, m.Allocations);
+        Assert.AreEqual(o.Reclamations, m.Reclamations);
+        Assert.AreEqual(o.PeakLiveWords, m.PeakLiveWords);
+        Assert.IsLessThanOrEqualTo(optimized.Snapshot().MachineSteps, moved.Snapshot().MachineSteps);
+        var p = edgeOptimized.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(m.Allocations, p.Allocations);
+        Assert.AreEqual(m.Reclamations, p.Reclamations);
+        Assert.AreEqual(m.PinnedWords, p.PinnedWords);
+        Assert.AreEqual(m.PeakLiveWords, p.PeakLiveWords);
+        Assert.IsLessThanOrEqualTo(moved.Snapshot().MachineSteps, edgeOptimized.Snapshot().MachineSteps);
         return (baseline, early);
     }
 
@@ -163,6 +178,95 @@ public sealed class TernaryVmLastUseTests
     }
 
     [TestMethod]
+    public void DeadForwardedOwnersMoveButLiveAliasesAndLiteralCachesRemain()
+    {
+        var program = Program(("entry", new([], [Text("literal", "abc"),
+            new TextFormatOp("fromLiteral", "literal"), new PrintOp("fromLiteral"),
+            new TextConcatOp("a", "literal", "literal"),
+            new TextFormatOp("b", "a"), new PrintOp("a"),
+            new TextFormatOp("c", "b"), new PrintOp("c"),
+            new TextFormatOp("dead", "literal"), new PrintOp("literal")], new ReturnVoid())));
+        using var expected = new StringWriter();
+        _ = new TirInterpreter().Run(program, output: expected);
+        var baseline = Run(program, false, expected.ToString(), optimized: true);
+        var moved = Run(program, false, expected.ToString(), moving: true);
+        Assert.AreEqual(1L, moved.ManagedHeapDiagnostics!.Value.Reclamations);
+        Assert.AreEqual(baseline.ManagedHeapDiagnostics!.Value.PeakLiveWords, moved.ManagedHeapDiagnostics!.Value.PeakLiveWords);
+        Assert.IsLessThan(baseline.Snapshot().MachineSteps, moved.Snapshot().MachineSteps);
+        Assert.IsLessThan(TernaryVmBackend.Compile(program, optimizeOwnership: true).Image.Words.Count,
+            TernaryVmBackend.Compile(program, moveOwnership: true).Image.Words.Count);
+    }
+
+    [TestMethod]
+    public void PureReferencePermutationAndIdentityReduceEdgeWork()
+    {
+        var program = Program(
+            ("entry", new([], [Text("a", "A"), Text("b", "B"), Text("c", "C"),
+                new TextConcatOp("aa", "a", "a"), new TextConcatOp("bb", "b", "b"),
+                new TextConcatOp("cc", "c", "c"), Int("zero", 0), Int("one", 1), Int("limit", 200)],
+                new Branch(new("loop", "aa", "bb", "cc", "zero")))),
+            ("loop", new([new("x", S), new("y", S), new("z", S), new("n", I)],
+                [new PrintOp("x"), new PrintOp("y"), new PrintOp("z"),
+                 new AddOp("next", I, "n", "one"), new Cmp3Op("sign", "next", "limit")],
+                new Switch3("sign", new("loop", "y", "x", "z", "next"), new("exit"), new("exit")))),
+            ("exit", new([], [], new ReturnVoid())));
+        _ = Compare(program);
+        using var expected = new StringWriter();
+        _ = new TirInterpreter().Run(program, output: expected);
+        var baseline = Run(program, false, expected.ToString(), moving: true);
+        var optimized = Run(program, false, expected.ToString(), edges: true);
+        Assert.AreEqual(3L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
+        Assert.IsLessThan(baseline.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
+        var a = TernaryVmBackend.Compile(program, moveOwnership: true);
+        var b = TernaryVmBackend.Compile(program, optimizeEdges: true);
+        Assert.IsLessThan(a.Image.Words.Count, b.Image.Words.Count);
+        Assert.AreEqual(a.StackWords, b.StackWords);
+    }
+
+    [TestMethod]
+    public void IdentityOnMixedDuplicateEdgePreservesAdditionalOwner()
+    {
+        var program = Program(
+            ("entry", new([], [Text("a", "A"), Text("b", "B"), new TextConcatOp("aa", "a", "a"),
+                new TextConcatOp("bb", "b", "b"), Int("zero", 0), Int("one", 1), Int("limit", 4)],
+                new Branch(new("loop", "aa", "bb", "zero")))),
+            ("loop", new([new("x", S), new("y", S), new("n", I)], [new PrintOp("x"), new PrintOp("y"),
+                new AddOp("next", I, "n", "one"), new Cmp3Op("sign", "next", "limit")],
+                new Switch3("sign", new("loop", "x", "x", "next"), new("exit"), new("exit")))),
+            ("exit", new([], [], new ReturnVoid())));
+        _ = Compare(program);
+        using var expected = new StringWriter();
+        _ = new TirInterpreter().Run(program, output: expected);
+        var baseline = Run(program, false, expected.ToString(), moving: true);
+        var optimized = Run(program, false, expected.ToString(), edges: true);
+        Assert.AreEqual(2L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
+        Assert.IsLessThan(baseline.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
+    }
+
+    [TestMethod]
+    public void ThreeCycleBufferPermutationPreservesAliasedStorage()
+    {
+        var buffer = TirType.Buffer(I);
+        var program = Program(
+            ("entry", new([], [Int("zero", 0), Int("one", 1), Int("limit", 6),
+                new AllocOp("a", buffer, "one"), new AllocOp("b", buffer, "one"),
+                new StoreOp("b", "zero", "limit")],
+                new Branch(new("loop", "a", "a", "b", "zero")))),
+            ("loop", new([new("x", buffer), new("y", buffer), new("z", buffer), new("n", I)],
+                [new StoreOp("x", "zero", "n"), new PrintOp("x"), new PrintOp("y"), new PrintOp("z"),
+                 new AddOp("next", I, "n", "one"), new Cmp3Op("sign", "next", "limit")],
+                new Switch3("sign", new("loop", "y", "z", "x", "next"), new("exit"), new("exit")))),
+            ("exit", new([], [], new ReturnVoid())));
+        _ = Compare(program);
+        using var expected = new StringWriter();
+        _ = new TirInterpreter().Run(program, output: expected);
+        var baseline = Run(program, false, expected.ToString(), moving: true);
+        var optimized = Run(program, false, expected.ToString(), edges: true);
+        Assert.AreEqual(2L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
+        Assert.IsLessThan(baseline.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
+    }
+
+    [TestMethod]
     public void CliBudgetAliasRejectsDuplicatesAndPreservesExistingOutput()
     {
         string dir = Path.Combine(Path.GetTempPath(), "triad-last-use-" + Guid.NewGuid().ToString("N"));
@@ -183,6 +287,14 @@ public sealed class TernaryVmLastUseTests
             string optimizedImage = File.ReadAllText(image);
             Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--optimize-ownership", "--optimize-ownership"]));
             Assert.AreEqual(optimizedImage, File.ReadAllText(image));
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--move-ownership"]));
+            string movedImage = File.ReadAllText(image);
+            Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--move-ownership", "--move-ownership"]));
+            Assert.AreEqual(movedImage, File.ReadAllText(image));
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--optimize-edges"]));
+            string edgeImage = File.ReadAllText(image);
+            Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--optimize-edges", "--optimize-edges"]));
+            Assert.AreEqual(edgeImage, File.ReadAllText(image));
             File.WriteAllText(image, original);
             foreach (string[] args in new string[][] { ["--tir-budget"], ["--tir-budget", "0"],
                 ["--tir-budget", "1000", "--tir-max-steps", "1000"], ["--last-use-reclamation", "--last-use-reclamation"] })

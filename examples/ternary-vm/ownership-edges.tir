@@ -1,0 +1,22 @@
+func @main() -> ti<12> {
+entry:
+    %a: string = text.const "A"
+    %b: string = text.const "B"
+    %c: string = text.const "C"
+    %aa: string = text.concat %a, %a
+    %bb: string = text.concat %b, %b
+    %cc: string = text.concat %c, %c
+    %zero: ti<12> = const 0
+    %one: ti<12> = const 1
+    %limit: ti<12> = const 1000
+    br loop(%aa, %bb, %cc, %zero)
+loop(%x: string, %y: string, %z: string, %n: ti<12>):
+    print %x
+    print %y
+    print %z
+    %next: ti<12> = tadd.checked %n, %one
+    %sign: trit = tcmp3 %next, %limit
+    switch3 %sign, loop(%y, %x, %z, %next), done, done
+done:
+    ret %next
+}

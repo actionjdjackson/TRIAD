@@ -1,0 +1,11 @@
+func @main() -> ti<12> {
+entry:
+    %literal: string = text.const "move"
+    %a: string = text.concat %literal, %literal
+    %b: string = text.format %a
+    %c: string = text.format %b
+    %d: string = text.format %c
+    print %d
+    %result: ti<12> = const 0
+    ret %result
+}

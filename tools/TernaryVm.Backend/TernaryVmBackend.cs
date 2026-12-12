@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,6 +90,8 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
+        moveOwnership |= optimizeEdges;
+        optimizeOwnership |= moveOwnership;
         bool managed = (managedMemory || ownershipSlots || lastUseReclamation || optimizeOwnership) && usesBuffers;
         bool owned = (ownershipSlots || lastUseReclamation || optimizeOwnership) && managed;
         bool early = (lastUseReclamation || optimizeOwnership) && owned;
@@ -214,30 +216,61 @@ public static class TernaryVmBackend
         }
         void Edge(BranchTarget edge, EdgeLifetime? lifetime, HashSet<string>? incomingState)
         {
+            var parameters = program.Blocks[edge.Block].Parameters;
+            // A permutation of distinct reference homes preserves the complete
+            // multiset of owners. Identity copies need no work, even on a
+            // mixed edge: any additional destinations still retain their inputs.
+            var sourceHomes = new HashSet<string>(StringComparer.Ordinal);
+            var destinationHomes = new HashSet<string>(StringComparer.Ordinal);
+            bool distinctSources = true;
+            if (optimizeEdges && owned)
+            {
+                for (int i = 0; i < parameters.Count; i++)
+                {
+                    if (!IsReference(parameters[i].Name)) continue;
+                    distinctSources &= sourceHomes.Add(edge.Arguments[i]);
+                    destinationHomes.Add(parameters[i].Name);
+                }
+            }
+            bool permutation = optimizeEdges && owned && distinctSources &&
+                sourceHomes.Count != 0 && sourceHomes.SetEquals(destinationHomes);
+            bool Identity(int i) => optimizeEdges && owned && IsReference(parameters[i].Name) &&
+                edge.Arguments[i] == parameters[i].Name;
             for (int i = 0; i < edge.Arguments.Count; i++)
             {
+                if (Identity(i)) continue;
                 string argument = edge.Arguments[i];
                 int stage = homeWords + i * stagingStride;
                 if (IsReference(argument))
                 {
                     LoadReference(argument);
-                    // Retain every staged owner before replacing any destination.
-                    Line("LI r5, 2189"); Line("SYS 13");
+                    // Non-permutations must retain every non-identity staged
+                    // reference before any destination can lose its old owner.
+                    // Permutation staging is a borrowed snapshot, not an owner.
+                    if (!permutation) { Line("LI r5, 2189"); Line("SYS 13"); }
                     Line($"STSP r2, {stage + 1}");
                 }
                 else Load(argument, 0);
                 Line($"STSP r0, {stage}");
             }
-            var parameters = program.Blocks[edge.Block].Parameters;
             for (int i = 0; i < parameters.Count; i++)
             {
+                if (Identity(i)) continue;
                 int stage = homeWords + i * stagingStride;
                 Line($"LDSP r0, {stage}");
                 if (IsReference(parameters[i].Name))
                 {
                     Line($"LDSP r2, {stage + 1}");
-                    ReplaceReference(parameters[i].Name, borrowed: false);
-                    // Staging is no longer an owner after the transfer.
+                    if (permutation)
+                    {
+                        // All source pairs were captured before any write.
+                        // The destination already owned one of the permuted
+                        // references, so no retain or release is required.
+                        Store(parameters[i].Name);
+                        Line($"STSP r2, {slots[parameters[i].Name] + 1}");
+                    }
+                    else ReplaceReference(parameters[i].Name, borrowed: false);
+                    // Clear staging after the transfer (borrowed or owning).
                     Line("LI r0, 0"); Line($"STSP r0, {stage}"); Line($"STSP r0, {stage + 1}");
                 }
                 else Store(parameters[i].Name);
@@ -376,6 +409,25 @@ public static class TernaryVmBackend
             foreach (var instruction in block.Instructions)
             {
                 Step();
+                // A forwarded string is the same object, not a copy. Move the
+                // source slot's existing owner only when its name dies here,
+                // the destination is empty, and the source is not a literal cache.
+                if (moveOwnership && state is not null && instruction is TextFormatOp forwarded &&
+                    ownership!.Values[forwarded.Dest!].Origin == ReferenceOrigin.ForwardedReference &&
+                    CanClearEarly(forwarded.Operand) && state.Contains(forwarded.Operand) &&
+                    !state.Contains(forwarded.Dest!) && forwarded.Operand != forwarded.Dest &&
+                    ownership.Blocks[name].Instructions[instructionIndex].LastUses.Contains(forwarded.Operand))
+                {
+                    LoadReference(forwarded.Operand);
+                    Store(forwarded.Dest!); Line($"STSP r2, {slots[forwarded.Dest!] + 1}");
+                    // Clear the old pair without releasing the transferred owner.
+                    Line("LI r0, 0"); Line($"STSP r0, {slots[forwarded.Operand]}");
+                    Line($"STSP r0, {slots[forwarded.Operand] + 1}");
+                    state.Remove(forwarded.Operand); state.Add(forwarded.Dest!);
+                    ClearEarly(InstructionClears(ownership.Blocks[name].Instructions[instructionIndex]), state);
+                    instructionIndex++;
+                    continue;
+                }
                 switch (instruction)
                 {
                     case AllocOp a: Allocate(a); break;
