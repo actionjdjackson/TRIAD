@@ -16,7 +16,9 @@ public sealed class TernaryVmCompactCompilerTests
         var compact = TernaryVmBackend.Compile(program, compactReferences: true);
         var staged = TernaryVmBackend.Compile(program, compactStaging: true);
         var directText = TernaryVmBackend.Compile(program, compactText: true);
+        var directBuffer = TernaryVmBackend.Compile(program, compactBuffer: true);
         Assert.AreEqual(staged.StackWords, directText.StackWords);
+        Assert.AreEqual(directText.StackWords, directBuffer.StackWords);
         Assert.IsLessThan(baseline.StackWords, compact.StackWords);
         Assert.AreEqual(Math.Min(staged.StackWords, compact.StackWords), staged.StackWords);
         if (expectedStagingSavedWords is int stagingSaved)
@@ -29,7 +31,7 @@ public sealed class TernaryVmCompactCompilerTests
         long? allocations = null, reclaimed = null;
         long? compactSteps = null;
         int? compactFree = null;
-        foreach (var artifact in new[] { baseline, compact, staged, directText })
+        foreach (var artifact in new[] { baseline, compact, staged, directText, directBuffer })
         {
             using var output = new StringWriter();
             var vm = new TernaryVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)), output: output);

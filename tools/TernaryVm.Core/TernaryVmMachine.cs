@@ -695,6 +695,8 @@ public sealed class TernaryVmMachine
         { ManagedHeapCall((int)selector, nextProgramCounter); return; }
         if (selector is >= 733 and <= 740)
         { CompactTextCall((int)selector, nextProgramCounter); return; }
+        if (selector is >= 1459 and <= 1464)
+        { CompactBufferCall((int)selector, nextProgramCounter); return; }
         ExtendedTextCall(selector, nextProgramCounter);
     }
 
@@ -794,6 +796,82 @@ public sealed class TernaryVmMachine
                     (int)TernaryVmInteger.ToInt64(registers[0]), TernaryVmInteger.ToInt64(registers[2])));
             registers[1] = TernaryVmInteger.FromInt64(0);
         }
+    }
+
+    // r0 = handle (or allocation length), r2 = element tag, r4 = index,
+    // r1 = store value. All descriptor checks precede heap mutation or output.
+    private void CompactBufferCall(int selector, int nextProgramCounter)
+    {
+        if (!compactHeapMode || managedHeap is not { } heap)
+        { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+        const int floatTag = 10000 + 256 * 21 + 6;
+        long tag = TernaryVmInteger.ToInt64(registers[2]);
+        if (!(tag is 1 or 2 || tag == floatTag || tag is >= 101 and <= 127))
+        { SetTrap(TernaryVmTrap.BufferTypeMismatch); return; }
+        int start = 0, length;
+        if (selector == 1459)
+        {
+            long count = TernaryVmInteger.ToInt64(registers[0]);
+            if (count < 0) { SetTrap(TernaryVmTrap.InvalidAllocationSize); return; }
+            if (count > RamWordCount - 2) { SetTrap(TernaryVmTrap.MemoryLimitExceeded); return; }
+            length = (int)count;
+        }
+        else
+        {
+            try
+            {
+                var handle = CompactHeapReference.UnpackFields(registers[0]);
+                if (handle == default) throw new ArgumentException("Null buffer handle.");
+                int size = heap.GetSize(handle);
+                start = handle.Address;
+                if (size < 2) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+                long count = TernaryVmInteger.ToInt64(memory[start]);
+                if (count < 0 || count != size - 2)
+                { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+                if (TernaryVmInteger.ToInt64(memory[start + 1]) != tag)
+                { SetTrap(TernaryVmTrap.BufferTypeMismatch); return; }
+                length = (int)count;
+            }
+            catch (FormatException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            catch (ArgumentException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            catch (InvalidOperationException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        }
+        if (selector is 1459 or 1460)
+        {
+            // Compute canonical F27 zero before allocating. Raw integer zero
+            // is not a valid F27 zero (exponent must be -364).
+            var initial = tag == floatTag
+                ? TritNumber.Parse(TernaryVmInteger.FromInt64(-364, 6).ToString() + new string('0', 21))
+                : TernaryVmInteger.FromInt64(0);
+            if (!TryManagedAllocate(length + 2, false, out var result)) return;
+            memory[result.Address] = TernaryVmInteger.FromInt64(length);
+            memory[result.Address + 1] = TernaryVmInteger.FromInt64(tag);
+            if (selector == 1460)
+                Array.Copy(memory, start + 2, memory, result.Address + 2, length);
+            else if (tag == floatTag)
+                Array.Fill(memory, initial, result.Address + 2, length);
+            registers[0] = CompactHeapReference.PackFields(result);
+        }
+        else if (selector == 1461) registers[0] = TernaryVmInteger.FromInt64(length);
+        else if (selector is 1462 or 1463)
+        {
+            long index = TernaryVmInteger.ToInt64(registers[4]);
+            if (index < 0 || index >= length)
+            { SetTrap(TernaryVmTrap.IndexOutOfBounds); return; }
+            int cell = start + 2 + (int)index;
+            if (selector == 1462) registers[0] = memory[cell];
+            else memory[cell] = registers[1];
+        }
+        else if (selector == 1464)
+        {
+            registers[0] = TernaryVmInteger.FromInt64(start);
+            registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
+            WriteBuffer(nextProgramCounter);
+            if (state != TernaryVmState.Running) return;
+        }
+        registers[1] = TernaryVmInteger.FromInt64(0);
+        registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
+        programCounter = nextProgramCounter;
     }
 
     private void AllocateText(long end,int scalars,int units,TritNumber[] payload,int nextProgramCounter)

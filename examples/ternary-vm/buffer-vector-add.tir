@@ -1,0 +1,33 @@
+func @main() -> ti<12> {
+entry:
+    %n: ti<12> = const 256
+    %zero: ti<12> = const 0
+    %one: ti<12> = const 1
+    %a: buf<ti<12>> = mem.alloc %n
+    %b: buf<ti<12>> = mem.alloc %n
+    %c: buf<ti<12>> = mem.alloc %n
+    br fill(%zero)
+fill(%i: ti<12>):
+    mem.store %a, %i, %i
+    mem.store %b, %i, %one
+    %next: ti<12> = tadd.checked %i, %one
+    %s: trit = tcmp3 %next, %n
+    switch3 %s, fill(%next), add(%zero), add(%zero)
+add(%j: ti<12>):
+    %x: ti<12> = mem.load %a, %j
+    %y: ti<12> = mem.load %b, %j
+    %z: ti<12> = tadd.checked %x, %y
+    mem.store %c, %j, %z
+    %nextj: ti<12> = tadd.checked %j, %one
+    %t: trit = tcmp3 %nextj, %n
+    switch3 %t, add(%nextj), sum(%zero, %zero), sum(%zero, %zero)
+sum(%k: ti<12>, %acc: ti<12>):
+    %v: ti<12> = mem.load %c, %k
+    %total: ti<12> = tadd.checked %acc, %v
+    %nextk: ti<12> = tadd.checked %k, %one
+    %u: trit = tcmp3 %nextk, %n
+    switch3 %u, sum(%nextk, %total), done, done
+done:
+    print %total
+    ret %total
+}
