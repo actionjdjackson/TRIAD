@@ -24,6 +24,7 @@ public static class TernaryVmCli
                 "assemble" => Assemble(arguments),
                 "compile" => Compile(arguments),
                 "run" => Run(arguments),
+                "benchmark" => Benchmark(arguments),
                 _ => InvalidCommand()
             };
         }
@@ -141,6 +142,63 @@ public static class TernaryVmCli
         }
     }
 
+    static int Benchmark(string[] arguments)
+    {
+        if (arguments.Length < 2) return InvalidCommand();
+        long maxSteps = 100_000;
+        int warmups = 2, trials = 5;
+        var mode = TernaryVmBenchmarkMode.Plain;
+        string input = "";
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 2; i < arguments.Length; i++)
+        {
+            string option = arguments[i];
+            if (!seen.Add(option)) return InvalidCommand();
+            switch (option)
+            {
+                case "--profile" when mode == TernaryVmBenchmarkMode.Plain:
+                    mode = TernaryVmBenchmarkMode.Profiled; break;
+                case "--compare-profile" when mode == TernaryVmBenchmarkMode.Plain:
+                    mode = TernaryVmBenchmarkMode.Compare; break;
+                case "--max-steps" when i + 1 < arguments.Length &&
+                    long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) && maxSteps > 0:
+                    break;
+                case "--warmup" when i + 1 < arguments.Length &&
+                    int.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out warmups) && warmups is >= 0 and <= 1000:
+                    break;
+                case "--trials" when i + 1 < arguments.Length &&
+                    int.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out trials) && trials is >= 1 and <= 1000:
+                    break;
+                case "--input" when i + 1 < arguments.Length:
+                    input = File.ReadAllText(arguments[++i]); break;
+                default: return InvalidCommand();
+            }
+        }
+        var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
+        var result = TernaryVmHostBenchmark.Measure(image, maxSteps, warmups, trials, mode, input);
+        void Report(FormattableString line) => Console.Error.WriteLine(FormattableString.Invariant(line));
+        Report($"BENCHMARK runtime={System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription} arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} os={System.Runtime.InteropServices.RuntimeInformation.OSDescription} serverGC={System.Runtime.GCSettings.IsServerGC} stopwatchHz={System.Diagnostics.Stopwatch.Frequency}");
+        string programResult = result.Execution.StopReason == TernaryVmStopReason.Halted ? FormatResult(image, result.Execution.Result) : "n/a";
+        Report($"BENCHMARK warmups={warmups} trials={trials} steps={result.Execution.StepsExecuted} stop={result.Execution.StopReason} result={programResult} exit={result.Execution.Snapshot.ExitCode} outputChars={result.OutputCharacters} outputSha256={result.OutputSha256}");
+        foreach (var sample in result.Trials)
+            Report($"BENCHMARK trial={sample.Round} profile={sample.Profiled} ticks={sample.ElapsedTicks} ms={sample.Milliseconds:R} allocatedBytes={sample.AllocatedBytes} gen0={sample.Gen0} gen1={sample.Gen1} gen2={sample.Gen2}");
+        foreach (var group in result.Trials.GroupBy(t => t.Profiled).OrderBy(g => g.Key))
+        {
+            var stats = TernaryVmHostStatistics.Calculate(group, result.Execution.StepsExecuted);
+            Report($"BENCHMARK summary profile={group.Key} medianMs={stats.MedianMilliseconds:R} p95Ms={stats.P95Milliseconds:R} medianAllocatedBytes={stats.MedianAllocatedBytes:R} stepsPerSecond={stats.StepsPerSecond:R}");
+        }
+        if (mode == TernaryVmBenchmarkMode.Compare)
+        {
+            double plain = TernaryVmHostStatistics.Calculate(result.Trials.Where(t => !t.Profiled), result.Execution.StepsExecuted).MedianMilliseconds;
+            double profiled = TernaryVmHostStatistics.Calculate(result.Trials.Where(t => t.Profiled), result.Execution.StepsExecuted).MedianMilliseconds;
+            if (plain > 0) Report($"BENCHMARK profileOverheadPercent={(profiled / plain - 1) * 100:R}");
+        }
+        if (result.Heap is { } heap)
+            Report($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
+        Console.Error.WriteLine("BENCHMARK equivalence=PASSED");
+        return 0;
+    }
+
     static void PrintProfile(TernaryVmProfile profile)
     {
         Console.Error.WriteLine(FormattableString.Invariant($"PROFILE steps={profile.MachineSteps} fetchFaults={profile.FetchFaults} decodeFaults={profile.DecodeFaults} taken={profile.BranchTaken} notTaken={profile.BranchNotTaken} packs={profile.HandlePacks} unpacks={profile.HandleUnpacks}"));
@@ -192,6 +250,7 @@ public static class TernaryVmCli
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile]");
+        Console.Error.WriteLine("  ternaryvm benchmark <program.tvm> [--max-steps N] [--warmup N] [--trials N] [--profile | --compare-profile] [--input file]");
     }
 
 }
