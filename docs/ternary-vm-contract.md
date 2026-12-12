@@ -223,7 +223,7 @@ protection. `LDSP`/`STSP` must address an allocated stack word between the
 current SP and 4095. `ADJSP` may not move SP above 4096 or below `imageEnd`.
 The monitor is not mapped into RAM.
 
-Opcode 13 is invalid and opcode ID 0 is reserved; ID 26 requires version 2. Reserved fields
+Opcode 13 is invalid in versions 1 and 2; version 3 assigns it to the [trit-field extension](ternary-vm-trit-fields.md). Opcode ID 0 is reserved; ID 26 requires version 2 or later. Reserved fields
 and selectors outside their format trap as `InvalidEncoding`. `TRAP 1` raises
 `ExplicitTrap`; `TRAP 2` raises `TirInstructionLimit`. Buffer traps 10–13
 are defined in [the checked buffer contract](ternary-vm-buffers.md); other trap codes are

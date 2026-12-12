@@ -14,6 +14,7 @@ public enum TernaryVmOpcode
     Remainder = 10,
     MultiplyByThree = 11,
     Compare = 12,
+    Field = 13,
     Branch = 14,
     BranchZero = 15,
     BranchNegative = 16,
@@ -27,6 +28,11 @@ public enum TernaryVmOpcode
     SystemCall = 24,
     Trap = 25,
     Float = 26
+}
+
+public enum TernaryVmFieldFunction
+{
+    Extract = -1, Insert = 1
 }
 
 public enum TernaryVmFloatFunction
@@ -81,7 +87,10 @@ public readonly record struct TernaryVmInstruction(
     int SourceB = 0,
     long Immediate = 0,
     TernaryVmFloatFunction FloatFunction = default,
-    int Mode = 0);
+    int Mode = 0,
+    TernaryVmFieldFunction FieldFunction = default,
+    int FieldStart = 0,
+    int FieldWidth = 0);
 
 public sealed class TernaryVmDecodeException(TernaryVmTrap trap, string message) : Exception(message)
 {

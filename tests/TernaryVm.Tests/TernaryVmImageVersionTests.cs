@@ -11,7 +11,7 @@ public sealed class TernaryVmImageVersionTests
     {
         var words = new TernaryVmAssembler().Assemble("LI r0, 7\nHALT").Words;
         Assert.AreEqual(1,new TernaryVmImage(words).Version);
-        foreach (int version in new[] {1,2})
+        foreach (int version in new[] {1,2,3})
         {
             var image = new TernaryVmImage(words,entryPoint:1,version:version);
             string text = TernaryVmImageCodec.Serialize(image);
@@ -34,13 +34,13 @@ public sealed class TernaryVmImageVersionTests
     public void UnknownOrMalformedVersionsAreRejected()
     {
         var words = new TernaryVmAssembler().Assemble("HALT").Words;
-        foreach (int version in new[] {-1,0,3,int.MaxValue})
+        foreach (int version in new[] {-1,0,4,int.MaxValue})
         {
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>new TernaryVmImage(words,version:version));
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>new TernaryVmAssembler().Assemble("HALT",version));
         }
         string text = TernaryVmImageCodec.Serialize(new TernaryVmImage(words));
-        foreach (string header in new[] {"TRIADVM 0","TRIADVM 3","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
+        foreach (string header in new[] {"TRIADVM 0","TRIADVM 4","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
             Assert.ThrowsExactly<FormatException>(()=>TernaryVmImageCodec.Parse(text.Replace("TRIADVM 1",header)));
     }
 
@@ -48,7 +48,7 @@ public sealed class TernaryVmImageVersionTests
     public void BothProfilesRejectReservedFloatFunction()
     {
         var word = TritNumber.Parse("+++"+new string('0',24));
-        foreach (int version in new[] {1,2})
+        foreach (int version in new[] {1,2,3})
         {
             var image = TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(new TernaryVmImage([word],version:version)));
             var result = new TernaryVmMachine(image).Run(1);
@@ -88,7 +88,7 @@ public sealed class TernaryVmImageVersionTests
             Assert.AreEqual(2,TernaryVmImageCodec.Parse(original).Version);
             foreach (var args in new string[][] {
                 ["assemble",input,"-o",output,"--image-version"],
-                ["assemble",input,"-o",output,"--image-version","3"],
+                ["assemble",input,"-o",output,"--image-version","4"],
                 ["assemble",input,"-o",output,"--version","2"]
             })
             {

@@ -7,12 +7,12 @@ public sealed class TernaryVmAssembler
     public TernaryVmImage Assemble(string source, int? imageVersion = null)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (imageVersion is not (null or 1 or 2))
-            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1 and 2.");
+        if (imageVersion is not (null or 1 or 2 or 3))
+            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2 and 3.");
         var labels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var parsedLines = new List<ParsedLine>();
         int address = 0;
-        bool usesFloat = false;
+        bool usesFloat = false, usesField = false;
         using var reader = new StringReader(source);
 
         string? text;
@@ -39,6 +39,11 @@ public sealed class TernaryVmAssembler
                     continue;
 
                 var parsed = new ParsedLine(lineNumber, address, tokens[0].ToUpperInvariant(), tokens[1..]);
+                if (parsed.Mnemonic is "TEXTRACT" or "TINSERT")
+                {
+                    usesField = true;
+                    if (imageVersion is 1 or 2) throw Error(lineNumber, "Trit-field instructions require image version 3.");
+                }
                 if (parsed.Mnemonic == "FLI" || FloatFunction(parsed.Mnemonic) is not null ||
                     (parsed.Mnemonic == "SYS" && parsed.Operands.Length == 1 && ParseInt64(parsed, parsed.Operands[0]) is >= 4 and <= 13))
                 {
@@ -84,7 +89,7 @@ public sealed class TernaryVmAssembler
             }
         }
 
-        int version = imageVersion ?? (usesFloat ? 2 : 1);
+        int version = imageVersion ?? (usesField ? 3 : usesFloat ? 2 : 1);
         TernaryVmImageCodec.ValidateBranchTargets(words, version);
         return new TernaryVmImage(words, version: version);
     }
@@ -100,6 +105,16 @@ public sealed class TernaryVmAssembler
         }
         switch (line.Mnemonic)
         {
+            case "TEXTRACT":
+            case "TINSERT":
+                RequireCount(line, 4);
+                long start = ParseInt64(line, operands[2]), width = ParseInt64(line, operands[3]);
+                if (start < 0 || start >= 27 || width < 1 || width > 27 - start)
+                    throw Error(line.LineNumber, "Invalid trit-field range; start is 0..26 and width is 1..(27-start).");
+                instruction = new(TernaryVmOpcode.Field, ParseRegister(line, operands[0]), ParseRegister(line, operands[1]),
+                    FieldFunction: line.Mnemonic == "TEXTRACT" ? TernaryVmFieldFunction.Extract : TernaryVmFieldFunction.Insert,
+                    FieldStart: (int)start, FieldWidth: (int)width);
+                break;
             case "HALT":
                 RequireCount(line, 0);
                 instruction = new(TernaryVmOpcode.Halt);

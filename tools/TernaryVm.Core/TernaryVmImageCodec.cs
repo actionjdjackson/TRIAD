@@ -26,7 +26,8 @@ public static class TernaryVmImageCodec
         {
             "TRIADVM 1" => 1,
             "TRIADVM 2" => 2,
-            _ => throw new FormatException("Image header must be 'TRIADVM 1' or 'TRIADVM 2'.")
+            "TRIADVM 3" => 3,
+            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2' or 'TRIADVM 3'.")
         };
 
         string? entryLine = reader.ReadLine();
@@ -38,8 +39,8 @@ public static class TernaryVmImageCodec
         var resultFormat = TernaryVmResultFormat.Raw;
         if (wordsLine is not null && wordsLine.StartsWith("result", StringComparison.Ordinal))
         {
-            if (version != 2 || wordsLine != "result tf<21,6>")
-                throw new FormatException("Only version-2 images support 'result tf<21,6>'.");
+            if (version < 2 || wordsLine != "result tf<21,6>")
+                throw new FormatException("Only version-2 or later images support 'result tf<21,6>'.");
             resultFormat = TernaryVmResultFormat.F27;
             wordsLine = reader.ReadLine();
         }

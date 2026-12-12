@@ -122,6 +122,9 @@ public sealed class TernaryVmMachine
         int nextProgramCounter = programCounter + 1;
         switch (instruction.Opcode)
         {
+            case TernaryVmOpcode.Field:
+                ExecuteField(instruction, nextProgramCounter);
+                return;
             case TernaryVmOpcode.Float:
                 ExecuteFloat(instruction);
                 return;
@@ -212,6 +215,31 @@ public sealed class TernaryVmMachine
                 SetTrap(TernaryVmTrap.InvalidOpcode);
                 return;
         }
+    }
+
+    private void ExecuteField(TernaryVmInstruction instruction, int nextProgramCounter)
+    {
+        // Both operands are captured before any destination update, even rd == rs.
+        var source = registers[instruction.SourceA];
+        var destination = registers[instruction.Destination];
+        TritNumber result;
+        try
+        {
+            result = instruction.FieldFunction switch
+            {
+                TernaryVmFieldFunction.Extract => TritFieldAlu.Extract(source, instruction.FieldStart, instruction.FieldWidth),
+                TernaryVmFieldFunction.Insert => TritFieldAlu.Insert(destination, source, instruction.FieldStart, instruction.FieldWidth),
+                _ => throw new InvalidOperationException("Decoder admitted an unknown field function.")
+            };
+        }
+        catch (ArgumentException)
+        {
+            // Validated instruction bounds leave only checked insertion overflow.
+            SetTrap(TernaryVmTrap.ArithmeticOverflow);
+            return;
+        }
+        registers[instruction.Destination] = result;
+        programCounter = nextProgramCounter;
     }
 
     private void ExecuteFloat(TernaryVmInstruction instruction)
@@ -499,37 +527,37 @@ public sealed class TernaryVmMachine
                 programCounter = nextProgramCounter;
                 state = TernaryVmState.Exited;
                 return;
-            case 4 when ImageVersion == 2:
+            case 4 when ImageVersion >= 2:
                 WriteFloat(nextProgramCounter);
                 return;
-            case 5 when ImageVersion == 2:
+            case 5 when ImageVersion >= 2:
                 WriteBoolean(nextProgramCounter);
                 return;
-            case 6 when ImageVersion == 2:
+            case 6 when ImageVersion >= 2:
                 WriteBuffer(nextProgramCounter);
                 return;
-            case 7 when ImageVersion == 2:
+            case 7 when ImageVersion >= 2:
                 WriteUtf9T(nextProgramCounter);
                 return;
-            case 8 when ImageVersion == 2:
+            case 8 when ImageVersion >= 2:
                 TraverseUtf9T(false, nextProgramCounter);
                 return;
-            case 9 when ImageVersion == 2:
+            case 9 when ImageVersion >= 2:
                 TraverseUtf9T(true, nextProgramCounter);
                 return;
-            case 10 when ImageVersion == 2:
+            case 10 when ImageVersion >= 2:
                 long scalar = TernaryVmInteger.ToInt64(registers[0]);
                 if (scalar < 0 || scalar > UnicodeScalar.Maximum || !UnicodeScalar.IsValid((int)scalar))
                 { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
                 WriteLine(char.ConvertFromUtf32((int)scalar), nextProgramCounter);
                 return;
-            case 11 when ImageVersion == 2:
+            case 11 when ImageVersion >= 2:
                 BinaryUtf9T(false, nextProgramCounter);
                 return;
-            case 12 when ImageVersion == 2:
+            case 12 when ImageVersion >= 2:
                 BinaryUtf9T(true, nextProgramCounter);
                 return;
-            case 13 when ImageVersion == 2:
+            case 13 when ImageVersion >= 2:
                 ExtendedSystemCall(nextProgramCounter);
                 return;
             default:

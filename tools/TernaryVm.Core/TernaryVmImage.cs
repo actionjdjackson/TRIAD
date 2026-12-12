@@ -10,10 +10,10 @@ public sealed class TernaryVmImage
         TernaryVmResultFormat resultFormat = TernaryVmResultFormat.Raw)
     {
         ArgumentNullException.ThrowIfNull(words);
-        if (version is not (1 or 2))
-            throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1 and 2.");
-        if (!Enum.IsDefined(resultFormat) || (resultFormat == TernaryVmResultFormat.F27 && version != 2))
-            throw new ArgumentOutOfRangeException(nameof(resultFormat), "F27 result display requires a version-2 image.");
+        if (version is not (1 or 2 or 3))
+            throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1, 2 and 3.");
+        if (!Enum.IsDefined(resultFormat) || (resultFormat == TernaryVmResultFormat.F27 && version < 2))
+            throw new ArgumentOutOfRangeException(nameof(resultFormat), "F27 result display requires a version-2 or later image.");
         ResultFormat = resultFormat;
         Version = version;
         this.words = words.ToArray();

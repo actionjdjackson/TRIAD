@@ -62,43 +62,40 @@ public static class CompactHeapReference
         return DecodeFields(Unsigned(address, AddressRadix), Unsigned(generation, GenerationRadix));
     }
 
-    /// <summary>Encode fields separately, without constructing a whole-word integer.</summary>
+    /// <summary>Construct exact-width centered fields and route them through
+    /// the shared ALU. No whole-word arithmetic or string conversion.</summary>
     public static TritNumber PackFields(HeapHandle handle)
     {
         ValidateHandle(handle);
-        Span<char> digits = stackalloc char[WordTrits];
-        WriteField(digits[..GenerationTrits], handle.Generation);
-        WriteField(digits[GenerationTrits..], handle.Address);
-        return TritNumber.Parse(new string(digits));
+        var address = WriteField(handle.Address, AddressTrits);
+        var generation = WriteField(handle.Generation, GenerationTrits);
+        return TritFieldAlu.Pack(address, generation);
     }
 
-    // Unsigned base-three to balanced digits modulo 3^width. Discard the
+    // Unsigned host scalar to balanced digits modulo 3^width. Discard the
     // final carry intentionally: it is exactly the centered-residue mapping.
-    private static void WriteField(Span<char> digits, long value)
+    // This conversion is separate from the digit-routing ALU operation.
+    private static TritNumber WriteField(long value, int width)
     {
-        for (int i = digits.Length - 1; i >= 0; i--)
+        Span<sbyte> digits = stackalloc sbyte[width];
+        for (int i = 0; i < width; i++)
         {
             long remainder = value % 3;
             value /= 3;
-            if (remainder == 2) { digits[i] = '-'; value++; }
-            else digits[i] = remainder == 0 ? '0' : '+';
+            if (remainder == 2) { digits[i] = -1; value++; }
+            else digits[i] = (sbyte)remainder;
         }
+        return TritNumber.FromLeastSignificantFirst(digits);
     }
 
-    /// <summary>Decode independent trit fields without converting the full word.</summary>
+    /// <summary>Route independent trit fields through the shared ALU, then
+    /// interpret their centered values as unsigned host scalars.</summary>
     public static HeapHandle UnpackFields(TritNumber word)
     {
         ValidateWord(word);
-        return DecodeFields(Unsigned(ReadField(word, 0, AddressTrits), AddressRadix),
-            Unsigned(ReadField(word, AddressTrits, GenerationTrits), GenerationRadix));
-    }
-
-    private static long ReadField(TritNumber word, int start, int width)
-    {
-        long value = 0;
-        for (int i = start + width - 1; i >= start; i--)
-            value = value * 3 + word.GetDigit(i);
-        return value;
+        var (address, generation) = TritFieldAlu.Unpack(word, AddressTrits);
+        return DecodeFields(Unsigned(TernaryVmInteger.ToInt64(address), AddressRadix),
+            Unsigned(TernaryVmInteger.ToInt64(generation), GenerationRadix));
     }
 
     /// <summary>Advance a compact generation counter without wrapping. Zero

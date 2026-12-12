@@ -12,12 +12,24 @@ public static class TernaryVmInstructionCodec
 
         if (opcode != TernaryVmOpcode.Float && (instruction.FloatFunction != default || instruction.Mode != 0))
             throw new ArgumentException("Integer instruction contains float extension fields.", nameof(instruction));
+        if (opcode != TernaryVmOpcode.Field && (instruction.FieldFunction != default || instruction.FieldStart != 0 || instruction.FieldWidth != 0))
+            throw new ArgumentException("Instruction contains unused field operands.", nameof(instruction));
         var digits = new char[InstructionWidth];
         Array.Fill(digits, '0');
         WriteBalanced(digits, 0, 3, (int)opcode - 13);
 
         switch (opcode)
         {
+            case TernaryVmOpcode.Field:
+                EnsureUnused(instruction, true, false, nameof(instruction), registers: 2);
+                if (!Enum.IsDefined(instruction.FieldFunction) || !ValidField(instruction.FieldStart, instruction.FieldWidth))
+                    throw new ArgumentOutOfRangeException(nameof(instruction), "Invalid field function or range.");
+                WriteBalanced(digits, 3, 1, (int)instruction.FieldFunction);
+                WriteRegister(digits, 4, instruction.Destination);
+                WriteRegister(digits, 6, instruction.SourceA);
+                WriteBalanced(digits, 8, 3, instruction.FieldStart - 13);
+                WriteBalanced(digits, 11, 3, instruction.FieldWidth - 14);
+                break;
             case TernaryVmOpcode.Float:
                 ValidateFloat(instruction);
                 WriteBalanced(digits, 3, 3, (int)instruction.FloatFunction - 13);
@@ -109,18 +121,19 @@ public static class TernaryVmInstructionCodec
     public static TernaryVmInstruction Decode(TritNumber word, int imageVersion = 1)
     {
         ArgumentNullException.ThrowIfNull(word);
-        if (imageVersion is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(imageVersion));
+        if (imageVersion is not (1 or 2 or 3)) throw new ArgumentOutOfRangeException(nameof(imageVersion));
         if (word.Width != InstructionWidth)
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "VM instruction words must contain exactly 27 trits.");
 
         string digits = word.ToString();
         int opcodeId = checked((int)ReadBalanced(digits, 0, 3) + 13);
-        if (opcodeId is 0 or 13 || opcodeId == 26 && imageVersion == 1 || !Enum.IsDefined(typeof(TernaryVmOpcode), opcodeId))
+        if (opcodeId == 0 || opcodeId == 13 && imageVersion < 3 || opcodeId == 26 && imageVersion == 1 || !Enum.IsDefined(typeof(TernaryVmOpcode), opcodeId))
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Invalid VM opcode ID {opcodeId}.");
 
         var opcode = (TernaryVmOpcode)opcodeId;
         return opcode switch
         {
+            TernaryVmOpcode.Field => DecodeField(digits),
             TernaryVmOpcode.Float => DecodeFloat(digits),
             TernaryVmOpcode.Halt => DecodeNoOperand(opcode, digits),
             TernaryVmOpcode.LoadImmediate => DecodeRi(opcode, digits),
@@ -140,6 +153,34 @@ public static class TernaryVmInstructionCodec
             TernaryVmOpcode.SystemCall => DecodeSystemCall(opcode, digits, imageVersion),
             _ => throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, $"Unsupported VM opcode {opcode}.")
         };
+    }
+
+    private static bool ValidField(int start, int width) =>
+        start >= 0 && start < InstructionWidth && width >= 1 && width <= InstructionWidth - start;
+
+    private static TernaryVmInstruction DecodeField(string digits)
+    {
+        var function = (TernaryVmFieldFunction)ReadBalanced(digits, 3, 1);
+        if (!Enum.IsDefined(function))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, "Reserved trit-field function.");
+        RequireZero(digits, 14, 13);
+        int start = (int)ReadBalanced(digits, 8, 3) + 13;
+        int width = (int)ReadBalanced(digits, 11, 3) + 14;
+        if (!ValidField(start, width))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid trit-field range.");
+        return new(TernaryVmOpcode.Field, ReadRegister(digits, 4), ReadRegister(digits, 6),
+            FieldFunction: function, FieldStart: start, FieldWidth: width);
+    }
+
+    // Canonical assembly rendering for the field extension. The VM currently
+    // has no general disassembler; do not pretend to format unrelated opcodes.
+    public static string FormatField(TernaryVmInstruction instruction)
+    {
+        if (instruction.Opcode != TernaryVmOpcode.Field)
+            throw new ArgumentException("Expected a field instruction.", nameof(instruction));
+        _ = Encode(instruction);
+        string mnemonic = instruction.FieldFunction == TernaryVmFieldFunction.Extract ? "TEXTRACT" : "TINSERT";
+        return FormattableString.Invariant($"{mnemonic} r{instruction.Destination}, r{instruction.SourceA}, {instruction.FieldStart}, {instruction.FieldWidth}");
     }
 
     private static bool FloatBinary(TernaryVmFloatFunction function) =>
@@ -251,7 +292,7 @@ public static class TernaryVmInstructionCodec
     private static TernaryVmInstruction DecodeSystemCall(TernaryVmOpcode opcode, string digits, int imageVersion)
     {
         long serviceId = ReadBalanced(digits, 3, 2);
-        if (imageVersion == 2)
+        if (imageVersion >= 2)
         {
             long extension = ReadBalanced(digits, 5, 1);
             serviceId += 9 * extension;

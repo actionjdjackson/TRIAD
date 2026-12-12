@@ -48,7 +48,9 @@ public sealed class TritNumber : IEquatable<TritNumber>
 
     internal ReadOnlySpan<sbyte> LeastSignificantFirst => digits;
 
-    internal static TritNumber FromLeastSignificantFirst(ReadOnlySpan<sbyte> values) => new(values);
+    /// <summary>Create an immutable word from validated balanced digits, low trit first.
+    /// The input is copied; subsequent changes to the source cannot affect the word.</summary>
+    public static TritNumber FromLeastSignificantFirst(ReadOnlySpan<sbyte> values) => new(values);
 
     public override string ToString()
     {
