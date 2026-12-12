@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,16 +90,19 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
+        optimizeEdges |= reuseScalarSlots;
         moveOwnership |= optimizeEdges;
         optimizeOwnership |= moveOwnership;
         bool managed = (managedMemory || ownershipSlots || lastUseReclamation || optimizeOwnership) && usesBuffers;
         bool owned = (ownershipSlots || lastUseReclamation || optimizeOwnership) && managed;
         bool early = (lastUseReclamation || optimizeOwnership) && owned;
         bool optimize = optimizeOwnership && owned;
-        var ownership = owned ? OwnershipAnalysis.Analyze(validated) : null;
-        bool IsReference(string name) => ownership?.Values[name].IsReference == true;
+        var ownership = owned || reuseScalarSlots ? OwnershipAnalysis.Analyze(validated) : null;
+        bool IsReference(string name) => owned && ownership?.Values[name].IsReference == true;
         int homeWords = slots.Count;
-        if (owned)
+        if (reuseScalarSlots)
+            homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned);
+        else if (owned)
         {
             homeWords = 0;
             foreach (string name in slots.Keys.ToArray())
@@ -110,7 +113,7 @@ public static class TernaryVmBackend
         }
         if (managed) imageVersion = 2;
 
-        // Conservative baseline: each SSA value has a permanent spill home.
+        // Reference homes remain permanent; scalar homes may be colored.
         // Edge staging implements simultaneous copies even on cyclic backedges.
         int staging = program.Blocks.Values.Max(b => b.Parameters.Count);
         int stagingStride = owned ? 2 : 1;

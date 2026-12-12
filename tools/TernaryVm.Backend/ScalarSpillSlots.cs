@@ -1,0 +1,72 @@
+using Triad.Tir;
+
+namespace Triad.TernaryVm;
+
+/// <summary>Deterministic interference coloring of single-word SSA spill homes.</summary>
+internal static class ScalarSpillSlots
+{
+    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned)
+    {
+        string[] names = slots.Keys.ToArray();
+        var graph = names.Where(n => !report.Values[n].IsReference)
+            .ToDictionary(n => n, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
+        void Interfere(string name, IEnumerable<string> live)
+        {
+            if (!graph.TryGetValue(name, out var neighbors)) return;
+            foreach (string other in live)
+                if (name != other && graph.TryGetValue(other, out var reverse))
+                {
+                    neighbors.Add(other);
+                    reverse.Add(name);
+                }
+        }
+        void Clique(IEnumerable<string> live)
+        {
+            string[] scalars = live.Where(graph.ContainsKey).Distinct(StringComparer.Ordinal).ToArray();
+            foreach (string name in scalars) Interfere(name, scalars);
+        }
+        foreach (var (label, block) in program.Blocks)
+        {
+            var life = report.Blocks[label];
+            // Even unused parameters are written by the parallel-copy emitter.
+            // Their writes must preserve every directly live value at entry.
+            Clique(life.Entry.Concat(block.Parameters.Select(p => p.Name)));
+            Clique(life.BeforeTerminator);
+            for (int i = 0; i < block.Instructions.Count; i++)
+            {
+                var point = life.Instructions[i];
+                Clique(point.Before);
+                Clique(point.After);
+                // A dead definition still writes its home. Conservatively keep
+                // operands distinct from the result throughout lowering, too.
+                if (block.Instructions[i].Dest is { } dest)
+                {
+                    Interfere(dest, point.Before);
+                    Interfere(dest, point.After);
+                }
+            }
+        }
+        // Reserve reference homes, including literal caches, permanently and
+        // disjointly. Their relative order is unchanged. No ownership analysis
+        // may mistake a scalar write for an ownership-slot transition.
+        int reserved = 0;
+        foreach (string name in names.Where(n => report.Values[n].IsReference))
+        {
+            slots[name] = reserved;
+            reserved = checked(reserved + (owned ? 2 : 1));
+        }
+        var colors = new Dictionary<string, int>(StringComparer.Ordinal);
+        int count = 0;
+        // Largest degree first; stable original definition order breaks ties.
+        foreach (string name in names.Where(graph.ContainsKey).OrderByDescending(n => graph[n].Count))
+        {
+            var used = graph[name].Where(colors.ContainsKey).Select(n => colors[n]).ToHashSet();
+            int color = 0;
+            while (used.Contains(color)) color++;
+            colors.Add(name, color);
+            slots[name] = checked(reserved + color);
+            count = Math.Max(count, color + 1);
+        }
+        return checked(reserved + count);
+    }
+}

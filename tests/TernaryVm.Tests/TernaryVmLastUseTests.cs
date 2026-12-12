@@ -21,10 +21,10 @@ public sealed class TernaryVmLastUseTests
         return value;
     }
 
-    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false, bool moving = false, bool edges = false)
+    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false, bool moving = false, bool edges = false, bool reuse = false)
     {
         using var actual = new StringWriter();
-        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized, moveOwnership: moving, optimizeEdges: edges);
+        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized, moveOwnership: moving, optimizeEdges: edges, reuseScalarSlots: reuse);
         var vm = new TernaryVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)), output: actual);
         TernaryVmRunResult result;
         int slices = 0;
@@ -47,6 +47,7 @@ public sealed class TernaryVmLastUseTests
         var optimized = Run(program, false, expected.ToString(), optimized: true);
         var moved = Run(program, false, expected.ToString(), moving: true);
         var edgeOptimized = Run(program, false, expected.ToString(), edges: true);
+        var reused = Run(program, false, expected.ToString(), reuse: true);
         if (expectedResult.Type != TirType.Void)
         {
             Assert.AreEqual((long)expectedResult.Number, Number(baseline.Snapshot().Registers[0]));
@@ -54,6 +55,7 @@ public sealed class TernaryVmLastUseTests
             Assert.AreEqual((long)expectedResult.Number, Number(optimized.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(moved.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(edgeOptimized.Snapshot().Registers[0]));
+            Assert.AreEqual((long)expectedResult.Number, Number(reused.Snapshot().Registers[0]));
         }
         var b = baseline.ManagedHeapDiagnostics!.Value;
         var e = early.ManagedHeapDiagnostics!.Value;
@@ -77,6 +79,14 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(m.PinnedWords, p.PinnedWords);
         Assert.AreEqual(m.PeakLiveWords, p.PeakLiveWords);
         Assert.IsLessThanOrEqualTo(moved.Snapshot().MachineSteps, edgeOptimized.Snapshot().MachineSteps);
+        var q = reused.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(p.Allocations, q.Allocations);
+        Assert.AreEqual(p.Reclamations, q.Reclamations);
+        Assert.AreEqual(p.PinnedWords, q.PinnedWords);
+        Assert.AreEqual(p.PeakLiveWords, q.PeakLiveWords);
+        Assert.AreEqual(edgeOptimized.Snapshot().MachineSteps, reused.Snapshot().MachineSteps);
+        Assert.IsLessThanOrEqualTo(TernaryVmBackend.Compile(program, optimizeEdges: true).StackWords,
+            TernaryVmBackend.Compile(program, reuseScalarSlots: true).StackWords);
         return (baseline, early);
     }
 
@@ -295,6 +305,10 @@ public sealed class TernaryVmLastUseTests
             string edgeImage = File.ReadAllText(image);
             Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--optimize-edges", "--optimize-edges"]));
             Assert.AreEqual(edgeImage, File.ReadAllText(image));
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--reuse-scalar-slots"]));
+            string reusedImage = File.ReadAllText(image);
+            Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--reuse-scalar-slots", "--reuse-scalar-slots"]));
+            Assert.AreEqual(reusedImage, File.ReadAllText(image));
             File.WriteAllText(image, original);
             foreach (string[] args in new string[][] { ["--tir-budget"], ["--tir-budget", "0"],
                 ["--tir-budget", "1000", "--tir-max-steps", "1000"], ["--last-use-reclamation", "--last-use-reclamation"] })

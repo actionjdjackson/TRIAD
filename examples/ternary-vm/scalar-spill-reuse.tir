@@ -1,0 +1,46 @@
+func @main() -> ti<12> {
+entry:
+    %one: ti<12> = const 1
+    %v0: ti<12> = const 0
+    %v1: ti<12> = tadd.checked %v0, %one
+    %v2: ti<12> = tadd.checked %v1, %one
+    %v3: ti<12> = tadd.checked %v2, %one
+    %v4: ti<12> = tadd.checked %v3, %one
+    %v5: ti<12> = tadd.checked %v4, %one
+    %v6: ti<12> = tadd.checked %v5, %one
+    %v7: ti<12> = tadd.checked %v6, %one
+    %v8: ti<12> = tadd.checked %v7, %one
+    %v9: ti<12> = tadd.checked %v8, %one
+    %v10: ti<12> = tadd.checked %v9, %one
+    %v11: ti<12> = tadd.checked %v10, %one
+    %v12: ti<12> = tadd.checked %v11, %one
+    %v13: ti<12> = tadd.checked %v12, %one
+    %v14: ti<12> = tadd.checked %v13, %one
+    %v15: ti<12> = tadd.checked %v14, %one
+    %v16: ti<12> = tadd.checked %v15, %one
+    %v17: ti<12> = tadd.checked %v16, %one
+    %v18: ti<12> = tadd.checked %v17, %one
+    %v19: ti<12> = tadd.checked %v18, %one
+    %v20: ti<12> = tadd.checked %v19, %one
+    %v21: ti<12> = tadd.checked %v20, %one
+    %v22: ti<12> = tadd.checked %v21, %one
+    %v23: ti<12> = tadd.checked %v22, %one
+    %v24: ti<12> = tadd.checked %v23, %one
+    %v25: ti<12> = tadd.checked %v24, %one
+    %v26: ti<12> = tadd.checked %v25, %one
+    %v27: ti<12> = tadd.checked %v26, %one
+    %v28: ti<12> = tadd.checked %v27, %one
+    %v29: ti<12> = tadd.checked %v28, %one
+    %v30: ti<12> = tadd.checked %v29, %one
+    %v31: ti<12> = tadd.checked %v30, %one
+    %v32: ti<12> = tadd.checked %v31, %one
+    %v33: ti<12> = tadd.checked %v32, %one
+    %v34: ti<12> = tadd.checked %v33, %one
+    %v35: ti<12> = tadd.checked %v34, %one
+    %v36: ti<12> = tadd.checked %v35, %one
+    %v37: ti<12> = tadd.checked %v36, %one
+    %v38: ti<12> = tadd.checked %v37, %one
+    %v39: ti<12> = tadd.checked %v38, %one
+    %v40: ti<12> = tadd.checked %v39, %one
+    ret %v40
+}
