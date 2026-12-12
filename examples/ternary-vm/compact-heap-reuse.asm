@@ -1,0 +1,27 @@
+ADJSP -16
+LI r0, 4080
+LI r5, 2202
+SYS 13
+LI r8, 10000
+loop:
+LI r0, 4
+LI r5, 2196
+SYS 13
+LI r4, 0
+LI r1, 0
+LI r5, 2199
+SYS 13
+LI r0, 0
+LI r4, 0
+LI r1, 0
+LI r5, 2199
+SYS 13
+ADDI r8, r8, -1
+BRP r8, loop
+LI r5, 2193
+SYS 13
+LI r0, 9
+LI r5, 2192
+SYS 13
+ADJSP 16
+HALT

@@ -53,7 +53,8 @@ public enum TernaryVmTrap
     InvalidAllocationSize,
     MemoryLimitExceeded,
     IndexOutOfBounds,
-    BufferTypeMismatch
+    BufferTypeMismatch,
+    HeapGenerationExhausted
 }
 
 public enum TernaryVmState

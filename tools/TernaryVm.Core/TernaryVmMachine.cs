@@ -17,6 +17,8 @@ public sealed class TernaryVmMachine
     private TernaryHeapAllocator? managedHeap;
     private int heapCeiling;
     private bool legacyHeapWritten;
+    private bool compactHeapMode;
+    private readonly long compactGenerationLimit;
 
     public HeapDiagnostics? ManagedHeapDiagnostics => managedHeap?.Diagnostics();
     public IReadOnlyList<HeapBlockSnapshot> ManagedHeapBlocks => managedHeap?.Snapshot() ?? Array.Empty<HeapBlockSnapshot>();
@@ -30,8 +32,12 @@ public sealed class TernaryVmMachine
     private AluMetrics aluMetrics;
     private TernaryFloatAluMetrics floatMetrics;
 
-    public TernaryVmMachine(TernaryVmImage image, TextReader? input = null, TextWriter? output = null)
+    public TernaryVmMachine(TernaryVmImage image, TextReader? input = null, TextWriter? output = null,
+        long compactGenerationLimit = CompactHeapReference.MaximumGeneration)
     {
+        if (compactGenerationLimit < 1 || compactGenerationLimit > CompactHeapReference.MaximumGeneration)
+            throw new ArgumentOutOfRangeException(nameof(compactGenerationLimit));
+        this.compactGenerationLimit = compactGenerationLimit;
         ArgumentNullException.ThrowIfNull(image);
         this.input = input ?? Console.In;
         this.output = output ?? Console.Out;
@@ -683,7 +689,9 @@ public sealed class TernaryVmMachine
     private void ExtendedSystemCall(int nextProgramCounter)
     {
         long selector=TernaryVmInteger.ToInt64(registers[5]);
-        if (selector is >= 2188 and <= 2195)
+        if (selector is >= 2196 and <= 2203 && selector != 2202)
+        { CompactHeapCall((int)selector, nextProgramCounter); return; }
+        if (selector is >= 2188 and <= 2195 || selector == 2202)
         { ManagedHeapCall((int)selector, nextProgramCounter); return; }
         if(selector is not (730 or 731 or 732)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
         long end=TernaryVmInteger.ToInt64(registers[3]);
@@ -769,6 +777,8 @@ public sealed class TernaryVmMachine
     {
         handle = default;
         var heap = managedHeap!;
+        if (compactHeapMode && heap.Diagnostics().Allocations >= compactGenerationLimit)
+        { SetTrap(TernaryVmTrap.HeapGenerationExhausted); return false; }
         if (heap.Diagnostics().Allocations >= TernaryVmInteger.MaximumForWidth(TernaryVmInteger.WordWidth) ||
             !heap.TryAllocate(words, out handle, pinned))
         { SetTrap(TernaryVmTrap.MemoryLimitExceeded); return false; }
@@ -781,12 +791,13 @@ public sealed class TernaryVmMachine
     private void ManagedHeapCall(int selector, int nextProgramCounter)
     {
         long value = TernaryVmInteger.ToInt64(registers[0]);
-        if (selector == 2194)
+        if (selector is 2194 or 2202)
         {
             if (managedHeap is not null || legacyHeapWritten)
             { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
             if (value < imageEnd || value > stackPointer)
             { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            compactHeapMode = selector == 2202;
             heapCeiling = (int)value;
             managedHeap = new TernaryHeapAllocator(imageEnd, heapCeiling);
             registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
@@ -868,6 +879,83 @@ public sealed class TernaryVmMachine
             catch (OverflowException) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
         }
         registers[1] = TernaryVmInteger.FromInt64(0);
+        programCounter = nextProgramCounter;
+    }
+
+    // Compact services are opt-in through 2202. Legacy services remain usable
+    // in compact mode, but all allocation paths share the bounded counter.
+    private void CompactHeapCall(int selector, int nextProgramCounter)
+    {
+        if (!compactHeapMode || managedHeap is not { } heap)
+        { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+        var zero = TernaryVmInteger.FromInt64(0);
+        try
+        {
+            if (selector is 2196 or 2200)
+            {
+                long words = TernaryVmInteger.ToInt64(registers[0]);
+                if (words <= 0) { SetTrap(TernaryVmTrap.InvalidAllocationSize); return; }
+                if (words > RamWordCount) { SetTrap(TernaryVmTrap.MemoryLimitExceeded); return; }
+                if (!TryManagedAllocate((int)words, selector == 2200, out var allocated)) return;
+                registers[0] = CompactHeapReference.PackFields(allocated);
+                registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
+            }
+            else if (selector == 2203)
+            {
+                // Bridge from the existing raw address/generation ABI.
+                long address = TernaryVmInteger.ToInt64(registers[0]);
+                if (address < 0 || address >= RamWordCount)
+                { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+                var handle = new HeapHandle((int)address, TernaryVmInteger.ToInt64(registers[2]));
+                var packed = CompactHeapReference.PackFields(handle);
+                if (handle != default) _ = heap.GetSize(handle);
+                registers[0] = packed;
+            }
+            else
+            {
+                var incoming = CompactHeapReference.UnpackFields(registers[0]);
+                int incomingSize = incoming == default ? 0 : heap.GetSize(incoming);
+                if (selector == 2199)
+                {
+                    long mode = TernaryVmInteger.ToInt64(registers[1]);
+                    if (mode is not (0 or 1)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+                    if (!TryGetStackAddress(TernaryVmInteger.ToInt64(registers[4]), out int slot))
+                    { SetTrap(TernaryVmTrap.StackBounds); return; }
+                    var outgoing = CompactHeapReference.UnpackFields(memory[slot]);
+                    int outgoingSize = outgoing == default ? 0 : heap.GetSize(outgoing);
+                    // A transfer of the same identity requires a separate owner.
+                    // Reject the provably invalid single-owner case before mutation.
+                    if (mode == 0 && incoming != default && incoming == outgoing &&
+                        heap.Snapshot().Any(b => b.Address == incoming.Address &&
+                            b.State == HeapBlockState.Managed && b.References == 1))
+                    { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+                    if (mode == 1 && incoming != default) heap.Retain(incoming);
+                    if (outgoing != default && heap.Release(outgoing))
+                        Array.Fill(memory, zero, outgoing.Address, outgoingSize);
+                    memory[slot] = registers[0];
+                }
+                else if (selector == 2197)
+                {
+                    if (incoming != default) heap.Retain(incoming);
+                }
+                else if (selector == 2198)
+                {
+                    if (incoming != default && heap.Release(incoming))
+                        Array.Fill(memory, zero, incoming.Address, incomingSize);
+                }
+                else if (selector == 2201)
+                {
+                    registers[0] = TernaryVmInteger.FromInt64(incoming.Address);
+                    registers[2] = TernaryVmInteger.FromInt64(incoming.Generation);
+                }
+                else { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+            }
+        }
+        catch (FormatException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        catch (ArgumentException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        catch (InvalidOperationException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        catch (OverflowException) { SetTrap(TernaryVmTrap.ArithmeticOverflow); return; }
+        registers[1] = zero;
         programCounter = nextProgramCounter;
     }
 
