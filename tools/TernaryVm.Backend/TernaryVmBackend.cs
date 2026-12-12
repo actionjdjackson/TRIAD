@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,19 +90,22 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
+        compactReferences |= compactStaging;
+        reuseReferenceSlots |= compactReferences;
         reuseScalarSlots |= reuseReferenceSlots;
         optimizeEdges |= reuseScalarSlots;
         moveOwnership |= optimizeEdges;
         optimizeOwnership |= moveOwnership;
         bool managed = (managedMemory || ownershipSlots || lastUseReclamation || optimizeOwnership) && usesBuffers;
         bool owned = (ownershipSlots || lastUseReclamation || optimizeOwnership) && managed;
+        bool compact = compactReferences && owned;
         bool early = (lastUseReclamation || optimizeOwnership) && owned;
         bool optimize = optimizeOwnership && owned;
         var ownership = owned || reuseScalarSlots ? OwnershipAnalysis.Analyze(validated) : null;
         bool IsReference(string name) => owned && ownership?.Values[name].IsReference == true;
         int homeWords = slots.Count;
         if (reuseScalarSlots)
-            homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned, reuseReferenceSlots && owned);
+            homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned, reuseReferenceSlots && owned, compact ? 1 : 2);
         else if (owned)
         {
             homeWords = 0;
@@ -117,7 +120,9 @@ public static class TernaryVmBackend
         // Reference homes remain permanent; scalar homes may be colored.
         // Edge staging implements simultaneous copies even on cyclic backedges.
         int staging = program.Blocks.Values.Max(b => b.Parameters.Count);
-        int stagingStride = owned ? 2 : 1;
+        // Compact handles and scalars each fit in one word. Paired mode
+        // and the Phase 3E.3 comparison mode keep their original stride.
+        int stagingStride = owned && !(compact && compactStaging) ? 2 : 1;
         int scratch = checked(homeWords + staging * stagingStride);
         int frame = checked(scratch + (owned ? 1 : 0));
         if (frame >= TernaryVmMachine.RamWordCount)
@@ -126,20 +131,32 @@ public static class TernaryVmBackend
             .ToDictionary(p => p.n, p => p.label, StringComparer.Ordinal);
         var text = new StringBuilder();
         void Line(string line) => text.AppendLine(line);
-        void Load(string name, int register) => Line($"LDSP r{register}, {slots[name]}");
+        void LoadRaw(string name, int register) => Line($"LDSP r{register}, {slots[name]}");
+        void CompactCall(int selector) { Line($"LI r5, {selector}"); Line("SYS 13"); }
+        void Load(string name, int register)
+        {
+            if (!compact || !IsReference(name)) { LoadRaw(name, register); return; }
+            // Legacy text services expect two raw addresses in r0/r2.
+            // Decode clobbers r0/r1/r2/r5; r6 is free at these load sites.
+            if (register == 2) Line("MOV r6, r0");
+            else if (register != 0) throw new NotSupportedException("Unexpected compact reference operand register.");
+            LoadRaw(name, 0); CompactCall(2201);
+            if (register == 2) { Line("MOV r2, r0"); Line("MOV r0, r6"); }
+        }
         void Store(string name) => Line($"STSP r0, {slots[name]}");
         void LoadReference(string name)
         {
-            Load(name, 0);
-            Line($"LDSP r2, {slots[name] + 1}");
+            if (compact) { LoadRaw(name, 0); CompactCall(2201); }
+            else { LoadRaw(name, 0); Line($"LDSP r2, {slots[name] + 1}"); }
         }
         // The monitor atomically replaces a paired slot. Borrowed inputs are
         // retained before the old owner is released; fresh inputs transfer ownership.
-        void ReplaceReference(string name, bool borrowed)
+        void ReplaceReference(string name, bool borrowed, bool packed = false)
         {
+            if (compact && !packed) CompactCall(2203);
             Line($"LI r4, {slots[name]}");
             Line($"LI r1, {(borrowed ? 1 : 0)}");
-            Line("LI r5, 2195"); Line("SYS 13");
+            CompactCall(compact ? 2199 : 2195);
         }
         // Pinned literal homes are also lazy caches. Never clear them early:
         // repeated execution would allocate another permanent literal each time.
@@ -205,7 +222,7 @@ public static class TernaryVmBackend
             foreach (string name in names.Where(CanClearEarly).Distinct(StringComparer.Ordinal).OrderBy(n => slots[n]))
             {
                 if (state is not null && !state.Remove(name)) continue;
-                Line("LI r0, 0"); Line("LI r2, 0"); ReplaceReference(name, borrowed: false);
+                Line("LI r0, 0"); if (!compact) Line("LI r2, 0"); ReplaceReference(name, borrowed: false, packed: compact);
             }
         }
         int serial = 0;
@@ -247,12 +264,12 @@ public static class TernaryVmBackend
                 int stage = homeWords + i * stagingStride;
                 if (IsReference(argument))
                 {
-                    LoadReference(argument);
+                    if (compact) LoadRaw(argument, 0); else LoadReference(argument);
                     // Non-permutations must retain every non-identity staged
                     // reference before any destination can lose its old owner.
                     // Permutation staging is a borrowed snapshot, not an owner.
-                    if (!permutation) { Line("LI r5, 2189"); Line("SYS 13"); }
-                    Line($"STSP r2, {stage + 1}");
+                    if (!permutation) CompactCall(compact ? 2197 : 2189);
+                    if (!compact) Line($"STSP r2, {stage + 1}");
                 }
                 else Load(argument, 0);
                 Line($"STSP r0, {stage}");
@@ -264,18 +281,18 @@ public static class TernaryVmBackend
                 Line($"LDSP r0, {stage}");
                 if (IsReference(parameters[i].Name))
                 {
-                    Line($"LDSP r2, {stage + 1}");
+                    if (!compact) Line($"LDSP r2, {stage + 1}");
                     if (permutation)
                     {
                         // All source pairs were captured before any write.
                         // The destination already owned one of the permuted
                         // references, so no retain or release is required.
                         Store(parameters[i].Name);
-                        Line($"STSP r2, {slots[parameters[i].Name] + 1}");
+                        if (!compact) Line($"STSP r2, {slots[parameters[i].Name] + 1}");
                     }
-                    else ReplaceReference(parameters[i].Name, borrowed: false);
+                    else ReplaceReference(parameters[i].Name, borrowed: false, packed: compact);
                     // Clear staging after the transfer (borrowed or owning).
-                    Line("LI r0, 0"); Line($"STSP r0, {stage}"); Line($"STSP r0, {stage + 1}");
+                    Line("LI r0, 0"); Line($"STSP r0, {stage}"); if (!compact) Line($"STSP r0, {stage + 1}");
                 }
                 else Store(parameters[i].Name);
             }
@@ -382,7 +399,7 @@ public static class TernaryVmBackend
         if (managed)
         {
             Line($"LI r0, {TernaryVmMachine.RamWordCount - frame}");
-            Line("LI r5, 2194"); Line("SYS 13"); Line("MOV r7, r3");
+            CompactCall(compact ? 2202 : 2194); Line("MOV r7, r3");
         }
         else if (usesBuffers)
         {
@@ -396,7 +413,7 @@ public static class TernaryVmBackend
             Line("LI r0, 0");
             foreach (string name in slots.Keys.Where(IsReference).DistinctBy(n => slots[n]))
             {
-                Store(name); Line($"STSP r0, {slots[name] + 1}");
+                Store(name); if (!compact) Line($"STSP r0, {slots[name] + 1}");
             }
         }
         else if (literals.Count != 0)
@@ -422,11 +439,11 @@ public static class TernaryVmBackend
                     !state.Contains(forwarded.Dest!) && forwarded.Operand != forwarded.Dest &&
                     ownership.Blocks[name].Instructions[instructionIndex].LastUses.Contains(forwarded.Operand))
                 {
-                    LoadReference(forwarded.Operand);
-                    Store(forwarded.Dest!); Line($"STSP r2, {slots[forwarded.Dest!] + 1}");
+                    if (compact) LoadRaw(forwarded.Operand, 0); else LoadReference(forwarded.Operand);
+                    Store(forwarded.Dest!); if (!compact) Line($"STSP r2, {slots[forwarded.Dest!] + 1}");
                     // Clear the old pair without releasing the transferred owner.
                     Line("LI r0, 0"); Line($"STSP r0, {slots[forwarded.Operand]}");
-                    Line($"STSP r0, {slots[forwarded.Operand] + 1}");
+                    if (!compact) Line($"STSP r0, {slots[forwarded.Operand] + 1}");
                     state.Remove(forwarded.Operand); state.Add(forwarded.Dest!);
                     ClearEarly(InstructionClears(ownership.Blocks[name].Instructions[instructionIndex]), state);
                     instructionIndex++;
@@ -469,7 +486,7 @@ public static class TernaryVmBackend
                     case TextFormatOp a:
                     {
                         var type = types[a.Operand];
-                        Load(a.Operand, 0);
+                        if (!compact || type != TirType.String || !owned) Load(a.Operand, 0);
                         if (type == TirType.String)
                         {
                             if (owned) LoadReference(a.Operand);
@@ -594,7 +611,8 @@ public static class TernaryVmBackend
                         // results and for homes that might still hold an owner.
                         if (state is not null && !state.Contains(dest) && origin == ReferenceOrigin.FreshAllocation)
                         {
-                            Store(dest); Line($"STSP r2, {slots[dest] + 1}");
+                            if (compact) CompactCall(2203);
+                            Store(dest); if (!compact) Line($"STSP r2, {slots[dest] + 1}");
                         }
                         else ReplaceReference(dest, origin != ReferenceOrigin.FreshAllocation);
                         state?.Add(dest);
@@ -634,7 +652,7 @@ public static class TernaryVmBackend
             foreach (string name in slots.Keys.Where(n => IsReference(n) && (!optimize || occupiedExit.Contains(n)))
                 .DistinctBy(n => slots[n]))
             {
-                Line("LI r0, 0"); Line("LI r2, 0"); ReplaceReference(name, borrowed: false);
+                Line("LI r0, 0"); if (!compact) Line("LI r2, 0"); ReplaceReference(name, borrowed: false, packed: compact);
             }
             Line($"LDSP r0, {scratch}");
         }

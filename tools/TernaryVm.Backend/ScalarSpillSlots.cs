@@ -5,7 +5,7 @@ namespace Triad.TernaryVm;
 /// <summary>Deterministic interference coloring of single-word SSA spill homes.</summary>
 internal static class ScalarSpillSlots
 {
-    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned, bool reuseReferences = false)
+    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned, bool reuseReferences = false, int referenceWidth = 2)
     {
         string[] names = slots.Keys.ToArray();
         var graph = names.Where(n => !report.Values[n].IsReference)
@@ -50,12 +50,12 @@ internal static class ScalarSpillSlots
         // reference-reuse mode may share eligible block-local pairs.
         int reserved = 0;
         if (reuseReferences && owned)
-            reserved = ReferenceSpillSlots.Assign(report, program, slots);
+            reserved = ReferenceSpillSlots.Assign(report, program, slots, referenceWidth);
         else
             foreach (string name in names.Where(n => report.Values[n].IsReference))
             {
                 slots[name] = reserved;
-                reserved = checked(reserved + (owned ? 2 : 1));
+                reserved = checked(reserved + (owned ? referenceWidth : 1));
             }
         var colors = new Dictionary<string, int>(StringComparer.Ordinal);
         int count = 0;

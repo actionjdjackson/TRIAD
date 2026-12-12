@@ -7,7 +7,7 @@ internal static class ReferenceSpillSlots
 {
     private sealed record Interval(string Name, int Start, int End);
 
-    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots)
+    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, int referenceWidth = 2)
     {
         var local = new Dictionary<string, List<Interval>>(StringComparer.Ordinal);
         var eligible = new HashSet<string>(StringComparer.Ordinal);
@@ -55,7 +55,7 @@ internal static class ReferenceSpillSlots
         {
             if (!report.Values[name].IsReference || eligible.Contains(name)) continue;
             slots[name] = reserved;
-            reserved = checked(reserved + 2);
+            reserved = checked(reserved + referenceWidth);
         }
         int colors = 0;
         foreach (var intervals in local.Values)
@@ -70,10 +70,10 @@ internal static class ReferenceSpillSlots
                 int color = ends.FindIndex(end => end < interval.Start);
                 if (color < 0) { color = ends.Count; ends.Add(interval.End); }
                 else ends[color] = interval.End;
-                slots[interval.Name] = checked(reserved + 2 * color);
+                slots[interval.Name] = checked(reserved + referenceWidth * color);
             }
             colors = Math.Max(colors, ends.Count);
         }
-        return checked(reserved + 2 * colors);
+        return checked(reserved + referenceWidth * colors);
     }
 }
