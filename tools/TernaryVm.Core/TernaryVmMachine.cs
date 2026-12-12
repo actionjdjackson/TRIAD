@@ -693,6 +693,13 @@ public sealed class TernaryVmMachine
         { CompactHeapCall((int)selector, nextProgramCounter); return; }
         if (selector is >= 2188 and <= 2195 || selector == 2202)
         { ManagedHeapCall((int)selector, nextProgramCounter); return; }
+        if (selector is >= 733 and <= 740)
+        { CompactTextCall((int)selector, nextProgramCounter); return; }
+        ExtendedTextCall(selector, nextProgramCounter);
+    }
+
+    private void ExtendedTextCall(long selector, int nextProgramCounter)
+    {
         if(selector is not (730 or 731 or 732)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
         long end=TernaryVmInteger.ToInt64(registers[3]);
         if(end<imageEnd||end>stackPointer||(managedHeap is not null && end!=heapCeiling)) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
@@ -736,6 +743,57 @@ public sealed class TernaryVmMachine
         catch(TernaryVmDecodeException e) { SetTrap(e.Trap); }
         catch(FormatException) { SetTrap(TernaryVmTrap.InvalidEncoding); }
         catch(ArgumentOutOfRangeException) { SetTrap(TernaryVmTrap.IndexOutOfBounds); }
+    }
+
+    // Compact text operations share the original UTF-9T algorithms. Validate
+    // all input identities before any output or allocation, and expose a packed
+    // result only after the underlying operation completes successfully.
+    private void CompactTextCall(int selector, int nextProgramCounter)
+    {
+        if (!compactHeapMode || managedHeap is not { } heap)
+        { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+        long Address(TritNumber word)
+        {
+            var handle = CompactHeapReference.UnpackFields(word);
+            if (handle == default) throw new ArgumentException("Null text handle.");
+            _ = heap.GetSize(handle);
+            return handle.Address;
+        }
+        try
+        {
+            if (selector is not (739 or 740))
+            {
+                long left = Address(registers[0]);
+                if (selector is 736 or 737)
+                {
+                    long right = Address(registers[2]);
+                    registers[2] = TernaryVmInteger.FromInt64(right);
+                }
+                registers[0] = TernaryVmInteger.FromInt64(left);
+            }
+        }
+        catch (FormatException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        catch (ArgumentException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        catch (InvalidOperationException) { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+        registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
+        switch (selector)
+        {
+            case 733: WriteUtf9T(nextProgramCounter); break;
+            case 734: TraverseUtf9T(false, nextProgramCounter); break;
+            case 735: TraverseUtf9T(true, nextProgramCounter); break;
+            case 736: BinaryUtf9T(false, nextProgramCounter); break;
+            case 737: BinaryUtf9T(true, nextProgramCounter); break;
+            case 738: ExtendedTextCall(730, nextProgramCounter); break;
+            case 739: ExtendedTextCall(731, nextProgramCounter); break;
+            case 740: ExtendedTextCall(732, nextProgramCounter); break;
+        }
+        if (state == TernaryVmState.Running)
+        {
+            if (selector is >= 737 and <= 740)
+                registers[0] = CompactHeapReference.PackFields(new HeapHandle(
+                    (int)TernaryVmInteger.ToInt64(registers[0]), TernaryVmInteger.ToInt64(registers[2])));
+            registers[1] = TernaryVmInteger.FromInt64(0);
+        }
     }
 
     private void AllocateText(long end,int scalars,int units,TritNumber[] payload,int nextProgramCounter)

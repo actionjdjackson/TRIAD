@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,6 +90,7 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
+        compactStaging |= compactText;
         compactReferences |= compactStaging;
         reuseReferenceSlots |= compactReferences;
         reuseScalarSlots |= reuseReferenceSlots;
@@ -99,6 +100,7 @@ public static class TernaryVmBackend
         bool managed = (managedMemory || ownershipSlots || lastUseReclamation || optimizeOwnership) && usesBuffers;
         bool owned = (ownershipSlots || lastUseReclamation || optimizeOwnership) && managed;
         bool compact = compactReferences && owned;
+        bool nativeText = compact && compactText;
         bool early = (lastUseReclamation || optimizeOwnership) && owned;
         bool optimize = optimizeOwnership && owned;
         var ownership = owned || reuseScalarSlots ? OwnershipAnalysis.Analyze(validated) : null;
@@ -462,8 +464,10 @@ public static class TernaryVmBackend
                     case StoreOp a:
                         BufferAddress(a.Buffer, a.Index); Load(a.Value, 1); Line("ST r1, r0, 0"); break;
                     case PrintOp a:
-                        Load(a.Value, 0);
                         var printType = types[a.Value];
+                        if (nativeText && printType == TirType.String)
+                        { LoadRaw(a.Value, 0); CompactCall(733); break; }
+                        Load(a.Value, 0);
                         if (printType == TirType.Char) Line("SYS 10");
                         else if (printType == TirType.String)
                         {
@@ -478,9 +482,12 @@ public static class TernaryVmBackend
                         break;
                     case TextCompareOp a:
                         if (types[a.Left] == TirType.Char) Binary("CMP", a.Left, a.Right, null);
+                        else if (nativeText) { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(736); }
                         else { Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 11"); }
                         break;
                     case TextSliceOp a:
+                        if (nativeText)
+                        { LoadRaw(a.Operand, 0); Load(a.Start, 2); Load(a.Count, 4); CompactCall(738); break; }
                         Load(a.Operand, 0); Load(a.Start, 2); Load(a.Count, 4);
                         Line("MOV r3, r7"); Line("LI r5, 730"); Line("SYS 13"); Line("MOV r7, r3"); break;
                     case TextFormatOp a:
@@ -494,19 +501,26 @@ public static class TernaryVmBackend
                         }
                         if (type.Kind == "buf") throw new NotSupportedException("Ternary VM buffer interpolation is not supported yet.");
                         int tag = type == TirType.Char ? 3 : ElementTag(type);
-                        Line($"LI r2, {tag}"); Line("MOV r3, r7"); Line($"LI r5, {(a.Exact ? 732 : 731)}");
+                        Line($"LI r2, {tag}");
+                        if (nativeText) { CompactCall(a.Exact ? 740 : 739); break; }
+                        Line("MOV r3, r7"); Line($"LI r5, {(a.Exact ? 732 : 731)}");
                         Line("SYS 13"); Line("MOV r7, r3"); break;
                     }
                     case TextConcatOp a:
+                        if (nativeText)
+                        { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(737); break; }
                         Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 12");
                         Line("MOV r7, r3"); break;
                     case TextConstOp a when a.Value.Type == TirType.Char:
                         Line($"LI r0, {char.ConvertToUtf32(a.Value.Text!, 0)}"); break;
                     case TextCountOp a:
-                        Load(a.Operand, 0); Line("MOV r3, r7"); Line("SYS 8");
+                        if (nativeText) { LoadRaw(a.Operand, 0); CompactCall(734); }
+                        else { Load(a.Operand, 0); Line("MOV r3, r7"); Line("SYS 8"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case TextAtOp a:
+                        if (nativeText)
+                        { LoadRaw(a.Operand, 0); Load(a.Index, 2); CompactCall(735); break; }
                         Load(a.Operand, 0); Load(a.Index, 2); Line("MOV r3, r7"); Line("SYS 9"); break;
                     case TextConstOp a:
                     {
@@ -603,6 +617,8 @@ public static class TernaryVmBackend
                     {
                         if (instruction is AllocOp or BufferCopyOp) Line($"LDSP r2, {scratch}");
                         var origin = ownership!.Values[dest].Origin;
+                        bool packedTextResult = nativeText && (instruction is TextConcatOp or TextSliceOp ||
+                            instruction is TextFormatOp format && types[format.Operand] != TirType.String);
                         if (origin is not (ReferenceOrigin.FreshAllocation or ReferenceOrigin.PinnedLiteral or ReferenceOrigin.ForwardedReference or ReferenceOrigin.Selection))
                             throw new NotSupportedException($"Unsupported ownership origin {origin}.");
                         // Fresh monitor allocations already own one validated handle.
@@ -611,10 +627,10 @@ public static class TernaryVmBackend
                         // results and for homes that might still hold an owner.
                         if (state is not null && !state.Contains(dest) && origin == ReferenceOrigin.FreshAllocation)
                         {
-                            if (compact) CompactCall(2203);
+                            if (compact && !packedTextResult) CompactCall(2203);
                             Store(dest); if (!compact) Line($"STSP r2, {slots[dest] + 1}");
                         }
-                        else ReplaceReference(dest, origin != ReferenceOrigin.FreshAllocation);
+                        else ReplaceReference(dest, origin != ReferenceOrigin.FreshAllocation, packed: packedTextResult);
                         state?.Add(dest);
                     }
                     else Store(dest);
