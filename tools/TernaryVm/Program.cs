@@ -101,21 +101,24 @@ public static class TernaryVmCli
 
     static int Run(string[] arguments)
     {
-        if (arguments.Length is not (2 or 4))
+        if (arguments.Length < 2)
             return InvalidCommand();
 
         long maxSteps = 100_000;
-        if (arguments.Length == 4)
+        bool profiling = false, maxStepsSet = false;
+        for (int i = 2; i < arguments.Length; i++)
         {
-            if (arguments[2] != "--max-steps" ||
-                !long.TryParse(arguments[3], NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) ||
-                maxSteps < 1)
-                return InvalidCommand();
+            if (arguments[i] == "--profile" && !profiling) profiling = true;
+            else if (arguments[i] == "--max-steps" && !maxStepsSet && i + 1 < arguments.Length &&
+                long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) &&
+                maxSteps >= 1) maxStepsSet = true;
+            else return InvalidCommand();
         }
 
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
-        var machine = new TernaryVmMachine(image, Console.In, Console.Out);
+        var machine = new TernaryVmMachine(image, Console.In, Console.Out, enableProfiling: profiling);
         TernaryVmRunResult result = machine.Run(maxSteps);
+        if (machine.Profile is { } profile) PrintProfile(profile);
         if (machine.ManagedHeapDiagnostics is { } heap)
             Console.Error.WriteLine($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
         switch (result.StopReason)
@@ -136,6 +139,21 @@ public static class TernaryVmCli
             default:
                 throw new InvalidOperationException($"Unexpected VM stop reason {result.StopReason}.");
         }
+    }
+
+    static void PrintProfile(TernaryVmProfile profile)
+    {
+        Console.Error.WriteLine(FormattableString.Invariant($"PROFILE steps={profile.MachineSteps} fetchFaults={profile.FetchFaults} decodeFaults={profile.DecodeFaults} taken={profile.BranchTaken} notTaken={profile.BranchNotTaken} packs={profile.HandlePacks} unpacks={profile.HandleUnpacks}"));
+        void Print<TKey>(string category, IReadOnlyDictionary<TKey, long> counts) where TKey : notnull
+        {
+            foreach (var pair in counts.OrderBy(p => p.Key))
+                Console.Error.WriteLine(FormattableString.Invariant($"PROFILE {category} {pair.Key}={pair.Value}"));
+        }
+        Print("opcode", profile.Opcodes);
+        Print("field", profile.FieldFunctions);
+        Print("float", profile.FloatFunctions);
+        Print("sys", profile.SystemCalls);
+        Print("selector", profile.ExtendedSelectors);
     }
 
     static string FormatResult(TernaryVmImage image, TritNumber word)
@@ -168,7 +186,7 @@ public static class TernaryVmCli
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer]");
-        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>]");
+        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile]");
     }
 
 }
