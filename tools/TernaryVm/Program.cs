@@ -154,6 +154,11 @@ public static class TernaryVmCli
         Print("float", profile.FloatFunctions);
         Print("sys", profile.SystemCalls);
         Print("selector", profile.ExtendedSelectors);
+        var w = profile.Work;
+        Console.Error.WriteLine(FormattableString.Invariant($"PROFILE memory fetch={w.FetchWords} guestRead={w.GuestReadWords} guestWrite={w.GuestWriteWords} stackRead={w.StackReadWords} stackWrite={w.StackWriteWords} monitorRead={w.MonitorReadWords} monitorWrite={w.MonitorWriteWords} totalRead={w.TotalReadWords} totalWrite={w.TotalWriteWords}"));
+        Console.Error.WriteLine(FormattableString.Invariant($"PROFILE memorySubset initialized={w.InitializationWords} copied={w.CopyPayloadWords} reclaimed={w.ReclamationWords}"));
+        Console.Error.WriteLine(FormattableString.Invariant($"PROFILE routing extractTrits={w.GuestExtractTrits} insertTrits={w.GuestInsertTrits} packTrits={w.HandlePackTrits} unpackTrits={w.HandleUnpackTrits}"));
+        Console.Error.WriteLine(FormattableString.Invariant($"PROFILE allocator init={w.AllocatorInitCalls} allocate={w.AllocatorAllocateCalls} size={w.AllocatorSizeCalls} retain={w.AllocatorRetainCalls} release={w.AllocatorReleaseCalls} diagnostics={w.AllocatorDiagnosticsCalls} snapshot={w.AllocatorSnapshotCalls} validate={w.AllocatorValidateCalls}"));
     }
 
     static string FormatResult(TernaryVmImage image, TritNumber word)

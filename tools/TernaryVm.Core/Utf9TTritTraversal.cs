@@ -17,6 +17,13 @@ public static class Utf9TTritTraversal
         return mask;
     }
 
+    private static TritNumber ReadWord(ReadOnlySpan<TritNumber> words, int index, Action? onRead)
+    {
+        var word = words[index];
+        onRead?.Invoke();
+        return word;
+    }
+
     private static int Payload(TritNumber word, int lane)
     {
         int result = 0;
@@ -27,13 +34,16 @@ public static class Utf9TTritTraversal
     // Strict validation scans the entire input, even if the desired index is
     // found early. No allocation or host string construction is needed.
     public static int ValidateAndCount(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount)
+        => ValidateAndCount(words, scalarCount, unitCount, null);
+
+    internal static int ValidateAndCount(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, Action? onRead)
     {
         if (scalarCount < 0 || unitCount < 0 || scalarCount > unitCount || (long)unitCount > 2L * scalarCount ||
             words.Length != ((long)unitCount + 2) / 3) throw new FormatException("Invalid UTF-9T descriptor counts.");
         int count = 0, pending = -1;
         for (int w = 0; w < words.Length; w++)
         {
-            var word = words[w];
+            var word = ReadWord(words, w, onRead);
             if (word is null || word.Width != 27) throw new FormatException("Invalid UTF-9T word.");
             int occupied = Math.Min(3, unitCount - 3 * w);
             for (int lane = 0; lane < occupied; lane++)
@@ -59,13 +69,13 @@ public static class Utf9TTritTraversal
     }
 
     // Both inputs must have been validated by the caller before using this helper.
-    private static int NextScalar(ReadOnlySpan<TritNumber> words, ref int unit)
+    private static int NextScalar(ReadOnlySpan<TritNumber> words, ref int unit, Action? onRead)
     {
         int w = unit / 3, lane = unit % 3;
-        int value = Payload(words[w], lane);
+        int value = Payload(ReadWord(words, w, onRead), lane);
         unit++;
-        if (words[w].GetDigit(lane * 9 + 8) == 0) return value;
-        value = value * 6561 + Payload(words[unit / 3], unit % 3);
+        if (ReadWord(words, w, onRead).GetDigit(lane * 9 + 8) == 0) return value;
+        value = value * 6561 + Payload(ReadWord(words, unit / 3, onRead), unit % 3);
         unit++;
         return value;
     }
@@ -73,13 +83,17 @@ public static class Utf9TTritTraversal
     /// <summary>Strict ordinal Unicode scalar comparison; returns -1, 0 or +1.</summary>
     public static int Compare(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
         ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits)
+        => Compare(left, leftScalars, leftUnits, right, rightScalars, rightUnits, null);
+
+    internal static int Compare(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
+        ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits, Action? onRead)
     {
-        ValidateAndCount(left, leftScalars, leftUnits);
-        ValidateAndCount(right, rightScalars, rightUnits);
+        ValidateAndCount(left, leftScalars, leftUnits, onRead);
+        ValidateAndCount(right, rightScalars, rightUnits, onRead);
         int a = 0, b = 0;
         while (a < leftUnits && b < rightUnits)
         {
-            int result = NextScalar(left, ref a).CompareTo(NextScalar(right, ref b));
+            int result = NextScalar(left, ref a, onRead).CompareTo(NextScalar(right, ref b, onRead));
             if (result != 0) return Math.Sign(result);
         }
         return (leftUnits - a).CompareTo(rightUnits - b);
@@ -88,9 +102,13 @@ public static class Utf9TTritTraversal
     /// <summary>Validate and copy occupied lanes directly, with canonical zero padding.</summary>
     public static TritNumber[] Concat(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
         ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits)
+        => Concat(left, leftScalars, leftUnits, right, rightScalars, rightUnits, null);
+
+    internal static TritNumber[] Concat(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
+        ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits, Action? onRead)
     {
-        ValidateAndCount(left, leftScalars, leftUnits);
-        ValidateAndCount(right, rightScalars, rightUnits);
+        ValidateAndCount(left, leftScalars, leftUnits, onRead);
+        ValidateAndCount(right, rightScalars, rightUnits, onRead);
         int total = checked(leftUnits + rightUnits);
         var result = new TritNumber[total / 3 + (total % 3 == 0 ? 0 : 1)];
         Span<char> digits = stackalloc char[27];
@@ -102,7 +120,7 @@ public static class Utf9TTritTraversal
                 int index = 3 * w + lane;
                 bool fromLeft = index < leftUnits;
                 int sourceIndex = fromLeft ? index : index - leftUnits;
-                TritNumber source = fromLeft ? left[sourceIndex / 3] : right[sourceIndex / 3];
+                TritNumber source = fromLeft ? ReadWord(left, sourceIndex / 3, onRead) : ReadWord(right, sourceIndex / 3, onRead);
                 for (int d = 0; d < 9; d++)
                 {
                     int trit = source.GetDigit(9 * (sourceIndex % 3) + d);
@@ -116,13 +134,16 @@ public static class Utf9TTritTraversal
 
     // Copy a scalar range as occupied nine-trit lanes, not host Unicode text.
     public static TritNumber[] Slice(ReadOnlySpan<TritNumber> words,int scalars,int units,long start,long count,out int resultUnits)
+        => Slice(words, scalars, units, start, count, out resultUnits, null);
+
+    internal static TritNumber[] Slice(ReadOnlySpan<TritNumber> words,int scalars,int units,long start,long count,out int resultUnits, Action? onRead)
     {
-        ValidateAndCount(words,scalars,units);
+        ValidateAndCount(words,scalars,units,onRead);
         if(start<0||count<0||start>scalars||count>scalars-start)throw new ArgumentOutOfRangeException(nameof(start));
         int first=0,last=0;
-        for(int i=0;i<start;i++) { first+=words[first/3].GetDigit(9*(first%3)+8)==1?2:1; }
+        for(int i=0;i<start;i++) { first+=ReadWord(words, first/3, onRead).GetDigit(9*(first%3)+8)==1?2:1; }
         last=first;
-        for(int i=0;i<count;i++) { last+=words[last/3].GetDigit(9*(last%3)+8)==1?2:1; }
+        for(int i=0;i<count;i++) { last+=ReadWord(words, last/3, onRead).GetDigit(9*(last%3)+8)==1?2:1; }
         resultUnits=last-first;
         var result=new TritNumber[(resultUnits+2)/3];
         Span<char> digits=stackalloc char[27];
@@ -134,7 +155,7 @@ public static class Utf9TTritTraversal
                 int source=first+3*w+lane;
                 for(int d=0;d<9;d++)
                 {
-                    int t=words[source/3].GetDigit(9*(source%3)+d);
+                    int t=ReadWord(words, source/3, onRead).GetDigit(9*(source%3)+d);
                     digits[26-(9*lane+d)]=t==-1?'-':t==1?'+':'0';
                 }
             }
@@ -144,22 +165,25 @@ public static class Utf9TTritTraversal
     }
 
     public static int GetScalar(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, int index)
+        => GetScalar(words, scalarCount, unitCount, index, null);
+
+    internal static int GetScalar(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, int index, Action? onRead)
     {
-        ValidateAndCount(words, scalarCount, unitCount);
+        ValidateAndCount(words, scalarCount, unitCount, onRead);
         if (index < 0 || index >= scalarCount) throw new ArgumentOutOfRangeException(nameof(index));
         for (int w = 0; w < words.Length; w++)
         {
             int occupied = Math.Min(3, unitCount - 3 * w);
-            int mask = ScalarStartMask(words[w], occupied);
+            int mask = ScalarStartMask(ReadWord(words, w, onRead), occupied);
             int starts = System.Numerics.BitOperations.PopCount((uint)mask);
             if (index >= starts) { index -= starts; continue; }
             for (int lane = 0; lane < occupied; lane++)
             {
                 if ((mask & (1 << lane)) == 0 || index-- != 0) continue;
-                int payload = Payload(words[w], lane);
-                if (words[w].GetDigit(lane * 9 + 8) == 0) return payload;
+                int payload = Payload(ReadWord(words, w, onRead), lane);
+                if (ReadWord(words, w, onRead).GetDigit(lane * 9 + 8) == 0) return payload;
                 int next = w * 3 + lane + 1;
-                return payload * 6561 + Payload(words[next / 3], next % 3);
+                return payload * 6561 + Payload(ReadWord(words, next / 3, onRead), next % 3);
             }
         }
         throw new InvalidOperationException("Validated scalar not found.");

@@ -79,6 +79,12 @@ public sealed class TernaryVmProfileTests
         Assert.AreEqual(1L, p.HandleUnpacks);
         Assert.AreEqual(2L, p.FieldFunctions[TernaryVmFieldFunction.Extract]);
         Assert.AreEqual(2L, p.FieldFunctions[TernaryVmFieldFunction.Insert]);
+        Assert.AreEqual(27L, p.Work.GuestExtractTrits);
+        Assert.AreEqual(27L, p.Work.GuestInsertTrits);
+        Assert.AreEqual(27L, p.Work.HandlePackTrits);
+        Assert.AreEqual(27L, p.Work.HandleUnpackTrits);
+        Assert.AreEqual(4L, p.Work.InitializationWords);
+        Assert.AreEqual(4L, p.Work.ReclamationWords);
         Assert.AreEqual(0, vm.ManagedHeapDiagnostics!.Value.LiveWords);
         Assert.AreEqual(p.Opcodes[TernaryVmOpcode.SystemCall], p.SystemCalls.Values.Sum());
         Assert.AreEqual(p.Opcodes[TernaryVmOpcode.Field], p.FieldFunctions.Values.Sum());
