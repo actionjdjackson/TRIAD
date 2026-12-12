@@ -1,0 +1,64 @@
+# Phase 3E.7D — Comparative VM research suite
+
+Requires Python 3.9+, Git, .NET 10 SDK and a checkout with Phase 3E.7C.
+No third-party Python packages are needed. Run from the repository root:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_benchmark_triad.py' -v
+python3 scripts/benchmark-triad.py --workload buffer-copy-stress --warmup 2 --trials 5 --output /tmp/triad-smoke
+python3 scripts/benchmark-triad.py --warmup 15 --trials 20 --output /tmp/triad-phase3E7D
+```
+
+Each output directory must not exist. The default is a timestamped directory
+under `benchmarks/`. Prefer a clean committed checkout and an output directory
+outside the repository. Do not commit generated binaries or machine-local logs.
+The suite records the Git revision, dirty status, tracked diff, untracked file
+names, source/image/suite hashes, SDK information, runtime report and relevant
+runtime environment overrides. Untracked source contents are not archived;
+a clean commit is required for reliable reconstruction. Review logs and diffs
+before sharing them. Record CPU model, power mode and thermal conditions separately.
+
+The seven existing workloads run under `--reuse-reference-slots`,
+`--compact-text`, and `--compact-buffer`. A single Release build is reused;
+each image is compiled once and profiled once, then benchmarked in a fresh
+process per runtime configuration. Timing is unprofiled by default. The
+architectural counters are shared across runtime configurations of an image;
+the runtime-specific timing runs must match that profile's result, output hash,
+step count and heap diagnostics. `--tiered both` adds a second timing run per
+image with `DOTNET_TieredCompilation=0`; default explicitly enables tiering.
+Other runtime overrides are inherited and recorded. `--compare-profile` adds
+alternating profiled/unprofiled timing trials. `--reverse` reverses compiler
+mode order to investigate order effects. Repeat `--workload` or `--mode` to
+select subsets. The default matrix has 21 configurations; both tiers give 42.
+Defaults: 15 warmups, 20 measured trials per timing mode, 30 million VM steps,
+5 million TIR steps. Use `--help` for options.
+
+## Evidence and failure handling
+
+Each profiled run must halt with the known workload result, have no fetch/decode
+faults, reconcile instruction, branch, monitor, memory and routing counts,
+and finish with no unpinned live heap words. Exact guest stdout is compared
+across compiler modes. Host benchmark trials must pass the C# runner's internal
+state equivalence checks, and their reported SHA-256, steps, result and heap
+must match the separate profiled run. Trial counts and reported summary
+statistics are independently validated. Different executable layouts are not
+expected to have identical final RAM, instruction counts or fragmentation.
+
+Outputs: `environment.json`, `source.diff`, `images/`, `build/`, `logs/`
+(raw stdout, stderr and command arguments), `results.json`, `summary.csv`,
+`trials.csv`, `report.md`, `status.json`. Reports are updated after each
+validated configuration. A failure exits nonzero and preserves completed
+results and raw logs; `status.json` explicitly distinguishes partial from
+complete experiments. CSV contains every measured trial, not warmups.
+JSON includes full architectural opcode/selector/allocator counters. Reports
+compare unprofiled runs against paired references when available.
+
+Drift warnings compare the median of the first and last halves of each timing
+series (absolute change >10%, middle sample omitted for odd counts). No trial
+is dropped. Warnings are diagnostic, not proof of JIT stability. P95 uses the
+nearest-rank definition. Timing/GC/managed bytes are host measures, not native
+ternary processor cycle, energy or area estimates. Logical memory transfers
+include fetches; data-only transfers exclude them. Monitor subsets are not
+added again. For historical comparisons retain output directories separately
+and compare matching workload, mode, tiering and host settings; automatic
+historical diffing is deferred. The suite does not change VM semantics.
