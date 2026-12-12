@@ -21,10 +21,10 @@ public sealed class TernaryVmLastUseTests
         return value;
     }
 
-    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false, bool moving = false, bool edges = false, bool reuse = false)
+    private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false, bool moving = false, bool edges = false, bool reuse = false, bool reuseReferences = false)
     {
         using var actual = new StringWriter();
-        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized, moveOwnership: moving, optimizeEdges: edges, reuseScalarSlots: reuse);
+        var artifact = TernaryVmBackend.Compile(program, budget, ownershipSlots: true, lastUseReclamation: early, optimizeOwnership: optimized, moveOwnership: moving, optimizeEdges: edges, reuseScalarSlots: reuse, reuseReferenceSlots: reuseReferences);
         var vm = new TernaryVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)), output: actual);
         TernaryVmRunResult result;
         int slices = 0;
@@ -48,6 +48,7 @@ public sealed class TernaryVmLastUseTests
         var moved = Run(program, false, expected.ToString(), moving: true);
         var edgeOptimized = Run(program, false, expected.ToString(), edges: true);
         var reused = Run(program, false, expected.ToString(), reuse: true);
+        var compact = Run(program, false, expected.ToString(), reuseReferences: true);
         if (expectedResult.Type != TirType.Void)
         {
             Assert.AreEqual((long)expectedResult.Number, Number(baseline.Snapshot().Registers[0]));
@@ -56,6 +57,7 @@ public sealed class TernaryVmLastUseTests
             Assert.AreEqual((long)expectedResult.Number, Number(moved.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(edgeOptimized.Snapshot().Registers[0]));
             Assert.AreEqual((long)expectedResult.Number, Number(reused.Snapshot().Registers[0]));
+            Assert.AreEqual((long)expectedResult.Number, Number(compact.Snapshot().Registers[0]));
         }
         var b = baseline.ManagedHeapDiagnostics!.Value;
         var e = early.ManagedHeapDiagnostics!.Value;
@@ -87,7 +89,52 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(edgeOptimized.Snapshot().MachineSteps, reused.Snapshot().MachineSteps);
         Assert.IsLessThanOrEqualTo(TernaryVmBackend.Compile(program, optimizeEdges: true).StackWords,
             TernaryVmBackend.Compile(program, reuseScalarSlots: true).StackWords);
+        var c = compact.ManagedHeapDiagnostics!.Value;
+        Assert.AreEqual(q.Allocations, c.Allocations);
+        Assert.AreEqual(q.Reclamations, c.Reclamations);
+        Assert.AreEqual(q.PinnedWords, c.PinnedWords);
+        Assert.AreEqual(q.PeakLiveWords, c.PeakLiveWords);
+        Assert.IsLessThanOrEqualTo(reused.Snapshot().MachineSteps, compact.Snapshot().MachineSteps);
+        Assert.IsLessThanOrEqualTo(TernaryVmBackend.Compile(program, reuseScalarSlots: true).StackWords,
+            TernaryVmBackend.Compile(program, reuseReferenceSlots: true).StackWords);
         return (baseline, early);
+    }
+
+    [TestMethod]
+    public void SequentialReferenceTemporariesReuseOnePair()
+    {
+        var ops = new List<TirInstruction> { Text("literal", "abc") };
+        for (int i = 0; i < 12; i++)
+        {
+            ops.Add(new TextConcatOp($"v{i}", "literal", "literal"));
+            ops.Add(new PrintOp($"v{i}"));
+        }
+        var program = Program(("entry", new([], ops, new ReturnVoid())));
+        _ = Compare(program);
+        var baseline = TernaryVmBackend.Compile(program, reuseScalarSlots: true);
+        var compact = TernaryVmBackend.Compile(program, reuseReferenceSlots: true);
+        Assert.AreEqual(27, baseline.StackWords);
+        Assert.AreEqual(5, compact.StackWords);
+        Assert.AreEqual(compact.Assembly, TernaryVmBackend.Compile(program, reuseReferenceSlots: true).Assembly);
+        Assert.IsLessThan(baseline.Image.Words.Count, compact.Image.Words.Count);
+    }
+
+    [TestMethod]
+    public void LocalPairsReuseAcrossBlocksWithoutClobberingLiveThroughOwners()
+    {
+        var program = Program(
+            ("entry", new([], [Text("literal", "A"), new TextConcatOp("keep", "literal", "literal"),
+                new TextConcatOp("a", "literal", "literal"), new PrintOp("a")], new Branch(new("next")))),
+            ("next", new([], [new TextConcatOp("b", "literal", "literal"),
+                new TextFormatOp("alias", "b"), new PrintOp("alias"),
+                new TextConcatOp("dead", "literal", "literal"), new PrintOp("keep")], new ReturnVoid())));
+        _ = Compare(program);
+        var baseline = TernaryVmBackend.Compile(program, reuseScalarSlots: true);
+        var compact = TernaryVmBackend.Compile(program, reuseReferenceSlots: true);
+        // keep and literal each have dedicated pairs; b and alias interfere
+        // at the forwarding instruction, so the shared local region needs two pairs.
+        Assert.AreEqual(13, baseline.StackWords);
+        Assert.AreEqual(9, compact.StackWords);
     }
 
     [TestMethod]
@@ -309,6 +356,10 @@ public sealed class TernaryVmLastUseTests
             string reusedImage = File.ReadAllText(image);
             Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--reuse-scalar-slots", "--reuse-scalar-slots"]));
             Assert.AreEqual(reusedImage, File.ReadAllText(image));
+            Assert.AreEqual(0, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--reuse-reference-slots"]));
+            string compactImage = File.ReadAllText(image);
+            Assert.AreEqual(2, TernaryVmCli.MainEntry(["compile", source, "-o", image, "--reuse-reference-slots", "--reuse-reference-slots"]));
+            Assert.AreEqual(compactImage, File.ReadAllText(image));
             File.WriteAllText(image, original);
             foreach (string[] args in new string[][] { ["--tir-budget"], ["--tir-budget", "0"],
                 ["--tir-budget", "1000", "--tir-max-steps", "1000"], ["--last-use-reclamation", "--last-use-reclamation"] })

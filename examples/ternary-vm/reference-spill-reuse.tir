@@ -1,0 +1,30 @@
+func @main() -> ti<12> {
+entry:
+    %literal: string = text.const "abc"
+    %v0: string = text.concat %literal, %literal
+    print %v0
+    %v1: string = text.concat %literal, %literal
+    print %v1
+    %v2: string = text.concat %literal, %literal
+    print %v2
+    %v3: string = text.concat %literal, %literal
+    print %v3
+    %v4: string = text.concat %literal, %literal
+    print %v4
+    %v5: string = text.concat %literal, %literal
+    print %v5
+    %v6: string = text.concat %literal, %literal
+    print %v6
+    %v7: string = text.concat %literal, %literal
+    print %v7
+    %v8: string = text.concat %literal, %literal
+    print %v8
+    %v9: string = text.concat %literal, %literal
+    print %v9
+    %v10: string = text.concat %literal, %literal
+    print %v10
+    %v11: string = text.concat %literal, %literal
+    print %v11
+    %result: ti<12> = const 0
+    ret %result
+}

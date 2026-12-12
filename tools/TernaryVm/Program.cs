@@ -60,7 +60,7 @@ public static class TernaryVmCli
         if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
         long budget = 100_000;
-        bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, budgetSet = false;
+        bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, reuseReferences = false, budgetSet = false;
         for (int i = 4; i < arguments.Length; i++)
         {
             if (arguments[i] == "--managed-heap" && !managed) managed = true;
@@ -70,6 +70,7 @@ public static class TernaryVmCli
             else if (arguments[i] == "--move-ownership" && !moving) moving = true;
             else if (arguments[i] == "--optimize-edges" && !edges) edges = true;
             else if (arguments[i] == "--reuse-scalar-slots" && !reuse) reuse = true;
+            else if (arguments[i] == "--reuse-reference-slots" && !reuseReferences) reuseReferences = true;
             else if ((arguments[i] is "--tir-max-steps" or "--tir-budget") && !budgetSet && i + 1 < arguments.Length &&
                 long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out budget) &&
                 budget >= 1 && budget <= TernaryVmBackend.MaximumTirBudget) budgetSet = true;
@@ -88,7 +89,7 @@ public static class TernaryVmCli
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
         }
-        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse);
+        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences);
         File.WriteAllText(output, TernaryVmImageCodec.Serialize(artifact.Image));
         Console.Error.WriteLine($"Compiled {artifact.Image.Words.Count} words; {artifact.StackWords} stack words.");
         return 0;
@@ -162,7 +163,7 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2]");
-        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>]");
     }
 

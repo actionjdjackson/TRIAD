@@ -14,10 +14,10 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
@@ -90,6 +90,7 @@ public static class TernaryVmBackend
         int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
+        reuseScalarSlots |= reuseReferenceSlots;
         optimizeEdges |= reuseScalarSlots;
         moveOwnership |= optimizeEdges;
         optimizeOwnership |= moveOwnership;
@@ -101,7 +102,7 @@ public static class TernaryVmBackend
         bool IsReference(string name) => owned && ownership?.Values[name].IsReference == true;
         int homeWords = slots.Count;
         if (reuseScalarSlots)
-            homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned);
+            homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned, reuseReferenceSlots && owned);
         else if (owned)
         {
             homeWords = 0;
@@ -393,7 +394,7 @@ public static class TernaryVmBackend
         if (owned)
         {
             Line("LI r0, 0");
-            foreach (string name in slots.Keys.Where(IsReference))
+            foreach (string name in slots.Keys.Where(IsReference).DistinctBy(n => slots[n]))
             {
                 Store(name); Line($"STSP r0, {slots[name] + 1}");
             }
@@ -630,7 +631,8 @@ public static class TernaryVmBackend
             // All VM return types currently supported are scalar. Preserve r0
             // while dropping the remaining slot owners at normal function exit.
             Line($"STSP r0, {scratch}");
-            foreach (string name in slots.Keys.Where(n => IsReference(n) && (!optimize || occupiedExit.Contains(n))))
+            foreach (string name in slots.Keys.Where(n => IsReference(n) && (!optimize || occupiedExit.Contains(n)))
+                .DistinctBy(n => slots[n]))
             {
                 Line("LI r0, 0"); Line("LI r2, 0"); ReplaceReference(name, borrowed: false);
             }

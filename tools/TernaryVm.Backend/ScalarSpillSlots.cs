@@ -5,7 +5,7 @@ namespace Triad.TernaryVm;
 /// <summary>Deterministic interference coloring of single-word SSA spill homes.</summary>
 internal static class ScalarSpillSlots
 {
-    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned)
+    internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned, bool reuseReferences = false)
     {
         string[] names = slots.Keys.ToArray();
         var graph = names.Where(n => !report.Values[n].IsReference)
@@ -46,15 +46,17 @@ internal static class ScalarSpillSlots
                 }
             }
         }
-        // Reserve reference homes, including literal caches, permanently and
-        // disjointly. Their relative order is unchanged. No ownership analysis
-        // may mistake a scalar write for an ownership-slot transition.
+        // Reserve the disjoint reference region first. Only the explicit
+        // reference-reuse mode may share eligible block-local pairs.
         int reserved = 0;
-        foreach (string name in names.Where(n => report.Values[n].IsReference))
-        {
-            slots[name] = reserved;
-            reserved = checked(reserved + (owned ? 2 : 1));
-        }
+        if (reuseReferences && owned)
+            reserved = ReferenceSpillSlots.Assign(report, program, slots);
+        else
+            foreach (string name in names.Where(n => report.Values[n].IsReference))
+            {
+                slots[name] = reserved;
+                reserved = checked(reserved + (owned ? 2 : 1));
+            }
         var colors = new Dictionary<string, int>(StringComparer.Ordinal);
         int count = 0;
         // Largest degree first; stable original definition order breaks ties.
