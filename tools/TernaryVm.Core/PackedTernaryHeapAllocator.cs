@@ -4,7 +4,7 @@ namespace Triad.TernaryVm;
 
 /// <summary>Single-threaded first-fit allocator backed exclusively by protected ternary words.
 /// The backing array is separate from guest RAM; decoded records are transient.</summary>
-public sealed class PackedTernaryHeapAllocator
+public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
 {
     public const int GlobalWords = 16;
     private const long Radix = PackedHeapDescriptorCodec.GenerationRadix;
@@ -130,6 +130,9 @@ public sealed class PackedTernaryHeapAllocator
         }
         throw new InvalidOperationException("Unknown or stale allocation handle.");
     }
+    bool ITernaryHeapAllocator.ContainsLiveWord(long address) => ContainsLiveWord(address);
+    bool ITernaryHeapAllocator.ContainsLiveSpan(long address, long words) => ContainsLiveSpan(address, words);
+
     internal bool ContainsLiveWord(long address)
     {
         int count = Get(Count);

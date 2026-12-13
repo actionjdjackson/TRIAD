@@ -35,13 +35,16 @@ public sealed record TernaryVmHostStatistics(double MedianMilliseconds, double P
 
 public sealed record TernaryVmHostBenchmarkResult(TernaryVmRunResult Execution,
     HeapDiagnostics? Heap, string OutputSha256, int OutputCharacters,
-    IReadOnlyList<TernaryVmHostTrial> Trials);
+    IReadOnlyList<TernaryVmHostTrial> Trials)
+{
+    public bool UsePackedAllocator { get; init; }
+}
 
 public static class TernaryVmHostBenchmark
 {
     public static TernaryVmHostBenchmarkResult Measure(TernaryVmImage image,
         long maxSteps = 100_000, int warmups = 2, int trials = 5,
-        TernaryVmBenchmarkMode mode = TernaryVmBenchmarkMode.Plain, string input = "")
+        TernaryVmBenchmarkMode mode = TernaryVmBenchmarkMode.Plain, string input = "", bool usePackedAllocator = false)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(input);
@@ -59,7 +62,7 @@ public static class TernaryVmHostBenchmark
         {
             using var reader = new StringReader(input);
             using var writer = new StringWriter(CultureInfo.InvariantCulture);
-            var machine = new TernaryVmMachine(image, reader, writer, enableProfiling: profiled);
+            var machine = new TernaryVmMachine(image, reader, writer, enableProfiling: profiled, usePackedAllocator: usePackedAllocator);
             // Setup, image parsing and output materialization are outside the timed region.
             // Guest formatting and writes to the in-memory sink remain inside Run.
             int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
@@ -108,6 +111,6 @@ public static class TernaryVmHostBenchmark
         }
         return new(baseline!, baselineHeap,
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(baselineOutput!))),
-            baselineOutput!.Length, samples.AsReadOnly());
+            baselineOutput!.Length, samples.AsReadOnly()) { UsePackedAllocator = usePackedAllocator };
     }
 }

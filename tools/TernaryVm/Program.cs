@@ -106,10 +106,11 @@ public static class TernaryVmCli
             return InvalidCommand();
 
         long maxSteps = 100_000;
-        bool profiling = false, maxStepsSet = false;
+        bool profiling = false, maxStepsSet = false, packedAllocator = false;
         for (int i = 2; i < arguments.Length; i++)
         {
             if (arguments[i] == "--profile" && !profiling) profiling = true;
+            else if (arguments[i] == "--packed-allocator" && !packedAllocator) packedAllocator = true;
             else if (arguments[i] == "--max-steps" && !maxStepsSet && i + 1 < arguments.Length &&
                 long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) &&
                 maxSteps >= 1) maxStepsSet = true;
@@ -117,8 +118,9 @@ public static class TernaryVmCli
         }
 
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
-        var machine = new TernaryVmMachine(image, Console.In, Console.Out, enableProfiling: profiling);
+        var machine = new TernaryVmMachine(image, Console.In, Console.Out, enableProfiling: profiling, usePackedAllocator: packedAllocator);
         TernaryVmRunResult result = machine.Run(maxSteps);
+        if (packedAllocator) Console.Error.WriteLine("ALLOCATOR kind=packed");
         if (machine.Profile is { } profile) PrintProfile(profile);
         if (machine.ManagedHeapDiagnostics is { } heap)
             Console.Error.WriteLine($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
@@ -149,6 +151,7 @@ public static class TernaryVmCli
         int warmups = 2, trials = 5;
         var mode = TernaryVmBenchmarkMode.Plain;
         string input = "";
+        bool packedAllocator = false;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 2; i < arguments.Length; i++)
         {
@@ -156,6 +159,7 @@ public static class TernaryVmCli
             if (!seen.Add(option)) return InvalidCommand();
             switch (option)
             {
+                case "--packed-allocator": packedAllocator = true; break;
                 case "--profile" when mode == TernaryVmBenchmarkMode.Plain:
                     mode = TernaryVmBenchmarkMode.Profiled; break;
                 case "--compare-profile" when mode == TernaryVmBenchmarkMode.Plain:
@@ -175,7 +179,8 @@ public static class TernaryVmCli
             }
         }
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
-        var result = TernaryVmHostBenchmark.Measure(image, maxSteps, warmups, trials, mode, input);
+        var result = TernaryVmHostBenchmark.Measure(image, maxSteps, warmups, trials, mode, input, usePackedAllocator: packedAllocator);
+        if (result.UsePackedAllocator) Console.Error.WriteLine("ALLOCATOR kind=packed");
         void Report(FormattableString line) => Console.Error.WriteLine(FormattableString.Invariant(line));
         Report($"BENCHMARK runtime={System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription} arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} os={System.Runtime.InteropServices.RuntimeInformation.OSDescription} serverGC={System.Runtime.GCSettings.IsServerGC} stopwatchHz={System.Diagnostics.Stopwatch.Frequency}");
         string programResult = result.Execution.StopReason == TernaryVmStopReason.Halted ? FormatResult(image, result.Execution.Result) : "n/a";
@@ -249,8 +254,8 @@ public static class TernaryVmCli
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer]");
-        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile]");
-        Console.Error.WriteLine("  ternaryvm benchmark <program.tvm> [--max-steps N] [--warmup N] [--trials N] [--profile | --compare-profile] [--input file]");
+        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile] [--packed-allocator]");
+        Console.Error.WriteLine("  ternaryvm benchmark <program.tvm> [--max-steps N] [--warmup N] [--trials N] [--profile | --compare-profile] [--input file] [--packed-allocator]");
     }
 
 }

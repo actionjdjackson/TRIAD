@@ -11,7 +11,7 @@ public readonly record struct HeapDiagnostics(int CapacityWords, int LiveWords, 
     long Allocations, long Reclamations, long ReclaimedWords, long FailedAllocations);
 
 /// <summary>Standalone single-threaded, non-moving first-fit allocator. Does not own payload RAM.</summary>
-public sealed class TernaryHeapAllocator
+public sealed class TernaryHeapAllocator : ITernaryHeapAllocator
 {
     private sealed record Block(int Address, int Words, HeapBlockState State, int References, long Generation);
     private readonly List<Block> blocks = [];
@@ -51,6 +51,9 @@ public sealed class TernaryHeapAllocator
         if (index < 0) throw new InvalidOperationException("Unknown or stale allocation handle.");
         return index;
     }
+
+    bool ITernaryHeapAllocator.ContainsLiveWord(long address) => ContainsLiveWord(address);
+    bool ITernaryHeapAllocator.ContainsLiveSpan(long address, long words) => ContainsLiveSpan(address, words);
 
     internal bool ContainsLiveWord(long address) => blocks.Any(b =>
         b.State != HeapBlockState.Free && address >= b.Address && address < b.Address + b.Words);

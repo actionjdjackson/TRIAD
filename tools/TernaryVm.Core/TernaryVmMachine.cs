@@ -14,12 +14,15 @@ public sealed class TernaryVmMachine
     private readonly TextReader input;
     private readonly TextWriter output;
     private readonly int imageEnd;
-    private TernaryHeapAllocator? managedHeap;
+    private ITernaryHeapAllocator? managedHeap;
     private int heapCeiling;
     private bool legacyHeapWritten;
     private bool compactHeapMode;
     private readonly long compactGenerationLimit;
 
+    public bool UsePackedAllocator { get; }
+    public int? ReservedMetadataWords => (managedHeap as PackedTernaryHeapAllocator)?.ReservedMetadataWords;
+    public int? ActiveMetadataWords => (managedHeap as PackedTernaryHeapAllocator)?.ActiveMetadataWords;
     public HeapDiagnostics? ManagedHeapDiagnostics => managedHeap?.Diagnostics();
     public IReadOnlyList<HeapBlockSnapshot> ManagedHeapBlocks => managedHeap?.Snapshot() ?? Array.Empty<HeapBlockSnapshot>();
     private readonly TernaryVmProfileCounters? profile;
@@ -36,11 +39,12 @@ public sealed class TernaryVmMachine
     private TernaryFloatAluMetrics floatMetrics;
 
     public TernaryVmMachine(TernaryVmImage image, TextReader? input = null, TextWriter? output = null,
-        long compactGenerationLimit = CompactHeapReference.MaximumGeneration, bool enableProfiling = false)
+        long compactGenerationLimit = CompactHeapReference.MaximumGeneration, bool enableProfiling = false, bool usePackedAllocator = false)
     {
         if (compactGenerationLimit < 1 || compactGenerationLimit > CompactHeapReference.MaximumGeneration)
             throw new ArgumentOutOfRangeException(nameof(compactGenerationLimit));
         this.compactGenerationLimit = compactGenerationLimit;
+        UsePackedAllocator = usePackedAllocator;
         profile = enableProfiling ? new TernaryVmProfileCounters() : null;
         if (profile is { } counters) countTextRead = () => counters.MonitorReadWords++;
         ArgumentNullException.ThrowIfNull(image);
@@ -674,43 +678,43 @@ public sealed class TernaryVmMachine
         }
     }
 
-    private bool HeapAllocate(TernaryHeapAllocator heap, int words, out HeapHandle handle, bool pinned)
+    private bool HeapAllocate(ITernaryHeapAllocator heap, int words, out HeapHandle handle, bool pinned)
     {
         if (profile is not null) profile.AllocatorAllocateCalls++;
         return heap.TryAllocate(words, out handle, pinned);
     }
 
-    private int HeapSize(TernaryHeapAllocator heap, HeapHandle handle)
+    private int HeapSize(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         if (profile is not null) profile.AllocatorSizeCalls++;
         return heap.GetSize(handle);
     }
 
-    private void HeapRetain(TernaryHeapAllocator heap, HeapHandle handle)
+    private void HeapRetain(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         if (profile is not null) profile.AllocatorRetainCalls++;
         heap.Retain(handle);
     }
 
-    private bool HeapRelease(TernaryHeapAllocator heap, HeapHandle handle)
+    private bool HeapRelease(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         if (profile is not null) profile.AllocatorReleaseCalls++;
         return heap.Release(handle);
     }
 
-    private HeapDiagnostics HeapDiagnosticsForGuest(TernaryHeapAllocator heap)
+    private HeapDiagnostics HeapDiagnosticsForGuest(ITernaryHeapAllocator heap)
     {
         if (profile is not null) profile.AllocatorDiagnosticsCalls++;
         return heap.Diagnostics();
     }
 
-    private IReadOnlyList<HeapBlockSnapshot> HeapSnapshotForGuest(TernaryHeapAllocator heap)
+    private IReadOnlyList<HeapBlockSnapshot> HeapSnapshotForGuest(ITernaryHeapAllocator heap)
     {
         if (profile is not null) profile.AllocatorSnapshotCalls++;
         return heap.Snapshot();
     }
 
-    private void HeapValidate(TernaryHeapAllocator heap)
+    private void HeapValidate(ITernaryHeapAllocator heap)
     {
         if (profile is not null) profile.AllocatorValidateCalls++;
         heap.ValidateInvariants();
@@ -1087,7 +1091,9 @@ public sealed class TernaryVmMachine
             compactHeapMode = selector == 2202;
             heapCeiling = (int)value;
             if (profile is not null) profile.AllocatorInitCalls++;
-            managedHeap = new TernaryHeapAllocator(imageEnd, heapCeiling);
+            managedHeap = UsePackedAllocator
+                ? new PackedTernaryHeapAllocator(imageEnd, heapCeiling)
+                : new TernaryHeapAllocator(imageEnd, heapCeiling);
             registers[3] = TernaryVmInteger.FromInt64(heapCeiling);
         }
         else if (managedHeap is not { } heap)
