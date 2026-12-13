@@ -62,3 +62,40 @@ include fetches; data-only transfers exclude them. Monitor subsets are not
 added again. For historical comparisons retain output directories separately
 and compare matching workload, mode, tiering and host settings; automatic
 historical diffing is deferred. The suite does not change VM semantics.
+
+## Phase 4E.1 — Allocator matrix and metadata capture (schema 2)
+
+Requires Phase 4D.3. The default now runs both allocator implementations:
+7 workloads × 3 compiler modes × 2 allocators = 42 configurations at one
+runtime tier (84 with both tiers). Use `--allocator original` for the old
+21-configuration scope or `--allocator packed` for packed-only measurements.
+`--reverse` reverses both compiler-mode and allocator order. Each of the 21
+images is still compiled just once; one architectural profile per allocator
+and image is reused for all selected timing tiers. The packed flag is passed
+to both profile and benchmark commands, and their selection marker is checked.
+Raw profile and timing log names include the allocator, so no log is overwritten.
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_benchmark_triad.py' -v
+python3 scripts/benchmark-triad.py --workload buffer-copy-stress --mode compact-buffer --allocator both --warmup 2 --trials 5 --output /tmp/triad-phase4E1-smoke
+```
+
+`results.json` stores `allocator` and `profile.metadata` (null for original;
+otherwise memory, algorithm, operations, alu and aluOperations). `summary.csv`
+includes allocator, metadataAvailable, all aggregate metadata counters,
+metadataTransfers and combinedTransfers. Unavailable values are empty, not
+zero. `trials.csv` identifies the allocator. `metadata-operations.csv` contains
+one row per operation per packed configuration, with calls, reads, writes and
+all 15 ALU counters. When both tiers are selected, the same architectural
+profile is repeated per tier; do not sum those duplicated measurements.
+Reports compare compiler modes within each allocator and timing tier.
+Combined transfers are guest RAM plus protected metadata, not cycle estimates.
+
+Phase 4E.1 checks the report schema, selection markers, and the previous
+profile/host and cross-mode output contracts. Phase 4E.2 will add full
+cross-allocator guest-profile equivalence and metadata reconciliation checks.
+The Python tests use recorded aggregate counters and synthetic per-operation
+ALU fixtures, with a mocked command runner for orchestration; actual VM
+execution is a separate smoke test. Do not treat mocked tests as hardware or
+VM measurements. Preserve the Phase 3E.7D baseline separately. Run the full
+42-configuration experiment after validating Phase 4E.2.

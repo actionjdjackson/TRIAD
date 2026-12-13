@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 3E.7D: reproducible TernaryVm research experiments (Python 3.9+)."""
+"""Phase 4E.1: reproducible TernaryVm research experiments (Python 3.9+)."""
 import argparse
 import csv
 import datetime as dt
@@ -22,6 +22,12 @@ WORKLOADS = {
 }
 MODES = {'paired': '--reuse-reference-slots', 'compact-text': '--compact-text',
          'compact-buffer': '--compact-buffer'}
+
+ALLOCATORS = ('original', 'packed')
+OPERATIONS = ('initialize','allocate','size','retain','release','liveword','livespan','diagnostics','snapshot','validate')
+MEMORY_KEYS = 'globalReads globalWrites descriptorReads descriptorWrites totalReads totalWrites shiftReads shiftWrites clearedWords initializationWrites activeWords peakActiveWords reservedWords'.split()
+ALGORITHM_KEYS = 'firstFitIterations handleLookupIterations liveWordIterations liveSpanIterations diagnosticIterations snapshotIterations validationIterations generationComparisons splits mergeLeft mergeRight referenceUpdates shiftedDescriptors'.split()
+ALU_KEYS = 'descriptorEncodes descriptorDecodes descriptorValidations wordValidations fieldExtractions extractedTrits fieldInsertions insertedTrits limbEncodes encodedTrits limbDecodes decodedTrits referenceArithmetic generationArithmetic counterArithmetic'.split()
 
 
 def require(condition, message):
@@ -47,7 +53,37 @@ def digest(data):
     return hashlib.sha256(data).hexdigest().upper()
 
 
-def profile_report(log, output, expected):
+def allocator_marker(lines, allocator):
+    markers = [line for line in lines if line.startswith('ALLOCATOR ')]
+    require(markers == (['ALLOCATOR kind=packed'] if allocator == 'packed' else []), 'Allocator selection mismatch')
+
+
+def metadata_report(lines, allocator):
+    allocator_marker(lines, allocator)
+    metadata = [line for line in lines if line.startswith('METADATA ')]
+    if allocator == 'original':
+        require(not metadata, 'Unexpected packed metadata report')
+        return None
+    def record(prefix, keys, strip=None):
+        line = single(metadata, prefix)
+        tokens = line[len(prefix if strip is None else strip):].split()
+        pairs = [token.split('=', 1) for token in tokens]
+        require(all(len(pair)==2 for pair in pairs), f'Malformed {prefix} record')
+        require(len(pairs)==len(keys) and set(pair[0] for pair in pairs)==set(keys), f'Unexpected fields: {prefix}')
+        values = {key:int(value) for key,value in pairs}
+        require(all(value>=0 for value in values.values()), f'Negative counter: {prefix}')
+        return values
+    # The first prefix includes the first key, unlike the other report prefixes.
+    memory = record('METADATA globalReads=', MEMORY_KEYS, strip='METADATA ')
+    algorithm = record('METADATA algorithm ', ALGORITHM_KEYS)
+    alu = record('METADATA alu ', ALU_KEYS)
+    operations = {name:record(f'METADATA operation {name} ', ('calls','reads','writes')) for name in OPERATIONS}
+    alu_operations = {name:record(f'METADATA aluOperation {name} ', ALU_KEYS) for name in OPERATIONS}
+    require(len(metadata)==3+2*len(OPERATIONS), 'Unexpected metadata record count')
+    return dict(memory=memory, algorithm=algorithm, operations=operations, alu=alu, aluOperations=alu_operations)
+
+
+def profile_report(log, output, expected, allocator_kind='original'):
     lines = log.splitlines()
     counters = ints(single(lines, 'PROFILE steps='))
     memory = ints(single(lines, 'PROFILE memory '))
@@ -77,11 +113,12 @@ def profile_report(log, output, expected):
     require(routing['packTrits'] == 27*counters['packs'] and routing['unpackTrits'] == 27*counters['unpacks'], 'Handle routing mismatch')
     return dict(counters=counters, memory=memory, subsets=subsets, routing=routing,
                 allocator=allocator, heap=heap, groups=groups, result=expected,
-                outputSha256=digest(output), steps=steps)
+                outputSha256=digest(output), steps=steps, metadata=metadata_report(lines, allocator_kind))
 
 
-def host_report(log, profile, warmup, trials, compare):
+def host_report(log, profile, warmup, trials, compare, allocator_kind='original'):
     lines = log.splitlines()
+    allocator_marker(lines, allocator_kind)
     environment = single(lines, 'BENCHMARK runtime=')
     info = fields(single(lines, 'BENCHMARK warmups='))
     require(info['stop'] == 'Halted' and int(info['result']) == profile['result'], 'Host result mismatch')
@@ -134,8 +171,9 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2, allow_nan=False)+'\n', encoding='utf-8')
 
 
-def write_csv(path, rows):
-    keys = list(dict.fromkeys(k for row in rows for k in row))
+def write_csv(path, rows, keys=None):
+    if keys is None:
+        keys = list(dict.fromkeys(k for row in rows for k in row))
     with path.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=keys)
         writer.writeheader()
@@ -146,13 +184,22 @@ def summary_rows(results):
     rows = []
     for r in results:
         p = r['profile']
+        metadata = p.get('metadata')
+        extra = dict(metadataAvailable=metadata is not None, metadataTransfers=None, combinedTransfers=None)
+        for group, keys in [('memory', MEMORY_KEYS), ('algorithm', ALGORITHM_KEYS), ('alu', ALU_KEYS)]:
+            extra.update({f'metadata_{group}_{k}':None for k in keys})
+        if metadata is not None:
+            for group in ('memory','algorithm','alu'):
+                extra.update({f'metadata_{group}_{k}':v for k,v in metadata[group].items()})
+            extra['metadataTransfers'] = metadata['memory']['totalReads']+metadata['memory']['totalWrites']
+            extra['combinedTransfers'] = p['memory']['totalRead']+p['memory']['totalWrite']+extra['metadataTransfers']
         for mode, stats in r['host']['summaries'].items():
-            rows.append(dict(workload=r['workload'], mode=r['mode'], tiered=r['tiered'], profiled=mode,
+            rows.append(dict(workload=r['workload'], mode=r['mode'], allocator=r.get('allocator','original'), tiered=r['tiered'], profiled=mode,
                 codeWords=r['codeWords'], stackWords=r['stackWords'], imageSha256=r['imageSha256'],
                 result=p['result'], outputSha256=p['outputSha256'], **p['counters'], **p['memory'],
                 totalTransfers=p['memory']['totalRead']+p['memory']['totalWrite'],
                 dataTransfers=p['memory']['totalRead']+p['memory']['totalWrite']-p['memory']['fetch'],
-                **p['subsets'], **p['routing'], **{'heap_'+k:v for k,v in p['heap'].items()}, **stats))
+                **p['subsets'], **p['routing'], **{'heap_'+k:v for k,v in p['heap'].items()}, **stats, **extra))
     return rows
 
 
@@ -160,21 +207,29 @@ def reports(out, results):
     rows = summary_rows(results)
     write_json(out/'results.json', results)
     write_csv(out/'summary.csv', rows)
-    write_csv(out/'trials.csv', [dict(workload=r['workload'], mode=r['mode'], tiered=r['tiered'], **s)
+    write_csv(out/'trials.csv', [dict(workload=r['workload'], mode=r['mode'], allocator=r.get('allocator','original'), tiered=r['tiered'], **s)
         for r in results for s in r['host']['samples']])
+    operation_rows = []
+    for r in results:
+        metadata = r['profile'].get('metadata')
+        if metadata is not None:
+            for name in OPERATIONS:
+                operation_rows.append(dict(workload=r['workload'], mode=r['mode'], allocator=r['allocator'], tiered=r['tiered'], operation=name,
+                    **metadata['operations'][name], **metadata['aluOperations'][name]))
+    write_csv(out/'metadata-operations.csv', operation_rows, ['workload','mode','allocator','tiered','operation','calls','reads','writes']+ALU_KEYS)
     lines = ['# TRIAD research measurements', '', 'Host timings are C# simulator timings, not native ternary hardware measurements.',
              'Logical transfers include instruction fetches; data transfers exclude them.', '',
-             '| Workload | Mode | Tiered | Profiled | Steps | RAM transfers | Data transfers | Median ms | P95 ms | Allocated bytes | Drift warning |',
-             '|---|---|---|---|---:|---:|---:|---:|---:|---:|---|']
+             '| Workload | Mode | Allocator | Tiered | Profiled | Steps | RAM transfers | Data transfers | Metadata transfers | Median ms | P95 ms | Allocated bytes | Drift warning |',
+             '|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|']
     for r in rows:
-        lines.append('| {workload} | {mode} | {tiered} | {profiled} | {steps} | {totalTransfers} | {dataTransfers} | {medianMs:.4f} | {p95Ms:.4f} | {medianAllocatedBytes:.0f} | {driftWarning} |'.format(**r))
-    lines += ['', '## Comparisons against paired references', '', '| Workload | Tiered | Mode | Guest step reduction | Data transfer reduction | Host speedup |', '|---|---|---|---:|---:|---:|']
-    bases = {(r['workload'],r['tiered']):r for r in rows if r['mode']=='paired' and r['profiled']=='false'}
+        lines.append('| {workload} | {mode} | {allocator} | {tiered} | {profiled} | {steps} | {totalTransfers} | {dataTransfers} | {metadataTransfers} | {medianMs:.4f} | {p95Ms:.4f} | {medianAllocatedBytes:.0f} | {driftWarning} |'.format(**dict(r, metadataTransfers=r['metadataTransfers'] if r['metadataAvailable'] else 'N/A')))
+    lines += ['', '## Comparisons against paired references', '', '| Workload | Allocator | Tiered | Mode | Guest step reduction | Data transfer reduction | Host speedup |', '|---|---|---|---|---:|---:|---:|']
+    bases = {(r['workload'],r['tiered'],r['allocator']):r for r in rows if r['mode']=='paired' and r['profiled']=='false'}
     for r in rows:
-        b = bases.get((r['workload'],r['tiered']))
+        b = bases.get((r['workload'],r['tiered'],r['allocator']))
         if b and r['mode']!='paired' and r['profiled']=='false':
-            lines.append(f"| {r['workload']} | {r['tiered']} | {r['mode']} | {100*(1-r['steps']/b['steps']):.2f}% | {100*(1-r['dataTransfers']/b['dataTransfers']):.2f}% | {b['medianMs']/r['medianMs']:.3f}x |")
-    lines += ['', 'Drift warning: absolute change between first-half and last-half medians exceeds 10%; no samples discarded.',
+            lines.append(f"| {r['workload']} | {r['allocator']} | {r['tiered']} | {r['mode']} | {100*(1-r['steps']/b['steps']):.2f}% | {100*(1-r['dataTransfers']/b['dataTransfers']):.2f}% | {b['medianMs']/r['medianMs']:.3f}x |")
+    lines += ['', 'Metadata N/A means unmeasured, not zero. Combined transfers are available only for packed configurations in summary.csv.', '', 'Drift warning: absolute change between first-half and last-half medians exceeds 10%; no samples discarded.',
               'See environment.json, raw logs and trials.csv for provenance. Cross-image comparisons validate output and result, not identical RAM layouts.']
     (out/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
 
@@ -186,8 +241,9 @@ def main(argv=None):
     parser.add_argument('--tiered', choices=['enabled','disabled','both'], default='enabled')
     parser.add_argument('--workload', choices=WORKLOADS, action='append')
     parser.add_argument('--mode', choices=MODES, action='append')
+    parser.add_argument('--allocator', choices=['original','packed','both'], default='both')
     parser.add_argument('--compare-profile', action='store_true')
-    parser.add_argument('--reverse', action='store_true', help='Reverse compilation mode order')
+    parser.add_argument('--reverse', action='store_true', help='Reverse compilation mode and allocator order')
     parser.add_argument('--max-steps', type=int, default=30000000)
     parser.add_argument('--tir-budget', type=int, default=5000000)
     parser.add_argument('--output', type=Path)
@@ -206,7 +262,7 @@ def main(argv=None):
         def git(*cmd):
             return subprocess.check_output(['git',*cmd], cwd=root).decode('utf-8')
         status = git('status','--porcelain','--untracked-files=all')
-        envinfo = dict(schemaVersion=1, utc=stamp, revision=git('rev-parse','HEAD').strip(),
+        envinfo = dict(schemaVersion=2, utc=stamp, revision=git('rev-parse','HEAD').strip(),
             dirty=bool(status), gitStatus=status, platform=platform.platform(), machine=platform.machine(),
             processor=platform.processor(), python=sys.version, arguments=vars(args).copy(),
             runtimeOverrides={k:v for k,v in os.environ.items() if k.lower().startswith(('dotnet_tiered','complus_tiered','dotnet_gc','complus_gc','dotnet_readytorun','complus_readytorun','dotnet_tc_','complus_tc_'))})
@@ -224,6 +280,8 @@ def main(argv=None):
         modes = list(dict.fromkeys(args.mode or MODES))
         if args.reverse: modes.reverse()
         tiers = ['enabled','disabled'] if args.tiered=='both' else [args.tiered]
+        allocators = list(ALLOCATORS) if args.allocator=='both' else [args.allocator]
+        if args.reverse: allocators.reverse()
         for name in workloads:
             extension, expected = WORKLOADS[name]
             source = root/'examples'/'ternary-vm'/f'{name}.{extension}'
@@ -235,23 +293,26 @@ def main(argv=None):
                 match = re.search(r'Compiled (\d+) words; (\d+) stack words\.',log)
                 require(match is not None,'Missing compiler size report')
                 code, stack = map(int,match.groups())
-                output, log = run(vm+['run',image,'--max-steps',args.max_steps,'--profile'],key+'-profile')
-                p = profile_report(log,output,expected)
-                if reference is None: reference = output
-                require(output == reference,f'Cross-mode output mismatch: {key}')
-                for tier in tiers:
-                    env = os.environ.copy()
-                    # Avoid conflicting legacy aliases; leave other runtime settings recorded.
-                    for k in list(env):
-                        if k.lower() in ('complus_tieredcompilation','dotnet_tieredcompilation'): del env[k]
-                    env['DOTNET_TieredCompilation'] = '1' if tier=='enabled' else '0'
-                    cmd = vm+['benchmark',image,'--max-steps',args.max_steps,'--warmup',args.warmup,'--trials',args.trials]
-                    if args.compare_profile: cmd += ['--compare-profile']
-                    _, log = run(cmd,key+'-'+tier+'-host',env)
-                    host = host_report(log,p,args.warmup,args.trials,args.compare_profile)
-                    results.append(dict(workload=name,mode=mode,tiered=tier,codeWords=code,stackWords=stack,
-                        imageSha256=digest(image.read_bytes()),sourceSha256=digest(source.read_bytes()),profile=p,host=host))
-                    reports(out,results)
+                for kind in allocators:
+                    flags = ['--packed-allocator'] if kind=='packed' else []
+                    runkey = f'{key}-{kind}'
+                    output, log = run(vm+['run',image,'--max-steps',args.max_steps,'--profile']+flags,runkey+'-profile')
+                    p = profile_report(log,output,expected,kind)
+                    if reference is None: reference = output
+                    require(output == reference,f'Cross-mode output mismatch: {key}')
+                    for tier in tiers:
+                        env = os.environ.copy()
+                        # Avoid conflicting legacy aliases; leave other runtime settings recorded.
+                        for k in list(env):
+                            if k.lower() in ('complus_tieredcompilation','dotnet_tieredcompilation'): del env[k]
+                        env['DOTNET_TieredCompilation'] = '1' if tier=='enabled' else '0'
+                        cmd = vm+['benchmark',image,'--max-steps',args.max_steps,'--warmup',args.warmup,'--trials',args.trials]
+                        if args.compare_profile: cmd += ['--compare-profile']
+                        _, log = run(cmd+flags,runkey+'-'+tier+'-host',env)
+                        host = host_report(log,p,args.warmup,args.trials,args.compare_profile,kind)
+                        results.append(dict(workload=name,mode=mode,allocator=kind,tiered=tier,codeWords=code,stackWords=stack,
+                            imageSha256=digest(image.read_bytes()),sourceSha256=digest(source.read_bytes()),profile=p,host=host))
+                        reports(out,results)
         write_json(out/'status.json',dict(complete=True,configurations=len(results)))
         print(f'PASS: {len(results)} configurations; reports in {out}')
         return 0

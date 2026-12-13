@@ -3,6 +3,9 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
+import csv
 
 spec = importlib.util.spec_from_file_location('suite', Path(__file__).with_name('benchmark-triad.py'))
 suite = importlib.util.module_from_spec(spec)
@@ -49,6 +52,25 @@ BENCHMARK equivalence=PASSED
 '''
 
 
+# Phase 4D.3 buffer-copy totals; per-operation ALU rows below are synthetic
+# except for descriptor encode/decode counts. Full reconciliation is Phase 4E.2.
+METADATA = """ALLOCATOR kind=packed
+METADATA globalReads=43040 globalWrites=13033 descriptorReads=72030 descriptorWrites=23796 totalReads=115070 totalWrites=36829 shiftReads=0 shiftWrites=0 clearedWords=3003 initializationWrites=11804 activeWords=19 peakActiveWords=25 reservedWords=11797
+METADATA algorithm firstFitIterations=2001 handleLookupIterations=10003 liveWordIterations=0 liveSpanIterations=0 diagnosticIterations=4002 snapshotIterations=0 validationIterations=0 generationComparisons=6003 splits=1001 mergeLeft=0 mergeRight=1001 referenceUpdates=0 shiftedDescriptors=0
+METADATA alu descriptorEncodes=3004 descriptorDecodes=24010 descriptorValidations=27014 wordValidations=72030 fieldExtractions=192080 extractedTrits=1944810 fieldInsertions=18024 insertedTrits=150200 limbEncodes=31041 encodedTrits=523707 limbDecodes=187100 decodedTrits=2818672 referenceArithmetic=0 generationArithmetic=1001 counterArithmetic=3003
+"""
+for name, calls, reads, writes, enc, dec in [
+    ('initialize',1,0,11804,1,0), ('allocate',1001,13010,13013,2002,2001),
+    ('size',5002,44014,0,0,13004), ('retain',0,0,0,0,0),
+    ('release',1001,22016,12012,1001,5003), ('liveword',0,0,0,0,0),
+    ('livespan',0,0,0,0,0), ('diagnostics',2002,36030,0,0,4002),
+    ('snapshot',0,0,0,0,0), ('validate',0,0,0,0,0)]:
+    METADATA += f'METADATA operation {name} calls={calls} reads={reads} writes={writes}\n'
+    work = dict.fromkeys(suite.ALU_KEYS,0)
+    work.update(descriptorEncodes=enc, descriptorDecodes=dec)
+    METADATA += f'METADATA aluOperation {name} ' + ' '.join(f'{k}={v}' for k,v in work.items()) + '\n'
+
+
 class SuiteTests(unittest.TestCase):
     def setUp(self):
         self.p = suite.profile_report(PROFILE, OUTPUT, 1000)
@@ -82,6 +104,60 @@ class SuiteTests(unittest.TestCase):
             self.assertIn('365216',(out/'summary.csv').read_text())
             self.assertIn('1.000x',(out/'report.md').read_text())
             self.assertEqual(len((out/'trials.csv').read_text().splitlines()),5)
+
+    def test_metadata_capture(self):
+        p = suite.profile_report(PROFILE+METADATA,OUTPUT,1000,'packed')
+        m = p['metadata']
+        self.assertEqual(m['memory']['totalReads'],115070)
+        self.assertEqual(m['algorithm']['handleLookupIterations'],10003)
+        self.assertEqual(m['alu']['extractedTrits'],1944810)
+        self.assertEqual(m['operations']['size']['reads'],44014)
+        self.assertEqual(m['aluOperations']['size']['descriptorDecodes'],13004)
+        self.assertIsNone(self.p['metadata'])
+        suite.host_report(HOST+'ALLOCATOR kind=packed\n',p,2,2,False,'packed')
+
+    def test_metadata_contract_rejections(self):
+        for bad in [METADATA.replace('ALLOCATOR kind=packed',''),
+                    METADATA.replace('descriptorDecodes=24010','descriptorDecodes=-1'),
+                    METADATA.replace('METADATA operation size ','METADATA operation bogus '),
+                    METADATA+'METADATA operation size calls=0 reads=0 writes=0\n',
+                    METADATA.replace('fieldExtractions=192080','fieldExtractions=192080 extra=0')]:
+            with self.subTest(bad=bad[:80]), self.assertRaises(ValueError):
+                suite.profile_report(PROFILE+bad,OUTPUT,1000,'packed')
+        with self.assertRaises(ValueError):
+            suite.profile_report(PROFILE+METADATA,OUTPUT,1000)
+        with self.assertRaises(ValueError):
+            suite.host_report(HOST,self.p,2,2,False,'packed')
+
+    def test_matrix_and_artifacts(self):
+        calls = []
+        def fake_command(args, root, logbase, env=None):
+            args = list(map(str,args)); calls.append((args,logbase.name))
+            if 'compile' in args:
+                Path(args[args.index('-o')+1]).write_bytes(b'image')
+                return b'', 'Compiled 266 words; 14 stack words.'
+            if 'run' in args:
+                return OUTPUT, PROFILE+(METADATA if '--packed-allocator' in args else '')
+            if 'benchmark' in args:
+                return b'', HOST+('ALLOCATOR kind=packed\n' if '--packed-allocator' in args else '')
+            return b'SDK', ''
+        with tempfile.TemporaryDirectory() as d, patch.object(suite,'command',side_effect=fake_command):
+            out = Path(d)/'experiment'
+            self.assertEqual(suite.main(['--workload','buffer-copy-stress','--mode','compact-buffer','--tiered','both','--warmup','2','--trials','2','--output',str(out)]),0)
+            self.assertEqual(sum('compile' in a for a,_ in calls),1)
+            self.assertEqual(sum('run' in a for a,_ in calls),2)
+            self.assertEqual(sum('benchmark' in a for a,_ in calls),4)
+            self.assertEqual(len({n for _,n in calls}),len(calls))
+            results = json.loads((out/'results.json').read_text())
+            self.assertEqual(len(results),4)
+            self.assertEqual(len({r['imageSha256'] for r in results}),1)
+            with (out/'summary.csv').open() as f: rows=list(csv.DictReader(f))
+            self.assertEqual([r['metadataTransfers'] for r in rows],['','','151899','151899'])
+            self.assertEqual([r['combinedTransfers'] for r in rows],['','','517115','517115'])
+            with (out/'metadata-operations.csv').open() as f: ops=list(csv.DictReader(f))
+            self.assertEqual(len(ops),20)
+            self.assertEqual({r['allocator'] for r in ops},{'packed'})
+            self.assertTrue(json.loads((out/'status.json').read_text())['complete'])
 
 
 if __name__ == '__main__':
