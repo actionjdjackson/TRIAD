@@ -1,5 +1,19 @@
 # TRIAD
 
+**A ternary-first programming language, virtual processor, and hardware–software co-design research platform.**
+
+TRIAD explores computation in which balanced ternary is a foundational architectural principle rather than simply a numerical representation layered over conventional binary computing.
+
+The project brings together a statically typed programming language, a validated SSA intermediate representation, multiple compiler backends, digit-level ternary arithmetic simulation, and a 27-trit virtual processor architecture.
+
+Its research architecture includes ternary integer and floating-point arithmetic, trit-level field routing, ternary word-addressable memory, UTF-9T text encoding, compact reference representations, managed memory, and packed ternary allocation metadata.
+
+Through reproducible experiments and detailed architectural instrumentation, TRIAD investigates the relationship between programming language design, compiler optimization, instruction-set architecture, memory management, and potential future native ternary hardware.
+
+The long-term objective is to develop and evaluate a cohesive computing ecosystem capable of executing on physical three-state logic hardware, while maintaining compatibility with conventional computing platforms and exploring heterogeneous multi-radix architectures.
+
+TRIAD currently implements these architectural models in software. Physical ternary processor implementation remains a research objective.
+
 Start with the [project vision](VISION.md), [shared roadmap](docs/roadmap.md), and [contribution guide](CONTRIBUTING.md). Codex, Astra, and Copilot share the instructions in [AGENTS.md](AGENTS.md). Early prototype milestones and their limitations are labeled as historical; current target limits are documented in [target contracts](docs/targets.md).
 
 TRIAD is a statically typed balanced-ternary language. Source is bound and lowered
