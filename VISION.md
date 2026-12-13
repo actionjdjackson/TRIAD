@@ -77,7 +77,7 @@ The clean Phase 4E baseline revision `43175b62f8977185ebb74cf9c4fdb1815194d242` 
 
 The results demonstrate that a compiler optimization can reduce work at one architectural layer while increasing it at another. That is precisely the sort of interaction TRIAD is intended to study.
 
-The baseline does not measure original-allocator internal metadata traffic or establish physical ternary hardware performance. Two buffer-traversal timing series exhibited drift. The technical research report TR-2026-01 is an author-review report, not a claim of peer review or established novelty. Earlier test counts and backend audits remain historical evidence for their respective revisions.
+The baseline does not measure original-allocator internal metadata traffic or establish physical ternary hardware performance. Two buffer-traversal timing series exhibited drift. The technical research report [TR-2026-01](TRIAD_Phase4E_Technical_Research_Report.pdf) is an author-review report, not a claim of peer review or established novelty. Earlier test counts and backend audits remain historical evidence for their respective revisions.
 
 ## Roadmap and research gates
 
