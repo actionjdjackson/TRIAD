@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use TRIAD in your research, please cite this software and identify the exact revision used."
+type: software
+title: "TRIAD: A Ternary-First Programming Language and Computing Research Platform"
+authors:
+  - family-names: Jackson
+    given-names: Jacob
+repository-code: "https://github.com/actionjdjackson/TRIAD"
+abstract: >-
+  TRIAD investigates balanced ternary as a foundational computing architecture
+  through a statically typed programming language, validated SSA intermediate
+  representation, compiler backends, digit-level arithmetic simulation, a
+  27-trit virtual processor, managed memory, and reproducible architectural
+  experiments. Physical three-state hardware is a research objective, not an
+  implemented processor.
+keywords:
+  - balanced ternary
+  - programming languages
+  - compiler design
+  - computer architecture
+  - virtual machines
+  - hardware-software co-design
+  - memory management
+  - reproducible research
