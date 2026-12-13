@@ -13,6 +13,33 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     private readonly MetadataCounters? counters;
     private bool inspecting;
     private bool initializing;
+    private enum Operation { Initialize, Allocate, Size, Retain, Release, LiveWord, LiveSpan, Diagnostics, Snapshot, Validate }
+    private sealed class OperationCounters { public long Calls, Reads, Writes; }
+    private readonly struct OperationScope : IDisposable
+    {
+        private readonly PackedTernaryHeapAllocator owner;
+        private readonly OperationCounters? target;
+        private readonly long reads, writes;
+        public OperationScope(PackedTernaryHeapAllocator owner, Operation kind)
+        {
+            this.owner = owner;
+            var c = owner.Counting;
+            target = c?.Operations[(int)kind];
+            reads = c is null ? 0 : c.GlobalReads + c.DescriptorReads;
+            writes = c is null ? 0 : c.GlobalWrites + c.DescriptorWrites;
+            if (target is not null) target.Calls++;
+        }
+        public void Dispose()
+        {
+            if (target is not null && owner.Counting is { } c)
+            {
+                target.Reads += c.GlobalReads + c.DescriptorReads - reads;
+                target.Writes += c.GlobalWrites + c.DescriptorWrites - writes;
+            }
+        }
+    }
+    // Public operation boundaries are non-nested; helpers do not open scopes.
+    private OperationScope Begin(Operation kind) => new(this, kind);
     private MetadataCounters? Counting => inspecting ? null : counters;
 
     private sealed class MetadataCounters
@@ -20,12 +47,26 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         public long GlobalReads, GlobalWrites, DescriptorReads, DescriptorWrites;
         public long ShiftReads, ShiftWrites, ClearedWords, InitializationWrites;
         public int PeakActiveWords = GlobalWords;
+        public long FirstFitIterations, HandleLookupIterations, LiveWordIterations, LiveSpanIterations;
+        public long DiagnosticIterations, SnapshotIterations, ValidationIterations, GenerationComparisons;
+        public long Splits, MergeLeft, MergeRight, ReferenceUpdates, ShiftedDescriptors;
+        public readonly OperationCounters[] Operations = Enum.GetValues<Operation>().Select(_ => new OperationCounters()).ToArray();
     }
 
     public PackedHeapMemoryProfile? MemoryProfile => counters is { } c
         ? new(c.GlobalReads, c.GlobalWrites, c.DescriptorReads, c.DescriptorWrites,
             c.ShiftReads, c.ShiftWrites, c.ClearedWords, c.InitializationWrites,
             ActiveMetadataWords, c.PeakActiveWords, ReservedMetadataWords) : null;
+
+    public PackedHeapAlgorithmProfile? AlgorithmProfile => counters is { } c
+        ? new(c.FirstFitIterations, c.HandleLookupIterations, c.LiveWordIterations, c.LiveSpanIterations,
+            c.DiagnosticIterations, c.SnapshotIterations, c.ValidationIterations, c.GenerationComparisons,
+            c.Splits, c.MergeLeft, c.MergeRight, c.ReferenceUpdates, c.ShiftedDescriptors,
+            Array.AsReadOnly(Enum.GetValues<Operation>().Select(op =>
+            {
+                var entry = c.Operations[(int)op];
+                return new PackedHeapOperationProfile(op.ToString().ToLowerInvariant(), entry.Calls, entry.Reads, entry.Writes);
+            }).ToArray())) : null;
 
     internal T Inspect<T>(Func<T> action)
     {
@@ -65,6 +106,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         int capacity = endExclusive - start;
         memory = new TritNumber[GlobalWords + 3 * capacity];
         counters = enableProfiling ? new MetadataCounters() : null;
+        using var scope = Begin(Operation.Initialize);
         initializing = true;
         Array.Fill(memory, Zero);
         if (counters is { } c)
@@ -156,6 +198,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         {
             c.DescriptorReads += words; c.DescriptorWrites += words;
             c.ShiftReads += words; c.ShiftWrites += words;
+            c.ShiftedDescriptors += words / 3;
         }
     }
 
@@ -166,11 +209,13 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
 
     public bool TryAllocate(int words, out HeapHandle handle, bool pinned = false)
     {
+        using var scope = Begin(Operation.Allocate);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
         handle = default;
         int count = Get(Count);
         for (int i = 0; i < count; i++)
         {
+            if (Counting is { } iteration) iteration.FirstFitIterations++;
             var free = Block(i);
             if (free.State != HeapBlockState.Free || free.Words < words) continue;
             long next = checked(Counter(Generation) + 1), total = checked(Counter(Allocations) + 1);
@@ -182,6 +227,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             {
                 var suffix = Free(free.Address + words, free.Words - words);
                 Insert(i + 1, count, suffix);
+                if (Counting is { } split) split.Splits++;
             }
             Write(i, allocated);
             SetCounter(Generation, next); SetCounter(Allocations, total);
@@ -195,9 +241,13 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         int count = Get(Count);
         for (int i = 0; i < count; i++)
         {
+            if (Counting is { } iteration) iteration.HandleLookupIterations++;
             var b = Block(i);
-            if (b.Address == handle.Address && b.State != HeapBlockState.Free && b.Generation == handle.Generation)
-                return i;
+            if (b.Address == handle.Address && b.State != HeapBlockState.Free)
+            {
+                if (Counting is { } comparison) comparison.GenerationComparisons++;
+                if (b.Generation == handle.Generation) return i;
+            }
         }
         throw new InvalidOperationException("Unknown or stale allocation handle.");
     }
@@ -206,9 +256,11 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
 
     internal bool ContainsLiveWord(long address)
     {
+        using var scope = Begin(Operation.LiveWord);
         int count = Get(Count);
         for (int i = 0; i < count; i++)
         {
+            if (Counting is { } iteration) iteration.LiveWordIterations++;
             var b = Block(i);
             if (b.State != HeapBlockState.Free && address >= b.Address && address < b.Address + b.Words) return true;
         }
@@ -216,28 +268,41 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     }
     internal bool ContainsLiveSpan(long address, long words)
     {
+        using var scope = Begin(Operation.LiveSpan);
         int count = Get(Count);
         for (int i = 0; i < count; i++)
         {
+            if (Counting is { } iteration) iteration.LiveSpanIterations++;
             var b = Block(i);
             if (b.State != HeapBlockState.Free && b.Address == address && words >= 0 && words <= b.Words) return true;
         }
         return false;
     }
-    public int GetSize(HeapHandle handle) => Block(FindLive(handle)).Words;
+    public int GetSize(HeapHandle handle)
+    {
+        using var scope = Begin(Operation.Size);
+        return Block(FindLive(handle)).Words;
+    }
     public void Retain(HeapHandle handle)
     {
+        using var scope = Begin(Operation.Retain);
         int i = FindLive(handle); var packed = Read(i);
         if (PackedHeapDescriptorCodec.Unpack(packed).State == HeapBlockState.Managed)
+        {
             Write(i, PackedHeapDescriptorCodec.IncrementReferences(packed));
+            if (Counting is { } update) update.ReferenceUpdates++;
+        }
     }
     public bool Release(HeapHandle handle)
     {
+        using var scope = Begin(Operation.Release);
         int i = FindLive(handle); var b = Block(i);
         if (b.State == HeapBlockState.Pinned) return false;
         if (b.References > 1)
         {
-            Write(i, PackedHeapDescriptorCodec.WithReferences(Read(i), b.References - 1)); return false;
+            Write(i, PackedHeapDescriptorCodec.WithReferences(Read(i), b.References - 1));
+            if (Counting is { } update) update.ReferenceUpdates++;
+            return false;
         }
         long reclaims = checked(Counter(Reclamations) + 1);
         long reclaimed = checked(Counter(Reclaimed) + b.Words);
@@ -258,19 +323,31 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         // Remove left neighbor's former successor, then right, if present.
         for (int j = first; j < last; j++) { Remove(first + 1, count); count--; }
         Set(Live, live); SetCounter(Reclamations, reclaims); SetCounter(Reclaimed, reclaimed);
+        if (Counting is { } mergedCounters)
+        {
+            if (first < i) mergedCounters.MergeLeft++;
+            if (last > i) mergedCounters.MergeRight++;
+        }
         return true;
     }
     public IReadOnlyList<HeapBlockSnapshot> Snapshot()
     {
+        using var scope = Begin(Operation.Snapshot);
         var result = new HeapBlockSnapshot[Get(Count)];
-        for (int i = 0; i < result.Length; i++) result[i] = Block(i);
+        for (int i = 0; i < result.Length; i++)
+        {
+            if (Counting is { } iteration) iteration.SnapshotIterations++;
+            result[i] = Block(i);
+        }
         return Array.AsReadOnly(result);
     }
     public HeapDiagnostics Diagnostics()
     {
+        using var scope = Begin(Operation.Diagnostics);
         int count = Get(Count), free = 0, largest = 0, pinned = 0;
         for (int i = 0; i < count; i++)
         {
+            if (Counting is { } iteration) iteration.DiagnosticIterations++;
             var b = Block(i);
             if (b.State == HeapBlockState.Free) { free++; largest = Math.Max(largest, b.Words); }
             else if (b.State == HeapBlockState.Pinned) pinned += b.Words;
@@ -281,6 +358,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     }
     public void ValidateInvariants()
     {
+        using var scope = Begin(Operation.Validate);
         int start = Get(Start), end = Get(End), capacity = Get(Capacity), count = Get(Count);
         if (start < 0 || end < start || end > TernaryVmMachine.RamWordCount || capacity != end - start ||
             memory.Length != GlobalWords + 3 * capacity || count < 0 || count > capacity)
@@ -292,6 +370,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         var identities = new HashSet<long>();
         for (int i = 0; i < count; i++)
         {
+            if (Counting is { } iteration) iteration.ValidationIterations++;
             var b = Block(i);
             if (b.Address != cursor || b.Words > end - cursor)
                 throw new InvalidOperationException("Heap partition invariant violated.");

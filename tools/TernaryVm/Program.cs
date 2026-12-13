@@ -124,6 +124,12 @@ public static class TernaryVmCli
         if (machine.Profile is { } profile) PrintProfile(profile);
         if (machine.MetadataProfile is { } metadata)
             Console.Error.WriteLine(FormattableString.Invariant($"METADATA globalReads={metadata.GlobalReads} globalWrites={metadata.GlobalWrites} descriptorReads={metadata.DescriptorReads} descriptorWrites={metadata.DescriptorWrites} totalReads={metadata.TotalReads} totalWrites={metadata.TotalWrites} shiftReads={metadata.ShiftReads} shiftWrites={metadata.ShiftWrites} clearedWords={metadata.ClearedWords} initializationWrites={metadata.InitializationWrites} activeWords={metadata.ActiveWords} peakActiveWords={metadata.PeakActiveWords} reservedWords={metadata.ReservedWords}"));
+        if (machine.MetadataAlgorithmProfile is { } algorithm)
+        {
+            Console.Error.WriteLine(FormattableString.Invariant($"METADATA algorithm firstFitIterations={algorithm.FirstFitIterations} handleLookupIterations={algorithm.HandleLookupIterations} liveWordIterations={algorithm.LiveWordIterations} liveSpanIterations={algorithm.LiveSpanIterations} diagnosticIterations={algorithm.DiagnosticIterations} snapshotIterations={algorithm.SnapshotIterations} validationIterations={algorithm.ValidationIterations} generationComparisons={algorithm.GenerationComparisons} splits={algorithm.Splits} mergeLeft={algorithm.MergeLeft} mergeRight={algorithm.MergeRight} referenceUpdates={algorithm.ReferenceUpdates} shiftedDescriptors={algorithm.ShiftedDescriptors}"));
+            foreach (var op in algorithm.Operations)
+                Console.Error.WriteLine(FormattableString.Invariant($"METADATA operation {op.Name} calls={op.Calls} reads={op.Reads} writes={op.Writes}"));
+        }
         if (machine.ManagedHeapDiagnostics is { } heap)
             Console.Error.WriteLine($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
         switch (result.StopReason)

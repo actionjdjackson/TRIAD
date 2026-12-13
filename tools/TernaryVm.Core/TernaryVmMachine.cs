@@ -23,6 +23,7 @@ public sealed class TernaryVmMachine
     public bool UsePackedAllocator { get; }
     public int? ReservedMetadataWords => (managedHeap as PackedTernaryHeapAllocator)?.ReservedMetadataWords;
     public int? ActiveMetadataWords => (managedHeap as PackedTernaryHeapAllocator)?.ActiveMetadataWords;
+    public PackedHeapAlgorithmProfile? MetadataAlgorithmProfile => (managedHeap as PackedTernaryHeapAllocator)?.AlgorithmProfile;
     public PackedHeapMemoryProfile? MetadataProfile => (managedHeap as PackedTernaryHeapAllocator)?.MemoryProfile;
     public HeapDiagnostics? ManagedHeapDiagnostics => managedHeap is PackedTernaryHeapAllocator packed
         ? packed.Inspect(packed.Diagnostics) : managedHeap?.Diagnostics();
