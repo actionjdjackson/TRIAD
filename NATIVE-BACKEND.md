@@ -69,3 +69,7 @@ A deliberately invalid instruction must also be rejected. Each tool invocation h
 Artifacts are under `TestResults/native/<case>/`: `input.tir`, `native.tas`, `machine.trits`, and `decoded.tas`. `report.json` records pinned revision, SDK, source/backend/assembly/encoding hashes, static instruction-word counts, and `nativeExecuted: false`. A retained copy lives at `tools/backend/native-assembly-report.json`. Static image sizes must not be compared with the earlier baseline's dynamic executed-instruction counts as if they measured the same thing.
 
 Next: obtain the matching simulator, run the unchanged corpus, compare actual result/status with the saved interpreter expectations, and only then collect native dynamic instruction counts.
+
+## Scope relative to TRIAD's current architecture
+
+Here “native” means direct emission of REBEL-6 assembly, not physical ternary processor execution. The historical encoding evidence above remains the evidence for this path. The implemented [TernaryVM](docs/ternary-vm-contract.md) is a different 27-trit instruction architecture and cannot substitute for the matching REBEL-6 simulator. Likewise the [hybrid ALU runner](docs/ternary-alu-contract.md) evaluates TIR semantics rather than executing emitted REBEL-6 words. See [targets](docs/targets.md) for current supported subsets and [research results](docs/research-results.md) for VM-only measurements. Do not infer direct native execution from the Phase 4E allocator equivalence results.

@@ -13,7 +13,7 @@ dotnet test TRIAD.slnx -c Release \
 open tests/TIR.Tests/TestResults/triad-tests.html
 ```
 
-Verified result: **119 passed, zero failed or skipped**, including the previous 109 regression cases and 10 new property-test cases. Each new case runs many generated inputs.
+Historical Step 4 result: **119 passed, zero failed or skipped**, including the previous 109 regression cases and 10 new property-test cases. Each new case runs many generated inputs.
 
 ### Mathematical and property coverage
 
@@ -76,16 +76,35 @@ Logical operations, floating-point types, unsigned types, packed serialization, 
 
 ## Result and next work
 
-No discrepancies were found in the tested baseline. The Release solution build has zero warnings/errors. Both readable HTML reports and raw TRX results are generated locally under their respective `TestResults` folders (ignored by Git).
+No discrepancies were found in the tested baseline. That Release solution build had zero warnings/errors. Both readable HTML reports and raw TRX results are generated locally under their respective `TestResults` folders (ignored by Git).
 
-Step 4's initial correctness milestone is complete. Future expansion can include more seeds, shrinking, mutation testing, and additional external types. Step 5 is the next roadmap item: a restricted REBEL-6 backend experiment with result comparisons against this interpreter.
+Step 4's initial correctness milestone is complete. Future expansion can include more seeds, shrinking, mutation testing, and additional external types. Step 5 subsequently introduced the restricted REBEL-6 experiment; see [BACKEND](BACKEND.md).
 
 ## Expanded workload baseline
 
-The current self-contained suite has 222 passing cases; the optional differential
-suite has 13. See [ALGORITHMS.md](ALGORITHMS.md) for the added workload and tritwise
+The later historical workload baseline recorded 222 self-contained passing cases and 13 optional differential cases. See [ALGORITHMS.md](ALGORITHMS.md) for the added workload and tritwise
 coverage. The 119/8 counts above describe the original Step 4 baseline.
 
 Digit movement and implication coverage is specified in [DIGIT-OPERATIONS.md](DIGIT-OPERATIONS.md).
 The linked stdTernary source revision and hashes remain the algorithm baseline; no
 upstream source modifications were needed.
+
+## Current validation layers (Phase 4E)
+
+Run these from the repository root with .NET 10 and Python 3.9+:
+
+```sh
+dotnet test TRIAD.slnx -c Release
+dotnet test tests/TernaryAlu.Tests -c Release
+dotnet test tests/TernaryVm.Tests -c Release
+python3 -m unittest discover -s scripts -p 'test_benchmark_triad.py' -v
+```
+
+The first command covers the solution; the focused commands are useful when investigating regressions. Record the actual counts, failures and skips for each new revision. Optional external stdTernary and REBEL-6 checks retain their own setup and evidence requirements.
+
+- ALU tests cover digit arithmetic, float execution, representation codecs, hybrid execution and field routing.
+- VM tests cover encoded instructions, trap boundaries, float/text/buffer lowering, ownership, memory safety checks and profiling.
+- [Packed allocator differential tests](docs/ternary-packed-allocator-differential.md) run 100,000 seeded iterations, checking paired operations and logical invariants, with explicit synthetic overflow fixtures. [Integration tests](docs/ternary-packed-allocator-vm.md) additionally exercise guest state, traps and suspension.
+- [Research suite verification](docs/ternary-vm-research-suite.md) validates parsed guest profiles and reconciles metadata counters. The recorded [Phase 4E baseline](docs/research-results.md) completed 42 configurations, 840 timing samples and 21 same-image allocator comparisons. It is distinct from unit-test coverage and does not establish physical hardware performance.
+
+This audit does not rerun those historical tests. A passing mocked runner test is not a live VM execution; a passing assembly round trip is not native execution. Retain failing cases, revision IDs and raw evidence when changing a contract.

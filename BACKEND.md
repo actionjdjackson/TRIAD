@@ -66,6 +66,10 @@ Verification on 2026-12-03: **230 unit tests passed; all 98 external programs ma
 
 These are **simulator instruction counts and register-switching counters**, including checks, budget maintenance, copies, setup, and return machinery. Bit flips and trit flips have different physical interpretations and are not directly comparable energy measurements. No cycle timings, physical speedups, or power savings are established. The small corpus establishes initial semantic agreement; it is not a proof of compiler correctness. Current register/size limits intentionally keep this experiment inspectable.
 
-The next backend work is to identify and pin the newer native simulator/R6CC source, add direct lowering alongside this baseline, then compare identical workloads and instrumentation. Wider values, typed memory, arithmetic expansion, and register allocation can be added incrementally with the same differential checks.
+The original next-work proposal was to add direct lowering, wider values, typed memory, arithmetic expansion and register allocation. Later contracts document those extensions and their separate limits; the original external counts above are not fresh measurements of them.
 
 Direct native assembly emission is now available separately: see [NATIVE-BACKEND.md](NATIVE-BACKEND.md). It has passed Workbench assembly/encoding checks; native simulator execution is still pending.
+
+## Relationship to current execution paths
+
+The [RV32 compatibility phases](docs/rebel6-compat-phase3.md) and [RV32 consolidation](docs/rv32-consolidation.md) describe later binary-compatible work. The [target matrix](docs/targets.md) is the current capability index. TRIAD also has an independent [27-trit TernaryVM](docs/ternary-vm-contract.md) and hybrid [digit ALU runner](docs/ternary-alu-contract.md); neither executes the pinned REBEL-6 machine format. The [Phase 4E research baseline](docs/research-results.md) measures the independent VM, not R2R or Workbench. External simulator tests require the appropriate pinned tools and configuration; do not count a skipped external test as a successful execution.

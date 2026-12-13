@@ -2,7 +2,7 @@
 
 **Implementation status, not the language contract.** The supplied [v0.3 working draft](triad-v0.3-working-draft.txt) defines the intended language. See the [conformance audit](v0.3-conformance.md) for missing features and current semantic differences. Restrictions below describe the current compiler, not decisions to remove features from TRIAD.
 
-This document describes the working typed scalar frontend in `src/TRIAD.Compiler`, not the entire proposed TRIAD language. The separate `TRIAD.Float` reference implementation and the floating-point design discussed in “TRIAD Syntax Design” remain intact. The supported source float subset is documented in [source floats](source-floats.md).
+This document describes the implemented frontend and its scalar foundation in `src/TRIAD.Compiler`, not the entire proposed TRIAD language. The separate `TRIAD.Float` reference implementation and the floating-point design discussed in “TRIAD Syntax Design” remain intact. The supported source float subset is documented in [source floats](source-floats.md).
 
 ## First program
 
@@ -36,7 +36,7 @@ count = count + 1;
 
 Integer literals are decimal, with unary `-` for negative values. A declaration, assignment, or return supplies the expected type. Every literal must fit that type; intermediate arithmetic is also checked. A signed literal may initialize `trit` with −1, 0, or +1. Unary `-` and `!` invert trit polarity; unary `+` preserves it. Binary arithmetic on trit is not implemented.
 
-Arithmetic operators are `+`, `-`, `*`, `/`, `%`, unary `-`/`+`, and parentheses. Unary negation binds most tightly, followed by multiplication/division/remainder, then addition/subtraction. Binary arithmetic associates left to right. Binary arithmetic operands must have the same `ti<N>` type. Division truncates toward zero; remainder has the dividend's sign. Overflow and division by zero trap at execution rather than silently wrapping. No constant folding is performed.
+Arithmetic operators are `+`, `-`, `*`, `/`, `%`, unary `-`/`+`, and parentheses. Unary negation binds most tightly, followed by multiplication/division/remainder, then addition/subtraction. Binary arithmetic associates left to right. Binary arithmetic operands must have the same `ti<N>` type. Division truncates toward zero; remainder has the dividend's sign. Overflow and division by zero trap at execution rather than silently wrapping. These checked rules also apply to compile-time constant evaluation where supported.
 
 ## Conditions and control flow
 
@@ -129,7 +129,7 @@ and advanced string APIs remain future work.
 ## Verification
 
 Historical snapshot: the December 7, 2026 run passed 799 TIR tests and 52
-floating-point tests, with one TIR test skipped. The latest full Release run,
+floating-point tests, with one TIR test skipped. A recorded full Release run,
 on the December 10 working tree with `TRIAD_R2R_SIMULATOR` configured, passed
 807 TIR tests and 52 floating-point tests with no failures or skips; the Release
 solution build had zero warnings or errors. See the [current target matrix](targets.md#current-capability-matrix)
@@ -152,6 +152,19 @@ zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
 `push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,
 arguments, and array-valued function returns copy storage; `let` prevents content
 mutation. `for item in array` visits an immutable snapshot in order. `print(value);`
-writes scalars or bracketed array contents. `main` still returns a scalar and the
-CLI prints that final result after explicit output. See [arrays and output](arrays.md)
+writes scalars or bracketed array contents (struct formatting is documented separately). `main` returns a supported non-aggregate value or void.
+The CLI prints a value result after explicit output; void completion has no final result line. See [arrays and output](arrays.md)
 for the full contract, argument evaluation, budget costs, and native support.
+
+## Nominal types, constants and aggregate lowering
+
+This overview is supplemented by the following implemented source contracts; it is not a complete grammar:
+
+- [Exported typed constants](exported-typed-constants.md), including `float` as the `tf<18,9>` alias.
+- [Nominal enums](TRIAD-v0.6.1-NOMINAL-ENUMS.md), [explicit conversions](TRIAD-v0.6.2-EXPLICIT-ENUM-CONVERSIONS.md) and [runtime-checked membership](TRIAD-v0.6.3-RUNTIME-ENUM-CHECKS.md). Earlier v0.6 milestones are historical. Enum identity is checked in the frontend; TIR carries the integer representation and explicit membership checks rather than nominal types.
+- [Value structs](value-structs.md), including nominal identity, field visibility, value copying, initialization, methods and documented protocol restrictions. Structs flatten to existing TIR values; this is not a separate hardware aggregate layout.
+- [Void functions](void-functions.md): bare return and silent void completion are distinct from scalar result printing.
+
+## Execution paths
+
+Source acceptance and target acceptance are distinct. The [TIR contract](tir-spec.md) defines the validated IR boundary; the [target matrix](targets.md) defines the supported lowering subsets. The hybrid ALU runner executes validated TIR with selected operations routed through digit-level algorithms. The separate [TernaryVM compiler](ternary-vm-contract.md) emits 27-trit encoded images and implements a bounded subset including F27 (`tf<21,6>`), text and supported buffers. It is not a general implementation of all frontend widths, formats, aggregates or target annotations. Managed references and packed metadata are VM implementation details, not source-level pointer types. See [research results](research-results.md) for measured evidence, distinct from source conformance.

@@ -102,9 +102,9 @@ Shifts, digit extraction/insertion, rotations, and implication have since been a
 
 ## Verification and external provenance
 
-The full self-contained suite has **222 passing test cases**. New tests include partition region/multiset checks; whole-array quicksort comparisons with an independent sort; duplicate/prefix/Unicode tree cases and capacity exhaustion; inclusive and invalid ranges; abs/min/max at every width; all single-trit truth tables; and independently generated digit vectors across all 256 widths.
+The historical algorithm milestone recorded **222 passing self-contained test cases**. New tests include partition region/multiset checks; whole-array quicksort comparisons with an independent sort; duplicate/prefix/Unicode tree cases and capacity exhaustion; inclusive and invalid ranges; abs/min/max at every width; all single-trit truth tables; and independently generated digit vectors across all 256 widths.
 
-The optional `stdTernary` suite has **13 passing cases**, including the previous eight arithmetic cases plus:
+The corresponding optional `stdTernary` run recorded **13 passing cases**, including the previous eight arithmetic cases plus:
 
 1. Quicksort compared with both `stdTernary.TernaryAlgorithms.TernaryQuicksort` and an independent sort.
 2. Insert/update/lookup compared with `stdTernary.TernarySearchTree`.
@@ -114,3 +114,7 @@ The optional `stdTernary` suite has **13 passing cases**, including the previous
 The reference project now compiles unmodified library `.cs` files from the supplied checkout, excluding the executable/benchmark `Program.cs` and demonstration `ConverterExamples.cs`. This makes the algorithms available without adding BenchmarkDotNet. Source files are linked, not copied or edited. The exact files, hashes, and clean revision are in `tests/TIR.Differential.Tests/algorithm-baseline.json`.
 
 These are bounded correctness comparisons, not a proof, a performance benchmark, or a native-code backend. Reports are generated under each test project's `TestResults` folder. See [CORRECTNESS.md](CORRECTNESS.md) for test commands.
+
+## Relationship to digit-level execution research
+
+The operations above define TIR-level numerical and digitwise semantics. The standalone [balanced-ternary ALU](docs/ternary-alu-contract.md) models arithmetic directly on digit vectors; the hybrid runner delegates only its documented operation subset. The [field ALU](docs/ternary-alu-trit-fields.md) and [version-3 VM routing instructions](docs/ternary-vm-trit-fields.md) are separate multi-trit field operations, not new names for these TIR instructions. Backend availability is documented in [targets](docs/targets.md). The historical test counts are not current solution totals; rerun the suites in [CORRECTNESS](CORRECTNESS.md) for current evidence.

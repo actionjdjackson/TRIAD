@@ -1,10 +1,6 @@
 # Ternary CPU VM contract
 
-Status: v0.1 headless milestone contract. This milestone implements the VM
-core, encoded image loader/writer, assembler, CLI, initial integer scalar TIR backend,
-and version-2 F27 assembly execution.
-The GUI remains deferred. Nothing here changes approved TRIAD language semantics
-or claims hardware behavior.
+Status: implemented headless VM, with cumulative version-1, version-2 F27 and version-3 field-routing image contracts. The original v0.1 envelope and dated validation snapshots below are retained as historical milestones. The current extension index at the end governs later functionality. The GUI and physical hardware remain deferred; no TRIAD language semantics are changed.
 
 ## Purpose and boundary
 
@@ -994,3 +990,22 @@ immutable literal pool, memory layout, validation and remaining limitations.
 See [UTF-9T comparison and concatenation](ternary-vm-text-binary.md) for SYS 11–12.
 
 See [extended text services](ternary-vm-extended-text.md) for SYS 13.
+
+## Current cumulative extension index (Phase 4E)
+
+Earlier statements about unsupported text, memory management, or buffer operations describe the named historical milestone, not the complete current VM. The following extensions supersede those scope limitations only where explicitly documented. The baseline word width, register count, RAM size and checked scalar semantics remain unchanged.
+
+| Area | Current contract |
+| --- | --- |
+| Encoded field instructions | [Version 3 TEXTRACT/TINSERT](ternary-vm-trit-fields.md); older image versions still reject opcode 13 |
+| Text and UTF-9T | [Encoding](ternary-vm-utf9t.md), [traversal](ternary-vm-text-traversal.md), [binary operations](ternary-vm-text-binary.md), [extended monitor](ternary-vm-extended-text.md) |
+| Managed heap | [Allocator](ternary-vm-heap-allocator.md), [managed heap ABI](ternary-vm-managed-heap.md), [ownership slots](ternary-vm-ownership-slots.md), [last-use reclamation](ternary-vm-last-use.md) |
+| Compiler ownership optimizations | [Ownership moves](ternary-vm-ownership-moves.md), [parallel edges](ternary-vm-ownership-edges.md), [scalar spill reuse](ternary-vm-scalar-spill-reuse.md), [reference spill reuse](ternary-vm-reference-spill-reuse.md) |
+| Compact references | [8/19-trit handle](ternary-vm-compact-references.md), [monitor](ternary-vm-compact-monitor.md), [compiler](ternary-vm-compact-compiler.md), [staging](ternary-vm-compact-staging.md), [shared field routing](ternary-vm-compact-field-routing.md) |
+| Compact monitor operations | [Text](ternary-vm-compact-text.md), [buffers](ternary-vm-compact-buffer.md); compact-buffer implies compact-text and preceding optimizations |
+| Packed allocator | [Metadata layout](ternary-packed-allocator-v1.md), [codec](ternary-packed-allocator-codec.md), [VM selection](ternary-packed-allocator-vm.md) |
+| Measurement | [Guest profile](ternary-vm-profiling.md), [work counters](ternary-vm-work-profiling.md), [host benchmark](ternary-vm-host-benchmark.md), [research suite](ternary-vm-research-suite.md) |
+
+The original allocator remains the default. `--packed-allocator` on `run` and `benchmark` (not compilation) selects the alternative implementation; guest heap initialization creates it. Its protected metadata storage is separate from the 4,096 guest RAM words. The same image runs with either allocator; no new guest ABI is implied. Packed handles still require allocation identity checks, and raw guest addresses do not acquire universal generation protection. Monitor operations are atomic at VM instruction boundaries, not hardware transactions.
+
+Optional profiling exposes detached guest and packed [memory](ternary-packed-allocator-memory-profile.md), [algorithm](ternary-packed-allocator-algorithm-profile.md) and [ALU](ternary-packed-allocator-alu-profile.md) snapshots. External inspection is excluded from packed counters. Conventional allocator metadata is unmeasured, not zero. The [Phase 4E baseline](research-results.md) verifies all 21 same-image allocator pairs at the parsed guest-profile level; it does not prove universal program equivalence or hardware performance.

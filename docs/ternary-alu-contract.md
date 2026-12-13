@@ -1,6 +1,6 @@
 # Balanced-ternary ALU simulator contract
 
-Status: the integer simulator model was reviewed for [issue #14](https://github.com/actionjdjackson/TRIAD/issues/14). The language and backend reconciliation in [issue #2](https://github.com/actionjdjackson/TRIAD/issues/2) is closed. The floating-point extension below adds a separate simulator model without changing TRIAD language or backend behavior.
+Status: the integer simulator model was reviewed for [issue #14](https://github.com/actionjdjackson/TRIAD/issues/14). The language and backend reconciliation in [issue #2](https://github.com/actionjdjackson/TRIAD/issues/2) is closed. The integer and floating-point simulator models are implemented; this document retains their original design and acceptance criteria without changing TRIAD language semantics.
 
 ## Integration boundary
 
@@ -256,7 +256,7 @@ reference-checked cases for every operation through width 256, and randomized
 digit-wise addition at every width. See the linked `ArithmeticTests` and
 `PropertyTests`.
 
-The simulator implementation in issue #15 must add:
+The original issue #15 acceptance criteria were:
 
 - all 27 full-adder input combinations;
 - exhaustive operand pairs for widths 1 through 4 for addition, subtraction,
@@ -300,12 +300,10 @@ about physical cycles, hardware execution, or performance superiority.
   must not be presented as physical cycles, timing, switching, or energy
   without a separate measurement model.
 
-## Explicitly deferred
+## Remaining research boundaries
 
-- Selecting or adopting a packed encoding; `stdTernary`'s current two-bit
-  mapping is evidence for one candidate, not an automatic TRIAD decision.
-- SIMD, float comparisons/conversions in the ALU, native REBEL6 integration,
-  and hardware co-design.
+- Selecting a production ALU storage representation. The separate [packed representation evaluation](packed-representation-evaluation.md) studies alternatives; the packed heap descriptor is a distinct architectural format.
+- SIMD, general hybrid-runner float comparison/conversion routing, direct native REBEL6 execution, and physical hardware implementation. The VM-specific float helpers below are implemented.
 - A production `stdTernary` package dependency. Its current project is an
   executable with benchmark dependencies; reuse as a runtime library would
   require a separately designed library/package boundary.
@@ -322,3 +320,11 @@ Each helper returns separate float metrics. They retain the ALU's dependency
 boundary: no TRIAD.Float, TIR, BigInteger, or host binary floating-point runtime
 arithmetic. The VM maps invalid float conversions and range failures to its
 documented traps.
+
+## Current field-routing and integration contract (Phase 4E)
+
+`TritFieldAlu` implements immutable extract, insert, pack and unpack over digit vectors of 1–256 trits. See [field routing](ternary-alu-trit-fields.md) for zero-extension, checked insertion and range rules. These operations are not synonymous with the single-digit TIR operations in [DIGIT-OPERATIONS](../DIGIT-OPERATIONS.md). The [version-3 VM instructions](ternary-vm-trit-fields.md) use the shared routing model, and the [compact reference codec](ternary-vm-compact-field-routing.md) uses pack/unpack without changing its ABI. The [packed heap descriptor codec](ternary-packed-allocator-codec.md) uses these primitives alongside host scalar centered-residue conversion.
+
+The VM has its own fetch/decode loop; its ALU executes digit algorithms, but monitor code, address/index arithmetic and metadata control are still software. The [metadata ALU profile](ternary-packed-allocator-alu-profile.md) counts logical routing and conversion work, not physical ALU cycles. Its counters must not be added to overlapping routing widths as a cycle estimate.
+
+The checked-in `tests/TernaryAlu.Tests` contains integer, float, hybrid-runner, packed-representation and field-routing tests. Run `dotnet test tests/TernaryAlu.Tests -c Release` and the full solution before changing this contract. The [research baseline](research-results.md) records VM evidence separately from the ALU design criteria above.

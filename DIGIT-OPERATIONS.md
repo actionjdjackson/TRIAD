@@ -94,4 +94,8 @@ Tests compare shifts and rotations with independent digit-array operations for e
 
 The optional stdTernary comparison covers 2,160 nonnegative 32-trit shift cases (135 values × 8 counts × 2 directions), including overflow outcomes. Existing single-trit comparisons now include `IMP`. Negative counts are intentionally outside that equivalence claim. Rotations and digit access are tested against independent references, not claimed as stdTernary APIs.
 
-The full suite has 222 passing cases; the optional stdTernary suite has 13. See the local HTML reports under each test project's `TestResults` directory.
+The historical digit-operation milestone recorded 222 passing cases and 13 optional stdTernary cases; these are not current solution totals. See the local HTML reports under each test project's `TestResults` directory.
+
+## Distinguish digit operations from VM field routing
+
+TIR `trit.extract` and `trit.insert` address individual numerical digits under the contracts above. The standalone [field ALU](docs/ternary-alu-trit-fields.md) instead routes nonempty contiguous fields and packs/unpacks fixed-width vectors. Its checked insert rejects nonzero discarded high digits. The [version-3 VM](docs/ternary-vm-trit-fields.md) exposes `TEXTRACT` and `TINSERT` on 27-trit registers, with independent instruction encoding and traps. [Compact reference routing](docs/ternary-vm-compact-field-routing.md) additionally interprets centered residues; extracting a valid pattern alone does not authenticate an allocation. These extensions do not change TIR shift, rotation or implication semantics. Their logical routing widths are not hardware cycle counts.

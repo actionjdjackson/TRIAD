@@ -1,6 +1,6 @@
 # Minimal typed memory
 
-TIR now supports fixed-length, zero-initialized buffers. The interpreter and Apple Silicon native backends implement this sequential memory model; buffers are not a specified hardware address space. No packed layout, physical address, or performance guarantee is implied.
+TIR supports fixed-length, zero-initialized buffers. This document specifies the reference sequential memory model, not a physical address space. The interpreter and Apple Silicon backends implement this model; the separate TernaryVM uses a bounded word-addressed representation and managed lifetime extensions (see below).
 
 ## Types and instructions
 
@@ -37,7 +37,7 @@ Every dynamic execution of `mem.alloc` creates a separate allocation. This inclu
 
 Instructions execute in program order. A load after a store through an alias sees the updated element. Each allocation, length query, load, and store counts as one execution-budget unit. Allocation initialization can take work proportional to its size, so this budget is not a wall-clock bound. Untaken paths do not allocate or perform loads/stores, but all paths must validate.
 
-Future optimizers must account for aliasing, memory effects, and traps. They cannot freely reorder stores and potentially aliasing loads. Even an unused allocation affects budgets and can trap; eliminating it can change the reference behavior. No optimizer or effect-token IR is included in this first version.
+Future optimizers must account for aliasing, memory effects, and traps. They cannot freely reorder stores and potentially aliasing loads. Even an unused allocation affects budgets and can trap; eliminating it can change the reference behavior. The original reference model has no effect-token IR. The VM backend now uses ownership/liveness analysis and lowering optimizations; these do not authorize arbitrary reordering of reference TIR effects.
 
 ## Bounds, budgets, and lifetime
 
@@ -74,7 +74,7 @@ var store = new StoreOp("%items", "%index", "%value");
 var load = new LoadOp("%answer", TirType.Ti(12), "%items", "%index");
 ```
 
-`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. For compatibility, `IsScalar` denotes integer/trit/bool values; `IsFloat` denotes floats. `IsText` denotes char/string. `IsValue` combines all valid non-buffer element types. `TirValue` remains scalar-only; runtime handles are private to the interpreter. `TirInstruction.Dest` is now nullable, with `null` used only for `StoreOp`. Consumers that inspect arbitrary instructions must account for stores having no result. The validator rejects stores with a manually supplied destination.
+`TirType` now has an optional `ElementType`; existing two-argument construction remains valid. For compatibility, `IsScalar` denotes integer/trit/bool values; `IsFloat` denotes floats. `IsText` denotes char/string. `IsValue` combines all valid non-buffer element types. `TirValue` represents non-buffer values (including floats, text and void results); runtime handles are private to the interpreter. `TirInstruction.Dest` is nullable: both `StoreOp` and `PrintOp` have no destination. Consumers must account for effect-only instructions. The validator rejects stores with a manually supplied destination.
 
 ## Examples and tree workload
 
@@ -162,3 +162,9 @@ Text buffers initialize to U+0000 (`char`) or the empty string (`string`). Text
 payloads are immutable and may be shared safely when cells are copied. Replacing
 a cell does not mutate any shared text payload. Buffer budgets count cells, not
 text bytes. See [text values](docs/text.md).
+
+## TernaryVM memory and ownership extension
+
+The [VM contract](docs/ternary-vm-contract.md) specifies 4,096 guest words of 27 trits, code/stack boundaries and a separate managed heap. Unlike cumulative interpreter allocation budgets, VM managed allocations can be reclaimed and reused through its ownership protocol. This is target lowering, not a new TIR `free` instruction or a promise that all interpreter budget failures match finite VM heap exhaustion.
+
+See [ownership analysis](docs/tir-ownership-analysis.md), [managed heap](docs/ternary-vm-managed-heap.md), [compact references](docs/ternary-vm-compact-references.md) and [compact buffers](docs/ternary-vm-compact-buffer.md) for supported scalar tags, checked allocation identity and independent copies. The compact monitor does not support reference-containing buffer payloads. The [packed allocator](docs/ternary-packed-allocator-vm.md) is selectable without changing guest layout or ABI; protected metadata is separate from guest RAM. The [research baseline](docs/research-results.md) reports logical guest/metadata traffic separately from host allocations. Consult the [target matrix](docs/targets.md) before assuming a reference memory operation is available on a backend.
