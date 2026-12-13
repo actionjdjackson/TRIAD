@@ -10,21 +10,75 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     private const long Radix = PackedHeapDescriptorCodec.GenerationRadix;
     private static readonly TritNumber Zero = TritNumber.FromLeastSignificantFirst(new sbyte[27]);
     private readonly TritNumber[] memory;
+    private readonly MetadataCounters? counters;
+    private bool inspecting;
+    private bool initializing;
+    private MetadataCounters? Counting => inspecting ? null : counters;
+
+    private sealed class MetadataCounters
+    {
+        public long GlobalReads, GlobalWrites, DescriptorReads, DescriptorWrites;
+        public long ShiftReads, ShiftWrites, ClearedWords, InitializationWrites;
+        public int PeakActiveWords = GlobalWords;
+    }
+
+    public PackedHeapMemoryProfile? MemoryProfile => counters is { } c
+        ? new(c.GlobalReads, c.GlobalWrites, c.DescriptorReads, c.DescriptorWrites,
+            c.ShiftReads, c.ShiftWrites, c.ClearedWords, c.InitializationWrites,
+            ActiveMetadataWords, c.PeakActiveWords, ReservedMetadataWords) : null;
+
+    internal T Inspect<T>(Func<T> action)
+    {
+        bool previous = inspecting;
+        inspecting = true;
+        try { return action(); }
+        finally { inspecting = previous; }
+    }
+
+    private TritNumber ReadWord(int slot)
+    {
+        var value = memory[slot];
+        if (Counting is { } c)
+        {
+            if (slot < GlobalWords) c.GlobalReads++;
+            else c.DescriptorReads++;
+        }
+        return value;
+    }
+    private void WriteWord(int slot, TritNumber value)
+    {
+        memory[slot] = value;
+        if (Counting is { } c)
+        {
+            if (slot < GlobalWords) c.GlobalWrites++;
+            else c.DescriptorWrites++;
+            if (initializing) c.InitializationWrites++;
+        }
+    }
     private const int Start = 0, End = 1, Count = 2, Capacity = 3, Live = 4, Peak = 5;
     private const int Generation = 6, Allocations = 8, Reclamations = 10, Reclaimed = 12, Failed = 14;
 
-    public PackedTernaryHeapAllocator(int start, int endExclusive)
+    public PackedTernaryHeapAllocator(int start, int endExclusive, bool enableProfiling = false)
     {
         if (start < 0 || endExclusive < start || endExclusive > TernaryVmMachine.RamWordCount)
             throw new ArgumentOutOfRangeException(nameof(endExclusive), "Heap must fit VM RAM.");
         int capacity = endExclusive - start;
         memory = new TritNumber[GlobalWords + 3 * capacity];
+        counters = enableProfiling ? new MetadataCounters() : null;
+        initializing = true;
         Array.Fill(memory, Zero);
+        if (counters is { } c)
+        {
+            c.GlobalWrites += GlobalWords;
+            c.DescriptorWrites += memory.Length - GlobalWords;
+            c.InitializationWrites += memory.Length;
+        }
         Set(Start, start); Set(End, endExclusive); Set(Capacity, capacity);
         if (capacity != 0)
         {
             Write(0, Free(start, capacity)); Set(Count, 1);
         }
+        initializing = false;
     }
 
     // Each limb is a centered residue, independently of neighboring words.
@@ -46,50 +100,67 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         long n = TernaryVmInteger.ToInt64(word);
         return n < 0 ? n + Radix : n;
     }
-    private int Get(int slot) => checked((int)Decode(memory[slot]));
-    private void Set(int slot, int value) => memory[slot] = Encode(value);
+    private int Get(int slot) => checked((int)Decode(ReadWord(slot)));
+    private void Set(int slot, int value)
+    {
+        WriteWord(slot, Encode(value));
+        if (slot == Count && Counting is { } c)
+            c.PeakActiveWords = Math.Max(c.PeakActiveWords, GlobalWords + 3 * value);
+    }
     private long Counter(int slot)
     {
-        var highWord = memory[slot + 1];
+        var highWord = ReadWord(slot + 1);
         for (int i = 13; i < 27; i++)
             if (highWord.GetDigit(i) != 0) throw new InvalidOperationException("Invalid global counter high limb.");
         long high = TernaryVmInteger.ToInt64(highWord);
         if (high < 0) high += 1594323;
-        return checked((long)((ulong)Decode(memory[slot]) + (ulong)Radix * (ulong)high));
+        return checked((long)((ulong)Decode(ReadWord(slot)) + (ulong)Radix * (ulong)high));
     }
     private void SetCounter(int slot, long value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
-        memory[slot] = Encode(value % Radix);
-        memory[slot + 1] = Encode(value / Radix, 13);
+        WriteWord(slot, Encode(value % Radix));
+        WriteWord(slot + 1, Encode(value / Radix, 13));
     }
     private static int Offset(int index) => GlobalWords + 3 * index;
     private PackedHeapDescriptor Read(int index)
     {
         int p = Offset(index);
-        return new(memory[p], memory[p + 1], memory[p + 2]);
+        return new(ReadWord(p), ReadWord(p + 1), ReadWord(p + 2));
     }
     private HeapBlockSnapshot Block(int index) => PackedHeapDescriptorCodec.Unpack(Read(index));
     private void Write(int index, PackedHeapDescriptor descriptor)
     {
         int p = Offset(index);
-        memory[p] = descriptor.Word0; memory[p + 1] = descriptor.Word1; memory[p + 2] = descriptor.Word2;
+        WriteWord(p, descriptor.Word0); WriteWord(p + 1, descriptor.Word1); WriteWord(p + 2, descriptor.Word2);
     }
     private static PackedHeapDescriptor Free(int address, int words) =>
         PackedHeapDescriptorCodec.Pack(new(address, words, HeapBlockState.Free, 0, 0));
     private void Insert(int index, int count, PackedHeapDescriptor descriptor)
     {
-        Array.Copy(memory, Offset(index), memory, Offset(index + 1), 3 * (count - index));
+        Shift(Offset(index), Offset(index + 1), 3 * (count - index));
         Write(index, descriptor); Set(Count, count + 1);
     }
     private void Remove(int index, int count)
     {
-        Array.Copy(memory, Offset(index + 1), memory, Offset(index), 3 * (count - index - 1));
-        Array.Fill(memory, Zero, Offset(count - 1), 3); Set(Count, count - 1);
+        Shift(Offset(index + 1), Offset(index), 3 * (count - index - 1));
+        Array.Fill(memory, Zero, Offset(count - 1), 3);
+        if (Counting is { } c) { c.DescriptorWrites += 3; c.ClearedWords += 3; }
+        Set(Count, count - 1);
+    }
+
+    private void Shift(int source, int destination, int words)
+    {
+        Array.Copy(memory, source, memory, destination, words);
+        if (Counting is { } c)
+        {
+            c.DescriptorReads += words; c.DescriptorWrites += words;
+            c.ShiftReads += words; c.ShiftWrites += words;
+        }
     }
 
     public int ReservedMetadataWords => memory.Length;
-    public int ActiveMetadataWords => GlobalWords + 3 * Get(Count);
+    public int ActiveMetadataWords => GlobalWords + 3 * checked((int)Decode(memory[Count]));
     /// <summary>Detached diagnostic copy, including inactive zero-filled slots.</summary>
     public IReadOnlyList<TritNumber> MetadataSnapshot() => Array.AsReadOnly((TritNumber[])memory.Clone());
 
@@ -238,6 +309,6 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             allocations - reclaims != liveCount || generation != allocations)
             throw new InvalidOperationException("Heap accounting invariant violated.");
         for (int i = Offset(count); i < memory.Length; i++)
-            if (!memory[i].Equals(Zero)) throw new InvalidOperationException("Inactive slot is not zero.");
+            if (!ReadWord(i).Equals(Zero)) throw new InvalidOperationException("Inactive slot is not zero.");
     }
 }

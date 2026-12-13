@@ -122,6 +122,8 @@ public static class TernaryVmCli
         TernaryVmRunResult result = machine.Run(maxSteps);
         if (packedAllocator) Console.Error.WriteLine("ALLOCATOR kind=packed");
         if (machine.Profile is { } profile) PrintProfile(profile);
+        if (machine.MetadataProfile is { } metadata)
+            Console.Error.WriteLine(FormattableString.Invariant($"METADATA globalReads={metadata.GlobalReads} globalWrites={metadata.GlobalWrites} descriptorReads={metadata.DescriptorReads} descriptorWrites={metadata.DescriptorWrites} totalReads={metadata.TotalReads} totalWrites={metadata.TotalWrites} shiftReads={metadata.ShiftReads} shiftWrites={metadata.ShiftWrites} clearedWords={metadata.ClearedWords} initializationWrites={metadata.InitializationWrites} activeWords={metadata.ActiveWords} peakActiveWords={metadata.PeakActiveWords} reservedWords={metadata.ReservedWords}"));
         if (machine.ManagedHeapDiagnostics is { } heap)
             Console.Error.WriteLine($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
         switch (result.StopReason)
