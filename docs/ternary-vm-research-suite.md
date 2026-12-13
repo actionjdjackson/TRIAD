@@ -99,3 +99,11 @@ ALU fixtures, with a mocked command runner for orchestration; actual VM
 execution is a separate smoke test. Do not treat mocked tests as hardware or
 VM measurements. Preserve the Phase 3E.7D baseline separately. Run the full
 42-configuration experiment after validating Phase 4E.2.
+
+## Phase 4E.2 — Automated verification
+
+The runner checks each packed profile before timing it: primary read/write categories and exclusive operation totals, shift and clear subsets, initialization, descriptor occupancy/alignment and split/merge balance, heap bounds, guest allocator call counts, unused/read-only operations, and all 15 ALU operation totals. These checks describe the current dense-table allocator and should be revisited when its representation changes. Conventional metadata remains unmeasured.
+
+When both allocators are selected, all parsed guest profile fields (including heap diagnostics, opcode and selector groups, result and output hash) must match for the same image. This is report equivalence, not a comparison of raw RAM or registers; the VM integration tests cover deeper state comparisons. Timings and allocator-specific metadata are excluded from pair equality. Existing cross-compiler output checks and within-configuration host checks remain in force.
+
+`verification.json` records each metadata validation and each same-image allocator pair once, independent of the number of timing tiers. A single-allocator run has no pair records. Failures return nonzero, retain raw logs and completed results, and record the error in `status.json` and `verification.json`. The environment schema version is now 3; timing and CSV columns are unchanged. Verification tests use recorded buffer-copy counters and deliberately corrupted reports; mocked orchestration is not a live VM experiment.

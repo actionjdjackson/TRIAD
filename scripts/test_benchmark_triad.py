@@ -52,8 +52,7 @@ BENCHMARK equivalence=PASSED
 '''
 
 
-# Phase 4D.3 buffer-copy totals; per-operation ALU rows below are synthetic
-# except for descriptor encode/decode counts. Full reconciliation is Phase 4E.2.
+# Recorded Phase 4D.3 buffer-copy totals and operation ALU rows.
 METADATA = """ALLOCATOR kind=packed
 METADATA globalReads=43040 globalWrites=13033 descriptorReads=72030 descriptorWrites=23796 totalReads=115070 totalWrites=36829 shiftReads=0 shiftWrites=0 clearedWords=3003 initializationWrites=11804 activeWords=19 peakActiveWords=25 reservedWords=11797
 METADATA algorithm firstFitIterations=2001 handleLookupIterations=10003 liveWordIterations=0 liveSpanIterations=0 diagnosticIterations=4002 snapshotIterations=0 validationIterations=0 generationComparisons=6003 splits=1001 mergeLeft=0 mergeRight=1001 referenceUpdates=0 shiftedDescriptors=0
@@ -66,8 +65,14 @@ for name, calls, reads, writes, enc, dec in [
     ('livespan',0,0,0,0,0), ('diagnostics',2002,36030,0,0,4002),
     ('snapshot',0,0,0,0,0), ('validate',0,0,0,0,0)]:
     METADATA += f'METADATA operation {name} calls={calls} reads={reads} writes={writes}\n'
-    work = dict.fromkeys(suite.ALU_KEYS,0)
-    work.update(descriptorEncodes=enc, descriptorDecodes=dec)
+    measured = {
+        'initialize': [1,0,1,0,0,0,6,50,10,184,0,0,0,0,0],
+        'allocate': [2002,2001,4003,6003,16008,162081,12012,100100,19019,313313,19013,313237,0,1001,1001],
+        'size': [0,13004,13004,39012,104032,1053324,0,0,0,0,83026,1123358,0,0,0],
+        'release': [1001,5003,6004,15009,40024,405243,6006,50050,12012,210210,37025,541389,0,0,2002],
+        'diagnostics': [0,4002,4002,12006,32016,324162,0,0,0,0,48036,840688,0,0,0],
+    }
+    work = dict(zip(suite.ALU_KEYS, measured.get(name,[0]*15)))
     METADATA += f'METADATA aluOperation {name} ' + ' '.join(f'{k}={v}' for k,v in work.items()) + '\n'
 
 
@@ -129,6 +134,22 @@ class SuiteTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.host_report(HOST,self.p,2,2,False,'packed')
 
+    def test_reconciliation(self):
+        p = suite.profile_report(PROFILE+METADATA,OUTPUT,1000,'packed')
+        self.assertEqual(suite.verify_metadata(p),'passed')
+        self.assertEqual(suite.verify_metadata(self.p),'unmeasured')
+        suite.verify_pair(self.p,p)
+        for old,new in [('totalReads=115070','totalReads=115071'),
+                        ('reads=44014','reads=44015'), ('shiftedDescriptors=0','shiftedDescriptors=1'),
+                        ('clearedWords=3003','clearedWords=3000'), ('peakActiveWords=25','peakActiveWords=24'),
+                        ('calls=5002','calls=5003'), ('splits=1001','splits=1002'),
+                        ('extractedTrits=1053324','extractedTrits=1053325')]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                suite.verify_metadata(suite.profile_report(PROFILE+METADATA.replace(old,new),OUTPUT,1000,'packed'))
+        for key in ('counters','memory','subsets','routing','allocator','heap','groups','result','outputSha256','steps'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError,key):
+                suite.verify_pair(self.p,dict(p,**{key:None}))
+
     def test_matrix_and_artifacts(self):
         calls = []
         def fake_command(args, root, logbase, env=None):
@@ -158,6 +179,22 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(len(ops),20)
             self.assertEqual({r['allocator'] for r in ops},{'packed'})
             self.assertTrue(json.loads((out/'status.json').read_text())['complete'])
+            v=json.loads((out/'verification.json').read_text())
+            self.assertTrue(v['complete'])
+            self.assertEqual([r['status'] for r in v['metadata']],['unmeasured','passed'])
+            self.assertEqual([r['status'] for r in v['pairs']],['passed'])
+            bad=Path(d)/'bad'
+            def corrupt(args, root, logbase, env=None):
+                output, log=fake_command(args,root,logbase,env)
+                if 'run' in args and '--packed-allocator' in args:
+                    log=log.replace('reads=44014','reads=44015')
+                return output,log
+            with patch.object(suite,'command',side_effect=corrupt):
+                self.assertEqual(suite.main(['--workload','buffer-copy-stress','--mode','compact-buffer','--warmup','2','--trials','2','--output',str(bad)]),1)
+            v=json.loads((bad/'verification.json').read_text())
+            self.assertFalse(v['complete'])
+            self.assertEqual(v['metadata'][-1]['status'],'failed')
+            self.assertFalse(json.loads((bad/'status.json').read_text())['complete'])
 
 
 if __name__ == '__main__':

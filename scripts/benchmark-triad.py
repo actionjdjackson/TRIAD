@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 4E.1: reproducible TernaryVm research experiments (Python 3.9+)."""
+"""Phase 4E.2: reproducible TernaryVm research experiments (Python 3.9+)."""
 import argparse
 import csv
 import datetime as dt
@@ -81,6 +81,53 @@ def metadata_report(lines, allocator):
     alu_operations = {name:record(f'METADATA aluOperation {name} ', ALU_KEYS) for name in OPERATIONS}
     require(len(metadata)==3+2*len(OPERATIONS), 'Unexpected metadata record count')
     return dict(memory=memory, algorithm=algorithm, operations=operations, alu=alu, aluOperations=alu_operations)
+
+
+def verify_metadata(profile):
+    """Validate the current dense-table allocator model, not physical timing."""
+    m = profile['metadata']
+    if m is None:
+        return 'unmeasured'
+    mem, alg, ops, alu, work = (m[k] for k in ('memory','algorithm','operations','alu','aluOperations'))
+    def check(condition, label):
+        require(condition, 'Metadata reconciliation: ' + label)
+    for direction in ('Reads','Writes'):
+        check(mem['total'+direction] == mem['global'+direction]+mem['descriptor'+direction], direction+' categories')
+        check(mem['total'+direction] == sum(row[direction.lower()] for row in ops.values()), direction+' operation totals')
+    check(mem['shiftReads'] == mem['shiftWrites'] == 3*alg['shiftedDescriptors'], 'descriptor shifts')
+    check(mem['shiftReads'] <= mem['descriptorReads'], 'shift read subset')
+    check(mem['shiftWrites']+mem['clearedWords'] <= mem['descriptorWrites'], 'shift/clear write subsets')
+    check(mem['initializationWrites'] == ops['initialize']['writes'] <= mem['totalWrites'], 'initialization writes')
+    check(ops['initialize']['reads'] == 0, 'initialization reads')
+    check(16 <= mem['activeWords'] <= mem['peakActiveWords'] <= mem['reservedWords'] <= 16+3*4096, 'occupancy bounds')
+    check(all((mem[k]-16)%3 == 0 for k in ('activeWords','peakActiveWords','reservedWords')), 'descriptor alignment')
+    capacity = (mem['reservedWords']-16)//3
+    check(mem['initializationWrites'] == mem['reservedWords']+(7 if capacity else 3), 'initialization layout')
+    check(mem['activeWords'] == 16+3*(int(capacity>0)+alg['splits']-alg['mergeLeft']-alg['mergeRight']), 'active descriptor balance')
+    check(mem['clearedWords'] == 3*(alg['mergeLeft']+alg['mergeRight']), 'cleared descriptor balance')
+    for op in ('initialize','allocate','size','retain','release','diagnostics','snapshot','validate'):
+        check(ops[op]['calls'] == profile['allocator']['init' if op=='initialize' else op], op+' call count')
+    for op in OPERATIONS:
+        if ops[op]['calls'] == 0:
+            check(ops[op]['reads'] == ops[op]['writes'] == 0 and not any(work[op].values()), op+' unused operation')
+    for op in ('size','liveword','livespan','diagnostics','snapshot','validate'):
+        check(ops[op]['writes'] == 0, op+' read-only operation')
+    for key in ALU_KEYS:
+        check(alu[key] == sum(row[key] for row in work.values()), 'ALU '+key)
+    heap = profile['heap']
+    check(0 <= heap['pinned'] <= heap['live'] <= heap['peak'] <= capacity, 'heap occupancy')
+    check(heap['largestFree'] <= capacity-heap['live'], 'largest free block')
+    check(alg['splits'] <= heap['allocations'] <= ops['allocate']['calls'], 'allocation balance')
+    check(heap['reclaimed'] <= ops['release']['calls'], 'reclamation balance')
+    check(alg['mergeLeft'] <= heap['reclaimed'] and alg['mergeRight'] <= heap['reclaimed'], 'merge balance')
+    check(alg['generationComparisons'] <= alg['handleLookupIterations'], 'handle comparisons')
+    return 'passed'
+
+
+def verify_pair(left, right):
+    """Same image, same guest report; metadata and host timings intentionally excluded."""
+    for key in sorted((set(left)|set(right))-{'metadata'}):
+        require(key in left and key in right and left[key] == right[key], 'Cross-allocator mismatch: '+key)
 
 
 def profile_report(log, output, expected, allocator_kind='original'):
@@ -230,6 +277,7 @@ def reports(out, results):
         if b and r['mode']!='paired' and r['profiled']=='false':
             lines.append(f"| {r['workload']} | {r['allocator']} | {r['tiered']} | {r['mode']} | {100*(1-r['steps']/b['steps']):.2f}% | {100*(1-r['dataTransfers']/b['dataTransfers']):.2f}% | {b['medianMs']/r['medianMs']:.3f}x |")
     lines += ['', 'Metadata N/A means unmeasured, not zero. Combined transfers are available only for packed configurations in summary.csv.', '', 'Drift warning: absolute change between first-half and last-half medians exceeds 10%; no samples discarded.',
+              'See verification.json for metadata reconciliation and same-image allocator comparisons.',
               'See environment.json, raw logs and trials.csv for provenance. Cross-image comparisons validate output and result, not identical RAM layouts.']
     (out/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
 
@@ -256,13 +304,14 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=False)
     (out/'logs').mkdir(); (out/'images').mkdir()
     results = []
+    verification = dict(schemaVersion=1, complete=False, metadata=[], pairs=[])
     try:
         def run(cmd, name, env=None):
             return command(cmd, root, out/'logs'/name, env)
         def git(*cmd):
             return subprocess.check_output(['git',*cmd], cwd=root).decode('utf-8')
         status = git('status','--porcelain','--untracked-files=all')
-        envinfo = dict(schemaVersion=2, utc=stamp, revision=git('rev-parse','HEAD').strip(),
+        envinfo = dict(schemaVersion=3, utc=stamp, revision=git('rev-parse','HEAD').strip(),
             dirty=bool(status), gitStatus=status, platform=platform.platform(), machine=platform.machine(),
             processor=platform.processor(), python=sys.version, arguments=vars(args).copy(),
             runtimeOverrides={k:v for k,v in os.environ.items() if k.lower().startswith(('dotnet_tiered','complus_tiered','dotnet_gc','complus_gc','dotnet_readytorun','complus_readytorun','dotnet_tc_','complus_tc_'))})
@@ -293,11 +342,19 @@ def main(argv=None):
                 match = re.search(r'Compiled (\d+) words; (\d+) stack words\.',log)
                 require(match is not None,'Missing compiler size report')
                 code, stack = map(int,match.groups())
+                profiles = {}
                 for kind in allocators:
                     flags = ['--packed-allocator'] if kind=='packed' else []
                     runkey = f'{key}-{kind}'
                     output, log = run(vm+['run',image,'--max-steps',args.max_steps,'--profile']+flags,runkey+'-profile')
                     p = profile_report(log,output,expected,kind)
+                    verification['metadata'].append(dict(workload=name, mode=mode, allocator=kind, status='pending'))
+                    verification['metadata'][-1]['status'] = verify_metadata(p)
+                    profiles[kind] = p
+                    if len(profiles)==2:
+                        verification['pairs'].append(dict(workload=name, mode=mode, imageSha256=digest(image.read_bytes()), status='pending'))
+                        verify_pair(profiles['original'], profiles['packed'])
+                        verification['pairs'][-1]['status'] = 'passed'
                     if reference is None: reference = output
                     require(output == reference,f'Cross-mode output mismatch: {key}')
                     for tier in tiers:
@@ -313,10 +370,16 @@ def main(argv=None):
                         results.append(dict(workload=name,mode=mode,allocator=kind,tiered=tier,codeWords=code,stackWords=stack,
                             imageSha256=digest(image.read_bytes()),sourceSha256=digest(source.read_bytes()),profile=p,host=host))
                         reports(out,results)
+        verification['complete'] = True
+        write_json(out/'verification.json', verification)
         write_json(out/'status.json',dict(complete=True,configurations=len(results)))
         print(f'PASS: {len(results)} configurations; reports in {out}')
         return 0
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+        verification['error'] = str(exc)
+        for row in verification['metadata']+verification['pairs']:
+            if row['status']=='pending': row.update(status='failed', error=str(exc))
+        write_json(out/'verification.json',verification)
         write_json(out/'status.json',dict(complete=False,configurations=len(results),error=str(exc)))
         print(f'FAILED: {exc}; partial evidence in {out}',file=sys.stderr)
         return 1
