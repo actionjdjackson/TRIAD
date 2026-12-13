@@ -13,24 +13,30 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     private readonly MetadataCounters? counters;
     private bool inspecting;
     private bool initializing;
+    private PackedHeapAluCounters? activeAlu;
+    private PackedHeapAluCounters? Alu => inspecting ? null : activeAlu;
     private enum Operation { Initialize, Allocate, Size, Retain, Release, LiveWord, LiveSpan, Diagnostics, Snapshot, Validate }
-    private sealed class OperationCounters { public long Calls, Reads, Writes; }
+    private sealed class OperationCounters { public long Calls, Reads, Writes; public readonly PackedHeapAluCounters Alu = new(); }
     private readonly struct OperationScope : IDisposable
     {
         private readonly PackedTernaryHeapAllocator owner;
         private readonly OperationCounters? target;
         private readonly long reads, writes;
+        private readonly PackedHeapAluCounters? previousAlu;
         public OperationScope(PackedTernaryHeapAllocator owner, Operation kind)
         {
             this.owner = owner;
             var c = owner.Counting;
             target = c?.Operations[(int)kind];
+            previousAlu = owner.activeAlu;
+            owner.activeAlu = target?.Alu;
             reads = c is null ? 0 : c.GlobalReads + c.DescriptorReads;
             writes = c is null ? 0 : c.GlobalWrites + c.DescriptorWrites;
             if (target is not null) target.Calls++;
         }
         public void Dispose()
         {
+            owner.activeAlu = previousAlu;
             if (target is not null && owner.Counting is { } c)
             {
                 target.Reads += c.GlobalReads + c.DescriptorReads - reads;
@@ -67,6 +73,22 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
                 var entry = c.Operations[(int)op];
                 return new PackedHeapOperationProfile(op.ToString().ToLowerInvariant(), entry.Calls, entry.Reads, entry.Writes);
             }).ToArray())) : null;
+
+    public PackedHeapAluProfile? AluProfile
+    {
+        get
+        {
+            if (counters is not { } c) return null;
+            var total = new PackedHeapAluCounters();
+            var operations = Enum.GetValues<Operation>().Select(op =>
+            {
+                var work = c.Operations[(int)op].Alu;
+                total.Add(work);
+                return new PackedHeapAluOperationProfile(op.ToString().ToLowerInvariant(), work.Snapshot());
+            }).ToArray();
+            return new(total.Snapshot(), Array.AsReadOnly(operations));
+        }
+    }
 
     internal T Inspect<T>(Func<T> action)
     {
@@ -124,7 +146,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     }
 
     // Each limb is a centered residue, independently of neighboring words.
-    private static TritNumber Encode(long value, int width = 27)
+    private TritNumber Encode(long value, int width = 27)
     {
         if (value < 0 || value >= (width == 27 ? Radix : 1594323)) throw new ArgumentOutOfRangeException(nameof(value));
         Span<sbyte> digits = stackalloc sbyte[27];
@@ -135,14 +157,23 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             if (r == 2) { digits[i] = -1; value++; }
             else digits[i] = (sbyte)r;
         }
-        return TritNumber.FromLeastSignificantFirst(digits);
+        var result = TritNumber.FromLeastSignificantFirst(digits);
+        if (Alu is { } c) { c.LimbEncodes++; c.EncodedTrits += width; }
+        return result;
     }
     private static long Decode(TritNumber word)
     {
         long n = TernaryVmInteger.ToInt64(word);
         return n < 0 ? n + Radix : n;
     }
-    private int Get(int slot) => checked((int)Decode(ReadWord(slot)));
+    private long DecodeLimb(TritNumber word, int width)
+    {
+        long result = width == 27 ? Decode(word) : TernaryVmInteger.ToInt64(word);
+        if (width == 13 && result < 0) result += 1594323;
+        if (Alu is { } c) { c.LimbDecodes++; c.DecodedTrits += width; }
+        return result;
+    }
+    private int Get(int slot) => checked((int)DecodeLimb(ReadWord(slot), 27));
     private void Set(int slot, int value)
     {
         WriteWord(slot, Encode(value));
@@ -154,9 +185,18 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         var highWord = ReadWord(slot + 1);
         for (int i = 13; i < 27; i++)
             if (highWord.GetDigit(i) != 0) throw new InvalidOperationException("Invalid global counter high limb.");
-        long high = TernaryVmInteger.ToInt64(highWord);
-        if (high < 0) high += 1594323;
-        return checked((long)((ulong)Decode(ReadWord(slot)) + (ulong)Radix * (ulong)high));
+        long high = DecodeLimb(highWord, 13);
+        return checked((long)((ulong)DecodeLimb(ReadWord(slot), 27) + (ulong)Radix * (ulong)high));
+    }
+    private long AddCounter(int slot, long increment)
+    {
+        long result = checked(Counter(slot) + increment);
+        if (Alu is { } c)
+        {
+            if (slot == Generation) c.GenerationArithmetic++;
+            else c.CounterArithmetic++;
+        }
+        return result;
     }
     private void SetCounter(int slot, long value)
     {
@@ -170,14 +210,14 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         int p = Offset(index);
         return new(ReadWord(p), ReadWord(p + 1), ReadWord(p + 2));
     }
-    private HeapBlockSnapshot Block(int index) => PackedHeapDescriptorCodec.Unpack(Read(index));
+    private HeapBlockSnapshot Block(int index) => PackedHeapDescriptorCodec.Unpack(Read(index), Alu);
     private void Write(int index, PackedHeapDescriptor descriptor)
     {
         int p = Offset(index);
         WriteWord(p, descriptor.Word0); WriteWord(p + 1, descriptor.Word1); WriteWord(p + 2, descriptor.Word2);
     }
-    private static PackedHeapDescriptor Free(int address, int words) =>
-        PackedHeapDescriptorCodec.Pack(new(address, words, HeapBlockState.Free, 0, 0));
+    private PackedHeapDescriptor Free(int address, int words) =>
+        PackedHeapDescriptorCodec.Pack(new(address, words, HeapBlockState.Free, 0, 0), Alu);
     private void Insert(int index, int count, PackedHeapDescriptor descriptor)
     {
         Shift(Offset(index), Offset(index + 1), 3 * (count - index));
@@ -218,10 +258,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             if (Counting is { } iteration) iteration.FirstFitIterations++;
             var free = Block(i);
             if (free.State != HeapBlockState.Free || free.Words < words) continue;
-            long next = checked(Counter(Generation) + 1), total = checked(Counter(Allocations) + 1);
+            long next = AddCounter(Generation, 1), total = AddCounter(Allocations, 1);
             int live = Get(Live) + words, peak = Math.Max(Get(Peak), live);
             var allocated = PackedHeapDescriptorCodec.Pack(new(free.Address, words,
-                pinned ? HeapBlockState.Pinned : HeapBlockState.Managed, pinned ? 0 : 1, next));
+                pinned ? HeapBlockState.Pinned : HeapBlockState.Managed, pinned ? 0 : 1, next), Alu);
             // Prepare both descriptors before changing the table.
             if (free.Words > words)
             {
@@ -234,7 +274,7 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             Set(Live, live); Set(Peak, peak);
             handle = new(free.Address, next); return true;
         }
-        SetCounter(Failed, checked(Counter(Failed) + 1)); return false;
+        SetCounter(Failed, AddCounter(Failed, 1)); return false;
     }
     private int FindLive(HeapHandle handle)
     {
@@ -287,9 +327,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     {
         using var scope = Begin(Operation.Retain);
         int i = FindLive(handle); var packed = Read(i);
-        if (PackedHeapDescriptorCodec.Unpack(packed).State == HeapBlockState.Managed)
+        if (PackedHeapDescriptorCodec.Unpack(packed, Alu).State == HeapBlockState.Managed)
         {
-            Write(i, PackedHeapDescriptorCodec.IncrementReferences(packed));
+            Write(i, PackedHeapDescriptorCodec.IncrementReferences(packed, Alu));
             if (Counting is { } update) update.ReferenceUpdates++;
         }
     }
@@ -300,12 +340,14 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         if (b.State == HeapBlockState.Pinned) return false;
         if (b.References > 1)
         {
-            Write(i, PackedHeapDescriptorCodec.WithReferences(Read(i), b.References - 1));
+            int references = b.References - 1;
+            if (Alu is { } arithmetic) arithmetic.ReferenceArithmetic++;
+            Write(i, PackedHeapDescriptorCodec.WithReferences(Read(i), references, Alu));
             if (Counting is { } update) update.ReferenceUpdates++;
             return false;
         }
-        long reclaims = checked(Counter(Reclamations) + 1);
-        long reclaimed = checked(Counter(Reclaimed) + b.Words);
+        long reclaims = AddCounter(Reclamations, 1);
+        long reclaimed = AddCounter(Reclaimed, b.Words);
         int count = Get(Count), live = Get(Live) - b.Words;
         int first = i, last = i, address = b.Address, words = b.Words;
         if (i > 0)

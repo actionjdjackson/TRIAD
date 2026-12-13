@@ -130,6 +130,11 @@ public static class TernaryVmCli
             foreach (var op in algorithm.Operations)
                 Console.Error.WriteLine(FormattableString.Invariant($"METADATA operation {op.Name} calls={op.Calls} reads={op.Reads} writes={op.Writes}"));
         }
+        if (machine.MetadataAluProfile is { } alu)
+        {
+            PrintMetadataAlu("METADATA alu", alu.Total);
+            foreach (var op in alu.Operations) PrintMetadataAlu($"METADATA aluOperation {op.Name}", op.Work);
+        }
         if (machine.ManagedHeapDiagnostics is { } heap)
             Console.Error.WriteLine($"HEAP live={heap.LiveWords} pinned={heap.PinnedWords} peak={heap.PeakLiveWords} allocations={heap.Allocations} reclaimed={heap.Reclamations} largestFree={heap.LargestFreeBlock}");
         switch (result.StopReason)
@@ -151,6 +156,9 @@ public static class TernaryVmCli
                 throw new InvalidOperationException($"Unexpected VM stop reason {result.StopReason}.");
         }
     }
+
+    static void PrintMetadataAlu(string prefix, PackedHeapAluWork work) =>
+        Console.Error.WriteLine(FormattableString.Invariant($"{prefix} descriptorEncodes={work.DescriptorEncodes} descriptorDecodes={work.DescriptorDecodes} descriptorValidations={work.DescriptorValidations} wordValidations={work.WordValidations} fieldExtractions={work.FieldExtractions} extractedTrits={work.ExtractedTrits} fieldInsertions={work.FieldInsertions} insertedTrits={work.InsertedTrits} limbEncodes={work.LimbEncodes} encodedTrits={work.EncodedTrits} limbDecodes={work.LimbDecodes} decodedTrits={work.DecodedTrits} referenceArithmetic={work.ReferenceArithmetic} generationArithmetic={work.GenerationArithmetic} counterArithmetic={work.CounterArithmetic}"));
 
     static int Benchmark(string[] arguments)
     {
