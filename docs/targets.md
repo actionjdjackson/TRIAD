@@ -18,8 +18,7 @@ and encoding checks exist; native execution remains unverified.
 
 ## Current capability matrix
 
-Audited December 10, 2026 against the current source, tests, and target
-contracts. Status terms are deliberate: **Executed** means a corresponding
+Conventional backend matrix retained from the December 10, 2026 source/test audit. The separate software research paths below are updated December 12, 2026. Status terms are deliberate: **Executed** means a corresponding
 runtime/integration test ran; **Emitted only** means code was produced and
 validated as assembly/encoding but not run; **Rejected** means the path diagnoses
 the feature as unsupported; **Unverified** means no execution evidence exists.
@@ -48,12 +47,33 @@ RV32I-to-REBEL6 execution test requires `TRIAD_R2R_SIMULATOR`; a missing-tool
 skip is not execution evidence. Native assembly evidence is summarized in
 [`NATIVE-BACKEND.md`](../NATIVE-BACKEND.md).
 
-Latest full Release validation on this working tree: **807 TIR tests and 52
+Historical full Release validation (December 10 audit, not a fresh run on the current checkout): **807 TIR tests and 52
 floating-point tests passed (859 total), with no failures or skips**, with
 `TRIAD_R2R_SIMULATOR` set. `dotnet build TRIAD.slnx -c Release` completed with
 zero warnings or errors. This snapshot includes uncommitted issue #6 RV32I
 source-array changes at HEAD `1ad4c70`; it is not a claim about a clean commit
 or universal backend parity.
+
+## Separate software research execution paths
+
+These are explicit tool entry points, not additional legal `@target` names. The hybrid runner is not a machine backend; the VM compiler rejects source target annotations rather than overriding them.
+
+| Capability | Hybrid TIR ALU runner | TernaryVM |
+|---|---|---|
+| Execution | Validated TIR interpreter with selected digit-level arithmetic backends | Encoded 27-trit machine images from assembly or supported source/TIR |
+| Integers | Digit-level arithmetic within ALU limits; other semantics use interpreter | Checked scalar bool/trit and supported `ti<1..27>` operations; bounded wide bookkeeping exceptions |
+| Floating point | Digit-level float binary arithmetic with reference-format adapters | F27 (`tf<21,6>`) only; not arbitrary source formats |
+| Text and buffers | Interpreter semantics; not a separate machine memory layout | UTF-9T text, documented scalar buffers and compact monitor operations; no general reference-containing buffers |
+| Ownership and metadata | Interpreter memory model | Managed heap, compact references, optional packed allocator and associated instrumentation |
+| Evidence | [ALU tests](../tests/TernaryAlu.Tests) | [VM tests](../tests/TernaryVm.Tests), [Phase 4E results](research-results.md) |
+
+See [ALU contract](ternary-alu-contract.md), [VM contract](ternary-vm-contract.md), [compact text](ternary-vm-compact-text.md), [compact buffers](ternary-vm-compact-buffer.md) and [packed allocator integration](ternary-packed-allocator-vm.md) for the exact boundaries. Support in the interpreter or ALU does not guarantee VM lowering, and none of these paths proves physical ternary execution. The Phase 4E experiment does not revalidate the conventional backends or direct native REBEL6 execution.
+
+```sh
+dotnet run --project tools/TernaryAlu.Runner -c Release -- run examples/ternary-vm/float-thirds.triad
+dotnet run --project tools/TernaryVm -c Release -- compile examples/ternary-vm/buffer-copy-stress.tir -o /tmp/triad-copy.tvm --compact-buffer --tir-budget 5000000
+dotnet run --project tools/TernaryVm -c Release -- run /tmp/triad-copy.tvm --max-steps 30000000 --packed-allocator --profile
+```
 
 `@target(Name);` applies to the entire compilation. It requires a semicolon and
 may appear only once, before declarations. It is not a function or block attribute.

@@ -1,6 +1,6 @@
 # TRIAD research questions and evidence
 
-This suite investigates where ternary-specific source and TIR operations may
+The original backend suite investigates where ternary-specific source and TIR operations may
 help, without treating register flip counts as energy. The questions are
 hypotheses, not performance conclusions or language/backend commitments.
 
@@ -35,7 +35,7 @@ distribution. The generated inputs and seeds are recorded in the corresponding
 test or script. Source arrays are included only where the target support matrix
 documents them; the tree example is explicitly a TIR buffer workload.
 
-## Metrics and limitations
+## Original backend suite: metrics and limitations
 
 The pinned R2R run reports each target's dynamic instruction count and register
 write-flip count separately. The latter is a simulator proxy only; it is not a
@@ -50,13 +50,13 @@ not native execution. The direct REBEL6 backend rejects buffer workloads.
 Unavailable tools or target paths must be recorded as unavailable, not counted
 as passes.
 
-For the current run, RV32I and REBEL-6 counts are from the pinned R2R
+For the historical backend run, RV32I and REBEL-6 counts are from the pinned R2R
 compatibility simulator. Native REBEL6 execution is not validated, direct
 REBEL6 tree-buffer lowering is unsupported, and the macOS ARM64 native run was
 not run on the x86_64 host. The generated report records its host and tool
 revisions so these results are not mistaken for native execution.
 
-## Reproduce
+## Reproduce the original backend suite
 
 From the repository root, using .NET 10:
 
@@ -88,3 +88,21 @@ Committed historical reports are available for the [backend baseline](../tools/b
 a [macOS ARM64 report](../tools/backend/macos-arm64-report.json) when available.
 Regenerate them for the current checkout before using them as current
 performance evidence.
+
+
+## Virtual processor and packed metadata research (Phase 4E)
+
+The separate [VM research suite](ternary-vm-research-suite.md) evaluates seven workloads, three cumulative compiler modes and two allocators. The December 2026 [baseline](research-results.md) provides bounded empirical answers, not universal conclusions.
+
+| Question | Current evidence | Next experiment |
+|---|---|---|
+| Do compact references always reduce total work? | No: last-use stress reduces guest transfers 5.35% but increases combined packed-model transfers 12.89%. | Isolate size/diagnostic calls and remove redundant retrieval. |
+| Can bulk monitor operations reduce modeled work? | Copy stress reduces combined transfers 80.04% and guest steps 92.68% within the packed allocator. | Measure payload traversal and monitor costs separately; compare alternative hardware implementations. |
+| Is descriptor movement the dominant bottleneck? | Last-use stress shifts 300,000 descriptors per mode, but other metadata operations account for much more traffic. | Measure one optimization at a time, including live-span checks and diagnostic scans. |
+| Is worst-case metadata reservation representative? | Peak active storage is at most 37 words across this suite, far below reservation. | Evaluate fragmentation-heavy and capacity-bound workloads before changing provisioning. |
+| Does digit-level work predict physical cost? | Not established: routing widths and limb conversion widths overlap; logical counters are not cycles. | Define candidate device/circuit models and calibrated latency, area and energy estimates. |
+| Does packed metadata accelerate the binary host simulator? | Most paired configurations are slower; traversal has timing anomalies. | Repeat targeted runs with reversed order and controlled host conditions. |
+
+Additional open questions include whether specialized field routing and metadata arithmetic can reduce critical-path cost, how native three-state storage can preserve reliable state and protection, and how a common IR can map operations to heterogeneous radices without changing semantics. These remain research objectives, not demonstrated hardware capabilities.
+
+Use identical executable images for allocator comparisons; compare guest output and result across different compiler images rather than demanding identical RAM layouts. Preserve raw timing samples and all drift warnings. Original allocator metadata is unmeasured. Never add overlapping routing and conversion counters as independent cycles or infer energy from trit/register flips. See [research results](research-results.md) for the full provenance and reproduction command.

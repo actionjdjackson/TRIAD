@@ -233,7 +233,7 @@ See the [research suite](docs/ternary-vm-research-suite.md), [guest work profile
 - **Language:** [arrays](docs/arrays.md), [text](docs/text.md), [source floats](docs/source-floats.md), [value structs](docs/value-structs.md), [modules](docs/modules-and-statements.md).
 - **Machine:** [VM contract](docs/ternary-vm-contract.md), [UTF-9T](docs/utf9t-v0.1.md), [extended text](docs/ternary-vm-extended-text.md), [managed heap](docs/ternary-vm-managed-heap.md), [compact references](docs/ternary-vm-compact-references.md), [compact text](docs/ternary-vm-compact-text.md), [compact buffers](docs/ternary-vm-compact-buffer.md), [field ISA](docs/ternary-vm-trit-fields.md).
 - **Compiler research:** [ownership analysis](docs/tir-ownership-analysis.md), [last-use reclamation](docs/ternary-vm-last-use.md), [reference spill reuse](docs/ternary-vm-reference-spill-reuse.md), [compact staging](docs/ternary-vm-compact-staging.md).
-- **Research:** [questions](docs/research-questions.md), [host benchmark](docs/ternary-vm-host-benchmark.md), [research suite](docs/ternary-vm-research-suite.md).
+- **Research:** [results](docs/research-results.md), [questions](docs/research-questions.md), [host benchmark](docs/ternary-vm-host-benchmark.md), [research suite](docs/ternary-vm-research-suite.md).
 - **Earlier technical guides:** [algorithms](ALGORITHMS.md), [digit operations](DIGIT-OPERATIONS.md), [memory](MEMORY.md), [backend](BACKEND.md), [correctness](CORRECTNESS.md).
 
 Some older contracts describe their original milestone envelope; read later extension documents for newer capabilities. Detailed semantic and target contracts take precedence over this overview.

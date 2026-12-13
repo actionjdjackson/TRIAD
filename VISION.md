@@ -118,4 +118,4 @@ GitHub issues track dependencies and work; repository contracts define behavior.
 
 Historical drafts and chats are design inputs, not authority to override existing contracts. New semantic decisions must identify what they supersede. Resolve conflicting specifications explicitly. Review research materials for intellectual property and private collaborator information before publication.
 
-Start with the [README](README.md), [architecture overview](docs/architecture.md), [shared roadmap](docs/roadmap.md), [target contracts](docs/targets.md), [research questions](docs/research-questions.md), and [contribution guide](CONTRIBUTING.md).
+Start with the [README](README.md), [architecture overview](docs/architecture.md), [shared roadmap](docs/roadmap.md), [target contracts](docs/targets.md), [research questions](docs/research-questions.md), [research results](docs/research-results.md), and [contribution guide](CONTRIBUTING.md).

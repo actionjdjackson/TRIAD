@@ -1,6 +1,6 @@
 # TRIAD shared roadmap
 
-Planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
+Updated December 12, 2026 (Phase 4E.5 documentation). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
 
 Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub is the live source for issue status; this document records the work breakdown and dependency order. Do not infer that an open issue is unstarted or that another contributor's branch is available to overwrite.
 
@@ -22,7 +22,7 @@ Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub
 | [Preserve source locations in backend capability errors and runtime traps](https://github.com/actionjdjackson/TRIAD/issues/11) | P2 | implementation | #2 |
 | [Create reproducible ternary benchmark and research evidence suite](https://github.com/actionjdjackson/TRIAD/issues/12) | P2 | research | #2 |
 | [Measure and improve RV32I spill selection and slot reuse](https://github.com/actionjdjackson/TRIAD/issues/13) | P3 | optimization | #3, #12 |
-| [Define a balanced-ternary ALU simulator contract](https://github.com/actionjdjackson/TRIAD/issues/14) ([draft contract](ternary-alu-contract.md)) | P2 | design | #2 |
+| [Define a balanced-ternary ALU simulator contract](https://github.com/actionjdjackson/TRIAD/issues/14) ([contract](ternary-alu-contract.md)) | P2 | design | #2 |
 | [Implement a correctness-first balanced-ternary ALU simulator](https://github.com/actionjdjackson/TRIAD/issues/15) | P2 | research implementation | #14 |
 | [Evaluate packed representations for balanced-ternary trits](https://github.com/actionjdjackson/TRIAD/issues/16) | P2 | research | #12, #15 |
 
@@ -39,42 +39,41 @@ P1 establishes the next foundation; P2 is dependent implementation or subsequent
 
 External simulator availability may block native execution. Record evidence and the exact dependency; do not schedule around an assumed upstream release date.
 
-## Proposed research direction: ternary ALU simulation
+## Implemented ternary ALU and processor foundations
 
-This is a research proposal, not a current backend capability, language contract,
-or approved storage encoding. Its work is tracked by [the ALU contract](https://github.com/actionjdjackson/TRIAD/issues/14),
-[the digit-level simulator](https://github.com/actionjdjackson/TRIAD/issues/15),
-and [packed-representation evaluation](https://github.com/actionjdjackson/TRIAD/issues/16).
-The integer model and its separate digit-level floating-point extension are
-specified in [the ALU contract](ternary-alu-contract.md). The float ALU remains
-simulator research, not a target capability.
-The goal is to simulate ALU algorithms that operate on balanced-ternary digits and
-carry rules directly, rather than only applying ternary range checks to
-binary-backed arithmetic.
+The standalone digit-level integer and floating-point ALU, hybrid TIR runner, and encoded TernaryVM are now implemented software research paths. The original sequencing for issues #14–16 is historical; this is not a claim that the corresponding GitHub issues are closed. [ALU contract](ternary-alu-contract.md), [packed host representation evaluation](packed-representation-evaluation.md), and [architecture](architecture.md) distinguish digit semantics from host storage encoding and hardware. No official universal packed host encoding or physical implementation is selected by the evaluation.
 
-Suggested stages:
+## TRIAD virtual processor research milestones
 
-1. Define the ALU model and operation contract: trit full-adder behavior,
-   carry propagation, signed fixed-width overflow, comparisons, and candidate
-   multiplication/division algorithms. Identify which behaviors are language
-   semantics and which are simulator details.
-2. Implement a correctness-first digit-level simulator. Compare results and
-   traps against the exact interpreter, using exhaustive small-width tests,
-   boundary cases, and reproducible generated cases.
-3. Evaluate packed representations independently. The [issue #16
-   evaluation](packed-representation-evaluation.md) compares two bits per trit
-   (`-1 = 10`, `0 = 00`, `+1 = 01`, `11` reserved) with an unpacked
-   byte-per-trit baseline. It records storage and conversion evidence without
-   selecting an official encoding or implementing packed arithmetic.
-4. Only after correctness is established, compare the simulator and packed
-   operations with existing binary-backed implementations using reproducible
-   workloads and clearly labeled operation counts, memory use, and measured
-   timing. SIMD mappings, REBEL6 comparison, and hardware-oriented co-design
-   are later experiments, not assumed outcomes.
+| Phase | Status | Evidence / deliverable |
+|---|---|---|
+| 3A–3D | Implemented | [Ownership analysis](tir-ownership-analysis.md), [last use](ternary-vm-last-use.md), [reference slot reuse](ternary-vm-reference-spill-reuse.md) |
+| 3E | Implemented | Compact references, text, buffers, field routing and [research suite](ternary-vm-research-suite.md) |
+| 4A–4B | Implemented | [Packed metadata specification](ternary-packed-allocator-v1.md) and [codec](ternary-packed-allocator-codec.md) |
+| 4C | Implemented and tested | [Differential tests](ternary-packed-allocator-differential.md) and [VM integration](ternary-packed-allocator-vm.md) |
+| 4D.1–3 | Implemented and measured | Metadata memory, algorithm and ALU profiles |
+| 4E.1–3 | Baseline completed | 42 configurations, 840 timing samples, 21 same-image equivalence and 21 packed reconciliation passes |
+| 4E.4 | Analysis completed | [Research results](research-results.md) and [technical report](../TRIAD_Phase4E_Technical_Research_Report.pdf) |
+| 4E.5 | Documentation consolidation | Overview updates; specification, contributor-policy and citation audits remain separate |
+| 4F | Proposed next | Controlled allocator optimization |
+| 5 | Research objective | Hardware-assisted memory management and eventual native three-state processor |
 
-Keep the first simulator independent of existing target behavior. Do not add a
-`--representation` option or claim performance, native ternary execution, or
-hardware validation until a separate design and evidence support those claims.
+### Phase 4F — proposed controlled experiments
+
+| Stage | Hypothesis / change | Acceptance evidence |
+|---|---|---|
+| 4F.1 | Reuse validated descriptor in size queries | Save three reads and one decode per successful size query where the redundant read exists |
+| 4F.2 | Selective structural-word reads | Reduce unnecessary field routing without weakening required validation |
+| 4F.3 | Reduce repeated diagnostic work | Preserve observable heap statistics, traps and accounting |
+| 4F.4 | Improve live-word/span lookups | Preserve bounds and allocation protection |
+| 4F.5 | Reduce initialization work | Maintain inactive-slot and reset invariants or explicitly revise the contract |
+| 4F.6 | Reduce descriptor movement | Preserve ordering, partition, coalescing and identity |
+| 4F.7 | Evaluate metadata provisioning | Bound capacity, failure behavior and storage costs for arbitrary supported heaps |
+| 4F.8 | Repeat complete research matrix | Compare against the archived Phase 4E baseline; retain drift warnings |
+
+These are hypotheses, not approved implementation details or measured savings. Make one bounded change at a time, run relevant differential and VM integration tests, reconcile updated profiles, and preserve baseline artifacts. Revise verification identities explicitly if the representation changes. Do not infer physical cycles or energy from logical counts.
+
+Phase 5 should use these measurements to motivate candidate field-routing, metadata arithmetic and memory-control hardware. Evaluate device/circuit feasibility, timing, area, energy and architectural trade-offs separately. Heterogeneous targets require explicit capabilities and interoperation contracts, not implicit fallbacks.
 
 ## Shared completion rules
 
