@@ -1,0 +1,21 @@
+{
+  "study": "LB-6",
+  "base": "LB-4",
+  "track": "A",
+  "variant": "wrapper removal only",
+  "python": "3.12.8 (main, Dec  3 2024, 18:42:41) [Clang 16.0.0 (clang-1600.0.26.4)]",
+  "platform": "macOS-26.4.1-x86_64-i386-64bit",
+  "revision": "41abafc43e19fe8aa5fe173b8039d9f7ad2ef29b",
+  "git_status": "",
+  "dotnet": "10.0.404",
+  "assemblies": {
+    "TIR.Core.dll": "13e796367b6297c2134f85c540e177fb93b370e2112462e0581e8e3ade901b8c",
+    "TIR.Text.dll": "a1ca5eee96bf7ee4c0575659e80c9d0fb0c2b3da2be9f533e6fca4bc4bb1ecac",
+    "TRIAD.Compiler.dll": "13b7e10c02b1584910b5de65d34d98bcafc9c8c599efb7f70a2db11afc7c8acc",
+    "TRIAD.Float.dll": "ad8c2339fc0b8a8bfee9e2dd246e877437a35ed92264ac61624f4b39e1da355b",
+    "triad.dll": "3e402d96b2c6d9d31a814006fd08e213a7b4803abca9c6a474903e34131d7551"
+  },
+  "baseline_lock": "8a0a0567e662dc5ac81390029775cd29ae3611aa3884abcafe5f4d19872f32f4",
+  "baseline_metrics": "0e278794400ad9e3febcc10f8ec115e184cd8ee67f4fee542ca5e0e15c6040c5",
+  "runner": "d2f5b39ed045676f8d6343f0e928ff70ec98d11a883df32abeeeb71717435dbf"
+}

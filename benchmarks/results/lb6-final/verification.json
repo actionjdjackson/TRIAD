@@ -1,0 +1,993 @@
+{
+  "study": "LB-6",
+  "track": "A",
+  "runs": [
+    {
+      "case_id": "compare/1",
+      "original_path": "languages/triad/baseline/sources/compare/1.triad",
+      "original_sha256": "7d42a5d6067b3294f0707ed9cc5e86617b1dffc49c8ebd5bf1937231ae187de3",
+      "path": "results/lb6-final/sources/compare/1.triad",
+      "sha256": "9d80cfc96ba2bc09bd8afde288489b17741917e5438f318f621727ede66a3ce5",
+      "explicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "compare/2",
+      "original_path": "languages/triad/baseline/sources/compare/2.triad",
+      "original_sha256": "14e2ee96b0a0c4f136815649c8f2d4b83fc879948e7a565dd1800cdcf80d3939",
+      "path": "results/lb6-final/sources/compare/2.triad",
+      "sha256": "6df84de2b7fd0b82d2b699043c1301ce9b5b8091ddd9e2382b01d4d78dad064d",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "compare/3",
+      "original_path": "languages/triad/baseline/sources/compare/3.triad",
+      "original_sha256": "5b14d5a1ece64f3136a2c03ee573b2d35a3348fde5101157155b7e2a4657c46e",
+      "path": "results/lb6-final/sources/compare/3.triad",
+      "sha256": "b73a74a68e4b4a36250a6d8b7417fb3e7e9ed3755341c6f29c55b27d8c1bf786",
+      "explicit": {
+        "exit": 0,
+        "stdout": "1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "invert/1",
+      "original_path": "languages/triad/baseline/sources/invert/1.triad",
+      "original_sha256": "21600433cf592fb39a5ac6db5adc0b884ed7052521a00539124e4fc6a6287e64",
+      "path": "results/lb6-final/sources/invert/1.triad",
+      "sha256": "f582d6e69362e43bb0128c5bbb9a865bbae9216ebec1c1892a4ce26ecf305bbe",
+      "explicit": {
+        "exit": 0,
+        "stdout": "1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "invert/2",
+      "original_path": "languages/triad/baseline/sources/invert/2.triad",
+      "original_sha256": "ac5f1982aea49b42b8fa95eb65360d7823297504f38ebc317461b8b986be49a9",
+      "path": "results/lb6-final/sources/invert/2.triad",
+      "sha256": "b3f5de9f99955c0df5511a4cdbc022ddbb9fa2307011ade3d308635411fbf857",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "invert/3",
+      "original_path": "languages/triad/baseline/sources/invert/3.triad",
+      "original_sha256": "d7dabc053726feeb6ef0a1d407ac11716cd5ab1b4a495d4a4c317375bd8e9b9c",
+      "path": "results/lb6-final/sources/invert/3.triad",
+      "sha256": "e10e430b276057a0e729eabd70c50900052d632227acf295b982cf419d366dfd",
+      "explicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "width/1",
+      "original_path": "languages/triad/baseline/sources/width/1.triad",
+      "original_sha256": "87c02c37fc130a62bc4b293824e1e976a15c030b12344e00b1de00b1cdc6f145",
+      "path": "results/lb6-final/sources/width/1.triad",
+      "sha256": "683cdde56281c77263c83b8a72b0a8f1541ef4f4fbc8435ef45263efecea29cc",
+      "explicit": {
+        "exit": 0,
+        "stdout": "-3 : ti<2>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "-3 : ti<2>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "width/2",
+      "original_path": "languages/triad/baseline/sources/width/2.triad",
+      "original_sha256": "b1e7a90960657f48d339253ae63fbf0c11104106e5d591bb47dfd142f2d58e9e",
+      "path": "results/lb6-final/sources/width/2.triad",
+      "sha256": "b80bb5de0833e8cb3aa5b54a85e688a90793d6eef0d7a6ee4c7e1dd6d01d7ce4",
+      "explicit": {
+        "exit": 0,
+        "stdout": "4 : ti<2>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "4 : ti<2>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "width/3",
+      "original_path": "languages/triad/baseline/sources/width/3.triad",
+      "original_sha256": "4bd53d5eb0722f2280d99e6023b49488fc1db4c1080bdd855ed496408d7a93aa",
+      "path": "results/lb6-final/sources/width/3.triad",
+      "sha256": "c51a82a99d3db8e5ab9ec441c0525f701ec08ea3091e0a6f95e8a33d8b86d212",
+      "explicit": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Value 5 does not fit ti<2>.\n"
+      },
+      "implicit": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Value 5 does not fit ti<2>.\n"
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "condition/1",
+      "original_path": "languages/triad/baseline/sources/condition/1.triad",
+      "original_sha256": "6e24c2d90c077e69a33cd61ec3e460473ba960a84d84c1fc9b08a9df020f6721",
+      "path": "results/lb6-final/sources/condition/1.triad",
+      "sha256": "5296930571ce1dde1b67283505a79b9eec8ab42650dccf9bd7ab1465d7766bf3",
+      "explicit": {
+        "exit": 0,
+        "stdout": "1 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "1 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "condition/2",
+      "original_path": "languages/triad/baseline/sources/condition/2.triad",
+      "original_sha256": "7fe7f929cf2b383c8483d7eefc10146747fefcd87ac7b0327b8575549cc8756d",
+      "path": "results/lb6-final/sources/condition/2.triad",
+      "sha256": "92b69b7dc165ed0a98210d8cd100423e21d76c33b839afd67352ae65541c2b00",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "condition/3",
+      "original_path": "languages/triad/baseline/sources/condition/3.triad",
+      "original_sha256": "dba4db09a2381b09e64a227dcc3882a4227313cd459866adb39865af62d46262",
+      "path": "results/lb6-final/sources/condition/3.triad",
+      "sha256": "03b358e4f007e6dd06759703c2a2f5ffbaae88a207dc400288e8e7cea31a3c2d",
+      "explicit": {
+        "exit": 0,
+        "stdout": "1 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "1 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "polarity/1",
+      "original_path": "languages/triad/baseline/sources/polarity/1.triad",
+      "original_sha256": "1b3b5fb5b25139125ed17607d67c7c759863d563cad5b5901e1f612cb92e0f0b",
+      "path": "results/lb6-final/sources/polarity/1.triad",
+      "sha256": "eefde2d19d09de536c929775e9c67fe6bb47c4a542d68269782b9ded73c0de24",
+      "explicit": {
+        "exit": 0,
+        "stdout": "7 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "7 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "polarity/2",
+      "original_path": "languages/triad/baseline/sources/polarity/2.triad",
+      "original_sha256": "9b1e910f56e9e25cf297a0c955079ee9f03f1965979c077afd936dde69a37def",
+      "path": "results/lb6-final/sources/polarity/2.triad",
+      "sha256": "472e3674532ab5d3f7120f52bf63eb74085254fb7742e9046f4e03842c30fc0e",
+      "explicit": {
+        "exit": 0,
+        "stdout": "8 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "8 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "polarity/3",
+      "original_path": "languages/triad/baseline/sources/polarity/3.triad",
+      "original_sha256": "c44a8eb2974fd06ba7c8d802bb128e969fba1f2d29a6accdf802360b1160f122",
+      "path": "results/lb6-final/sources/polarity/3.triad",
+      "sha256": "1e4834630f0d5def64caf576d329a2fcdaab8790d44bbdc03ebc559730a68ba8",
+      "explicit": {
+        "exit": 0,
+        "stdout": "9 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "9 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "lazy/1",
+      "original_path": "languages/triad/baseline/sources/lazy/1.triad",
+      "original_sha256": "fce69e3641f4c295d459d56d464c14ecf669b1608d48aad0e3a22ab47edc8bd8",
+      "path": "results/lb6-final/sources/lazy/1.triad",
+      "sha256": "7249b0f445e324e18e5ddd1c0d43b1840ef4aeb5e88f48d38dd7819882338711",
+      "explicit": {
+        "exit": 0,
+        "stdout": "3 : ti<2>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "3 : ti<2>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "lazy/2",
+      "original_path": "languages/triad/baseline/sources/lazy/2.triad",
+      "original_sha256": "21155212e1c9b2e1eef083f7003bc14bb0d0553dd65f7129b606653e613ecb30",
+      "path": "results/lb6-final/sources/lazy/2.triad",
+      "sha256": "bc64ba385514285ba9116900f522b62b5ad3e6e1f8daa5feb7383d9175496744",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : ti<2>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : ti<2>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "lazy/3",
+      "original_path": "languages/triad/baseline/sources/lazy/3.triad",
+      "original_sha256": "7f29549bb1de84c454f573635d03b534c402fb755ab105a1e18d8ab5bd58ff15",
+      "path": "results/lb6-final/sources/lazy/3.triad",
+      "sha256": "89901bf9949886c49c482047bbb8b14cdb1f3ab738f3148760bdd47120a960f0",
+      "explicit": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Value 5 does not fit ti<2>.\n"
+      },
+      "implicit": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Value 5 does not fit ti<2>.\n"
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "loop/1",
+      "original_path": "languages/triad/baseline/sources/loop/1.triad",
+      "original_sha256": "50c400b1478ee4fdac3e085e3266c9bc614ec32e2b8965d1443ae70b8f0a59d1",
+      "path": "results/lb6-final/sources/loop/1.triad",
+      "sha256": "1aaf6dc6f9f36d73aa3439099159befcf7a491346b1ec52b51bd0d7791c2a631",
+      "explicit": {
+        "exit": 0,
+        "stdout": "6 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "6 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "loop/2",
+      "original_path": "languages/triad/baseline/sources/loop/2.triad",
+      "original_sha256": "4b8852409a7cb7170638d81d984bd1ebc6bfa71210f8cf16ffb03f636325feee",
+      "path": "results/lb6-final/sources/loop/2.triad",
+      "sha256": "c743a1b31fd706ce11ec19293dce66d821918face9c7311d8c701a93d6b6b90f",
+      "explicit": {
+        "exit": 0,
+        "stdout": "15 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "15 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "loop/3",
+      "original_path": "languages/triad/baseline/sources/loop/3.triad",
+      "original_sha256": "fbd72a0a45ad21af6afd1dd35c6ca17497e8da75354c2f94b23a5c50a4458c32",
+      "path": "results/lb6-final/sources/loop/3.triad",
+      "sha256": "ca3ecae76dca32128f017b8429c4cc3ae95adb09dceae6ac58daa77aedd1920a",
+      "explicit": {
+        "exit": 0,
+        "stdout": "55 : ti<12>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "55 : ti<12>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "array/1",
+      "original_path": "languages/triad/baseline/sources/array/1.triad",
+      "original_sha256": "e7471b1f50751ad6be192b5c09256846f9f3e61384b3b77d10cb07f7d8c7ace8",
+      "path": "results/lb6-final/sources/array/1.triad",
+      "sha256": "e1cea3c4a42888aed47e15d7d349ee757e192c0b16b700ce3412aea5851e6298",
+      "explicit": {
+        "exit": 0,
+        "stdout": "3 : ti<40>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "3 : ti<40>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "array/2",
+      "original_path": "languages/triad/baseline/sources/array/2.triad",
+      "original_sha256": "a0051ac7d278bd4e2a6609daf51488536c62cf2adce5170b2b26772769470168",
+      "path": "results/lb6-final/sources/array/2.triad",
+      "sha256": "7f1f0afcfb5c68874527b6efc250c69c772688ac665b8449a4030e11c52c8666",
+      "explicit": {
+        "exit": 0,
+        "stdout": "9 : ti<40>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "9 : ti<40>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "array/3",
+      "original_path": "languages/triad/baseline/sources/array/3.triad",
+      "original_sha256": "c5fcff2c971bd1d167779f7cedc5422ea7145414814bb085c26454ef45be8760",
+      "path": "results/lb6-final/sources/array/3.triad",
+      "sha256": "91ebda350727a267b4343f810dfc01fb74b5f1f3af28a4aac5d657cc1b35021f",
+      "explicit": {
+        "exit": 0,
+        "stdout": "3 : ti<40>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "3 : ti<40>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "thirds/1",
+      "original_path": "languages/triad/baseline/sources/thirds/1.triad",
+      "original_sha256": "14cf9b2f60e0d66db5f13c011ce4c20e0a7757b3b419b963e5224fcc9f211cd7",
+      "path": "results/lb6-final/sources/thirds/1.triad",
+      "sha256": "2c73660d4bf3d7591906c44105a0fa3b5582eddd0ad79e3a60cbb5a0e856537d",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0.3333333333 : tf<18,9>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0.3333333333 : tf<18,9>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "thirds/2",
+      "original_path": "languages/triad/baseline/sources/thirds/2.triad",
+      "original_sha256": "01a4b867b6219578f9bb17adf4ff8bccdd6b74dd9d35fb941b3f03dd6b36bfbd",
+      "path": "results/lb6-final/sources/thirds/2.triad",
+      "sha256": "48f252ffc5afb36a40dba30002ca665142e0af436e2a08ee071f7a9c219a2ef0",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0.6666666667 : tf<18,9>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0.6666666667 : tf<18,9>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "thirds/3",
+      "original_path": "languages/triad/baseline/sources/thirds/3.triad",
+      "original_sha256": "6d6df6d49bb988de1533e93d87dfe9fbf4219c9bf07c5382ba2ad5f11c4e5e9e",
+      "path": "results/lb6-final/sources/thirds/3.triad",
+      "sha256": "66d5966c3d41914b1672201cc79d2679997ef5c61be74507aff065c5a035e40c",
+      "explicit": {
+        "exit": 0,
+        "stdout": "1 : tf<18,9>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "1 : tf<18,9>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "algebra/1",
+      "original_path": "languages/triad/baseline/sources/algebra/1.triad",
+      "original_sha256": "4c71ee1dbed0c1b1cbeb767351963aa6a8cd7a4dd2b6177131f161e2e7869e21",
+      "path": "results/lb6-final/sources/algebra/1.triad",
+      "sha256": "b5020c1e96b25598960335750f0e3c13effbc7ba85ffe4840a9bda2fbc91501b",
+      "explicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "algebra/2",
+      "original_path": "languages/triad/baseline/sources/algebra/2.triad",
+      "original_sha256": "c47f05607838d194780a00c425b8a417714a17cc9c0522756f7944469b39cdca",
+      "path": "results/lb6-final/sources/algebra/2.triad",
+      "sha256": "764f8f09129fa4b09ac98ab417cf66585366caa35904ba02bbbbfe1a9840eb73",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "reaction-direction/1",
+      "original_path": "languages/triad/baseline/sources/reaction-direction/1.triad",
+      "original_sha256": "f35ae18a21c5c122c2894fd17cd217c40c9c06afacfa5115f890fbf33bfb2742",
+      "path": "results/lb6-final/sources/reaction-direction/1.triad",
+      "sha256": "46665e8c89388570e3892c90d8e0d125065622e0f713becf4a533aebca52b900",
+      "explicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "-1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "reaction-direction/2",
+      "original_path": "languages/triad/baseline/sources/reaction-direction/2.triad",
+      "original_sha256": "a5f4ea9498b799cf4a31b711802cdad3f4b3a39c663826e428564d5c2261c048",
+      "path": "results/lb6-final/sources/reaction-direction/2.triad",
+      "sha256": "a786505429438f958b9d31116ece94f08ba50609f7057af73e5b6aec4a30bed9",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "reaction-direction/3",
+      "original_path": "languages/triad/baseline/sources/reaction-direction/3.triad",
+      "original_sha256": "5892351b2a7db19d48ccc8a9668be60ad5cc582f267231a365d7ad6f421bb7b1",
+      "path": "results/lb6-final/sources/reaction-direction/3.triad",
+      "sha256": "89ba534281aa381bd2c2471b0445ffcc4cb08baeb42b902cef8b09bb1fff0658",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "reaction-direction/4",
+      "original_path": "languages/triad/baseline/sources/reaction-direction/4.triad",
+      "original_sha256": "51a3482ef378ce161b7a903aed98b491d6775bd958efb3ee8a590fc26ed02d9b",
+      "path": "results/lb6-final/sources/reaction-direction/4.triad",
+      "sha256": "ffffd1be403f1b97105592f89d9336674ec5e8868c63592bba32d86c1a947395",
+      "explicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "0 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "reaction-direction/5",
+      "original_path": "languages/triad/baseline/sources/reaction-direction/5.triad",
+      "original_sha256": "784e7e305e2d398961264e033dadb5e3d05e03b03ec82035fa92d9ab36603a99",
+      "path": "results/lb6-final/sources/reaction-direction/5.triad",
+      "sha256": "275bf46e00096a13c89fe47204ed306e67de70cee5f7921129acbe604cc7fd7a",
+      "explicit": {
+        "exit": 0,
+        "stdout": "1 : trit\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "1 : trit\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "strings/1",
+      "original_path": "languages/triad/baseline/sources/strings/1.triad",
+      "original_sha256": "4ab8294203ca5598ec3bb375e6a0a1051a4b8b53bc8baef4181ab3c3e4fce610",
+      "path": "results/lb6-final/sources/strings/1.triad",
+      "sha256": "ebe8a73f00aa80aae74b25e34e8e99781f7e21c98570ed00a3ff602de7ca41ac",
+      "explicit": {
+        "exit": 0,
+        "stdout": "TRIAD A😀B : string\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "TRIAD A😀B : string\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "strings/2",
+      "original_path": "languages/triad/baseline/sources/strings/2.triad",
+      "original_sha256": "a6976efb9a2b3f09e393d1ef3b5e963d523bbd87038b68b9ee74019bbfb98175",
+      "path": "results/lb6-final/sources/strings/2.triad",
+      "sha256": "1f39cc6329adf424d0e804dc61e1953bef4bf94981514dbb4e4e96d10e56a7c7",
+      "explicit": {
+        "exit": 0,
+        "stdout": "A😀B has 3 scalars : string\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "A😀B has 3 scalars : string\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "strings/3",
+      "original_path": "languages/triad/baseline/sources/strings/3.triad",
+      "original_sha256": "cbf606928ab9ae629fef0fff5f732f9278e4cbfb72d7d0edcae3f874eb5e7899",
+      "path": "results/lb6-final/sources/strings/3.triad",
+      "sha256": "cbe69c953d6821b3540802cce1a83da24f2a85e063402a8645c5bcb9f8415a7f",
+      "explicit": {
+        "exit": 0,
+        "stdout": "3 : ti<40>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "3 : ti<40>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "strings/4",
+      "original_path": "languages/triad/baseline/sources/strings/4.triad",
+      "original_sha256": "c21ecff1e8bdb1b9a2e3ec6dd51ea4f84d09866ec41f2d375c516c20f19077b7",
+      "path": "results/lb6-final/sources/strings/4.triad",
+      "sha256": "b030826207bab8a3315a07c5c0f41efcaf74f78bbea1a02b0f2515db83286c25",
+      "explicit": {
+        "exit": 0,
+        "stdout": "😀 : char\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "😀 : char\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "quicksort/1",
+      "original_path": "languages/triad/baseline/sources/quicksort/1.triad",
+      "original_sha256": "a1c712fbaf8a6d0b5e3d5cbd98167c499b2036d0c68bd9a78eba7473024352e1",
+      "path": "results/lb6-final/sources/quicksort/1.triad",
+      "sha256": "6785546c7d1bcccfc17a3d4d251fc671d8231dab7e2fd07597df7ae9cd929610",
+      "explicit": {
+        "exit": 0,
+        "stdout": "[-2, -2, 0, 1, 4, 4, 9]\n9 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "[-2, -2, 0, 1, 4, 4, 9]\n9 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "quicksort/2",
+      "original_path": "languages/triad/baseline/sources/quicksort/2.triad",
+      "original_sha256": "4844698d8e53b4975cc5caecc3ecda00077053962740c85affc07669963d2cfc",
+      "path": "results/lb6-final/sources/quicksort/2.triad",
+      "sha256": "284e8e30787dfe2d850cec795f4e956b15d27a8b7b711a2140025014d7ff4d09",
+      "explicit": {
+        "exit": 0,
+        "stdout": "[1, 1, 2, 3, 3, 3, 3]\n3 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "[1, 1, 2, 3, 3, 3, 3]\n3 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "quicksort/3",
+      "original_path": "languages/triad/baseline/sources/quicksort/3.triad",
+      "original_sha256": "a43508a3ed87e98776882e44876c49aee2feb9a0c3f1ae8b1a2ccfe5665592b2",
+      "path": "results/lb6-final/sources/quicksort/3.triad",
+      "sha256": "8858528f4f80e13ad9380cf1c2f19b15595bc8c6f2d02b0ddda73432f6cd7ba6",
+      "explicit": {
+        "exit": 0,
+        "stdout": "[4, 4, 4, 4, 4, 4, 4]\n4 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "[4, 4, 4, 4, 4, 4, 4]\n4 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "quicksort/4",
+      "original_path": "languages/triad/baseline/sources/quicksort/4.triad",
+      "original_sha256": "b6e1ad4ad6f7aed09c302874e224f3d68080ad1e8ba5a873045e8bf27d4c0c9f",
+      "path": "results/lb6-final/sources/quicksort/4.triad",
+      "sha256": "b46c4aeafdd55b2aab740ec3bffd7355c447fbc245adfac9bb4d41a22c7ed874",
+      "explicit": {
+        "exit": 0,
+        "stdout": "[1, 2, 3, 4, 5, 6, 7]\n7 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "[1, 2, 3, 4, 5, 6, 7]\n7 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "ternary-tree/1",
+      "original_path": "languages/triad/baseline/sources/ternary-tree/1.triad",
+      "original_sha256": "fff595fe2f0abd062a4a88259636fec7a14e6e8c3fcdacdab9ab2b26fa48b80b",
+      "path": "results/lb6-final/sources/ternary-tree/1.triad",
+      "sha256": "9760ecd274dc255f42621db9d072ba6493777d6f26f4b8c013bf3f14d12b0447",
+      "explicit": {
+        "exit": 0,
+        "stdout": "22 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "22 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "ternary-tree/2",
+      "original_path": "languages/triad/baseline/sources/ternary-tree/2.triad",
+      "original_sha256": "66bd4e38806c8df35a80881bebf98edbfbd8b27ad2e25facc37572a4776092dc",
+      "path": "results/lb6-final/sources/ternary-tree/2.triad",
+      "sha256": "3e6a09b76cd767829ba0c77e5a0017e0a6e6ead06306fe3545e8930907d08052",
+      "explicit": {
+        "exit": 0,
+        "stdout": "55 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "55 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "ternary-tree/3",
+      "original_path": "languages/triad/baseline/sources/ternary-tree/3.triad",
+      "original_sha256": "e1a7b88827a9962bed14dee41027a1c8e81e017aba0d7bc058d15db07b83fce1",
+      "path": "results/lb6-final/sources/ternary-tree/3.triad",
+      "sha256": "9e7a4cb7e2849ec489896569b1711a0eac05e24bff7907752f94961b6fd2848e",
+      "explicit": {
+        "exit": 0,
+        "stdout": "44 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "44 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "ternary-tree/4",
+      "original_path": "languages/triad/baseline/sources/ternary-tree/4.triad",
+      "original_sha256": "c930879755c67196f4cac65af6f014408f83cd6ef484fe3c95e9a0c7d545938e",
+      "path": "results/lb6-final/sources/ternary-tree/4.triad",
+      "sha256": "175d05d06959a3e2c20b386b2323b66982e1740e99ed592cfd81f112b7c40eef",
+      "explicit": {
+        "exit": 0,
+        "stdout": "33 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "33 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    },
+    {
+      "case_id": "ternary-tree/5",
+      "original_path": "languages/triad/baseline/sources/ternary-tree/5.triad",
+      "original_sha256": "ff49b6a8595ddad7d7a0171f99e7fbe7ec8b329f62dad02d386d261d823c19dc",
+      "path": "results/lb6-final/sources/ternary-tree/5.triad",
+      "sha256": "c5233ed17d4b2e6abe124040caee9206562c55b3f521e9d1b62bd4ae482db1c1",
+      "explicit": {
+        "exit": 0,
+        "stdout": "-1 : ti<32>\n",
+        "stderr": ""
+      },
+      "implicit": {
+        "exit": 0,
+        "stdout": "-1 : ti<32>\n",
+        "stderr": ""
+      },
+      "tir_equal": true,
+      "tir_explicit_exit": 0,
+      "tir_implicit_exit": 0,
+      "status": "pass"
+    }
+  ]
+}
