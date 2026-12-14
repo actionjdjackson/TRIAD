@@ -138,6 +138,26 @@ func main() -> ti<12> {
 
 This existing example returns `7 : ti<12>`. Ordinary trit conditions activate on either nonzero polarity; numerical `-1` is not Boolean false.
 
+### Optional entry points
+
+TRIAD supports executable top-level statements without
+requiring an explicit `main()` function. Implicit entry
+points are statically typed and lower to the same typed
+TIR representation as explicit entry points.
+
+    let a: ti<12> = 10
+    let b: ti<12> = 20
+    return a <=> b
+
+This program returns `-1 : trit`.
+
+Top-level variables are local to the implicit entry point.
+Module-level constants and helper functions can accompany
+either entry-point form.
+
+See [Optional entry points](docs/optional-entry-points.md)
+for the complete language semantics.
+
 ```sh
 dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/polarity.triad
 dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/sum.triad
