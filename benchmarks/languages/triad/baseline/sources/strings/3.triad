@@ -1,0 +1,4 @@
+func main() -> ti<40> {
+    let word: string = "A😀B";
+    return word.count;
+}

@@ -1,0 +1,11 @@
+func main() -> ti<12> {
+    let direction: trit = 0;
+    var level: ti<12> = 8;
+    if direction {
+        -=> level = 7;
+        +=> level = 9;
+    } else {
+        level = 8;
+    }
+    return level;
+}

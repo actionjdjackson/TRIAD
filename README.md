@@ -179,6 +179,10 @@ dotnet run --project tools/TernaryVm -c Release -- run /tmp/triad-copy.tvm --max
 
 The original allocator remains the default. Select `--packed-allocator` explicitly for protected metadata measurements. Guest output and diagnostic profiling reports are emitted separately.
 
+## Language benchmarks
+
+The [six-language methodology](docs/language-benchmark-methodology.md) defines source measurements and equivalence checks. The [shared benchmark suite](benchmarks/README.md) covers TRIAD, C++20, Python, Rust and Swift across 14 lessons and 47 presets. It includes standalone programs, execution checks and reproducible source measurements.
+
 ## Research results: Phase 4E baseline
 
 The December 2026 baseline evaluated **7 workloads × 3 compiler modes × 2 allocators**, with 15 warmups and 20 measured trials per configuration (42 configurations, 840 timing samples). All 21 same-image allocator pairs passed parsed guest-profile equivalence; all 21 packed profiles passed metadata reconciliation. Earlier allocator differential testing exercised 100,000 seeded iterations.

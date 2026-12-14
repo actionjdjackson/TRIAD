@@ -1,0 +1,3 @@
+left = 20
+right = 20
+println(cmp(left, right))

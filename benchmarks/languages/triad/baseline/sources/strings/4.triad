@@ -1,0 +1,4 @@
+func main() -> char {
+    let word: string = "A😀B";
+    return word[1];
+}

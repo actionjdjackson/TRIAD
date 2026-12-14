@@ -1,0 +1,941 @@
+{
+  "version": "LB-1 draft 0.1",
+  "archive": "TRIAD-Metrics-data.zip",
+  "archive_sha256": "d2756400c12eef62ec0e3e026dcaae1f0ee7af804757376a10c528e300ea0671",
+  "languages": [
+    "TRIAD",
+    "C++20",
+    "Python",
+    "Rust",
+    "Swift",
+    "Julia"
+  ],
+  "cases": [
+    {
+      "id": "compare/1",
+      "lesson": "Spaceship operator",
+      "preset": "10",
+      "inputs": [
+        10,
+        20
+      ],
+      "expected": {
+        "status": "ok",
+        "value": -1
+      },
+      "baseline_sha256": {
+        "triad": "7d42a5d6067b3294f0707ed9cc5e86617b1dffc49c8ebd5bf1937231ae187de3",
+        "cpp": "543ef36766a1df4c8919ef2450fc2e2892756882dfa175d2794b3ece3637cc82",
+        "py": "dee5c0bf243f223f1511c1b526d659b7d143784594acf0526ffb9d6faac9b247"
+      }
+    },
+    {
+      "id": "compare/2",
+      "lesson": "Spaceship operator",
+      "preset": "20",
+      "inputs": [
+        20,
+        20
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "14e2ee96b0a0c4f136815649c8f2d4b83fc879948e7a565dd1800cdcf80d3939",
+        "cpp": "ac2e6f12a25922c915643a74c207486031173b432e93efffeb6b20530cf11310",
+        "py": "eb8479ef0e3bf602799434b578d600e825d7c0922c7db746d2a8bfa837fe9051"
+      }
+    },
+    {
+      "id": "compare/3",
+      "lesson": "Spaceship operator",
+      "preset": "30",
+      "inputs": [
+        30,
+        20
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 1
+      },
+      "baseline_sha256": {
+        "triad": "5b14d5a1ece64f3136a2c03ee573b2d35a3348fde5101157155b7e2a4657c46e",
+        "cpp": "407e2b8911edf6684cecac700c9df8a095dab978b962f3319c3b8f62d28ddf90",
+        "py": "67c5dc8b926a78551cd9cb438cafb68cfa290669a6c8dde238666994475f32c8"
+      }
+    },
+    {
+      "id": "invert/1",
+      "lesson": "Trit negation",
+      "preset": "−1",
+      "inputs": [
+        -1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 1
+      },
+      "baseline_sha256": {
+        "triad": "21600433cf592fb39a5ac6db5adc0b884ed7052521a00539124e4fc6a6287e64",
+        "cpp": "5399e4a03d010cde534dbbb0a15a6588b35f52e78ae8ac8c71d2da88a98e14e9",
+        "py": "992255b322a8264d7fdf2fb82abab9eee711ba58fd27aa92bfdde95a50c3a930"
+      }
+    },
+    {
+      "id": "invert/2",
+      "lesson": "Trit negation",
+      "preset": "0",
+      "inputs": [
+        0
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "ac5f1982aea49b42b8fa95eb65360d7823297504f38ebc317461b8b986be49a9",
+        "cpp": "41c23a7f68865eb6371972c7c2a7e7e1821c7bea1f4b82ba17b0143474db8417",
+        "py": "6d5fc8f8e54d4e2128eda4f99dcaf5d9da607db6beea1d2d9eb179059cf3a1b5"
+      }
+    },
+    {
+      "id": "invert/3",
+      "lesson": "Trit negation",
+      "preset": "+1",
+      "inputs": [
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": -1
+      },
+      "baseline_sha256": {
+        "triad": "d7dabc053726feeb6ef0a1d407ac11716cd5ab1b4a495d4a4c317375bd8e9b9c",
+        "cpp": "b3e83e6a76b4fd06c9972c562463ffb6b03a4cd8203327a96b9a53cdceaa7118",
+        "py": "261b3e9b6f4a3820b63fa426175988a9f1f7c11d0db9f740a76b1bcb90eddef6"
+      }
+    },
+    {
+      "id": "width/1",
+      "lesson": "Checked integers",
+      "preset": "−4",
+      "inputs": [
+        -4,
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": -3
+      },
+      "baseline_sha256": {
+        "triad": "87c02c37fc130a62bc4b293824e1e976a15c030b12344e00b1de00b1cdc6f145",
+        "cpp": "637f2cee5d088c353600befe2bbd8ddf17f83aea5a9a108e99cba127a07e8fd0",
+        "py": "aa8944f154baa8e63356d02e03df3c2da449e90919b422f33b0f5c25131ded05"
+      }
+    },
+    {
+      "id": "width/2",
+      "lesson": "Checked integers",
+      "preset": "3",
+      "inputs": [
+        3,
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 4
+      },
+      "baseline_sha256": {
+        "triad": "b1e7a90960657f48d339253ae63fbf0c11104106e5d591bb47dfd142f2d58e9e",
+        "cpp": "d7bc3737eebe97b3bb4a9590a892555fddf769580832e29f0706d301a8a23ac5",
+        "py": "a0ccdbb0ce3f503798b22c2f62ed53c0262d0e5380b9883bb5dd42b6e4571a9a"
+      }
+    },
+    {
+      "id": "width/3",
+      "lesson": "Checked integers",
+      "preset": "4",
+      "inputs": [
+        4,
+        1
+      ],
+      "expected": {
+        "status": "overflow",
+        "value": null
+      },
+      "baseline_sha256": {
+        "triad": "4bd53d5eb0722f2280d99e6023b49488fc1db4c1080bdd855ed496408d7a93aa",
+        "cpp": "83def5f145323468285ddef02abe7d0acbd1892e2e7f1229396ded6e26970638",
+        "py": "c95a9a7f3b93dbcd453b59e2d262056929508d5e35b8f084297c9c474b40b619"
+      }
+    },
+    {
+      "id": "condition/1",
+      "lesson": "Trit conditions",
+      "preset": "−1",
+      "inputs": [
+        -1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 1
+      },
+      "baseline_sha256": {
+        "triad": "6e24c2d90c077e69a33cd61ec3e460473ba960a84d84c1fc9b08a9df020f6721",
+        "cpp": "dfe6b0052da99d9d8096f613ecd10cb5acc2b25b507cb36c3525dd0277f014fb",
+        "py": "0742201d267345ceb1e66c3632f4f1476ae393e9631fd25857f38b53f2b448e4"
+      }
+    },
+    {
+      "id": "condition/2",
+      "lesson": "Trit conditions",
+      "preset": "0",
+      "inputs": [
+        0
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "7fe7f929cf2b383c8483d7eefc10146747fefcd87ac7b0327b8575549cc8756d",
+        "cpp": "f350d273b2edaff6e22582a40b4f8ebca4aec91a0690e6c54ded1b435b0a6bf1",
+        "py": "d5631586ddf93a3c44f31aabd4215664b99540a7e3c011bbc3bc2e1a990dfc9a"
+      }
+    },
+    {
+      "id": "condition/3",
+      "lesson": "Trit conditions",
+      "preset": "+1",
+      "inputs": [
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 1
+      },
+      "baseline_sha256": {
+        "triad": "dba4db09a2381b09e64a227dcc3882a4227313cd459866adb39865af62d46262",
+        "cpp": "50d27b440f26f92635e3914cc8389efb719135c84309808243fafa4b7bee645d",
+        "py": "ac05b17a52eee649ca1e3f0a82fa208996e46b460804410f422ac4c2be070ac6"
+      }
+    },
+    {
+      "id": "polarity/1",
+      "lesson": "Polarity branches",
+      "preset": "−1",
+      "inputs": [
+        -1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 7
+      },
+      "baseline_sha256": {
+        "triad": "1b3b5fb5b25139125ed17607d67c7c759863d563cad5b5901e1f612cb92e0f0b",
+        "cpp": "8610c8658a485e48972171aca3c3510d1373fd6d002d2b0c9c4e37268c50f9c4",
+        "py": "99c4ab6a5836fd2457cd580cf22e863c7973eee7e4684a0c903bb4ab94dd69d6"
+      }
+    },
+    {
+      "id": "polarity/2",
+      "lesson": "Polarity branches",
+      "preset": "0",
+      "inputs": [
+        0
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 8
+      },
+      "baseline_sha256": {
+        "triad": "9b1e910f56e9e25cf297a0c955079ee9f03f1965979c077afd936dde69a37def",
+        "cpp": "1357408e4854c9aa4181e79048c3d8b843a3aa5d3afea9d7354047cbbc88b6ec",
+        "py": "022e43c96724ea11926c00e7bc0226fff38ab13484db2c45aee3d752125df19f"
+      }
+    },
+    {
+      "id": "polarity/3",
+      "lesson": "Polarity branches",
+      "preset": "+1",
+      "inputs": [
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 9
+      },
+      "baseline_sha256": {
+        "triad": "c44a8eb2974fd06ba7c8d802bb128e969fba1f2d29a6accdf802360b1160f122",
+        "cpp": "7b2eed0e119a24669bb6854540ff9e2afdf54a2ce75ab924fa07a15bec3e0116",
+        "py": "3bc7815abbd2468c1224a6ef315f5005354c72f6ed19c044678a8194d3c84669"
+      }
+    },
+    {
+      "id": "lazy/1",
+      "lesson": "Lazy selection",
+      "preset": "−1",
+      "inputs": [
+        -1,
+        4
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 3
+      },
+      "baseline_sha256": {
+        "triad": "fce69e3641f4c295d459d56d464c14ecf669b1608d48aad0e3a22ab47edc8bd8",
+        "cpp": "503a0ad3fb5799ce5276685a53d9c5af3667cc7dd9814edbb2f4cdfe7219bdd4",
+        "py": "2647be52dfe111658ea4660c7004e141ba5d90c5dcf79e9926910e2a03f85092"
+      }
+    },
+    {
+      "id": "lazy/2",
+      "lesson": "Lazy selection",
+      "preset": "0",
+      "inputs": [
+        0,
+        4
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "21155212e1c9b2e1eef083f7003bc14bb0d0553dd65f7129b606653e613ecb30",
+        "cpp": "ad5289af52e6fef4d117d18420838720c108c0e84d36d037c1e8126d75d42244",
+        "py": "873baee7f947a4f127f94588c374ae437187987133d0b5e834fa3cbe3b50130d"
+      }
+    },
+    {
+      "id": "lazy/3",
+      "lesson": "Lazy selection",
+      "preset": "+1",
+      "inputs": [
+        1,
+        4
+      ],
+      "expected": {
+        "status": "overflow",
+        "value": null
+      },
+      "baseline_sha256": {
+        "triad": "7f29549bb1de84c454f573635d03b534c402fb755ab105a1e18d8ab5bd58ff15",
+        "cpp": "afd2db96a31835eb9c8122144c002969b95573fae46ba2733aacc9f9c0b0b5ff",
+        "py": "cd3a12f289eec1608311fc37b67a189152e7b789a66ee16bda43a3bbb1df40ef"
+      }
+    },
+    {
+      "id": "loop/1",
+      "lesson": "Counted loops",
+      "preset": "3",
+      "inputs": [
+        3
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 6
+      },
+      "baseline_sha256": {
+        "triad": "50c400b1478ee4fdac3e085e3266c9bc614ec32e2b8965d1443ae70b8f0a59d1",
+        "cpp": "e3b50318bee42dc32e2674f7bdca8bdd646754e1a44ce442f80254a18882404c",
+        "py": "fd19e550a38f5ba9e0d30672f57c38557d9040474c3afac7ff6ba7a4a5a141c9"
+      }
+    },
+    {
+      "id": "loop/2",
+      "lesson": "Counted loops",
+      "preset": "5",
+      "inputs": [
+        5
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 15
+      },
+      "baseline_sha256": {
+        "triad": "4b8852409a7cb7170638d81d984bd1ebc6bfa71210f8cf16ffb03f636325feee",
+        "cpp": "b8f598e81ea5aa8eadccb184b568fb388db13db5b50684c19b847d45d5c0b2a3",
+        "py": "f016434bdf566dc9c43c9bf4840f9e852a341e155ff6ef0c4ec4d4e64373becd"
+      }
+    },
+    {
+      "id": "loop/3",
+      "lesson": "Counted loops",
+      "preset": "10",
+      "inputs": [
+        10
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 55
+      },
+      "baseline_sha256": {
+        "triad": "fbd72a0a45ad21af6afd1dd35c6ca17497e8da75354c2f94b23a5c50a4458c32",
+        "cpp": "783c824ebba0ffc2047e7d3949c48b6e1e5af584dd3cace15842974652887abf",
+        "py": "a0abb33e0e4922e3d377256925a27a2f75f90a389113a498d84a633f15b3ed3a"
+      }
+    },
+    {
+      "id": "array/1",
+      "lesson": "Array copies",
+      "preset": "Original",
+      "inputs": [
+        [
+          2,
+          3,
+          5
+        ],
+        1,
+        9,
+        "Original"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 3
+      },
+      "baseline_sha256": {
+        "triad": "e7471b1f50751ad6be192b5c09256846f9f3e61384b3b77d10cb07f7d8c7ace8",
+        "cpp": "0c39efc865faa5edca42f67c6b4921a4ead970682e9f4db31bf5c87a85ed8886",
+        "py": "92239b74d266f15f2572cc07c138be41e731b9416b06687b8a20cbf4132a9005"
+      }
+    },
+    {
+      "id": "array/2",
+      "lesson": "Array copies",
+      "preset": "Copy",
+      "inputs": [
+        [
+          2,
+          3,
+          5
+        ],
+        1,
+        9,
+        "Copy"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 9
+      },
+      "baseline_sha256": {
+        "triad": "a0051ac7d278bd4e2a6609daf51488536c62cf2adce5170b2b26772769470168",
+        "cpp": "fb2d7f0646dbd037135fc0410f94cbb06f240d044ae7f6ab9fb3ac78b0bc8891",
+        "py": "68fdc97be70bd70ede049658fcf91ddea07c52a7f653ceae7c46644f0dece457"
+      }
+    },
+    {
+      "id": "array/3",
+      "lesson": "Array copies",
+      "preset": "Length",
+      "inputs": [
+        [
+          2,
+          3,
+          5
+        ],
+        1,
+        9,
+        "Length"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 3
+      },
+      "baseline_sha256": {
+        "triad": "c5fcff2c971bd1d167779f7cedc5422ea7145414814bb085c26454ef45be8760",
+        "cpp": "9d8e1b267aee902270475951910f3c23ad1f8c0654e04104e49fddbc6eaa5607",
+        "py": "1c6ba95ae7d1c87f9a8c4f072f4b2d5201076fdb5c1b77c26545e62d4ab5bd33"
+      }
+    },
+    {
+      "id": "thirds/1",
+      "lesson": "Exact thirds",
+      "preset": "One",
+      "inputs": [
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": "1/3",
+        "display": "0.3333333333"
+      },
+      "baseline_sha256": {
+        "triad": "14cf9b2f60e0d66db5f13c011ce4c20e0a7757b3b419b963e5224fcc9f211cd7",
+        "cpp": "517a9972dfd0621e43eadb6096c384d21305a7c7a5e6f68def7c70216773254c",
+        "py": "c92ba773925258c0df18eb1e355c25f72c8cee72e7309a33704bc24bce4fc6fc"
+      }
+    },
+    {
+      "id": "thirds/2",
+      "lesson": "Exact thirds",
+      "preset": "Two",
+      "inputs": [
+        2
+      ],
+      "expected": {
+        "status": "ok",
+        "value": "2/3",
+        "display": "0.6666666667"
+      },
+      "baseline_sha256": {
+        "triad": "01a4b867b6219578f9bb17adf4ff8bccdd6b74dd9d35fb941b3f03dd6b36bfbd",
+        "cpp": "ed82418a05d67e194ceb8247c4da442b6dc3309012f4aeda4cb3b9fdf2cebfaf",
+        "py": "93bb205433a122d51dfc73d6d6817c703a262a21eaea93b890402eef3f4a39a2"
+      }
+    },
+    {
+      "id": "thirds/3",
+      "lesson": "Exact thirds",
+      "preset": "Three",
+      "inputs": [
+        3
+      ],
+      "expected": {
+        "status": "ok",
+        "value": "1/1",
+        "display": "1"
+      },
+      "baseline_sha256": {
+        "triad": "6d6df6d49bb988de1533e93d87dfe9fbf4219c9bf07c5382ba2ad5f11c4e5e9e",
+        "cpp": "86412a301655e26254aacce1e56fa6d0226a537e21914b8da4a48ef6eae990d6",
+        "py": "43baeb291ecdcc1c9a9beefb9ac4a3c575022913c0bb9bb77df5a26762aa01d1"
+      }
+    },
+    {
+      "id": "algebra/1",
+      "lesson": "Custom algebra",
+      "preset": "Standard",
+      "inputs": [
+        "Standard",
+        -1,
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": -1
+      },
+      "baseline_sha256": {
+        "triad": "4c71ee1dbed0c1b1cbeb767351963aa6a8cd7a4dd2b6177131f161e2e7869e21",
+        "cpp": "c9f29ee495adfd2c4f707d17205ba032e6509f14f2fa0caddfda08af3b8f4916",
+        "py": "788ba0d7a2d797b2cddda851f9690a7932c17bd63b76d7959b46ea831f2a2be7"
+      }
+    },
+    {
+      "id": "algebra/2",
+      "lesson": "Custom algebra",
+      "preset": "Consensus",
+      "inputs": [
+        "Consensus",
+        -1,
+        1
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "c47f05607838d194780a00c425b8a417714a17cc9c0522756f7944469b39cdca",
+        "cpp": "6258a6c5707041e69b791577028b4c67d8337dde3591caf43fcebb5ab036723c",
+        "py": "f29f9a58d8bab2e4d55373df63cf1a057fae29253a13294883ed439d9527a2cf"
+      }
+    },
+    {
+      "id": "reaction-direction/1",
+      "lesson": "Reaction direction",
+      "preset": "97",
+      "inputs": [
+        97,
+        100,
+        2
+      ],
+      "expected": {
+        "status": "ok",
+        "value": -1
+      },
+      "baseline_sha256": {
+        "triad": "f35ae18a21c5c122c2894fd17cd217c40c9c06afacfa5115f890fbf33bfb2742",
+        "cpp": "4d969b1958fd1c7d197f87f7257f44bdc612e4a7bf4cb32de7179f6fc234e15a",
+        "py": "4b36cc08008d67030f56dcb936c082dd8182a40677b163a2ac640aae816197a1"
+      }
+    },
+    {
+      "id": "reaction-direction/2",
+      "lesson": "Reaction direction",
+      "preset": "98",
+      "inputs": [
+        98,
+        100,
+        2
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "a5f4ea9498b799cf4a31b711802cdad3f4b3a39c663826e428564d5c2261c048",
+        "cpp": "d114a19487e4c3d488b24e862f2cbf20f1757150dcb6faa0f5a8c71efb5b978e",
+        "py": "e5cf12c7a68a799e3640fbe28d64094fc74e4a7c46dbd1c38065e3233ae264bf"
+      }
+    },
+    {
+      "id": "reaction-direction/3",
+      "lesson": "Reaction direction",
+      "preset": "100",
+      "inputs": [
+        100,
+        100,
+        2
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "5892351b2a7db19d48ccc8a9668be60ad5cc582f267231a365d7ad6f421bb7b1",
+        "cpp": "06baef8430b5fc178e32b42a408e6049b29941daae521ca5ba35e0c0cb4653ca",
+        "py": "a588800b859d05dd0846dbf5883b41281737f90355071d8d87efeeb207093a8a"
+      }
+    },
+    {
+      "id": "reaction-direction/4",
+      "lesson": "Reaction direction",
+      "preset": "102",
+      "inputs": [
+        102,
+        100,
+        2
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "baseline_sha256": {
+        "triad": "51a3482ef378ce161b7a903aed98b491d6775bd958efb3ee8a590fc26ed02d9b",
+        "cpp": "1530d2d8f9fd637e52ca66982e587c36535340172320201bc415c4b52cf49ec4",
+        "py": "9422290d233748b10133e769b955424db0d6bfa188fbf25e36030805aa7bd6b2"
+      }
+    },
+    {
+      "id": "reaction-direction/5",
+      "lesson": "Reaction direction",
+      "preset": "103",
+      "inputs": [
+        103,
+        100,
+        2
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 1
+      },
+      "baseline_sha256": {
+        "triad": "784e7e305e2d398961264e033dadb5e3d05e03b03ec82035fa92d9ab36603a99",
+        "cpp": "0585efe3d96160892332a642905db9a99a1f65d92f793cf333203ba6d97cca42",
+        "py": "d07bbb51f801b011a579383c9c2f157f1cc0f4aad1d291c7fb91bf1d61fe0133"
+      }
+    },
+    {
+      "id": "strings/1",
+      "lesson": "String operations",
+      "preset": "Join",
+      "inputs": [
+        "A😀B",
+        "Join"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": "TRIAD A😀B"
+      },
+      "baseline_sha256": {
+        "triad": "4ab8294203ca5598ec3bb375e6a0a1051a4b8b53bc8baef4181ab3c3e4fce610",
+        "cpp": "fc86972a965bad1d20a886f045e4319914d25112c1251963eb9d02970ee8e9c4",
+        "py": "4c9e174e6f2c6cd8b343f3739a1d00ecd0691ea5682d7e6d160877593ead147f"
+      }
+    },
+    {
+      "id": "strings/2",
+      "lesson": "String operations",
+      "preset": "Interpolate",
+      "inputs": [
+        "A😀B",
+        "Interpolate"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": "A😀B has 3 scalars"
+      },
+      "baseline_sha256": {
+        "triad": "a6976efb9a2b3f09e393d1ef3b5e963d523bbd87038b68b9ee74019bbfb98175",
+        "cpp": "8a1418bb50414ac328a19824641f2135d6387e504474f7e062a588e2fa658331",
+        "py": "67d193b8c09e75144f283718f98307d0a1a4e6a8cc0743a0a0f3dacbf5ea22ce"
+      }
+    },
+    {
+      "id": "strings/3",
+      "lesson": "String operations",
+      "preset": "Count",
+      "inputs": [
+        "A😀B",
+        "Count"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 3
+      },
+      "baseline_sha256": {
+        "triad": "cbf606928ab9ae629fef0fff5f732f9278e4cbfb72d7d0edcae3f874eb5e7899",
+        "cpp": "413b8cc451c24f4e9c474d55a26bb66b3e8d104aae5a7579e70165ba52a03521",
+        "py": "29be0061b588870324e6cc057feae2ab0c9edcfde7572a6defdd002257f9f90f"
+      }
+    },
+    {
+      "id": "strings/4",
+      "lesson": "String operations",
+      "preset": "Index",
+      "inputs": [
+        "A😀B",
+        "Index"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": "😀"
+      },
+      "baseline_sha256": {
+        "triad": "c21ecff1e8bdb1b9a2e3ec6dd51ea4f84d09866ec41f2d375c516c20f19077b7",
+        "cpp": "24a53e2c7efbff2634d7f2210383ea46ba86c665f62cc83d875cce0a71377e08",
+        "py": "fd65325f825d18447b6140b4366c8fec68afd34fabda8b77261cdf486c9741ea"
+      }
+    },
+    {
+      "id": "quicksort/1",
+      "lesson": "Ternary quicksort",
+      "preset": "Mixed",
+      "inputs": [
+        [
+          4,
+          -2,
+          4,
+          0,
+          9,
+          1,
+          -2
+        ]
+      ],
+      "expected": {
+        "status": "ok",
+        "value": {
+          "printed": [
+            -2,
+            -2,
+            0,
+            1,
+            4,
+            4,
+            9
+          ],
+          "maximum": 9
+        }
+      },
+      "baseline_sha256": {
+        "triad": "a1c712fbaf8a6d0b5e3d5cbd98167c499b2036d0c68bd9a78eba7473024352e1",
+        "cpp": "ac0aea57f6d66f4d2877055874c7c53fe0aa058e4f0bc10168f3055723080392",
+        "py": "d2c5ff05ef56bf11492fa97c7e185dbba73a25b80e68b6191f9b6541899e2c25"
+      }
+    },
+    {
+      "id": "quicksort/2",
+      "lesson": "Ternary quicksort",
+      "preset": "Duplicates",
+      "inputs": [
+        [
+          3,
+          1,
+          3,
+          3,
+          2,
+          1,
+          3
+        ]
+      ],
+      "expected": {
+        "status": "ok",
+        "value": {
+          "printed": [
+            1,
+            1,
+            2,
+            3,
+            3,
+            3,
+            3
+          ],
+          "maximum": 3
+        }
+      },
+      "baseline_sha256": {
+        "triad": "4844698d8e53b4975cc5caecc3ecda00077053962740c85affc07669963d2cfc",
+        "cpp": "205936534f77b703071574f8ecfa8dbe1a2174bd660fa4982ba574020c3b4a46",
+        "py": "c9ff1eead2752cd28b950882b47ffdfeb82357db484ff9c9155b1e75e90874dc"
+      }
+    },
+    {
+      "id": "quicksort/3",
+      "lesson": "Ternary quicksort",
+      "preset": "All equal",
+      "inputs": [
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ]
+      ],
+      "expected": {
+        "status": "ok",
+        "value": {
+          "printed": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "maximum": 4
+        }
+      },
+      "baseline_sha256": {
+        "triad": "a43508a3ed87e98776882e44876c49aee2feb9a0c3f1ae8b1a2ccfe5665592b2",
+        "cpp": "00f31f494d8de7aad57eed642426f15f768b58c5c8fcb75a905dfb1c7151cfd1",
+        "py": "60d0cbd06c1f3af5123642a7384ac34f1e4bf2ecc849b9100fb20a4ee5d0644d"
+      }
+    },
+    {
+      "id": "quicksort/4",
+      "lesson": "Ternary quicksort",
+      "preset": "Reverse",
+      "inputs": [
+        [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ],
+      "expected": {
+        "status": "ok",
+        "value": {
+          "printed": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "maximum": 7
+        }
+      },
+      "baseline_sha256": {
+        "triad": "b6e1ad4ad6f7aed09c302874e224f3d68080ad1e8ba5a873045e8bf27d4c0c9f",
+        "cpp": "b2e212b099496b6fdd3497872a086aa3db2bea631ce8fe8d799ec09a7dd5981f",
+        "py": "555874ae1f9a36b7a4e312b7e6a1eeea665c2873e8013872a817afec2689ee2c"
+      }
+    },
+    {
+      "id": "ternary-tree/1",
+      "lesson": "Ternary search tree",
+      "preset": "car",
+      "inputs": [
+        "car"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 22
+      },
+      "baseline_sha256": {
+        "triad": "fff595fe2f0abd062a4a88259636fec7a14e6e8c3fcdacdab9ab2b26fa48b80b",
+        "cpp": "734444e856a18fe2a6466052ab8e52a8226520f394d3cb2ee0bb7c04df913985",
+        "py": "96446d83643383e9663c4c648ff8404bc90ec7c7adff30f3bdce1f1ed6c21f47"
+      }
+    },
+    {
+      "id": "ternary-tree/2",
+      "lesson": "Ternary search tree",
+      "preset": "cat",
+      "inputs": [
+        "cat"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 55
+      },
+      "baseline_sha256": {
+        "triad": "66bd4e38806c8df35a80881bebf98edbfbd8b27ad2e25facc37572a4776092dc",
+        "cpp": "c49f0f3d4a2e16831c60edc5bd138cc7c91cfaf872274e58e167acfaad63b913",
+        "py": "c17ec3bd45714bec85e317a4b2ba103c1d73f9ce79dff9a10a813f6e60a756bc"
+      }
+    },
+    {
+      "id": "ternary-tree/3",
+      "lesson": "Ternary search tree",
+      "preset": "ca",
+      "inputs": [
+        "ca"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 44
+      },
+      "baseline_sha256": {
+        "triad": "e1a7b88827a9962bed14dee41027a1c8e81e017aba0d7bc058d15db07b83fce1",
+        "cpp": "eb04cf72ca46ff8b8de9c737f2e76b2edc1c5e689b84d9cc8f231fba4e6a98d3",
+        "py": "82a8b45f332d35287085623a8e9811da36ed9ace636c829ecbfcd269ae45dee6"
+      }
+    },
+    {
+      "id": "ternary-tree/4",
+      "lesson": "Ternary search tree",
+      "preset": "dog",
+      "inputs": [
+        "dog"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": 33
+      },
+      "baseline_sha256": {
+        "triad": "c930879755c67196f4cac65af6f014408f83cd6ef484fe3c95e9a0c7d545938e",
+        "cpp": "fb790d797175c18b16c85741d00e7814850694572459daf581e0b7d9d6868bf8",
+        "py": "6f2a9a44d4829499388a2daadabc4d4f204b2bd22045b9c144f80c7ca56c7a45"
+      }
+    },
+    {
+      "id": "ternary-tree/5",
+      "lesson": "Ternary search tree",
+      "preset": "can",
+      "inputs": [
+        "can"
+      ],
+      "expected": {
+        "status": "ok",
+        "value": -1
+      },
+      "baseline_sha256": {
+        "triad": "ff49b6a8595ddad7d7a0171f99e7fbe7ec8b329f62dad02d386d261d823c19dc",
+        "cpp": "4e48360a349da8492361b841ce87f157abcf02215594137f8c6fa1ce376e0e65",
+        "py": "2d36d06a6cff0783f5d23c39bcae788854b64a93a02ab537b8affba9fee90725"
+      }
+    }
+  ]
+}

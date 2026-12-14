@@ -1,0 +1,5 @@
+func main() -> ti<2> {
+    let state: trit = +1;
+    let max: ti<2> = 4;
+    return state : max - 1 : 0 : max + 1;
+}

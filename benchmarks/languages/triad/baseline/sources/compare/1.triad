@@ -1,0 +1,4 @@
+func main() -> trit {
+    let state: trit = 10 <=> 20;
+    return state;
+}

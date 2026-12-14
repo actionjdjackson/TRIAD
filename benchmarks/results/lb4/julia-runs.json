@@ -1,0 +1,472 @@
+[
+  {
+    "case_id": "compare/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/compare/1.jl",
+    "sha256": "9b317f8284dca92e24a675bf04d477a0091d1e4b0a619efdac2ce5e24f1fbae6",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "-1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "compare/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/compare/2.jl",
+    "sha256": "44f8c45bd6477f45d1391736e6d6e8305498c9de6835e09c19d1ffa8301efa6e",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "compare/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/compare/3.jl",
+    "sha256": "724b15cea914e722fcbeabd92f739af579e2de0a185b53131afad7a519c20b23",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "invert/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/invert/1.jl",
+    "sha256": "885e37732292183ba62c0f8d8a93d41d23a637e8eecf8184f3b6de1995b67d13",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "invert/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/invert/2.jl",
+    "sha256": "8bf4400d7bd8d45c6516a10ef8763b9fd5a58e17643fb5f8f343456d5eec96dc",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "invert/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/invert/3.jl",
+    "sha256": "fdfd3e0961b5679d733a953e1bbd3be9e68243880a4e4080f69794853a50d53a",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "-1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "width/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/width/1.jl",
+    "sha256": "f9f6a36af429eaf9a448e82845fd242ab6f195900dd7554f06672185cafa02fa",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "-3\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "width/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/width/2.jl",
+    "sha256": "e638aa15c906967f517c08d58ac3fc93f03accff80d620c0e1bd069a7ee75d4b",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "4\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "width/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/width/3.jl",
+    "sha256": "309c01af6b206c77cd497960ca130fd266e63aced1c3d4f62533cd20de5c2d1d",
+    "phase": "run",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Overflow\n"
+  },
+  {
+    "case_id": "condition/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/condition/1.jl",
+    "sha256": "01b7d42992d67bc4c0209f00e58d18afcde1bfa05ad17f8926aa6a7de0abdb85",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "condition/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/condition/2.jl",
+    "sha256": "8a52f5b2f0811225efb7136b4b2e163b3fea2739b39d657fe216594b7d720f88",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "condition/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/condition/3.jl",
+    "sha256": "08087a8bbf8c39b5317dfcd9007be1b9fa2f0770585de3629dab55736b69f49d",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "polarity/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/polarity/1.jl",
+    "sha256": "e9c2dff2657ce6acdabe9563eeb854413520c4a2f08dbde97b1cb8d42734d59f",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "7\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "polarity/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/polarity/2.jl",
+    "sha256": "9bb95e5cd97e90225efefe9a450178792de334976ff62a0ed468c87a6415f4b7",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "8\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "polarity/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/polarity/3.jl",
+    "sha256": "37ab5579126c7f7989b7d3b634010b5001d56cc5b1f35d56201281dcec2c81ad",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "9\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "lazy/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/lazy/1.jl",
+    "sha256": "dff56ade8fba69f485e11ced0ff430782a6fb1135007f962966d2ab309d3baab",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "lazy/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/lazy/2.jl",
+    "sha256": "c1c5c14b56b1b1f67095db7f18b6b1c2ec165150e88ffdaa79e3cbaa1d025ecb",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "lazy/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/lazy/3.jl",
+    "sha256": "67ffa21a60b675dade93143e348e082701fca71032a6ceb9bd2bde8cb4918e6a",
+    "phase": "run",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Overflow\n"
+  },
+  {
+    "case_id": "loop/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/loop/1.jl",
+    "sha256": "36c84fd1225df4fb6aaa2ea0e5731110940948bbc1fa7d1775230e9ebca3a2c1",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "loop/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/loop/2.jl",
+    "sha256": "177bdde0c3b06f080421f060f079688cc466b9b591917fc5d1206d9118ac5d74",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "15\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "loop/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/loop/3.jl",
+    "sha256": "bbe4b41fbf9ff752059aa2244e08cd606d356d57f956a541ad0fe928f73fcb9c",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "55\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "array/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/array/1.jl",
+    "sha256": "002f2c74c048cc42b4eb560ea790908a4ee79a2c681adc622cf2c104bb59d07d",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "array/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/array/2.jl",
+    "sha256": "9ddd07e2903a8c7731c087f303d2a03a4e01c5a6147996df046da161d2d57712",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "9\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "array/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/array/3.jl",
+    "sha256": "da28fc268204e1c82d1581479d7e3b6c082b49522c5eda55e7677e98f34242ea",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "thirds/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/thirds/1.jl",
+    "sha256": "dff2bd624e1f1143d7e47d5aca25c090df5dce0812774cc55325b8c775b7751d",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0.3333333333\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "thirds/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/thirds/2.jl",
+    "sha256": "ea4777de5d78f28a3923266bffb51c1e96ece9128a82e5ec26faa0d09be410b0",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0.6666666667\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "thirds/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/thirds/3.jl",
+    "sha256": "2c27dee72e74d2e773c0298e1c7ba8ba8b6f24b9096dedcf690a07ad04fc51df",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "algebra/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/algebra/1.jl",
+    "sha256": "207f3e16dce6f93522bc9754918fff73773314a60b98a23b397599d06b2511a4",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "-1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "algebra/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/algebra/2.jl",
+    "sha256": "8488a3c56fa4d28ce868999bf327d1441c92845258f0d0744c87c290deafd09d",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "reaction-direction/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/reaction-direction/1.jl",
+    "sha256": "b8942123065729de29af53b7f3cb66696a4e17797e2a0d1170e0e50c0ef97376",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "-1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "reaction-direction/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/reaction-direction/2.jl",
+    "sha256": "1f053692045598bf554694609e4dc74241c6cff2662b1ceea2a479b00f16b49d",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "reaction-direction/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/reaction-direction/3.jl",
+    "sha256": "4b109ad91882b4e75e38c0ec8c67a7cf6de9231efe32e40aaa3840f7b5d96f39",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "reaction-direction/4",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/reaction-direction/4.jl",
+    "sha256": "19a518f86c30049551ab83f9dfb154876e868735ce0b8de01091e8671bf8384f",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "reaction-direction/5",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/reaction-direction/5.jl",
+    "sha256": "15589dbe980d32fa5a823ce18fbf348bd1679736f60292dcfda4968da68949e3",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "strings/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/strings/1.jl",
+    "sha256": "4433689467fd705115c0149423da8dbfffdc2bc2ed9131106f90a0c70e21013f",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "TRIAD A😀B\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "strings/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/strings/2.jl",
+    "sha256": "692ffc5abf01e7848ffd8470690a4543624e90c7ab40d8310ac42e7562d1147a",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "A😀B has 3 scalars\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "strings/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/strings/3.jl",
+    "sha256": "7354b098b51bcb356bacc1dcaef41c6c1d92af33ceb93376adfba1ca37c536d6",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "strings/4",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/strings/4.jl",
+    "sha256": "4be7c661a253d10b1efde9a3046b51744512c9776b2de101838ece8be55563eb",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "😀\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "quicksort/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/quicksort/1.jl",
+    "sha256": "52b4be56195e4ce054e73c8e20ed662d5fe691e0dd8800a5e4e01f238621e526",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "[-2, -2, 0, 1, 4, 4, 9]\n9\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "quicksort/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/quicksort/2.jl",
+    "sha256": "64cc2b4e184ae677087da8cca7c4e16c6be1b07193f9f41dc8185845389fb1a1",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "[1, 1, 2, 3, 3, 3, 3]\n3\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "quicksort/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/quicksort/3.jl",
+    "sha256": "885039018093944b69b764abb0746f0fe474a6757876052ab2f44e7fd7719947",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "[4, 4, 4, 4, 4, 4, 4]\n4\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "quicksort/4",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/quicksort/4.jl",
+    "sha256": "56a82e629dc872546bde8c0475bef82e725a752e94abc4843a6e3890e087a9a3",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "[1, 2, 3, 4, 5, 6, 7]\n7\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "ternary-tree/1",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/ternary-tree/1.jl",
+    "sha256": "c3e22c9d2dc1b32146fae78ba438e37d8bf2e16417b14d4e9f25963deff2be39",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "22\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "ternary-tree/2",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/ternary-tree/2.jl",
+    "sha256": "faf4141ce971acab6fa80b8bfb8591a8a78f949adf7ec4150d48c22f18107666",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "55\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "ternary-tree/3",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/ternary-tree/3.jl",
+    "sha256": "3f75539f6842bfabfd2167191d5fbdada6c4ace4759a3926fe856de2f613807a",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "44\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "ternary-tree/4",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/ternary-tree/4.jl",
+    "sha256": "54e46943c7fc21ee42770c713ff5b51772874e60a931b9865a81467abfca2a53",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "33\n",
+    "stderr": ""
+  },
+  {
+    "case_id": "ternary-tree/5",
+    "language": "julia",
+    "path": "languages/julia/baseline/sources/ternary-tree/5.jl",
+    "sha256": "429e5ece8cf7dc705d77082d36e9f1843d7be94d4a30851ba60c13b4fa72811d",
+    "phase": "run",
+    "exit": 0,
+    "stdout": "-1\n",
+    "stderr": ""
+  }
+]

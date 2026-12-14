@@ -1,0 +1,4 @@
+func main() -> string {
+    let word: string = "A😀B";
+    return "{word} has {word.count} scalars";
+}

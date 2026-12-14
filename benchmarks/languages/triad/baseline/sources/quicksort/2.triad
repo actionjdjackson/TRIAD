@@ -1,0 +1,42 @@
+func main() -> ti<32> {
+    var a: [ti<32>] = [3, 1, 3, 3, 2, 1, 3];
+    var lows: [ti<40>] = [0];
+    var highs: [ti<40>] = [a.count - 1];
+    while lows.count > 0 {
+        let lo: ti<40> = lows.pop;
+        let hi: ti<40> = highs.pop;
+        let pivot: ti<32> = a[(lo + hi) / 2];
+        var left: ti<40> = lo;
+        var i: ti<40> = lo;
+        var right: ti<40> = hi;
+        while i <= right {
+            let x: ti<32> = a[i];
+            let side: trit = x <=> pivot;
+            if side {
+                -=> {
+                    a[i] = a[left];
+                    a[left] = x;
+                    left++;
+                    i++;
+                }
+                +=> {
+                    a[i] = a[right];
+                    a[right] = x;
+                    right--;
+                }
+            } else {
+                i++;
+            }
+        }
+        if lo < left - 1 {
+            lows.push(lo);
+            highs.push(left - 1);
+        }
+        if right + 1 < hi {
+            lows.push(right + 1);
+            highs.push(hi);
+        }
+    }
+    print(a);
+    return a[a.count - 1];
+}

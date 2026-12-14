@@ -1,0 +1,4 @@
+func main() -> ti<2> {
+    let start: ti<2> = -4;
+    return start + 1;
+}

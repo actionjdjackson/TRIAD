@@ -1,0 +1,5 @@
+@rounding(evenRank)
+func main() -> tf<18,9> {
+    let part: tf<18,9> = 1.0 / 3.0;
+    return part + part;
+}

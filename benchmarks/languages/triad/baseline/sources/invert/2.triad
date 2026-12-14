@@ -1,0 +1,4 @@
+func main() -> trit {
+    let signal: trit = 0;
+    return !signal;
+}

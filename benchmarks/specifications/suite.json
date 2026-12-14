@@ -1,0 +1,14 @@
+{
+  "version": "LB-2A.1",
+  "manifest": "docs/TRIAD-LB1-cases.json",
+  "manifest_sha256": "d7ba173a3730b40cb54112784641ec039960284bc903482cc95188dc1127dae4",
+  "original_csv_sha256": "e174159621dfee7e33d20b01c06953003d3a57cdd9a93d475a1b84cdd53596fc",
+  "track": "A",
+  "languages": {
+    "triad": {"label":"TRIAD","extension":"triad"},
+    "cpp": {"label":"C++20","extension":"cpp"},
+    "python": {"label":"Python","extension":"py"},
+    "rust": {"label":"Rust","extension":"rs"}
+  },
+  "planned": ["Swift", "Julia"]
+}

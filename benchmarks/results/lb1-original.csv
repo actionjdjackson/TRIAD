@@ -1,0 +1,142 @@
+lesson,preset,file,language,lines,characters,non_whitespace_characters,tokens,no_imports_lines,no_imports_characters,no_imports_non_whitespace_characters,no_imports_tokens
+Spaceship operator,10,samples/compare/1.triad,TRIAD,4,71,52,20,4,71,52,20
+Spaceship operator,10,samples/compare/1.cpp,C++20,6,128,102,42,4,91,67,32
+Spaceship operator,10,samples/compare/1.py,Python,2,58,48,21,2,58,48,21
+Spaceship operator,20,samples/compare/2.triad,TRIAD,4,71,52,20,4,71,52,20
+Spaceship operator,20,samples/compare/2.cpp,C++20,6,128,102,42,4,91,67,32
+Spaceship operator,20,samples/compare/2.py,Python,2,58,48,21,2,58,48,21
+Spaceship operator,30,samples/compare/3.triad,TRIAD,4,71,52,20,4,71,52,20
+Spaceship operator,30,samples/compare/3.cpp,C++20,6,128,102,42,4,91,67,32
+Spaceship operator,30,samples/compare/3.py,Python,2,58,48,21,2,58,48,21
+Trit negation,−1,samples/invert/1.triad,TRIAD,4,67,50,20,4,67,50,20
+Trit negation,−1,samples/invert/1.cpp,C++20,5,83,66,25,4,64,48,20
+Trit negation,−1,samples/invert/1.py,Python,2,25,23,9,2,25,23,9
+Trit negation,0,samples/invert/2.triad,TRIAD,4,66,49,19,4,66,49,19
+Trit negation,0,samples/invert/2.cpp,C++20,5,82,65,24,4,63,47,19
+Trit negation,0,samples/invert/2.py,Python,2,24,22,8,2,24,22,8
+Trit negation,+1,samples/invert/3.triad,TRIAD,4,67,50,20,4,67,50,20
+Trit negation,+1,samples/invert/3.cpp,C++20,5,83,66,25,4,64,48,20
+Trit negation,+1,samples/invert/3.py,Python,2,25,23,9,2,25,23,9
+Checked integers,−4,samples/width/1.triad,TRIAD,4,70,51,27,4,70,51,27
+Checked integers,−4,samples/width/1.cpp,C++20,10,204,142,54,9,185,124,49
+Checked integers,−4,samples/width/1.py,Python,5,119,99,27,5,119,99,27
+Checked integers,3,samples/width/2.triad,TRIAD,4,69,50,26,4,69,50,26
+Checked integers,3,samples/width/2.cpp,C++20,10,203,141,53,9,184,123,48
+Checked integers,3,samples/width/2.py,Python,5,118,98,26,5,118,98,26
+Checked integers,4,samples/width/3.triad,TRIAD,4,69,50,26,4,69,50,26
+Checked integers,4,samples/width/3.cpp,C++20,10,203,141,53,9,184,123,48
+Checked integers,4,samples/width/3.py,Python,5,118,98,26,5,118,98,26
+Trit conditions,−1,samples/condition/1.triad,TRIAD,7,100,64,29,7,100,64,29
+Trit conditions,−1,samples/condition/1.cpp,C++20,5,89,70,28,4,70,52,23
+Trit conditions,−1,samples/condition/1.py,Python,2,34,30,13,2,34,30,13
+Trit conditions,0,samples/condition/2.triad,TRIAD,7,99,63,28,7,99,63,28
+Trit conditions,0,samples/condition/2.cpp,C++20,5,88,69,27,4,69,51,22
+Trit conditions,0,samples/condition/2.py,Python,2,33,29,12,2,33,29,12
+Trit conditions,+1,samples/condition/3.triad,TRIAD,7,100,64,29,7,100,64,29
+Trit conditions,+1,samples/condition/3.cpp,C++20,5,89,70,28,4,70,52,23
+Trit conditions,+1,samples/condition/3.py,Python,2,34,30,13,2,34,30,13
+Polarity branches,−1,samples/polarity/1.triad,TRIAD,11,193,120,53,11,193,120,53
+Polarity branches,−1,samples/polarity/1.cpp,C++20,6,148,111,42,5,129,93,37
+Polarity branches,−1,samples/polarity/1.py,Python,3,83,67,23,3,83,67,23
+Polarity branches,0,samples/polarity/2.triad,TRIAD,11,192,119,52,11,192,119,52
+Polarity branches,0,samples/polarity/2.cpp,C++20,6,147,110,41,5,128,92,36
+Polarity branches,0,samples/polarity/2.py,Python,3,82,66,22,3,82,66,22
+Polarity branches,+1,samples/polarity/3.triad,TRIAD,11,193,120,53,11,193,120,53
+Polarity branches,+1,samples/polarity/3.cpp,C++20,6,148,111,42,5,129,93,37
+Polarity branches,+1,samples/polarity/3.py,Python,3,83,67,23,3,83,67,23
+Lazy selection,−1,samples/lazy/1.triad,TRIAD,5,112,77,42,5,112,77,42
+Lazy selection,−1,samples/lazy/1.cpp,C++20,12,284,179,74,11,265,161,69
+Lazy selection,−1,samples/lazy/1.py,Python,6,183,147,44,6,183,147,44
+Lazy selection,0,samples/lazy/2.triad,TRIAD,5,111,76,41,5,111,76,41
+Lazy selection,0,samples/lazy/2.cpp,C++20,12,283,178,73,11,264,160,68
+Lazy selection,0,samples/lazy/2.py,Python,6,182,146,43,6,182,146,43
+Lazy selection,+1,samples/lazy/3.triad,TRIAD,5,112,77,42,5,112,77,42
+Lazy selection,+1,samples/lazy/3.cpp,C++20,12,284,179,74,11,265,161,69
+Lazy selection,+1,samples/lazy/3.py,Python,6,183,147,44,6,183,147,44
+Counted loops,3,samples/loop/1.triad,TRIAD,7,133,88,49,7,133,88,49
+Counted loops,3,samples/loop/1.cpp,C++20,8,131,88,42,7,112,70,37
+Counted loops,3,samples/loop/1.py,Python,4,60,46,22,4,60,46,22
+Counted loops,5,samples/loop/2.triad,TRIAD,7,133,88,49,7,133,88,49
+Counted loops,5,samples/loop/2.cpp,C++20,8,131,88,42,7,112,70,37
+Counted loops,5,samples/loop/2.py,Python,4,60,46,22,4,60,46,22
+Counted loops,10,samples/loop/3.triad,TRIAD,7,134,89,49,7,134,89,49
+Counted loops,10,samples/loop/3.cpp,C++20,8,132,89,42,7,113,71,37
+Counted loops,10,samples/loop/3.py,Python,4,61,47,22,4,61,47,22
+Array copies,Original,samples/array/1.triad,TRIAD,6,136,103,54,6,136,103,54
+Array copies,Original,samples/array/1.cpp,C++20,8,160,127,51,6,125,94,41
+Array copies,Original,samples/array/1.py,Python,4,71,63,29,4,71,63,29
+Array copies,Copy,samples/array/2.triad,TRIAD,6,132,99,54,6,132,99,54
+Array copies,Copy,samples/array/2.cpp,C++20,8,156,123,51,6,121,90,41
+Array copies,Copy,samples/array/2.py,Python,4,67,59,29,4,67,59,29
+Array copies,Length,samples/array/3.triad,TRIAD,6,135,102,53,6,135,102,53
+Array copies,Length,samples/array/3.cpp,C++20,8,160,127,52,6,125,94,42
+Array copies,Length,samples/array/3.py,Python,4,69,61,29,4,69,61,29
+Exact thirds,One,samples/thirds/1.triad,TRIAD,5,96,77,35,5,96,77,35
+Exact thirds,One,samples/thirds/1.cpp,C++20,9,206,163,60,6,153,113,45
+Exact thirds,One,samples/thirds/1.py,Python,4,92,84,28,3,62,57,24
+Exact thirds,Two,samples/thirds/2.triad,TRIAD,5,103,82,37,5,103,82,37
+Exact thirds,Two,samples/thirds/2.cpp,C++20,9,229,185,67,6,176,135,52
+Exact thirds,Two,samples/thirds/2.py,Python,4,99,89,30,3,69,62,26
+Exact thirds,Three,samples/thirds/3.triad,TRIAD,5,110,87,39,5,110,87,39
+Exact thirds,Three,samples/thirds/3.cpp,C++20,10,272,220,79,7,219,170,64
+Exact thirds,Three,samples/thirds/3.py,Python,4,106,94,32,3,76,67,28
+Custom algebra,Standard,samples/algebra/1.triad,TRIAD,10,197,139,56,10,197,139,56
+Custom algebra,Standard,samples/algebra/1.cpp,C++20,8,142,115,51,6,103,78,41
+Custom algebra,Standard,samples/algebra/1.py,Python,3,67,53,27,3,67,53,27
+Custom algebra,Consensus,samples/algebra/2.triad,TRIAD,10,203,145,56,10,203,145,56
+Custom algebra,Consensus,samples/algebra/2.cpp,C++20,8,143,116,49,6,104,79,39
+Custom algebra,Consensus,samples/algebra/2.py,Python,3,73,59,27,3,73,59,27
+Reaction direction,97,samples/reaction-direction/1.triad,TRIAD,9,193,146,53,9,193,146,53
+Reaction direction,97,samples/reaction-direction/1.cpp,C++20,8,217,168,56,7,198,150,51
+Reaction direction,97,samples/reaction-direction/1.py,Python,5,112,96,29,5,112,96,29
+Reaction direction,98,samples/reaction-direction/2.triad,TRIAD,9,193,146,53,9,193,146,53
+Reaction direction,98,samples/reaction-direction/2.cpp,C++20,8,217,168,56,7,198,150,51
+Reaction direction,98,samples/reaction-direction/2.py,Python,5,112,96,29,5,112,96,29
+Reaction direction,100,samples/reaction-direction/3.triad,TRIAD,9,194,147,53,9,194,147,53
+Reaction direction,100,samples/reaction-direction/3.cpp,C++20,8,218,169,56,7,199,151,51
+Reaction direction,100,samples/reaction-direction/3.py,Python,5,113,97,29,5,113,97,29
+Reaction direction,102,samples/reaction-direction/4.triad,TRIAD,9,194,147,53,9,194,147,53
+Reaction direction,102,samples/reaction-direction/4.cpp,C++20,8,218,169,56,7,199,151,51
+Reaction direction,102,samples/reaction-direction/4.py,Python,5,113,97,29,5,113,97,29
+Reaction direction,103,samples/reaction-direction/5.triad,TRIAD,9,194,147,53,9,194,147,53
+Reaction direction,103,samples/reaction-direction/5.cpp,C++20,8,218,169,56,7,199,151,51
+Reaction direction,103,samples/reaction-direction/5.py,Python,5,113,97,29,5,113,97,29
+String operations,Join,samples/strings/1.triad,TRIAD,4,80,60,20,4,80,60,20
+String operations,Join,samples/strings/1.cpp,C++20,6,117,96,32,4,81,62,22
+String operations,Join,samples/strings/1.py,Python,2,34,29,9,2,34,29,9
+String operations,Interpolate,samples/strings/2.triad,TRIAD,4,98,78,18,4,98,78,18
+String operations,Interpolate,samples/strings/2.cpp,C++20,10,282,234,70,6,211,167,50
+String operations,Interpolate,samples/strings/2.py,Python,2,52,47,19,2,52,47,19
+String operations,Count,samples/strings/3.triad,TRIAD,4,75,58,23,4,75,58,23
+String operations,Count,samples/strings/3.cpp,C++20,6,117,99,34,4,81,65,24
+String operations,Count,samples/strings/3.py,Python,2,28,26,10,2,28,26,10
+String operations,Index,samples/strings/4.triad,TRIAD,4,70,53,21,4,70,53,21
+String operations,Index,samples/strings/4.cpp,C++20,9,232,206,63,5,161,139,43
+String operations,Index,samples/strings/4.py,Python,2,26,24,10,2,26,24,10
+Ternary quicksort,Mixed,samples/quicksort/1.triad,TRIAD,42,1075,520,302,42,1075,520,302
+Ternary quicksort,Mixed,samples/quicksort/1.cpp,C++20,34,989,643,313,31,935,592,298
+Ternary quicksort,Mixed,samples/quicksort/1.py,Python,23,541,331,188,23,541,331,188
+Ternary quicksort,Duplicates,samples/quicksort/2.triad,TRIAD,42,1073,518,300,42,1073,518,300
+Ternary quicksort,Duplicates,samples/quicksort/2.cpp,C++20,34,987,641,311,31,933,590,296
+Ternary quicksort,Duplicates,samples/quicksort/2.py,Python,23,539,329,186,23,539,329,186
+Ternary quicksort,All equal,samples/quicksort/3.triad,TRIAD,42,1073,518,300,42,1073,518,300
+Ternary quicksort,All equal,samples/quicksort/3.cpp,C++20,34,987,641,311,31,933,590,296
+Ternary quicksort,All equal,samples/quicksort/3.py,Python,23,539,329,186,23,539,329,186
+Ternary quicksort,Reverse,samples/quicksort/4.triad,TRIAD,42,1073,518,300,42,1073,518,300
+Ternary quicksort,Reverse,samples/quicksort/4.cpp,C++20,34,987,641,311,31,933,590,296
+Ternary quicksort,Reverse,samples/quicksort/4.py,Python,23,539,329,186,23,539,329,186
+Ternary search tree,car,samples/ternary-tree/1.triad,TRIAD,24,659,427,239,24,659,427,239
+Ternary search tree,car,samples/ternary-tree/1.cpp,C++20,25,715,497,246,23,674,458,236
+Ternary search tree,car,samples/ternary-tree/1.py,Python,20,456,310,171,20,456,310,171
+Ternary search tree,cat,samples/ternary-tree/2.triad,TRIAD,24,659,427,239,24,659,427,239
+Ternary search tree,cat,samples/ternary-tree/2.cpp,C++20,25,715,497,246,23,674,458,236
+Ternary search tree,cat,samples/ternary-tree/2.py,Python,20,456,310,171,20,456,310,171
+Ternary search tree,ca,samples/ternary-tree/3.triad,TRIAD,24,658,426,239,24,658,426,239
+Ternary search tree,ca,samples/ternary-tree/3.cpp,C++20,25,714,496,246,23,673,457,236
+Ternary search tree,ca,samples/ternary-tree/3.py,Python,20,455,309,171,20,455,309,171
+Ternary search tree,dog,samples/ternary-tree/4.triad,TRIAD,24,659,427,239,24,659,427,239
+Ternary search tree,dog,samples/ternary-tree/4.cpp,C++20,25,715,497,246,23,674,458,236
+Ternary search tree,dog,samples/ternary-tree/4.py,Python,20,456,310,171,20,456,310,171
+Ternary search tree,can,samples/ternary-tree/5.triad,TRIAD,24,659,427,239,24,659,427,239
+Ternary search tree,can,samples/ternary-tree/5.cpp,C++20,25,715,497,246,23,674,458,236
+Ternary search tree,can,samples/ternary-tree/5.py,Python,20,456,310,171,20,456,310,171

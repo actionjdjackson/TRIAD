@@ -1,0 +1,19 @@
+{
+  "base": "LB-3.1",
+  "julia": "1.13.5 arm64-apple-darwin27.2.0",
+  "flags": [
+    "--startup-file=no",
+    "--history-file=no",
+    "--color=no",
+    "--threads=1"
+  ],
+  "pilot": [
+    "polarity/1",
+    "width/3",
+    "thirds/3",
+    "strings/4",
+    "quicksort/1"
+  ],
+  "adapter": "a6d81e01ce3572687555b225de10fd3a9b83218508988df9bac40b518a6758df",
+  "fixtures": "1edc08b68a23640bfd70a20a5e8f7f3e2eb6de5fda82afe913e0c0ef3483fbd2"
+}

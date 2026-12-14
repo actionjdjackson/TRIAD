@@ -1,0 +1,9 @@
+@algebra(std)
+func main() -> trit {
+    let forward: ti<12> = 98;
+    let reverse: ti<12> = 100;
+    let tolerance: ti<12> = 2;
+    return BandedComparison(
+        forward, reverse, tolerance
+    );
+}

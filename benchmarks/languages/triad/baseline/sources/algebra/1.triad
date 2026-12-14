@@ -1,0 +1,11 @@
+algebra Consensus extends std for trit {
+    override infix & (a: trit, b: trit) -> trit {
+        if a == b { return a; }
+        return 0;
+    }
+}
+
+@algebra(std)
+func main() -> trit {
+    return -1 & +1;
+}

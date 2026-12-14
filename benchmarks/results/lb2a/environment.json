@@ -1,0 +1,27 @@
+{
+  "os": "macOS-26.4.1-x86_64-i386-64bit-Mach-O",
+  "python": "3.14.3",
+  "flags": {
+    "cpp": [
+      "-std=c++20",
+      "-O0"
+    ],
+    "rust": [
+      "--edition=2021",
+      "-C",
+      "overflow-checks=yes",
+      "-C",
+      "opt-level=0"
+    ]
+  },
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: x86_64-apple-darwin\nrelease: 1.99.0\nLLVM version: 23.1.1",
+  "clang++": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.4.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+  "dotnet": "10.0.101",
+  "assemblies": {
+    "triad.dll": "c9a7c5dfde85aaf71034db24798ebbb662e3c6a9f38cb0ea993dc43b7f1831dd",
+    "TRIAD.Compiler.dll": "2fe0eb25812bf5baa924219f8251795e011941b58ec6b17797b556e2fc198209",
+    "TRIAD.Float.dll": "4cff1ea73ad19b2a60caa25d73d013edf5bd20f6d523dbc7a11bbdd03a0bb016",
+    "TIR.Core.dll": "1cd0da9915f07dd6f76ad91242084270611e300657ef92ba7a8faee23fdd4a4b",
+    "TIR.Text.dll": "8c94bcc46cc51b55c4cbb5d8ca936fe7c6a6fec46c7a6f019512607eedfafe2d"
+  }
+}

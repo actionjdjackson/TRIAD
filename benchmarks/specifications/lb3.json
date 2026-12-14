@@ -1,0 +1,294 @@
+{
+  "version": "LB-3.1",
+  "track": "A",
+  "base": "LB-2A.1",
+  "manifest_sha256": "d7ba173a3730b40cb54112784641ec039960284bc903482cc95188dc1127dae4",
+  "tokens_sha256": "e2ecbd3c27ec85deae4b1324138a9f9bae75c0790d387034ba3e3446d77f9e94",
+  "swift": [
+    {
+      "case_id": "compare/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/compare/1.swift",
+      "sha256": "9cc13b35c828dce9b404f959240a9504188d4071a31e43bd799fc7ffb1569051"
+    },
+    {
+      "case_id": "compare/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/compare/2.swift",
+      "sha256": "cc47a1acb45ca44844a5294d010628bb3585cd8825e4fb37bbbdd96c6249ed0b"
+    },
+    {
+      "case_id": "compare/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/compare/3.swift",
+      "sha256": "b5270211bf235f6caf1f3ac0e3ae53d34d9456733df67d5b418cb4e6eaf9bb01"
+    },
+    {
+      "case_id": "invert/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/invert/1.swift",
+      "sha256": "6b3eb0345ce49e6ba47394eb73586e120e79e9c62c197664a9f22ca235e0ce24"
+    },
+    {
+      "case_id": "invert/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/invert/2.swift",
+      "sha256": "5bcfb77f8c8882df91de9f3035e21af906f2512824b5253aadd7ebf7294c45e8"
+    },
+    {
+      "case_id": "invert/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/invert/3.swift",
+      "sha256": "fc3f160177af242e9e1036b9329628bd35779c9653d535a4276bf24739e4f2db"
+    },
+    {
+      "case_id": "width/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/width/1.swift",
+      "sha256": "c233ace10fae8f0ffe13895d30cd399ba5797b5bde665988a5ad1e745b632145"
+    },
+    {
+      "case_id": "width/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/width/2.swift",
+      "sha256": "4af80cac23e19b73dfa93a02e42b94007689d19e17a36cb253d7026ede27eaa1"
+    },
+    {
+      "case_id": "width/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/width/3.swift",
+      "sha256": "96b075dcb21115b904ab7aea8714fa9ee8154bd48d23cdfff3cdbc309e70cca7"
+    },
+    {
+      "case_id": "condition/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/condition/1.swift",
+      "sha256": "e4b6f3e0520814ca892a789575c9c0099eb7a9e9687bf02fad85a8512cd33c9f"
+    },
+    {
+      "case_id": "condition/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/condition/2.swift",
+      "sha256": "1d9b0458c1562d385f96661cfaaffcdd5f53718433c201927436c330c08d6e00"
+    },
+    {
+      "case_id": "condition/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/condition/3.swift",
+      "sha256": "f420939e8189ce75eb16f3968f4f6725aacb5211dfae2a42eb7a0c77b814e37f"
+    },
+    {
+      "case_id": "polarity/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/polarity/1.swift",
+      "sha256": "00984acd6a7f48e228bf1fa05a8f37b6b2a239661d48e545783f7c9618f99799"
+    },
+    {
+      "case_id": "polarity/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/polarity/2.swift",
+      "sha256": "c13317b6da4c1041f43310dd1db0b10fecdce729371e8fed123e7a44cbd788a7"
+    },
+    {
+      "case_id": "polarity/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/polarity/3.swift",
+      "sha256": "80780f5ae869ba43698d7fbfe789315bacf4e8fa226990d8fbfcbbad01ac78f4"
+    },
+    {
+      "case_id": "lazy/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/lazy/1.swift",
+      "sha256": "37721c0f649d5bbe13ffbb574e61fff56375e3f7d40f6ea57675fb81f1ed7470"
+    },
+    {
+      "case_id": "lazy/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/lazy/2.swift",
+      "sha256": "fc0bfa2de0d70166badd2457dce9ce6ef4a15748e30751f71c5bed85b7e5f5e9"
+    },
+    {
+      "case_id": "lazy/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/lazy/3.swift",
+      "sha256": "9217a5496a186f689859e119167064abf2fd8ea5797de58b44e2e69feca473e3"
+    },
+    {
+      "case_id": "loop/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/loop/1.swift",
+      "sha256": "356afe845aa0cca46f17edba307aff6834782567126fd9a8ab27a7eaf267fd7a"
+    },
+    {
+      "case_id": "loop/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/loop/2.swift",
+      "sha256": "9d98b16f4a20c0d270ea6d25cb61c8a8f3a5a12ff5bedb3708bd9e6161429e03"
+    },
+    {
+      "case_id": "loop/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/loop/3.swift",
+      "sha256": "e6b9bdba3d5a33fdbc5b94a62db121c3a3789a06dccf38fc786b5003e2c1f2c4"
+    },
+    {
+      "case_id": "array/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/array/1.swift",
+      "sha256": "e18daef00bc59242aac48c03fe8fde2a616626048c04f08746ed738b7311f82a"
+    },
+    {
+      "case_id": "array/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/array/2.swift",
+      "sha256": "1e84129d525e4b577062ce4447d335de58a17dd5753a7d9370e1453d0cfb3bda"
+    },
+    {
+      "case_id": "array/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/array/3.swift",
+      "sha256": "4dfa37de97a1236597faf95521ffdbd838ea0ea592b69c5f5e4df140ef707a9c"
+    },
+    {
+      "case_id": "thirds/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/thirds/1.swift",
+      "sha256": "5891de43688948a5618434582624f17e6856b1621d320559ebec31d0e7435033"
+    },
+    {
+      "case_id": "thirds/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/thirds/2.swift",
+      "sha256": "0220270e8276e959f4ce91e096a09b1e05fea817b4e9788e4e04d00209453223"
+    },
+    {
+      "case_id": "thirds/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/thirds/3.swift",
+      "sha256": "c23ba5996141b608e5b0094434e4f1d4274a6a2535ce6e737d9123945b838ee5"
+    },
+    {
+      "case_id": "algebra/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/algebra/1.swift",
+      "sha256": "e81aeec83868ffa730a7ebd9ecc3b879d19421a3c273791750c60655407a57a1"
+    },
+    {
+      "case_id": "algebra/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/algebra/2.swift",
+      "sha256": "58963d5a536946e2a41658f4f00337c56a94187279236ea42b710c8c114d4570"
+    },
+    {
+      "case_id": "reaction-direction/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/reaction-direction/1.swift",
+      "sha256": "29eee28ac61cf28a2aa9a888d03fb6dd30a46b03aac2a86418ec8cfe3b4519f0"
+    },
+    {
+      "case_id": "reaction-direction/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/reaction-direction/2.swift",
+      "sha256": "4eb711e503d385b9dce53ff121bc79cf3d286f080c9d452c11c4beafa1cfe5af"
+    },
+    {
+      "case_id": "reaction-direction/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/reaction-direction/3.swift",
+      "sha256": "c5f629e38e4174c791a3c0b2fcf03589e0fb05f7410879a0f2646acb62907d26"
+    },
+    {
+      "case_id": "reaction-direction/4",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/reaction-direction/4.swift",
+      "sha256": "15ed01f09bb92a6da655179082f31245fec8430e2bae212b4b6ad3c54ba4e346"
+    },
+    {
+      "case_id": "reaction-direction/5",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/reaction-direction/5.swift",
+      "sha256": "930d712edeb209850f140b6d70ca03bcda9774817d5686d0e9bde9f253f11d29"
+    },
+    {
+      "case_id": "strings/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/strings/1.swift",
+      "sha256": "e4a0bd45374eab69ca909dd35bf5c5db65f6c073ad247f4bbd36d235636ea5d4"
+    },
+    {
+      "case_id": "strings/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/strings/2.swift",
+      "sha256": "76fa24bcd75e3d5bbe8d557061d14f9220d8b5e3ea7b25c744bed892d0d80cd5"
+    },
+    {
+      "case_id": "strings/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/strings/3.swift",
+      "sha256": "fe21375e39969c7607dbdba254a42f81a749081143a8cfd36b5ec77c6b4d12c4"
+    },
+    {
+      "case_id": "strings/4",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/strings/4.swift",
+      "sha256": "84ae027ea5bc1bf2455a24fc3120115af5c7064830dda54662a4501d5538f154"
+    },
+    {
+      "case_id": "quicksort/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/quicksort/1.swift",
+      "sha256": "4c3f00f70aedb0f75ee3b3b87de371df5827312fd3de2f2cd4b2e5afd21ec9ef"
+    },
+    {
+      "case_id": "quicksort/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/quicksort/2.swift",
+      "sha256": "f6eb7be28c1438c714850d1d8922501ce0b3f0fec2defb4ea1609ac5d4d57eb5"
+    },
+    {
+      "case_id": "quicksort/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/quicksort/3.swift",
+      "sha256": "1188293845be706060690cf9d2f51b60c37e8d5baacb930e43d5ebdadb4d61f3"
+    },
+    {
+      "case_id": "quicksort/4",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/quicksort/4.swift",
+      "sha256": "b1819b1f289c9e5b0079fb23c0643598805fa17907af05af58f6221f8935fa28"
+    },
+    {
+      "case_id": "ternary-tree/1",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/ternary-tree/1.swift",
+      "sha256": "7d317717e15446a0fc430387969fbd447387ed72dbda8681d9c0e64e79ef1bd1"
+    },
+    {
+      "case_id": "ternary-tree/2",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/ternary-tree/2.swift",
+      "sha256": "174d4fdd978022972de29962b48ada81732853a03cb82d4cc28ced6db1d09b77"
+    },
+    {
+      "case_id": "ternary-tree/3",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/ternary-tree/3.swift",
+      "sha256": "92f0f91569d53778bc004cd5dc288bbcf31f77f25f31c5a2a7e19dbbb63a4e80"
+    },
+    {
+      "case_id": "ternary-tree/4",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/ternary-tree/4.swift",
+      "sha256": "67063cb5c0b581a99bdfeecde001582c2d4a9f2f7f1ed9c453a1194626e90f34"
+    },
+    {
+      "case_id": "ternary-tree/5",
+      "language": "swift",
+      "path": "languages/swift/baseline/sources/ternary-tree/5.swift",
+      "sha256": "711f1c5f2fbe5b3c5d7a8f327500b796fb3d57e6b2e4770499551f54e41509e9"
+    }
+  ],
+  "planned": [
+    "julia"
+  ]
+}

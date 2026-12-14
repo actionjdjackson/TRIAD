@@ -1,0 +1,595 @@
+[
+ {
+  "slug": "compare",
+  "title": "Spaceship operator",
+  "desc": "Compare two numbers with <=>. The result is a trit whose sign tells you how the left value relates to the right.",
+  "label": "Left value",
+  "cases": [
+   {
+    "key": "10",
+    "note": "10 is less than 20, so the comparison returns −1."
+   },
+   {
+    "key": "20",
+    "note": "The operands match. Zero means equal."
+   },
+   {
+    "key": "30",
+    "note": "30 is greater than 20, so the comparison returns +1."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "invert",
+  "title": "Trit negation",
+  "desc": "On a trit, ! reverses polarity. Try the middle state to see what happens when there is no sign to reverse.",
+  "label": "Input trit",
+  "cases": [
+   {
+    "key": "−1",
+    "note": "A negative trit becomes positive."
+   },
+   {
+    "key": "0",
+    "note": "Zero stays zero. Applying ! twice restores any starting trit."
+   },
+   {
+    "key": "+1",
+    "note": "A positive trit becomes negative."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "width",
+  "title": "Checked integers",
+  "desc": "A two-trit integer has nine possible values, from −4 to +4. Add one near each end of the range.",
+  "label": "Starting value",
+  "cases": [
+   {
+    "key": "−4",
+    "note": "Adding one moves −4 toward zero."
+   },
+   {
+    "key": "3",
+    "note": "The sum fits exactly at the upper limit."
+   },
+   {
+    "key": "4",
+    "note": "Five is outside the range of ti<2>. Execution stops before a value is returned."
+   }
+  ],
+  "active": 1
+ },
+ {
+  "slug": "condition",
+  "title": "Trit conditions",
+  "desc": "An ordinary if tests whether a trit is nonzero. Compare the negative and positive cases.",
+  "label": "Signal",
+  "cases": [
+   {
+    "key": "−1",
+    "note": "Even −1 enters the body because it is nonzero."
+   },
+   {
+    "key": "0",
+    "note": "Zero skips the body and reaches the final return."
+   },
+   {
+    "key": "+1",
+    "note": "Like −1, +1 activates the body."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "polarity",
+  "title": "Polarity branches",
+  "desc": "Use separate arms when the sign matters. This controller adjusts a setting by one step or leaves it alone.",
+  "label": "Direction",
+  "cases": [
+   {
+    "key": "−1",
+    "note": "The −=> arm lowers the level to 7."
+   },
+   {
+    "key": "0",
+    "note": "The else block holds the level at 8."
+   },
+   {
+    "key": "+1",
+    "note": "The +=> arm raises the level to 9."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "lazy",
+  "title": "Lazy selection",
+  "desc": "The three expressions after the selector correspond to negative, zero and positive. Only the selected expression runs.",
+  "label": "Selector",
+  "cases": [
+   {
+    "key": "−1",
+    "note": "The first expression returns 3. The overflowing addition never runs."
+   },
+   {
+    "key": "0",
+    "note": "Only the middle expression runs. The unsafe addition is skipped."
+   },
+   {
+    "key": "+1",
+    "note": "The last expression runs. Adding one to 4 exceeds the two-trit limit."
+   }
+  ],
+  "active": 1
+ },
+ {
+  "slug": "loop",
+  "title": "Counted loops",
+  "desc": "A var can change during execution. Follow the running total as the loop visits each integer from 1 through the limit.",
+  "label": "Limit",
+  "cases": [
+   {
+    "key": "3",
+    "note": "1 + 2 + 3 gives 6."
+   },
+   {
+    "key": "5",
+    "note": "Two more iterations add 4 and 5, bringing the total to 15."
+   },
+   {
+    "key": "10",
+    "note": "The loop includes 10 because the test uses <=. The sum is 55."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "array",
+  "title": "Array copies",
+  "desc": "Assign an array to a new variable, then edit the copy. Choose which value to return from the program.",
+  "label": "Read from",
+  "cases": [
+   {
+    "key": "Original",
+    "note": "Index 1 is the second element. The original still contains 3."
+   },
+   {
+    "key": "Copy",
+    "note": "The copy now contains [2, 9, 5]."
+   },
+   {
+    "key": "Length",
+    "note": "Replacing one element leaves the length at three."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "thirds",
+  "title": "Exact thirds",
+  "desc": "A third has a finite representation in base three. The tf<18,9> format can store this fraction exactly.",
+  "label": "Add thirds",
+  "cases": [
+   {
+    "key": "One",
+    "note": "One third is 0.1 in ordinary base three. Its decimal expansion repeats."
+   },
+   {
+    "key": "Two",
+    "note": "Two thirds is 0.2 in ordinary base three."
+   },
+   {
+    "key": "Three",
+    "note": "Three exact thirds sum to exactly 1."
+   }
+  ],
+  "active": 2
+ },
+ {
+  "slug": "algebra",
+  "title": "Custom algebra",
+  "desc": "Keep the operands fixed and change the rule for &. The algebra attribute selects which definition the function uses.",
+  "label": "Algebra",
+  "cases": [
+   {
+    "key": "Standard",
+    "note": "The standard & takes the lower of the two trits, −1."
+   },
+   {
+    "key": "Consensus",
+    "note": "Consensus returns the shared value when both inputs agree. These inputs differ, so the result is 0."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "reaction-direction",
+  "title": "Reaction direction",
+  "desc": "For a reversible reaction, compare forward and reverse rates in the same units. BandedComparison returns zero whenever the rates differ by at most 2, including both boundaries.",
+  "label": "Forward rate",
+  "cases": [
+   {
+    "key": "97",
+    "note": "The reverse rate leads by 3. That exceeds the tolerance, so the result is −1 (reverse)."
+   },
+   {
+    "key": "98",
+    "note": "The difference is −2, exactly on the lower boundary. The result is 0 even though the rates differ."
+   },
+   {
+    "key": "100",
+    "note": "The rates are equal. The difference is zero, right in the middle of the band."
+   },
+   {
+    "key": "102",
+    "note": "The difference is +2, exactly on the upper boundary. Ordinary <=> would return +1 here. BandedComparison returns 0."
+   },
+   {
+    "key": "103",
+    "note": "The forward rate leads by 3, one unit beyond the band. The result is +1 (forward)."
+   }
+  ],
+  "active": 3
+ },
+ {
+  "slug": "strings",
+  "title": "String operations",
+  "desc": "Try four operations on the same string. The emoji in A😀B is a single Unicode scalar, so you can count it or read it directly by index.",
+  "label": "Operation",
+  "cases": [
+   {
+    "key": "Join",
+    "note": "The + operator joins two strings. The space at the end of the first string separates the words."
+   },
+   {
+    "key": "Interpolate",
+    "note": "Braces insert values into a string. Here they insert both the text and its scalar count."
+   },
+   {
+    "key": "Count",
+    "note": "A, 😀 and B each count once. Some visible characters combine multiple Unicode scalars, so this count can differ from the number of symbols you see."
+   },
+   {
+    "key": "Index",
+    "note": "Indexing starts at 0. The second scalar is 😀, returned as a char."
+   }
+  ],
+  "active": 0
+ },
+ {
+  "slug": "quicksort",
+  "title": "Ternary quicksort",
+  "desc": "Compare each item with the middle value of its range. Group smaller, equal and larger values in one pass. Two stacks hold the bounds of ranges still to sort.",
+  "label": "Input",
+  "active": 0,
+  "cases": [
+   {
+    "key": "Mixed",
+    "note": "The first pivot is 0. Each swap from the right brings in an unchecked value, so the scan stays at the same index. The program prints the sorted array and returns its largest value.",
+    "frames": [
+     [
+      0,
+      6,
+      0,
+      2,
+      2,
+      [
+       -2,
+       -2,
+       0,
+       9,
+       1,
+       4,
+       4
+      ]
+     ],
+     [
+      3,
+      6,
+      1,
+      3,
+      3,
+      [
+       -2,
+       -2,
+       0,
+       1,
+       4,
+       4,
+       9
+      ]
+     ],
+     [
+      4,
+      6,
+      4,
+      4,
+      5,
+      [
+       -2,
+       -2,
+       0,
+       1,
+       4,
+       4,
+       9
+      ]
+     ],
+     [
+      0,
+      1,
+      -2,
+      0,
+      1,
+      [
+       -2,
+       -2,
+       0,
+       1,
+       4,
+       4,
+       9
+      ]
+     ]
+    ]
+   },
+   {
+    "key": "Duplicates",
+    "note": "All four copies of 3 reach their final region in the first pass. Later passes skip them. The program prints the sorted array and returns its largest value.",
+    "frames": [
+     [
+      0,
+      6,
+      3,
+      3,
+      6,
+      [
+       1,
+       2,
+       1,
+       3,
+       3,
+       3,
+       3
+      ]
+     ],
+     [
+      0,
+      2,
+      2,
+      2,
+      2,
+      [
+       1,
+       1,
+       2,
+       3,
+       3,
+       3,
+       3
+      ]
+     ],
+     [
+      0,
+      1,
+      1,
+      0,
+      1,
+      [
+       1,
+       1,
+       2,
+       3,
+       3,
+       3,
+       3
+      ]
+     ]
+    ]
+   },
+   {
+    "key": "All equal",
+    "note": "One pass finishes the entire array. Neither side contains a range to revisit. The program prints the sorted array and returns its largest value.",
+    "frames": [
+     [
+      0,
+      6,
+      4,
+      0,
+      6,
+      [
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     ]
+    ]
+   },
+   {
+    "key": "Reverse",
+    "note": "The first partition puts 4 in its final position. Each outer region still needs sorting. The program prints the sorted array and returns its largest value.",
+    "frames": [
+     [
+      0,
+      6,
+      4,
+      3,
+      3,
+      [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ]
+     ],
+     [
+      4,
+      6,
+      6,
+      5,
+      5,
+      [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ]
+     ],
+     [
+      0,
+      2,
+      2,
+      1,
+      1,
+      [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ]
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "ternary-tree",
+  "title": "Ternary search tree",
+  "desc": "Look up a word in a fixed tree. Smaller letters go left and larger letters go right. Only a match consumes a letter. The middle link leads to the next character.",
+  "label": "Search key",
+  "active": 0,
+  "cases": [
+   {
+    "key": "car",
+    "note": "At t, the letter r is smaller. The search turns left without consuming r and matches it at node 4. Node 0 represents an empty link.",
+    "frames": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      -1
+     ],
+     [
+      4,
+      2,
+      0
+     ]
+    ]
+   },
+   {
+    "key": "cat",
+    "note": "The search matches c, a and t in order. The tree stores the updated value 55 for cat. Node 0 represents an empty link.",
+    "frames": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      0
+     ]
+    ]
+   },
+   {
+    "key": "ca",
+    "note": "A prefix can be a complete key. The node for a stores 44 even though it also leads to longer words. Node 0 represents an empty link.",
+    "frames": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      1,
+      0
+     ]
+    ]
+   },
+   {
+    "key": "dog",
+    "note": "At the root, d is larger than c. Follow the right link and compare d again before moving on to o. Node 0 represents an empty link.",
+    "frames": [
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      5,
+      0,
+      0
+     ],
+     [
+      6,
+      1,
+      0
+     ],
+     [
+      7,
+      2,
+      0
+     ]
+    ]
+   },
+   {
+    "key": "can",
+    "note": "The search needs a smaller letter than r, but its left link is empty. A missing key returns −1. Node 0 represents an empty link.",
+    "frames": [
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      2,
+      1,
+      0
+     ],
+     [
+      3,
+      2,
+      -1
+     ],
+     [
+      4,
+      2,
+      -1
+     ]
+    ]
+   }
+  ]
+ }
+]
