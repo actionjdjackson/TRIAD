@@ -1,0 +1,2 @@
+let start: ti<2> = 3;
+return start + 1;

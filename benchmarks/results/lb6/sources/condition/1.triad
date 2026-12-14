@@ -1,0 +1,5 @@
+let signal: trit = -1;
+if signal {
+    return 1;
+}
+return 0;

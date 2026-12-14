@@ -1,0 +1,4 @@
+let original: [ti<40>] = [2, 3, 5];
+var copy: [ti<40>] = original;
+copy[1] = 9;
+return original[1];

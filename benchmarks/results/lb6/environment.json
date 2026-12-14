@@ -1,0 +1,21 @@
+{
+  "study": "LB-6",
+  "base": "LB-4",
+  "track": "A",
+  "variant": "wrapper removal only",
+  "python": "3.12.8 (main, Dec  3 2024, 18:42:41) [Clang 16.0.0 (clang-1600.0.26.4)]",
+  "platform": "macOS-26.4.1-x86_64-i386-64bit",
+  "revision": "988d35e14cf6a331cf4012557fca648d917a1d08",
+  "git_status": " M src/TRIAD.Compiler/TriadAlgebras.cs\n M src/TRIAD.Compiler/TriadCompiler.cs\n M src/TRIAD.Compiler/TriadModules.cs\n?? benchmarks/scripts/lb6.py\n?? tests/TIR.Tests/TriadEntryPointTests.cs\n",
+  "dotnet": "10.0.404",
+  "assemblies": {
+    "TIR.Core.dll": "3de43f738da934c9eecbf400ddd9110e6b5c65190dfb3d857bc1224f7919e84f",
+    "TIR.Text.dll": "0a161a0fd5ce614a8d173fd864eccd3685629330a017a329cf232d9a21f27b2f",
+    "TRIAD.Compiler.dll": "1bbd057b60d5f371271da97f6e3950f8f1d9a51643b972066c73307bfab3808d",
+    "TRIAD.Float.dll": "dc4aa761d750ed7a7b6367846279633e2d67d7b034afd687562fca8521e1c25e",
+    "triad.dll": "464bc47e3c352f5950a138ed6b0999306dfac5107e1d7faf499fd737a79a50b8"
+  },
+  "baseline_lock": "8a0a0567e662dc5ac81390029775cd29ae3611aa3884abcafe5f4d19872f32f4",
+  "baseline_metrics": "0e278794400ad9e3febcc10f8ec115e184cd8ee67f4fee542ca5e0e15c6040c5",
+  "runner": "d2f5b39ed045676f8d6343f0e928ff70ec98d11a883df32abeeeb71717435dbf"
+}

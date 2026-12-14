@@ -46,6 +46,15 @@ public static partial class TriadCompiler
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
         private TirType returnType = TirType.Ti(12);
+        private bool implicitEntry;
+        private bool implicitReturnSeen;
+        private bool deferredEntryLiteral;
+        // A bare signed integer literal has no fixed width until it is bound.
+        private static bool IsEntryIntegerLiteral(Expr e) =>
+            e.ExplicitType is null && e.Choices is null && e.Arguments is null && e.Left is null &&
+            (e.Right is null ? BigInteger.TryParse(e.At.Text,out _) :
+                e.At.Text is "+" or "-" && e.Right is {Left:null,Right:null,Choices:null,Arguments:null,ExplicitType:null}
+                && BigInteger.TryParse(e.Right.At.Text,out _));
         private EnumDefinition? returnNominal;
         private ProtocolDefinition? returnConstraint;
         private bool genericSpecialization;
@@ -451,7 +460,7 @@ public static partial class TriadCompiler
                 return bound;
             }
             Bound result;
-            TirType Context()=>expected??Natural(e,env)??TirType.Ti(12);
+            TirType Context()=>expected??Natural(e,env)??(e.At.Text is "&" or "|" or "^" ? TirType.Trit : TirType.Ti(12));
             Bound Child(Expr x,TirType? type=null,EnumDefinition? nominal=null,ProtocolDefinition? constraint=null)=>
                 Bind(x,env,type,nesting+1,expectedNominal:nominal,expectedConstraint:constraint);
             Bound Literal(BigInteger n)
@@ -907,6 +916,34 @@ public static partial class TriadCompiler
                         (s.At.Text=="break"?loopContext.Breaks:loopContext.Continues).Add((active,new(env)));
                         current=null;break;
                     case "return":
+                        if(implicitEntry && returnJoin is null)
+                        {
+                            // Infer from the ordinary expression binder, not from source text.
+                            // Inline calls have their own return join and retain their declared types.
+                            // Defer context-free signed integer literals until all other
+                            // return sites have supplied their types. A second lowering
+                            // pass binds them in that context, independent of source order.
+                            if(s.Value is not null&&IsEntryIntegerLiteral(s.Value))
+                            {
+                                deferredEntryLiteral=true;
+                                active.Terminator="ret";current=null;break;
+                            }
+                            var inferred=s.Value is null?null:Bind(s.Value,env);
+                            var type=inferred?.Type??TirType.Void;
+                            if(IsStruct(type)||type.Kind=="buf")
+                                throw Error(s.At,"main cannot return a struct or array; print its values instead.");
+                            if(implicitReturnSeen && (type!=returnType||inferred?.Nominal!=returnNominal||inferred?.Constraint!=returnConstraint))
+                                throw Error(s.At,$"Incompatible top-level return types: expected {returnType}, found {type}.");
+                            returnType=type;returnNominal=inferred?.Nominal;returnConstraint=inferred?.Constraint;
+                            implicitReturnSeen=true;
+                            if(inferred is null)active.Terminator="ret";
+                            else
+                            {
+                                string value=Value(inferred,env,ref active);
+                                active.Terminator="ret "+value;
+                            }
+                            current=null;break;
+                        }
                         if(returnType==TirType.Void)
                         {
                             if(s.Value is not null)throw Error(s.At,"A void function cannot return a value; use bare return.");
@@ -990,9 +1027,24 @@ public static partial class TriadCompiler
             ValidateStructLayouts();
             foreach(var module in modules)module.ValidateAlgebras();
             foreach(var module in modules)foreach(var constant in module.constants.Values)module.EvaluateConstant(constant);
-            if(!functions.TryGetValue("main",out var main)||main.Parameters.Length!=0||main.TypeParameters.Length!=0)throw Error(tokens[^1],"A parameterless, nongeneric main function is required.");
-            if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
-            if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
+            foreach(var module in modules.Where(m=>m!=this))
+            {
+                if(module.topLevelStatements.Count!=0)
+                    throw module.Error(module.topLevelStatements[0].At,"Imported modules cannot contain executable top-level statements.");
+                if(module.functions.TryGetValue("main",out var importedMain))
+                    throw module.Error(importedMain.At,"An imported module cannot declare main; select the entry file explicitly.");
+            }
+            functions.TryGetValue("main",out var main);
+            if(main is not null&&topLevelStatements.Count!=0)
+                throw Error(topLevelStatements[0].At,"Executable top-level statements and explicit main are mutually exclusive.");
+            if(main is null&&topLevelStatements.Count==0)
+                throw Error(tokens[^1],"A parameterless, nongeneric main function or executable top-level statements are required.");
+            if(main is not null)
+            {
+                if(main.Parameters.Length!=0||main.TypeParameters.Length!=0)throw Error(main.At,"A parameterless, nongeneric main function is required.");
+                if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
+                if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
+            }
             // Check even unused definitions; emitted validation graphs are discarded.
             foreach(var function in modules.SelectMany(m=>m.functions.Values.Where(f=>f.TypeParameters.Length==0).Concat(m.algebras.Values.SelectMany(a=>a.Operators.Values))
                 .Concat(m.structs.Values.SelectMany(s=>s.Methods.Values.Concat(s.Initializer is { } initializer?new[]{initializer}:Array.Empty<Function>())
@@ -1000,11 +1052,22 @@ public static partial class TriadCompiler
             {
                 blocks.Clear();serial=0;var check=NewBlock();Inline(function,function.Parameters.Select(p=>DefaultValue(p.Type,check)).ToArray(),ref check);
             }
-            blocks.Clear();serial=0;returnType=main.ReturnType;returnNominal=main.ReturnNominal;returnConstraint=main.ReturnConstraint;returnJoin=null;activeAlgebra=main.Algebra;activeRounding=main.Rounding;
-            var result=Lower(main.Body,new(StringComparer.Ordinal),NewBlock());
+            blocks.Clear();serial=0;implicitEntry=main is null;implicitReturnSeen=false;deferredEntryLiteral=false;
+            returnType=main?.ReturnType??TirType.Void;returnNominal=main?.ReturnNominal;returnConstraint=main?.ReturnConstraint;
+            returnJoin=null;activeAlgebra=main?.Algebra??entryAlgebra;activeRounding=main?.Rounding??entryRounding;
+            int workBeforeEntry=work;
+            var result=Lower(main?.Body??topLevelStatements,new(StringComparer.Ordinal),NewBlock());
+            if(implicitEntry&&deferredEntryLiteral)
+            {
+                if(!implicitReturnSeen)returnType=TirType.Ti(12);
+                // Discard the inference graph. Emit ordinary typed returns in
+                // their original control-flow positions, preserving SSA order.
+                implicitEntry=false;blocks.Clear();serial=0;work=workBeforeEntry;
+                result=Lower(topLevelStatements,new(StringComparer.Ordinal),NewBlock());
+            }
             if(result.End is not null)
             {
-                if(returnType!=TirType.Void)throw Error(main.At,"Not every path returns a value.");
+                if(returnType!=TirType.Void)throw Error(main?.At??topLevelStatements[0].At,"Not every path returns a value.");
                 result.End.Terminator="ret";
             }
             var output=new StringBuilder($"func @main() -> {returnType} {{\n");

@@ -83,9 +83,6 @@ public static partial class TriadCompiler
                     module.imports.Add(imported,dependency);
                 }
                 module.ParseDeclarations();
-                visiting.Remove(name);
-
-                module.ParseDeclarations();
 
                 // Imported modules cannot select the compilation target.
                 // Check after parsing, when module.target is populated.

@@ -19,6 +19,8 @@ public static partial class TriadCompiler
 
     private sealed partial class Compiler
     {
+        private readonly List<Statement> topLevelStatements=[];
+        private string entryAlgebra="std",entryRounding="evenrank";
         private readonly Dictionary<string,Function> functions=new(StringComparer.Ordinal);
         private readonly Dictionary<string,TypedConstant> constants=new(StringComparer.Ordinal);
         private readonly Dictionary<string,Algebra> algebras=new(StringComparer.Ordinal);
@@ -72,6 +74,7 @@ public static partial class TriadCompiler
         private void ParseDeclarations()
         {
             string moduleAlgebra="std",moduleRounding="evenrank";
+            string? implicitAlgebra=null,implicitRounding=null;
             while(Current.Text!="<eof>")
             {
                 string? annotation=null,rounding=null,derivation=null;
@@ -85,7 +88,7 @@ public static partial class TriadCompiler
                 if(Current.Text=="@" && tokens[position+1].Text=="target")
                 {
                     var at=Take();Take();Expect("(");var name=Name();Expect(")");EndStatement();
-                    if(functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0||structs.Count!=0||protocols.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
+                    if(topLevelStatements.Count!=0||functions.Count!=0||algebras.Count!=0||constants.Count!=0||enums.Count!=0||structs.Count!=0||protocols.Count!=0)throw Error(at,"@target must precede all function and algebra declarations.");
                     if(target is not null)throw Error(at,"Only one @target declaration is allowed per file.");
                     if(!TriadTargets.TryParse(name.Text,out var parsed))throw Error(name,"Unknown target; expected REBEL6, RV32I or MacOS_ARM64.");
                     target=parsed;continue;
@@ -96,6 +99,7 @@ public static partial class TriadCompiler
                     if(Match(";"))
                     {
                         if(annotation is not null||rounding is not null||derivation is not null)throw Error(at,"File defaults cannot follow pending declaration attributes.");
+                        if(topLevelStatements.Count!=0)throw Error(at,"File defaults must precede executable top-level statements.");
                         if(attribute.Kind=="derive")throw Error(at,"@derive(equality) applies only to a struct declaration.");
                         if(attribute.Kind=="algebra"){moduleAlgebra=attribute.Value;moduleAnnotations.Add((attribute.Value,at));}
                         else moduleRounding=attribute.Value;
@@ -119,6 +123,12 @@ public static partial class TriadCompiler
                 }
                 if(fileDefault)continue;
                 if(derivation is not null&&Current.Text is not ("struct" or "public"))throw Error(Current,"@derive(equality) must precede a struct declaration.");
+                if(Current.Text=="{" && derivation is null && (annotation is not null||rounding is not null))
+                {
+                    var at=Current with {Text="@"};
+                    topLevelStatements.Add(new(at,Body:Body(),Algebra:annotation,Rounding:rounding));
+                    continue;
+                }
                 bool exported=Match("public");
                 if(derivation is not null&&Current.Text!="struct")throw Error(Current,"@derive(equality) applies only to a struct declaration.");
                 if(exported && Current.Text is not ("func" or "const" or "enum" or "struct" or "protocol"))throw Error(Current,"public must precede func, const, enum, struct, or protocol.");
@@ -189,8 +199,19 @@ public static partial class TriadCompiler
                     algebras.Add(name.Text,new(name,name.Text,parent,type,operators));
                 }
                 else if(derivation is not null)throw Error(Current,"@derive(equality) must precede a struct declaration.");
+                else if(!exported&&Current.Text is not ("func" or "const" or "enum" or "struct" or "protocol" or "algebra" or "<eof>"))
+                {
+                    if(annotation is not null||rounding is not null)
+                    {
+                        if(topLevelStatements.Count!=0)throw Error(Current,"Entry-point attributes must precede the first executable top-level statement; use an attributed block for local scope.");
+                        implicitAlgebra=annotation;implicitRounding=rounding;
+                        if(annotation is not null)moduleAnnotations.Add((annotation,Current));
+                    }
+                    topLevelStatements.Add(ParseStatement());
+                }
                 else throw Error(Current,"Expected a function, constant, enum, struct, or algebra declaration.");
             }
+            entryAlgebra=implicitAlgebra??moduleAlgebra;entryRounding=implicitRounding??moduleRounding;
             EnsureAlgebra(moduleAlgebra,Current);
         }
         private void EnsureAlgebra(string name,Token at)
