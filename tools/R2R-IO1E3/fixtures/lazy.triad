@@ -1,0 +1,1 @@
+func main(s: trit, start: ti<2>) -> ti<2> { return s : start - 1 : 0 : start + 1; }

@@ -1,0 +1,35 @@
+.text
+_start:
+main:
+li.t t3, 2
+bne.t a4, t3, entry_count
+li.t t3, -4
+blt.t a0, t3, entry_range
+li.t t3, 4
+blt.t t3, a0, entry_range
+addi.t x32, a0, 0
+li.t t3, -4
+blt.t a1, t3, entry_range
+li.t t3, 4
+blt.t t3, a1, entry_range
+addi.t x33, a1, 0
+cmp.t x36, x32, x33
+addi.t a1, x36, 0
+li.t a2, 0
+jal.t zero, finish
+entry_count:
+li.t a2, 15
+li.t a1, 0
+jal.t zero, finish
+entry_range:
+li.t a2, 14
+li.t a1, 0
+jal.t zero, finish
+overflow:
+li.t a2, 1
+li.t a1, 0
+jal.t zero, finish
+finish:
+addi.t a0, a2, 0
+li.t a7, 93
+ecall.t

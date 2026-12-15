@@ -1,0 +1,3 @@
+func main(a: ti<12>, b: ti<12>, c: ti<12>, d: ti<12>) -> ti<12> {
+    return (a - b) + (c - d);
+}

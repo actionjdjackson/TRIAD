@@ -1,0 +1,1 @@
+func main(a: ti<2>, b: ti<2>) -> trit { return a <=> b; }
