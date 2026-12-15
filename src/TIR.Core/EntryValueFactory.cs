@@ -1,4 +1,3 @@
-using System.Numerics;
 using Triad.Float;
 
 namespace Triad.Tir;
@@ -12,13 +11,6 @@ public static class EntryValueFactory
     {
         ArgumentNullException.ThrowIfNull(type);
         if (!type.IsFloat) throw new ArgumentException("Expected a ternary float type.", nameof(type));
-        if (input.Denominator.IsZero) throw new ArgumentException("A finite rational requires a nonzero denominator.", nameof(input));
-        var q = input.Normalize();
-        var format = type.FloatFormat;
-        var largest = TernaryFloat.Finite(format, format.H, format.Emax).ToExactRational();
-        var magnitude = new Rational(BigInteger.Abs(q.Numerator), q.Denominator);
-        if (magnitude.CompareTo(largest) > 0)
-            throw new OverflowException($"Finite input magnitude exceeds {type}.");
-        return TirValue.FromFloat(type, FloatRounder.Round(q, format, TieMode.EvenRank));
+        return TirValue.FromFloat(type, FloatEntryConversion.FromRational(type.FloatFormat, input));
     }
 }

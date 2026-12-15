@@ -14,13 +14,23 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        if (monitorEntry) RegisterEntryAbi.Validate(validated, "TernaryVM monitor");
+        if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");
+        if (typedEntry)
+        {
+            static bool NumericWord(TirType type) => type.IsScalar && type.Width <= 27 ||
+                type.IsFloat && type.FloatFormat == new FloatFormat(21, 6);
+            if (validated.EntryParameters.Any(p => !(NumericWord(p.Type) || p.Type.IsText ||
+                p.Type.Kind == "buf" && (NumericWord(p.Type.ElementType!) || p.Type.ElementType == TirType.Char ||
+                    compactBuffer && p.Type.ElementType == TirType.String))))
+                throw new NotSupportedException("UnsupportedEntryTarget: typed entry supports numeric, Boolean, trit and char arrays; string arrays require --compact-buffer.");
+        }
+        else if (monitorEntry) RegisterEntryAbi.Validate(validated, "TernaryVM monitor");
         else validated.RequireParameterlessEntry("TernaryVM");
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
             throw new ArgumentOutOfRangeException(nameof(maxInstructions));
@@ -31,7 +41,7 @@ public static class TernaryVmBackend
             if (!type.IsScalar || type.Width > 27)
                 throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>, not {type}.");
         }
-        if (program.ReturnType != TirType.Void) CheckType(program.ReturnType);
+        if (program.ReturnType != TirType.Void && !(typedEntry && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
         bool usesBuffers = false;
         bool usesStrings = false;
@@ -40,7 +50,12 @@ public static class TernaryVmBackend
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         void Define(string name, TirType type, bool boundedWide = false)
         {
-            if (type.Kind == "buf") { CheckType(type.ElementType!); usesBuffers = true; }
+            if (type.Kind == "buf")
+            {
+                if (!(typedEntry && (type.ElementType == TirType.Char || compactBuffer && type.ElementType == TirType.String)))
+                    CheckType(type.ElementType!);
+                usesBuffers = true;
+            }
             else if (type.IsText) usesStrings = true;
             else if (!boundedWide) CheckType(type);
             usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
@@ -89,7 +104,7 @@ public static class TernaryVmBackend
 
         bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
             .OfType<PrintOp>().Any(p => types[p.Value].Kind is "bool" or "buf");
-        int imageVersion = usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
+        int imageVersion = typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
         compactText |= compactBuffer;
@@ -181,6 +196,10 @@ public static class TernaryVmBackend
         // at joins/backedges. All reference homes start null at VM entry.
         var occupiedEntry = program.Blocks.Keys.ToDictionary(n => n,
             _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
+        // Unlike the historical parameterless path, the typed prologue
+        // installs reference owners before the first TIR block is entered.
+        if (typedEntry && optimize)
+            occupiedEntry[program.Entry].UnionWith(validated.EntryParameters.Select(p => p.Name).Where(IsReference));
         var occupiedExit = new HashSet<string>(StringComparer.Ordinal);
         void ApplyDefinition(HashSet<string> state, TirInstruction op)
         {
@@ -331,7 +350,7 @@ public static class TernaryVmBackend
 
         static int ElementTag(TirType type) => type.Kind switch
         {
-            "bool" => 1, "trit" => 2, "ti" => 100 + type.Width,
+            "bool" => 1, "trit" => 2, "char" => TernaryVmTypedEntry.CharTag, "string" => TernaryVmTypedEntry.StringTag, "ti" => 100 + type.Width,
             "tf" => 10000 + 256 * type.Width + type.ExponentWidth,
             _ => throw new NotSupportedException($"Unsupported buffer element {type}.")
         };
@@ -451,6 +470,43 @@ public static class TernaryVmBackend
                 Line($"LI r2, {p.Type.MaxValue.ToString(CultureInfo.InvariantCulture)}");
                 Line("CMP r2, r0, r2"); Line("BRP r2, entry_range");
                 Store(p.Name);
+            }
+        }
+        if (typedEntry)
+        {
+            // Typed monitor v1: count first, then one token per declared parameter.
+            // SYS 13 selector requests the physical value type; the host never
+            // substitutes constants or recompiles the image for an invocation.
+            void ReadTyped(int tag, string rangeLabel)
+            {
+                bool referenceInput = tag == TernaryVmTypedEntry.StringTag || tag >= TernaryVmTypedEntry.ArrayTagBase;
+                if (referenceInput) Line("MOV r3, r7");
+                Line($"LI r2, {tag}");
+                Line($"LI r5, {TernaryVmTypedEntry.ReadSelector}"); Line("SYS 13");
+                // A managed reference returns its generation in r2. Do not
+                // overwrite that identity while checking the transport status.
+                string check = referenceInput ? "r4" : "r2";
+                Line($"LI {check}, 3"); Line($"CMP {check}, r1, {check}"); Line($"BRZ {check}, entry_limit");
+                Line($"LI {check}, 2"); Line($"CMP {check}, r1, {check}"); Line($"BRZ {check}, {rangeLabel}");
+                Line("BRP r1, entry_parse");
+                if (referenceInput) Line("MOV r7, r3");
+            }
+            ReadTyped(ElementTag(TirType.Ti(27)), "entry_count");
+            Line($"LI r2, {validated.EntryParameters.Count}"); Line("CMP r2, r0, r2");
+            Line("BRN r2, entry_count"); Line("BRP r2, entry_count");
+            foreach (var p in validated.EntryParameters)
+            {
+                int tag = p.Type == TirType.Char ? TernaryVmTypedEntry.CharTag :
+                    p.Type == TirType.String ? TernaryVmTypedEntry.StringTag :
+                    p.Type.Kind == "buf" ? TernaryVmTypedEntry.ArrayTagBase + ElementTag(p.Type.ElementType!) : ElementTag(p.Type);
+                ReadTyped(tag, "entry_range");
+                if (IsReference(p.Name))
+                {
+                    if (compact) CompactCall(2203);
+                    Store(p.Name);
+                    if (!compact) Line($"STSP r2, {slots[p.Name] + 1}");
+                }
+                else Store(p.Name);
             }
         }
         Line($"BR {labels[program.Entry]}");
@@ -655,9 +711,10 @@ public static class TernaryVmBackend
                         if (!nativeBuffer && instruction is (AllocOp or BufferCopyOp)) Line($"LDSP r2, {scratch}");
                         var origin = ownership!.Values[dest].Origin;
                         bool packedResult = (nativeBuffer && instruction is (AllocOp or BufferCopyOp)) ||
+                            (nativeBuffer && instruction is LoadOp loaded && loaded.ResultType == TirType.String) ||
                             (nativeText && (instruction is TextConcatOp or TextSliceOp ||
                             instruction is TextFormatOp format && types[format.Operand] != TirType.String));
-                        if (origin is not (ReferenceOrigin.FreshAllocation or ReferenceOrigin.PinnedLiteral or ReferenceOrigin.ForwardedReference or ReferenceOrigin.Selection))
+                        if (origin is not (ReferenceOrigin.FreshAllocation or ReferenceOrigin.PinnedLiteral or ReferenceOrigin.ForwardedReference or ReferenceOrigin.Selection or ReferenceOrigin.LoadedReference))
                             throw new NotSupportedException($"Unsupported ownership origin {origin}.");
                         // Fresh monitor allocations already own one validated handle.
                         // A definitely empty home has no outgoing owner to release.
@@ -712,15 +769,23 @@ public static class TernaryVmBackend
         }
         if (frame != 0) Line($"ADJSP {frame}");
         Line("HALT");
-        if (monitorEntry)
+        if (monitorEntry || typedEntry)
         {
             foreach (var (label, status) in new[] { ("entry_parse", RegisterEntryAbi.ArgumentParseStatus),
                 ("entry_count", RegisterEntryAbi.ArgumentCountStatus), ("entry_range", RegisterEntryAbi.ArgumentRangeStatus) })
             {
                 Line(label + ":");
+                if (typedEntry) ClearEarly(validated.EntryParameters.Select(p => p.Name), null);
                 if (frame != 0) Line($"ADJSP {frame}");
                 Line($"LI r0, {status}"); Line("SYS 3");
             }
+        }
+        if (typedEntry)
+        {
+            Line("entry_limit:");
+            ClearEarly(validated.EntryParameters.Select(p => p.Name), null);
+            if (frame != 0) Line($"ADJSP {frame}");
+            Line("LI r0, 17"); Line("SYS 3");
         }
         if (usesBuffers)
         {

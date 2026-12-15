@@ -61,10 +61,11 @@ public static class TernaryVmCli
         if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
         long budget = 100_000;
-        bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, reuseReferences = false, compact = false, compactStaging = false, compactText = false, compactBuffer = false, budgetSet = false, monitorEntry = false;
+        bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, reuseReferences = false, compact = false, compactStaging = false, compactText = false, compactBuffer = false, budgetSet = false, monitorEntry = false, typedEntry = false;
         for (int i = 4; i < arguments.Length; i++)
         {
             if (arguments[i] == "--monitor-entry" && !monitorEntry) monitorEntry = true;
+            else if (arguments[i] == "--typed-entry" && !typedEntry) typedEntry = true;
             else if (arguments[i] == "--managed-heap" && !managed) managed = true;
             else if (arguments[i] == "--ownership-slots" && !owned) owned = true;
             else if (arguments[i] == "--last-use-reclamation" && !early) early = true;
@@ -95,7 +96,7 @@ public static class TernaryVmCli
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
         }
-        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry);
+        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry);
         File.WriteAllText(output, TernaryVmImageCodec.Serialize(artifact.Image));
         Console.Error.WriteLine($"Compiled {artifact.Image.Words.Count} words; {artifact.StackWords} stack words.");
         return 0;
@@ -108,8 +109,16 @@ public static class TernaryVmCli
 
         long maxSteps = 100_000;
         bool profiling = false, maxStepsSet = false, packedAllocator = false;
+        string[]? entryTokens = null;
         for (int i = 2; i < arguments.Length; i++)
         {
+            if (arguments[i] == "--")
+            {
+                entryTokens = arguments[(i + 1)..];
+                if (entryTokens.Any(token => token.Contains('\r') || token.Contains('\n')))
+                    throw new ArgumentException("Line-based VM argument tokens cannot contain newlines.");
+                break;
+            }
             if (arguments[i] == "--profile" && !profiling) profiling = true;
             else if (arguments[i] == "--packed-allocator" && !packedAllocator) packedAllocator = true;
             else if (arguments[i] == "--max-steps" && !maxStepsSet && i + 1 < arguments.Length &&
@@ -119,7 +128,9 @@ public static class TernaryVmCli
         }
 
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
-        var machine = new TernaryVmMachine(image, Console.In, Console.Out, enableProfiling: profiling, usePackedAllocator: packedAllocator);
+        using TextReader? entryInput = entryTokens is null ? null : new StringReader(
+            entryTokens.Length.ToString(CultureInfo.InvariantCulture) + "\n" + string.Join("\n", entryTokens) + "\n");
+        var machine = new TernaryVmMachine(image, entryInput ?? Console.In, Console.Out, enableProfiling: profiling, usePackedAllocator: packedAllocator);
         TernaryVmRunResult result = machine.Run(maxSteps);
         if (packedAllocator) Console.Error.WriteLine("ALLOCATOR kind=packed");
         if (machine.Profile is { } profile) PrintProfile(profile);
@@ -270,8 +281,9 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3]");
-        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry]");
-        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile] [--packed-allocator]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
+        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
+        Console.Error.WriteLine("    Typed text arguments use one JSON string token each (escape CR/LF/NUL). Numeric tokens are unchanged.");
         Console.Error.WriteLine("  ternaryvm benchmark <program.tvm> [--max-steps N] [--warmup N] [--trials N] [--profile | --compare-profile] [--input file] [--packed-allocator]");
     }
 

@@ -868,10 +868,12 @@ public static partial class TriadCompiler
                     case "print":
                     {
                         var printed=Bind(s.Value!,env);
-                        // Numeric PrintOp already formats the value at the output boundary.
-                        // Keep explicit stringification for structs and other existing paths.
+                        // PrintOp formats every built-in array at the output boundary,
+                        // including quoted char/string elements. Do not materialize a
+                        // text.format result for plain array printing. Structs still
+                        // use their own stringification path.
                         string value=printed.Type.IsScalar || printed.Type.IsFloat || printed.Type == TirType.Char ||
-                            printed.Type.Kind == "buf" && printed.Type.ElementType is { IsText: false }
+                            printed.Type.Kind == "buf"
                             ? Value(printed,env,ref active)
                             : Stringify(printed,env,ref active);
                         Effect(active,$"print {value}");current=active;break;

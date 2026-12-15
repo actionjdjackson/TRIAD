@@ -1,0 +1,244 @@
+using System.Globalization;
+using System.Numerics;
+using Triad.Float;
+using Triad.Text;
+using System.Text;
+using System.Text.Json;
+
+namespace Triad.TernaryVm;
+
+/// <summary>Typed monitor v1, extended with text and typed array tags. Uses the existing extended service encoding.
+/// r2 = type tag; r0 = canonical word on success; r1 = 0 OK, 1 parse, 2 range, 3 limit.
+/// A failed read never updates r0. No dependency on TIR or the compiler.</summary>
+public static class TernaryVmTypedEntry
+{
+    public const int ReadSelector = 4 * 729 + 1;
+    public const int MaxNumericTokenChars = 32_768;
+    public const int CharTag = 3;
+    public const int StringTag = 4;
+    // The same wire bound as numeric tokens; actual string capacity is lower
+    // and is enforced by the shared VM heap, including descriptors.
+    public const int MaxTextTokenChars = 32_768;
+    private const int FloatTag = 15382;
+    internal static bool IsSupportedTag(long tag) => tag is 1 or 2 or CharTag or StringTag or FloatTag or >= 101 and <= 127;
+
+    // Array request tags are separate from the stored element tags. Existing
+    // scalar/text request values and buffer descriptors are unchanged.
+    public const int ArrayTagBase = 20000;
+    public const int MaxArrayTokenChars = 32_768;
+    internal static bool IsArrayTag(long tag) => tag - ArrayTagBase is 1 or 2 or CharTag or StringTag or FloatTag or >= 101 and <= 127;
+
+    // JsonDocument parses UTF-8 internally; reject malformed raw UTF-16 before
+    // it can be replaced during transcoding. Escaped surrogates are checked
+    // separately by ParseText using the original JSON literal spelling.
+    private static bool ValidRawUnicode(string value)
+    {
+        for (int i = 0; i < value.Length;)
+        {
+            if (Rune.DecodeFromUtf16(value.AsSpan(i), out _, out int consumed) != System.Buffers.OperationStatus.Done)
+                return false;
+            i += consumed;
+        }
+        return true;
+    }
+
+    internal static int ParseStringArray(string? token, out PackedTernaryText[]? strings)
+    {
+        strings = null;
+        if (token is null) return 1;
+        if (token.Length > MaxArrayTokenChars) return 3;
+        if (!ValidRawUnicode(token)) return 1;
+        try
+        {
+            using var document = JsonDocument.Parse(token, new JsonDocumentOptions { MaxDepth = 2 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Array) return 1;
+            int length = root.GetArrayLength();
+            if (length > TernaryVmMachine.RamWordCount - 2) return 3;
+            var result = new PackedTernaryText[length];
+            int i = 0;
+            long totalWords = length + 2;
+            foreach (var item in root.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String) return 1;
+                int status = ParseText(StringTag, item.GetRawText(), out var packed, out _);
+                if (status != 0) return status;
+                totalWords += 3 + packed!.Words.Length;
+                result[i++] = packed!;
+            }
+            if (totalWords > TernaryVmMachine.RamWordCount) return 3;
+            strings = result;
+            return 0;
+        }
+        catch (JsonException) { return 1; }
+        catch (InvalidOperationException) { return 1; }
+        catch (ArgumentException) { return 1; }
+    }
+
+    internal static int ParseArray(long elementTag, string? token, out TritNumber[]? words)
+    {
+        words = null;
+        if (token is null) return 1;
+        if (token.Length > MaxArrayTokenChars) return 3;
+        if (!IsArrayTag(elementTag + ArrayTagBase) || elementTag == StringTag || !ValidRawUnicode(token)) return 1;
+        try
+        {
+            using var document = JsonDocument.Parse(token, new JsonDocumentOptions { MaxDepth = 2 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Array) return 1;
+            int length = root.GetArrayLength();
+            // No guest allocation or per-element host storage for impossible lengths.
+            if (length > TernaryVmMachine.RamWordCount - 2) return 3;
+            var result = new TritNumber[length];
+            int i = 0;
+            foreach (var item in root.EnumerateArray())
+            {
+                if (elementTag == CharTag)
+                {
+                    if (item.ValueKind != JsonValueKind.String) return 1;
+                    int textStatus = ParseText(CharTag, item.GetRawText(), out _, out var scalar);
+                    if (textStatus != 0) return textStatus;
+                    result[i++] = scalar!;
+                    continue;
+                }
+                string raw;
+                if (elementTag == 1 && item.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    raw = item.GetRawText();
+                else if (elementTag != 1 && item.ValueKind == JsonValueKind.Number)
+                    raw = item.GetRawText();
+                else if (elementTag == FloatTag && item.ValueKind == JsonValueKind.String)
+                {
+                    raw = item.GetString()!;
+                    if (raw is not ("nan" or "+inf" or "-inf")) return 1;
+                }
+                else return 1;
+                int status = Parse(elementTag, raw, out var word);
+                if (status != 0) return status;
+                result[i++] = word!;
+            }
+            words = result;
+            return 0;
+        }
+        catch (JsonException) { return 1; }
+        catch (InvalidOperationException) { return 1; }
+        catch (ArgumentException) { return 1; }
+    }
+
+    internal static int Parse(long tag, string? token, out TritNumber? word)
+    {
+        word = null;
+        if (token is null || token.Length == 0) return 1;
+        if (token.Length > MaxNumericTokenChars) return 3;
+        if (tag == 1)
+        {
+            if (token is not ("true" or "false")) return 1;
+            word = TernaryVmInteger.FromInt64(token == "true" ? 1 : 0);
+            return 0;
+        }
+        try
+        {
+            if (tag == FloatTag)
+            {
+                var format = new FloatFormat(21, 6);
+                TernaryFloat value;
+                if (token == "nan") value = TernaryFloat.NaN(format);
+                else if (token == "+inf") value = TernaryFloat.PositiveInfinity(format);
+                else if (token == "-inf") value = TernaryFloat.NegativeInfinity(format);
+                else
+                {
+                    if (!IsNumber(token, true)) return 1;
+                    value = FloatEntryConversion.FromRational(format, DecimalRational.Parse(token));
+                }
+                // Same canonical word layout as the VM's existing float constants.
+                var packed = value.Exponent * BigInteger.Pow(3, 21) + value.Significand;
+                word = TernaryVmInteger.FromInt64(checked((long)packed));
+                _ = TernaryVmFloatCodec.Decode(word);
+                return 0;
+            }
+            if (!IsSupportedTag(tag) || tag is CharTag or StringTag) return 1;
+            if (!IsNumber(token, false)) return 1;
+            var n = BigInteger.Parse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+            long max = TernaryVmInteger.MaximumForWidth(tag == 2 ? 1 : (int)tag - 100);
+            if (n < -max || n > max) return 2;
+            word = TernaryVmInteger.FromInt64((long)n);
+            return 0;
+        }
+        catch (OverflowException) { return 2; }
+        catch (FormatException) { return 1; }
+    }
+
+    // Strict single JSON string token, without normalization or replacement
+    // of malformed surrogate pairs. Decoding by UTF-16 code unit here lets
+    // the existing UTF-9T codec validate the complete scalar sequence.
+    internal static int ParseText(long tag, string? token, out PackedTernaryText? encoded, out TritNumber? scalar)
+    {
+        encoded = null;
+        scalar = null;
+        if (token is null || token.Length < 2) return 1;
+        if (token.Length > MaxTextTokenChars) return 3;
+        if (token[0] != '"' || token[^1] != '"') return 1;
+        var text = new StringBuilder(token.Length - 2);
+        for (int i = 1; i < token.Length - 1; i++)
+        {
+            char c = token[i];
+            if (c == '"' || c < ' ') return 1;
+            if (c == '\\')
+            {
+                if (++i >= token.Length - 1) return 1;
+                c = token[i];
+                switch (c)
+                {
+                    case '"': case '\\': case '/': break;
+                    case 'b': c = '\b'; break;
+                    case 'f': c = '\f'; break;
+                    case 'n': c = '\n'; break;
+                    case 'r': c = '\r'; break;
+                    case 't': c = '\t'; break;
+                    case 'u':
+                        if (i + 4 >= token.Length - 1) return 1;
+                        int value = 0;
+                        for (int j = 0; j < 4; j++)
+                        {
+                            char h = token[++i];
+                            int digit = h is >= '0' and <= '9' ? h - '0' :
+                                h is >= 'a' and <= 'f' ? h - 'a' + 10 :
+                                h is >= 'A' and <= 'F' ? h - 'A' + 10 : -1;
+                            if (digit < 0) return 1;
+                            value = value * 16 + digit;
+                        }
+                        c = (char)value; break;
+                    default: return 1;
+                }
+            }
+            text.Append(c);
+        }
+        string decoded = text.ToString();
+        try
+        {
+            var packed = Utf9TEncoding.Instance.Encode(decoded);
+            if (tag == CharTag)
+            {
+                if (packed.ScalarCount != 1) return 2;
+                scalar = TernaryVmInteger.FromInt64(char.ConvertToUtf32(decoded, 0));
+            }
+            else if (tag == StringTag) encoded = packed;
+            else return 1;
+            return 0;
+        }
+        catch (FormatException) { return 1; }
+    }
+
+    private static bool IsNumber(string raw, bool allowPoint)
+    {
+        int start = raw[0] is '+' or '-' ? 1 : 0;
+        bool digit = false, point = false;
+        for (int i = start; i < raw.Length; i++)
+        {
+            char c = raw[i];
+            if (c is >= '0' and <= '9') digit = true;
+            else if (allowPoint && !point && c == '.') point = true;
+            else return false;
+        }
+        return digit;
+    }
+}

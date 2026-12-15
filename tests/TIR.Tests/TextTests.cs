@@ -68,6 +68,20 @@ public sealed class TextTests
         Assert.AreEqual("[\"new\", \"x\\ny\"]\n[\"a,b\", \"x\\ny\"]\n",output.ToString().Replace("\r\n","\n"));
     }
     [TestMethod]
+    public void PlainTextArrayPrintUsesPrintOpWithoutMaterializingFormattedString()
+    {
+        var c=TriadCompiler.Compile("func main(a: [char], b: [string]) -> void { print(a); print(b); return; }");
+        var instructions=c.Program.Blocks.Values.SelectMany(b=>b.Instructions).ToArray();
+        Assert.HasCount(2,instructions.OfType<PrintOp>().ToArray());
+        Assert.IsFalse(instructions.Any(i=>i is TextFormatOp));
+        using var output=new StringWriter();
+        new TirInterpreter().RunWithArguments(c.Validated,
+            EntryArgumentText.Parse(c.Validated,["[\"😀\",\"A\"]","[\"hello\",\"\"]"]),output:output);
+        Assert.AreEqual("['😀', 'A']\n[\"hello\", \"\"]\n",output.ToString().Replace("\r\n","\n"));
+        var interpolated=TriadCompiler.Compile("func main(a: [char]) -> string { return \"{a}\"; }");
+        Assert.IsTrue(interpolated.Program.Blocks.Values.SelectMany(b=>b.Instructions).Any(i=>i is TextFormatOp));
+    }
+    [TestMethod]
     public void BufferInitializationIsEmptyStringOrNulCharacter()
     {
         foreach(var type in new[]{TirType.Char,TirType.String})
