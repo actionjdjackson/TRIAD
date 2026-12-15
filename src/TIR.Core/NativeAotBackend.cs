@@ -29,28 +29,31 @@ public static class NativeAotBackend
             AllocOp a=>FloatType(a.ResultType),LoadOp a=>FloatType(a.ResultType),Select3Op a=>FloatType(a.ResultType),_=>false
         }));
     }
-    public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        validated.RequireParameterlessEntry("NativeAOT");
+        if(!withEntry)validated.RequireParameterlessEntry("NativeAOT");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
-        return new Emitter(validated.Program,maxInstructions,maxCells,maxAllocations).Emit();
+        return new Emitter(validated.Program,maxInstructions,maxCells,maxAllocations,withEntry).Emit();
     }
     // Export everything needed to compile independently of the repository. Runtime
     // sources are embedded at build time, so installed CLI binaries also work.
-    public static void WriteProject(ValidatedProgram program,string directory,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    public static void WriteProject(ValidatedProgram program,string directory,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
-        string source=EmitCSharp(program,maxInstructions,maxCells,maxAllocations);
+        string source=EmitCSharp(program,maxInstructions,maxCells,maxAllocations,withEntry);
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory,"Program.cs"),source);
         var assembly=typeof(NativeAotBackend).Assembly;
-        foreach(string resource in assembly.GetManifestResourceNames().Where(n=>n.StartsWith("Triad.NativeRuntime.",StringComparison.Ordinal)))
+        foreach(string resource in assembly.GetManifestResourceNames())
         {
+            string? prefix=resource.StartsWith("Triad.NativeRuntime.",StringComparison.Ordinal) ? "Triad.NativeRuntime." :
+                withEntry && resource.StartsWith("Triad.NativeEntryRuntime.",StringComparison.Ordinal) ? "Triad.NativeEntryRuntime." : null;
+            if(prefix is null)continue;
             using var stream=assembly.GetManifestResourceStream(resource)!;
             using var reader=new StreamReader(stream);
-            File.WriteAllText(Path.Combine(directory,resource["Triad.NativeRuntime.".Length..]),reader.ReadToEnd());
+            File.WriteAllText(Path.Combine(directory,resource[prefix.Length..]),reader.ReadToEnd());
         }
         // Explicit imports isolate generated projects from a destination's Directory.Build.*.
         var project=new XElement("Project",
@@ -65,10 +68,10 @@ public static class NativeAotBackend
             new XElement("Import",new XAttribute("Project","Sdk.targets"),new XAttribute("Sdk","Microsoft.NET.Sdk")));
         new XDocument(project).Save(Path.Combine(directory,"Native.csproj"));
     }
-    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
-        program.RequireParameterlessEntry("NativeAOT");
+        if(!withEntry)program.RequireParameterlessEntry("NativeAOT");
         if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
             throw new NotSupportedException("NativeAOT float builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
         output=Path.GetFullPath(output);
@@ -77,7 +80,7 @@ public static class NativeAotBackend
         string directory=Path.Combine(parent,"triad-aot-"+Guid.NewGuid().ToString("N"));
         try
         {
-            WriteProject(program,directory,maxInstructions,maxCells,maxAllocations);
+            WriteProject(program,directory,maxInstructions,maxCells,maxAllocations,withEntry);
             // The running runtime locates its corresponding dotnet host, not a guessed PATH entry.
             string host=Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(),"..","..","..","dotnet"));
             var info=new ProcessStartInfo(host){RedirectStandardError=true,RedirectStandardOutput=true,UseShellExecute=false,WorkingDirectory=directory};
@@ -91,7 +94,7 @@ public static class NativeAotBackend
         }
         finally {if(Directory.Exists(directory))Directory.Delete(directory,true);}
     }
-    private sealed class Emitter(TirProgram program,int budget,long maxCells,long maxAllocations)
+    private sealed class Emitter(TirProgram program,int budget,long maxCells,long maxAllocations,bool withEntry)
     {
         private readonly Dictionary<string,string> values=new(StringComparer.Ordinal);
         private readonly Dictionary<string,string> blocks=new(StringComparer.Ordinal);
@@ -167,10 +170,32 @@ public static class NativeAotBackend
                 foreach(var op in b.Instructions)if(op.Dest is not null)values.Add(op.Dest,"v"+values.Count);
             }
             Line("using System; using System.Numerics; using System.Globalization; using Triad.Float; using Triad.Tir;");
-            Line("internal static class NativeProgram {");Line(MainAndHelpers);
-            Line($"internal static TirValue Run() {{ const long limit = {budget}; long remaining=limit;");
+            Line("internal static class NativeProgram {");
+            var parameters=program.Blocks[program.Entry].Parameters;
+            if(withEntry)
+            {
+                Line("private static readonly BlockParameter[] Signature = new BlockParameter[] {");
+                foreach(var p in parameters)Line($"new(\"{V(p.Name)}\", {T(p.Type)}),");
+                Line("};");
+                Line("private static int Main(string[] args) {");
+                Line($"try {{ var inputs=Triad.Tir.Text.EntryArgumentText.ParseSignature(Signature,args,{maxCells}L,{maxAllocations}L); var value=Run(inputs); if(value.Type!=TirType.Void)Console.WriteLine(value.ToString()); return 0; }}");
+                Line("catch(EntryArgumentException e) { Console.Error.WriteLine(e.Message); return e.Code switch { \"ArgumentRange\"=>14, \"ArgumentCount\"=>15, \"ArgumentParse\"=>16, _=>17 }; }");
+                Line("catch(Exception e) when (Status(e) != 0) { int status=Status(e); Console.Error.WriteLine($\"TRIAD runtime error: {e.Message} (status {status})\"); return status; } }");
+                Line(MainAndHelpers[MainAndHelpers.IndexOf("private static int Status",StringComparison.Ordinal)..]);
+                Line($"internal static TirValue Run(System.Collections.Generic.IReadOnlyList<EntryArgument> inputs) {{ const long limit = {budget}; long remaining=limit;");
+            }
+            else
+            {
+                Line(MainAndHelpers);
+                Line($"internal static TirValue Run() {{ const long limit = {budget}; long remaining=limit;");
+            }
             Line($"var memory = new MemoryState({maxCells}L, {maxAllocations}L);");
             foreach(string name in values.Values)Line($"RuntimeValue {name} = null!;");
+            if(withEntry)
+            {
+                Line($"var incoming=EntryBinding.Prepare(Signature,inputs,memory,{maxCells}L,{maxAllocations}L,1_000_000L);");
+                for(int i=0;i<parameters.Count;i++)Line($"{V(parameters[i].Name)}=incoming[{i}];");
+            }
             Line($"goto {blocks[program.Entry]};");
             foreach(var (name,b) in program.Blocks)
             {

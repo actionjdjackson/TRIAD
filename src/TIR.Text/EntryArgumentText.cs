@@ -20,11 +20,20 @@ public static class EntryArgumentText
         long maxAllocations = 10_000, long maxTextScalars = 1_000_000)
     {
         ArgumentNullException.ThrowIfNull(program);
+        return ParseSignature(program.EntryParameters, tokens, maxCells, maxAllocations, maxTextScalars);
+    }
+
+    /// <summary>Decode transport against an already compiled, trusted signature.
+    /// The NativeAOT executable uses its own emitted signature without reconstructing TIR.</summary>
+    public static IReadOnlyList<EntryArgument> ParseSignature(IReadOnlyList<BlockParameter> signature,
+        IReadOnlyList<string> tokens, long maxCells = 1_000_000,
+        long maxAllocations = 10_000, long maxTextScalars = 1_000_000)
+    {
+        ArgumentNullException.ThrowIfNull(signature);
         ArgumentNullException.ThrowIfNull(tokens);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
         ArgumentOutOfRangeException.ThrowIfNegative(maxTextScalars);
-        var signature = program.EntryParameters;
         if (tokens.Count != signature.Count)
             throw new EntryArgumentException("ArgumentCount", $"Expected {signature.Count} arguments, received {tokens.Count}.");
         var result = new EntryArgument[signature.Count];

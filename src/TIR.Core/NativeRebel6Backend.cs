@@ -10,14 +10,22 @@ public static class NativeRebel6Backend
         Emit(TirValidator.Validate(program), maxInstructions);
 
     public static string Emit(ValidatedProgram validated, int maxInstructions = 100_000)
+        => EmitCore(validated, maxInstructions, false);
+
+    /// <summary>Experimental register entry. Requires a loader that initializes a0..a3 and a4 (count) at main.</summary>
+    public static string EmitRegisterEntry(ValidatedProgram validated, int maxInstructions = 100_000) =>
+        EmitCore(validated, maxInstructions, true);
+
+    private static string EmitCore(ValidatedProgram validated, int maxInstructions, bool registerEntry)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        validated.RequireParameterlessEntry("REBEL6");
+        if (registerEntry) RegisterEntryAbi.Validate(validated, "REBEL6");
+        else validated.RequireParameterlessEntry("REBEL6");
         if (maxInstructions is < 1 or > 1_000_000) throw new ArgumentOutOfRangeException(nameof(maxInstructions));
-        return new Emitter(validated.Program, maxInstructions).Emit();
+        return new Emitter(validated.Program, maxInstructions, registerEntry).Emit();
     }
 
-    private sealed class Emitter(TirProgram program, int budget)
+    private sealed class Emitter(TirProgram program, int budget, bool registerEntry)
     {
         // t0 holds the TIR budget, a2 holds status, a1 holds the result.
         // a0/a7 are reserved for native exit semihosting; t3 is bounds scratch.
@@ -82,6 +90,21 @@ public static class NativeRebel6Backend
             }
             registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers);
             Line(".text"); Line("_start:"); Line("main:");
+            if (registerEntry)
+            {
+                var parameters = program.Blocks[program.Entry].Parameters;
+                Li("t3", parameters.Count);
+                string countOk = Fresh();
+                Line($"beq.t a4, t3, {countOk}"); Jump("entry_count"); Line(countOk + ":");
+                // All homes are X32 and higher, disjoint from the incoming ABI bank.
+                for (int i = 0; i < parameters.Count; i++)
+                {
+                    var p = parameters[i]; string source = $"a{i}";
+                    Li("t3", p.Type.MinValue); Line($"blt.t {source}, t3, entry_range");
+                    Li("t3", p.Type.MaxValue); Line($"blt.t t3, {source}, entry_range");
+                    Move(R(p.Name), source);
+                }
+            }
             Li("t0", budget); Li("a0", 0); Li("a2", 0); Jump(labels[program.Entry]);
             foreach (var (name, block) in program.Blocks)
             {
@@ -129,6 +152,11 @@ public static class NativeRebel6Backend
             foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7),("invalid_enum",13)})
             {
                 Line(label+":");Li("a2",status);Li("a1",0);Jump("finish");
+            }
+            if (registerEntry)
+            {
+                Line("entry_count:"); Li("a2", RegisterEntryAbi.ArgumentCountStatus); Li("a1", 0); Jump("finish");
+                Line("entry_range:"); Li("a2", RegisterEntryAbi.ArgumentRangeStatus); Li("a1", 0); Jump("finish");
             }
             Line("overflow:"); Li("a2",1); Li("a1",0); Jump("finish");
             Line("limit:"); Li("a2",2); Li("a1",0);

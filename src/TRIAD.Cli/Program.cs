@@ -6,7 +6,7 @@ using Triad.Tir.Text;
 
 if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-csharp" or "emit-llvm" or "build"))
 {
-    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction] [--max-input-text-scalars N] [--json-diagnostics] [-- arg1 arg2 ...]");
+    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction] [--max-input-text-scalars N] [--json-diagnostics] [--register-entry] [--native-entry] [-- arg1 arg2 ...]");
     return 2;
 }
 // Only options before the separator can enable diagnostics. Runtime values
@@ -25,12 +25,22 @@ try
     TriadTarget? requested=null;
     string? output=null;
     string? floatFormat=null;
-    bool hasLimit=false,tir=false,hasCells=false,hasAllocations=false,hasText=false,hasDiagnostics=false;
+    bool hasLimit=false,tir=false,hasCells=false,hasAllocations=false,hasText=false,hasDiagnostics=false,registerEntry=false,nativeEntry=false;
     long maxCells=1_000_000,maxAllocations=10_000,maxTextScalars=1_000_000;
     if(separator>=0&&args[0]!="run")throw new ArgumentException("Runtime arguments are supported only by run.");
     for(int i=2;i<optionEnd;i++)
     {
-        if(args[i]=="--json-diagnostics")
+        if(args[i]=="--native-entry")
+        {
+            if(nativeEntry)throw new ArgumentException("Specify --native-entry only once.");
+            nativeEntry=true;
+        }
+        else if(args[i]=="--register-entry")
+        {
+            if(registerEntry)throw new ArgumentException("Specify --register-entry only once.");
+            registerEntry=true;
+        }
+        else if(args[i]=="--json-diagnostics")
         {
             if(hasDiagnostics)throw new ArgumentException("Specify --json-diagnostics only once.");
             hasDiagnostics=true;
@@ -75,6 +85,10 @@ try
             hasLimit=true;
         }
     }
+    if(nativeEntry&&args[0] is not ("build" or "emit-csharp"))
+        throw new ArgumentException("--native-entry requires build or emit-csharp.");
+    if(registerEntry&&args[0] is not ("emit-native" or "emit-r2r"))
+        throw new ArgumentException("--register-entry requires emit-native or emit-r2r.");
     if(hasText&&args[0]!="run")throw new ArgumentException("--max-input-text-scalars is supported only by run.");
     if(floatFormat is not null&&args[0]!="run")throw new ArgumentException("--float-format is supported only by run.");
     if(limit<1)throw new ArgumentException("max-steps must be positive.");
@@ -91,6 +105,24 @@ try
     var selected=TriadTargets.Resolve(compilation,requested);
     if((hasCells||hasAllocations)&&selected is not (null or TriadTarget.MacOS_ARM64))
         throw new NotSupportedException("Memory budgets apply to the interpreter and MacOS_ARM64.");
+    if(registerEntry)
+    {
+        Console.Write(args[0]=="emit-native"
+            ? NativeRebel6Backend.EmitRegisterEntry(compilation.Validated,limit)
+            : R2RBackend.EmitRegisterEntry(compilation.Validated,limit));
+        return 0;
+    }
+    if(nativeEntry)
+    {
+        if(selected!=TriadTarget.MacOS_ARM64)throw new ArgumentException("--native-entry requires MacOS_ARM64.");
+        if(args[0]=="emit-csharp")Console.Write(NativeAotBackend.EmitCSharp(compilation.Validated,limit,maxCells,maxAllocations,withEntry:true));
+        else
+        {
+            MacOSArm64Backend.Build(compilation.Validated,output!,limit,maxCells,maxAllocations,withEntry:true);
+            Console.WriteLine($"Built {Path.GetFullPath(output!)} for MacOS_ARM64.");
+        }
+        return 0;
+    }
     TriadTargets.Validate(compilation,selected,limit);
     switch(args[0])
     {

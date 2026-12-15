@@ -30,13 +30,13 @@ public static class MacOSArm64Backend
         args.AddRange([input,"-o",output]);Clang(args);
         return File.ReadAllText(output);
     }
-    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
+    public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
-        program.RequireParameterlessEntry("MacOS_ARM64");
-        if(NativeAotBackend.RequiresNativeAot(program))
+        if(!withEntry)program.RequireParameterlessEntry("MacOS_ARM64");
+        if(withEntry||NativeAotBackend.RequiresNativeAot(program))
         {
-            NativeAotBackend.Build(program,output,maxInstructions,maxCells,maxAllocations);return;
+            NativeAotBackend.Build(program,output,maxInstructions,maxCells,maxAllocations,withEntry);return;
         }
         string source=EmitC(program,maxInstructions,maxCells,maxAllocations);
         output=Path.GetFullPath(output);

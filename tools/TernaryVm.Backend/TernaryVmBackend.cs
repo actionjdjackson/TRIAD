@@ -14,13 +14,14 @@ public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        validated.RequireParameterlessEntry("TernaryVM");
+        if (monitorEntry) RegisterEntryAbi.Validate(validated, "TernaryVM monitor");
+        else validated.RequireParameterlessEntry("TernaryVM");
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
             throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program = validated.Program;
@@ -435,6 +436,23 @@ public static class TernaryVmBackend
             Line("LI r0, 0");
             foreach (var literal in literals) Store(literal.Dest!);
         }
+        if (monitorEntry)
+        {
+            // SYS 1 reads a signed decimal into r0, reports transport status in r1.
+            // Count first, then one value per line. Frame initialization is not a TIR step.
+            void Read() { Line("SYS 1"); Line("BRP r1, entry_parse"); }
+            Read(); Line($"LI r2, {validated.EntryParameters.Count}"); Line("CMP r2, r0, r2");
+            Line("BRN r2, entry_count"); Line("BRP r2, entry_count");
+            foreach (var p in validated.EntryParameters)
+            {
+                Read();
+                Line($"LI r2, {p.Type.MinValue.ToString(CultureInfo.InvariantCulture)}");
+                Line("CMP r2, r0, r2"); Line("BRN r2, entry_range");
+                Line($"LI r2, {p.Type.MaxValue.ToString(CultureInfo.InvariantCulture)}");
+                Line("CMP r2, r0, r2"); Line("BRP r2, entry_range");
+                Store(p.Name);
+            }
+        }
         Line($"BR {labels[program.Entry]}");
         foreach (var (name, block) in program.Blocks)
         {
@@ -694,6 +712,16 @@ public static class TernaryVmBackend
         }
         if (frame != 0) Line($"ADJSP {frame}");
         Line("HALT");
+        if (monitorEntry)
+        {
+            foreach (var (label, status) in new[] { ("entry_parse", RegisterEntryAbi.ArgumentParseStatus),
+                ("entry_count", RegisterEntryAbi.ArgumentCountStatus), ("entry_range", RegisterEntryAbi.ArgumentRangeStatus) })
+            {
+                Line(label + ":");
+                if (frame != 0) Line($"ADJSP {frame}");
+                Line($"LI r0, {status}"); Line("SYS 3");
+            }
+        }
         if (usesBuffers)
         {
             Line("buffer_size_error:"); Line("TRAP 10");

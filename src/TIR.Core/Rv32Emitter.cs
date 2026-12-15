@@ -13,14 +13,17 @@ internal static class Rv32Emitter
     private const int BufferArenaWords=BufferArenaBytes/4;
 
     internal static string Emit(ValidatedProgram validated,int maxInstructions,Rebel6CompatArtifact? oracle=null,
-        long maxCells=6_384,long maxAllocations=10_000)
+        long maxCells=6_384,long maxAllocations=10_000,bool registerEntry=false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        validated.RequireParameterlessEntry("RV32I");
+        if(registerEntry) RegisterEntryAbi.Validate(validated,"R2R/RV32I");
+        else validated.RequireParameterlessEntry("RV32I");
         if(maxInstructions is <1 or >1_000_000)throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program=validated.Program;
         bool hasMemory=program.Blocks.Values.SelectMany(block=>block.Instructions)
             .Any(instruction=>instruction is AllocOp or LengthOp or LoadOp or StoreOp or BufferCopyOp or BufferConcatOp or BufferSliceOp);
+        if(registerEntry && hasMemory)
+            throw new NotSupportedException("UnsupportedEntryTarget: experimental R2R register entry does not yet support buffer operations.");
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
         if(maxAllocations>BufferArenaWords)
@@ -46,6 +49,8 @@ internal static class Rv32Emitter
         foreach(var block in program.Blocks.Values)
             if(block.Terminator is not (Return or ReturnVoid or Branch or Switch3))throw new NotSupportedException("RV32I backend requires scalar value returns.");
         int[] available=[5,6,7,8,9,12,13,15,16,17,18,19,20,21,22,23,24,25,26,27];
+        // Reserve the incoming bank until all parameter homes have been written.
+        if(registerEntry)available=available.Where(r=>r is <10 or >14).ToArray();
         var definitions=new List<string>();
         var types=new Dictionary<string,TirType>();
         var labels=program.Blocks.Keys.Select((name,index)=>(name,label:"block"+index)).ToDictionary(p=>p.name,p=>p.label,StringComparer.Ordinal);
@@ -313,6 +318,18 @@ internal static class Rv32Emitter
             Li("t0",maxAllocations);Line($"    sw t0, {BufferControlOffset+8}(sp)");
         }
         else if(frame!=0)Line($"    addi sp, sp, -{frame}");
+        if(registerEntry)
+        {
+            var parameters=validated.EntryParameters;
+            Li("t3",parameters.Count);Line("    bne a4, t3, entry_count");
+            for(int i=0;i<parameters.Count;i++)
+            {
+                var p=parameters[i];string source=$"a{i}";
+                Li("t3",p.Type.MinValue);Line($"    blt {source}, t3, entry_range");
+                Li("t3",p.Type.MaxValue);Line($"    blt t3, {source}, entry_range");
+                Move(registers[p.Name],source);
+            }
+        }
         Jump(labels[program.Entry]);
         foreach(var (name,block) in program.Blocks)
         {
@@ -447,6 +464,11 @@ internal static class Rv32Emitter
         }
         foreach(var (label,status) in new[]{("overflow",1),("limit",2),("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7),("invalid_allocation_size",8),("memory_limit",9),("out_of_bounds",10),("invalid_enum",13)})
         {Line(label+":");Li("a1",status);Li("a4",0);Jump("verify");}
+        if(registerEntry)
+        {
+            Line("entry_count:");Li("a1",RegisterEntryAbi.ArgumentCountStatus);Li("a4",0);Jump("verify");
+            Line("entry_range:");Li("a1",RegisterEntryAbi.ArgumentRangeStatus);Li("a4",0);Jump("verify");
+        }
         Line("verify:");
         if(reservedFrame>2047){Li("t0",reservedFrame);Line("    add sp, sp, t0");}
         else if(reservedFrame!=0)Line($"    addi sp, sp, {reservedFrame}");
