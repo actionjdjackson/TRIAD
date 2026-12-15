@@ -1038,10 +1038,14 @@ public static partial class TriadCompiler
             if(main is not null&&topLevelStatements.Count!=0)
                 throw Error(topLevelStatements[0].At,"Executable top-level statements and explicit main are mutually exclusive.");
             if(main is null&&topLevelStatements.Count==0)
-                throw Error(tokens[^1],"A parameterless, nongeneric main function or executable top-level statements are required.");
+                throw Error(tokens[^1],"A nongeneric main function or executable top-level statements are required.");
             if(main is not null)
             {
-                if(main.Parameters.Length!=0||main.TypeParameters.Length!=0)throw Error(main.At,"A parameterless, nongeneric main function is required.");
+                if(main.TypeParameters.Length!=0)throw Error(main.At,"A nongeneric main function is required.");
+                // Reject source-only identity before enum erasure or struct flattening.
+                foreach(var parameter in main.Parameters)
+                    if(parameter.Nominal is not null||parameter.Constraint is not null||!parameter.Type.IsValid)
+                        throw Error(main.At,$"UnsupportedEntryType: main parameter '{parameter.Name}' must be a numeric, text, or one-dimensional value array type; found {parameter.Nominal?.At.Text??parameter.Type.ToString()}.");
                 if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
                 if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");
             }
@@ -1056,7 +1060,18 @@ public static partial class TriadCompiler
             returnType=main?.ReturnType??TirType.Void;returnNominal=main?.ReturnNominal;returnConstraint=main?.ReturnConstraint;
             returnJoin=null;activeAlgebra=main?.Algebra??entryAlgebra;activeRounding=main?.Rounding??entryRounding;
             int workBeforeEntry=work;
-            var result=Lower(main?.Body??topLevelStatements,new(StringComparer.Ordinal),NewBlock());
+            var entry=NewBlock();
+            var entryEnv=new Dictionary<string,Binding>(StringComparer.Ordinal);
+            if(main is not null)
+                foreach(var parameter in main.Parameters)
+                {
+                    // The public invocation binder has already constructed independent
+                    // buffers. Do not emit placeholder constants or copy those buffers
+                    // again. Source parameters are immutable, as in ordinary functions.
+                    string value=AddValueParameters(entry,parameter.Type);
+                    entryEnv.Add(parameter.Name,new(parameter.Type,false,value));
+                }
+            var result=Lower(main?.Body??topLevelStatements,entryEnv,entry);
             if(implicitEntry&&deferredEntryLiteral)
             {
                 if(!implicitReturnSeen)returnType=TirType.Ti(12);
@@ -1070,10 +1085,15 @@ public static partial class TriadCompiler
                 if(returnType!=TirType.Void)throw Error(main?.At??topLevelStatements[0].At,"Not every path returns a value.");
                 result.End.Terminator="ret";
             }
-            var output=new StringBuilder($"func @main() -> {returnType} {{\n");
+            // Preserve the exact legacy output for zero-argument programs, including
+            // implicit-entry inference that may have rebuilt the block list.
+            var signature=blocks[0].Parameters;
+            var output=new StringBuilder($"func @main({string.Join(", ",signature)}) -> {returnType} {{\n");
             foreach(var b in blocks)
             {
-                output.AppendLine($"{b.Name}({string.Join(", ",b.Parameters)}):");
+                output.AppendLine(b==blocks[0]&&signature.Count!=0
+                    ?$"{b.Name}:"
+                    :$"{b.Name}({string.Join(", ",b.Parameters)}):");
                 foreach(string instruction in b.Instructions)output.AppendLine("    "+instruction);
                 output.AppendLine("    "+(b.Terminator??throw new InvalidOperationException("Unterminated compiler block.")));
             }
