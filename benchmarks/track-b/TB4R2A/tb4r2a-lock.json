@@ -1,0 +1,27 @@
+{
+  "version": "TB4R2A-v1.1-engineering-candidate",
+  "package": {
+    "README.md": "4a341226e80e83b1e4f05736f5f2ae2c24e8c8ddb759f702f8056cb96615b61b",
+    "accounting-amendment.md": "ccb43f148b6cf6dcfcf0dda675b5b5a56aae2a48bbc62fe9d3038705fd768431",
+    "accounting-manifest.json": "97ada7973c19d621a934528d8da37fc1b3edcea65873f4a0f6904e4e1fe1213e",
+    "build_accounting.py": "fdaf44aa651c4a3c59027b2089fab63875bef9d621b46d336f62e4f995b39177",
+    "run_tb4r2a.py": "290da5f48ad85c36b53552c0e28d82a180cc92e911aa02fe1748a1a55d4cd7a4"
+  },
+  "prior": {
+    "TB4/tb4-lock.json": "a230b82b78ca0d9f36325286f4608f8e34eac9ee3bba198318db8a7f4991efe6",
+    "TB4/verify_tb4_portable.py": "f5d1c8ed63d3c9b6ecdc7727a0f4e324da7e3b89a372f63933fbd62eff496ef8",
+    "TB4/accounting-manifest.json": "ec02567dddfe4c3bd2e212f468f2acd7e983303a2807817f8ee0fe7d82cfa1cc",
+    "TB4R1/README.md": "7364663dce3af48d2e0aa1d805b210b2043ff8c95871f1dad6dee48a8fe542b6",
+    "TB4R1/review-report.md": "c9d7ddf0ada0c4fed38020cf318390cd6f694053c4f94dc69314d0a5c757b33d",
+    "TB4R1/review-sensitivities.json": "8b4a8240068410cb80b273a4a689ed6a67a8d5b3ce1cc40aff8b7518e8817984",
+    "TB4R1/review_tb4.py": "f14c417adf295e8ea036bca97910de0a5cd21cb4e89bee1e5391e0e38ae50728",
+    "TB4R1/validation.log": "ac8e44a4af19f12f3bd110a27175f0eec10b96c3f3a05418ab62889ebcc25c7d",
+    "results/tb4-full-r1/comparisons.json": "6d0b7a8937dc1bc8215496b8e746d8a63075972fb173a36c903707048ba26a22",
+    "results/tb4-full-r1/environment.json": "092e364e462b2aee9bf08c9ecc092c2d8f28705a5869631f324aa2890ed15100",
+    "results/tb4-full-r1/result-lock.json": "9be0b80bb96b92069d08188dbd6c2a50121b0e2ef2c6261cb543331d3d0492ff",
+    "results/tb4-full-r1/source-metrics.csv": "fa55613fbf699d3b3a9ef8879ab72669f2d2e94d276699327c20e1c59aa2b904",
+    "results/tb4-full-r1/source-metrics.json": "b80d93afa4e0cfb0179157056d5ae1741b5abd3bdc24eb2c1f7270f58ec6da61",
+    "results/tb4-full-r1/static-review.json": "871aaafd3e95300d3579a2d7017ce851e44996251ef82f387a16da50d6c126a0",
+    "results/tb4-full-r1/token-evidence.json": "4aa6c113b3031091140023e1a196241c5099110e92a65e5c4f87819f0c1f759c"
+  }
+}

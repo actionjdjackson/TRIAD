@@ -1,0 +1,10 @@
+{
+  "input_lock": "a65cd9192e611b56a58c82b8b7e49d5ee5245694fb7d7747dc4760bcc2faf100",
+  "files": {
+    "comparisons.json": "379b6d03edff6869273e34ed259b4acf0c560381937c940683a1e6dc79591e3d",
+    "environment.json": "06effbc3b70c975ff8455ca721cc43a53e12d667c2fe5c375ead3d65ec378eb0",
+    "source-metrics.csv": "dcdfa96e0ccb2b4c98f9e931523d583cf354872bc246dd200c022031c512c85e",
+    "source-metrics.json": "ff23fd15eefdfc7a84658ec94824ad3b66f3fae753539e13f7c497c782b17fc5",
+    "static-review.json": "871aaafd3e95300d3579a2d7017ce851e44996251ef82f387a16da50d6c126a0"
+  }
+}

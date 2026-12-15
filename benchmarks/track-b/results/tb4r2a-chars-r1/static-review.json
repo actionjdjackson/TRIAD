@@ -1,0 +1,44 @@
+[
+  {
+    "language": "triad",
+    "supported_pass": 21,
+    "unsupported": 0,
+    "failed": 0,
+    "scope": "Frozen TB2 static rejections"
+  },
+  {
+    "language": "cpp",
+    "supported_pass": 3,
+    "unsupported": 18,
+    "failed": 0,
+    "scope": "Submitted baseline API only"
+  },
+  {
+    "language": "rust",
+    "supported_pass": 3,
+    "unsupported": 18,
+    "failed": 0,
+    "scope": "Submitted baseline API only"
+  },
+  {
+    "language": "swift",
+    "supported_pass": 3,
+    "unsupported": 18,
+    "failed": 0,
+    "scope": "Submitted baseline API only"
+  },
+  {
+    "language": "julia",
+    "supported_pass": 0,
+    "unsupported": 21,
+    "failed": 0,
+    "scope": "Submitted baseline API only"
+  },
+  {
+    "language": "python",
+    "supported_pass": 0,
+    "unsupported": 21,
+    "failed": 0,
+    "scope": "Submitted baseline API only"
+  }
+]

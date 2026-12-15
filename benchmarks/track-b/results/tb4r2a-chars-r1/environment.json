@@ -1,0 +1,9 @@
+{
+  "study": "TB4R2A-v1.1-engineering-candidate",
+  "accounting_sha256": "97ada7973c19d621a934528d8da37fc1b3edcea65873f4a0f6904e4e1fe1213e",
+  "python": "3.12.8 (main, Dec  3 2024, 18:42:41) [Clang 16.0.0 (clang-1600.0.26.4)]",
+  "token_status": "not_measured",
+  "publication": "Internal engineering candidate; no publication approval",
+  "evidence": "Historical archived runs verified, not reexecuted",
+  "statistics": "50-digit Decimal log/exp"
+}
