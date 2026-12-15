@@ -1,0 +1,5522 @@
+[
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 22,
+    "ratios": {
+      "B01": 0.6,
+      "B02": 0.5,
+      "B03": 2.1818181818181817
+    },
+    "geomean": 0.8682536221432401,
+    "aggregate_ratio": 1.3636363636363635,
+    "leave_one_out_min": 0.5477225575051662,
+    "leave_one_out_max": 1.1441551070947107
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 26,
+    "ratios": {
+      "B01": 0.75,
+      "B02": 0.375,
+      "B03": 1.7142857142857142
+    },
+    "geomean": 0.7841369378620653,
+    "aggregate_ratio": 1.1538461538461537,
+    "leave_one_out_min": 0.5303300858899107,
+    "leave_one_out_max": 1.1338934190276817
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 26,
+    "ratios": {
+      "B01": 0.6,
+      "B02": 0.42857142857142855,
+      "B03": 1.7142857142857142
+    },
+    "geomean": 0.7610605729222291,
+    "aggregate_ratio": 1.1538461538461537,
+    "leave_one_out_min": 0.50709255283711,
+    "leave_one_out_max": 1.0141851056742197
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 33,
+    "ratios": {
+      "B01": 0.6,
+      "B02": 0.25,
+      "B03": 1.5
+    },
+    "geomean": 0.60822019955734,
+    "aggregate_ratio": 0.9090909090909091,
+    "leave_one_out_min": 0.3872983346207417,
+    "leave_one_out_max": 0.9486832980505138
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 23,
+    "ratios": {
+      "B01": 0.75,
+      "B02": 0.42857142857142855,
+      "B03": 2.0
+    },
+    "geomean": 0.8630543739971821,
+    "aggregate_ratio": 1.3043478260869565,
+    "leave_one_out_min": 0.5669467095138409,
+    "leave_one_out_max": 1.224744871391589
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 955,
+    "ratios": {
+      "B01": 0.40764331210191085,
+      "B02": 0.25588235294117645,
+      "B03": 1.0720524017467248
+    },
+    "geomean": 0.4817764388120303,
+    "aggregate_ratio": 0.6722513089005235,
+    "leave_one_out_min": 0.3229686205521695,
+    "leave_one_out_max": 0.6610710943573643
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1023,
+    "ratios": {
+      "B01": 0.32323232323232326,
+      "B02": 0.26047904191616766,
+      "B03": 1.0
+    },
+    "geomean": 0.43829097009253093,
+    "aggregate_ratio": 0.6275659824046921,
+    "leave_one_out_min": 0.29016417055159066,
+    "leave_one_out_max": 0.5685352436149612
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1015,
+    "ratios": {
+      "B01": 0.3368421052631579,
+      "B02": 0.3372093023255814,
+      "B03": 0.8659611992945326
+    },
+    "geomean": 0.46160954912005886,
+    "aggregate_ratio": 0.632512315270936,
+    "leave_one_out_min": 0.33702565378568666,
+    "leave_one_out_max": 0.5403796552935104
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 773,
+    "ratios": {
+      "B01": 0.5470085470085471,
+      "B02": 0.3782608695652174,
+      "B03": 1.1525821596244132
+    },
+    "geomean": 0.6201343773740248,
+    "aggregate_ratio": 0.8305304010349288,
+    "leave_one_out_min": 0.45487572879970095,
+    "leave_one_out_max": 0.7940228538550534
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 776,
+    "ratios": {
+      "B01": 0.3950617283950617,
+      "B02": 0.3175182481751825,
+      "B03": 1.4441176470588235
+    },
+    "geomean": 0.5658205824662745,
+    "aggregate_ratio": 0.8273195876288659,
+    "leave_one_out_min": 0.3541741209081484,
+    "leave_one_out_max": 0.7553248398224889
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 775,
+    "ratios": {
+      "B01": 0.45871559633027525,
+      "B02": 0.24344569288389514,
+      "B03": 0.8897243107769424
+    },
+    "geomean": 0.46316281663800585,
+    "aggregate_ratio": 0.6064516129032258,
+    "leave_one_out_min": 0.3341741105849958,
+    "leave_one_out_max": 0.6388508572331951
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 792,
+    "ratios": {
+      "B01": 0.32679738562091504,
+      "B02": 0.2480916030534351,
+      "B03": 0.9416445623342176
+    },
+    "geomean": 0.4242213749516897,
+    "aggregate_ratio": 0.5934343434343434,
+    "leave_one_out_min": 0.2847379273513882,
+    "leave_one_out_max": 0.554731449581663
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 780,
+    "ratios": {
+      "B01": 0.37037037037037035,
+      "B02": 0.3170731707317073,
+      "B03": 0.8068181818181818
+    },
+    "geomean": 0.455886924306601,
+    "aggregate_ratio": 0.6025641025641025,
+    "leave_one_out_min": 0.34268718633530804,
+    "leave_one_out_max": 0.5466457251470542
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 571,
+    "ratios": {
+      "B01": 0.5376344086021505,
+      "B02": 0.42483660130718953,
+      "B03": 1.0923076923076922
+    },
+    "geomean": 0.62953226153016,
+    "aggregate_ratio": 0.8231173380035026,
+    "leave_one_out_min": 0.4779192137760716,
+    "leave_one_out_max": 0.7663303466295889
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 576,
+    "ratios": {
+      "B01": 0.42735042735042733,
+      "B02": 0.32663316582914576,
+      "B03": 1.3653846153846154
+    },
+    "geomean": 0.5754838529860334,
+    "aggregate_ratio": 0.8159722222222222,
+    "leave_one_out_min": 0.3736131997185169,
+    "leave_one_out_max": 0.7638702107572426
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 317,
+    "ratios": {
+      "B01": 0.6904761904761905,
+      "B02": 0.2905982905982906,
+      "B03": 0.9810126582278481
+    },
+    "geomean": 0.5817085645504383,
+    "aggregate_ratio": 0.6876971608832808,
+    "leave_one_out_min": 0.44794106827930014,
+    "leave_one_out_max": 0.823022407387603
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 342,
+    "ratios": {
+      "B01": 0.46774193548387094,
+      "B02": 0.2982456140350877,
+      "B03": 0.9337349397590361
+    },
+    "geomean": 0.5069144384473814,
+    "aggregate_ratio": 0.6374269005847953,
+    "leave_one_out_min": 0.3734996395692337,
+    "leave_one_out_max": 0.6608683590185016
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 310,
+    "ratios": {
+      "B01": 0.5576923076923077,
+      "B02": 0.3953488372093023,
+      "B03": 0.9011627906976745
+    },
+    "geomean": 0.5835249863239544,
+    "aggregate_ratio": 0.7032258064516129,
+    "leave_one_out_min": 0.4695561791380519,
+    "leave_one_out_max": 0.7089228140994097
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 219,
+    "ratios": {
+      "B01": 0.7073170731707317,
+      "B02": 0.53125,
+      "B03": 1.3596491228070176
+    },
+    "geomean": 0.7994291443045253,
+    "aggregate_ratio": 0.9954337899543378,
+    "leave_one_out_min": 0.6129944495033794,
+    "leave_one_out_max": 0.9806645900016031
+  },
+  {
+    "configuration": "task",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 227,
+    "ratios": {
+      "B01": 0.7631578947368421,
+      "B02": 0.44155844155844154,
+      "B03": 1.3839285714285714
+    },
+    "geomean": 0.7754826568455881,
+    "aggregate_ratio": 0.960352422907489,
+    "leave_one_out_min": 0.5804987602596764,
+    "leave_one_out_max": 1.0276945144533924
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 22,
+    "ratios": {
+      "B01": 0.6,
+      "B02": 0.5,
+      "B03": 2.1818181818181817
+    },
+    "geomean": 0.8682536221432401,
+    "aggregate_ratio": 1.3636363636363635,
+    "leave_one_out_min": 0.5477225575051662,
+    "leave_one_out_max": 1.1441551070947107
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 26,
+    "ratios": {
+      "B01": 0.75,
+      "B02": 0.375,
+      "B03": 1.7142857142857142
+    },
+    "geomean": 0.7841369378620653,
+    "aggregate_ratio": 1.1538461538461537,
+    "leave_one_out_min": 0.5303300858899107,
+    "leave_one_out_max": 1.1338934190276817
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 26,
+    "ratios": {
+      "B01": 0.6,
+      "B02": 0.42857142857142855,
+      "B03": 1.7142857142857142
+    },
+    "geomean": 0.7610605729222291,
+    "aggregate_ratio": 1.1538461538461537,
+    "leave_one_out_min": 0.50709255283711,
+    "leave_one_out_max": 1.0141851056742197
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 33,
+    "ratios": {
+      "B01": 0.6,
+      "B02": 0.25,
+      "B03": 1.5
+    },
+    "geomean": 0.60822019955734,
+    "aggregate_ratio": 0.9090909090909091,
+    "leave_one_out_min": 0.3872983346207417,
+    "leave_one_out_max": 0.9486832980505138
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 23,
+    "ratios": {
+      "B01": 0.75,
+      "B02": 0.42857142857142855,
+      "B03": 2.0
+    },
+    "geomean": 0.8630543739971821,
+    "aggregate_ratio": 1.3043478260869565,
+    "leave_one_out_min": 0.5669467095138409,
+    "leave_one_out_max": 1.224744871391589
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 955,
+    "ratios": {
+      "B01": 0.40764331210191085,
+      "B02": 0.25588235294117645,
+      "B03": 1.0720524017467248
+    },
+    "geomean": 0.4817764388120303,
+    "aggregate_ratio": 0.6722513089005235,
+    "leave_one_out_min": 0.3229686205521695,
+    "leave_one_out_max": 0.6610710943573643
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1023,
+    "ratios": {
+      "B01": 0.32323232323232326,
+      "B02": 0.26047904191616766,
+      "B03": 1.0
+    },
+    "geomean": 0.43829097009253093,
+    "aggregate_ratio": 0.6275659824046921,
+    "leave_one_out_min": 0.29016417055159066,
+    "leave_one_out_max": 0.5685352436149612
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1015,
+    "ratios": {
+      "B01": 0.3368421052631579,
+      "B02": 0.3372093023255814,
+      "B03": 0.8659611992945326
+    },
+    "geomean": 0.46160954912005886,
+    "aggregate_ratio": 0.632512315270936,
+    "leave_one_out_min": 0.33702565378568666,
+    "leave_one_out_max": 0.5403796552935104
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 773,
+    "ratios": {
+      "B01": 0.5470085470085471,
+      "B02": 0.3782608695652174,
+      "B03": 1.1525821596244132
+    },
+    "geomean": 0.6201343773740248,
+    "aggregate_ratio": 0.8305304010349288,
+    "leave_one_out_min": 0.45487572879970095,
+    "leave_one_out_max": 0.7940228538550534
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 776,
+    "ratios": {
+      "B01": 0.3950617283950617,
+      "B02": 0.3175182481751825,
+      "B03": 1.4441176470588235
+    },
+    "geomean": 0.5658205824662745,
+    "aggregate_ratio": 0.8273195876288659,
+    "leave_one_out_min": 0.3541741209081484,
+    "leave_one_out_max": 0.7553248398224889
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 775,
+    "ratios": {
+      "B01": 0.45871559633027525,
+      "B02": 0.24344569288389514,
+      "B03": 0.8897243107769424
+    },
+    "geomean": 0.46316281663800585,
+    "aggregate_ratio": 0.6064516129032258,
+    "leave_one_out_min": 0.3341741105849958,
+    "leave_one_out_max": 0.6388508572331951
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 792,
+    "ratios": {
+      "B01": 0.32679738562091504,
+      "B02": 0.2480916030534351,
+      "B03": 0.9416445623342176
+    },
+    "geomean": 0.4242213749516897,
+    "aggregate_ratio": 0.5934343434343434,
+    "leave_one_out_min": 0.2847379273513882,
+    "leave_one_out_max": 0.554731449581663
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 780,
+    "ratios": {
+      "B01": 0.37037037037037035,
+      "B02": 0.3170731707317073,
+      "B03": 0.8068181818181818
+    },
+    "geomean": 0.455886924306601,
+    "aggregate_ratio": 0.6025641025641025,
+    "leave_one_out_min": 0.34268718633530804,
+    "leave_one_out_max": 0.5466457251470542
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 571,
+    "ratios": {
+      "B01": 0.5376344086021505,
+      "B02": 0.42483660130718953,
+      "B03": 1.0923076923076922
+    },
+    "geomean": 0.62953226153016,
+    "aggregate_ratio": 0.8231173380035026,
+    "leave_one_out_min": 0.4779192137760716,
+    "leave_one_out_max": 0.7663303466295889
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 576,
+    "ratios": {
+      "B01": 0.42735042735042733,
+      "B02": 0.32663316582914576,
+      "B03": 1.3653846153846154
+    },
+    "geomean": 0.5754838529860334,
+    "aggregate_ratio": 0.8159722222222222,
+    "leave_one_out_min": 0.3736131997185169,
+    "leave_one_out_max": 0.7638702107572426
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 317,
+    "ratios": {
+      "B01": 0.6904761904761905,
+      "B02": 0.2905982905982906,
+      "B03": 0.9810126582278481
+    },
+    "geomean": 0.5817085645504383,
+    "aggregate_ratio": 0.6876971608832808,
+    "leave_one_out_min": 0.44794106827930014,
+    "leave_one_out_max": 0.823022407387603
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 342,
+    "ratios": {
+      "B01": 0.46774193548387094,
+      "B02": 0.2982456140350877,
+      "B03": 0.9337349397590361
+    },
+    "geomean": 0.5069144384473814,
+    "aggregate_ratio": 0.6374269005847953,
+    "leave_one_out_min": 0.3734996395692337,
+    "leave_one_out_max": 0.6608683590185016
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 310,
+    "ratios": {
+      "B01": 0.5576923076923077,
+      "B02": 0.3953488372093023,
+      "B03": 0.9011627906976745
+    },
+    "geomean": 0.5835249863239544,
+    "aggregate_ratio": 0.7032258064516129,
+    "leave_one_out_min": 0.4695561791380519,
+    "leave_one_out_max": 0.7089228140994097
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 219,
+    "ratios": {
+      "B01": 0.7073170731707317,
+      "B02": 0.53125,
+      "B03": 1.3596491228070176
+    },
+    "geomean": 0.7994291443045253,
+    "aggregate_ratio": 0.9954337899543378,
+    "leave_one_out_min": 0.6129944495033794,
+    "leave_one_out_max": 0.9806645900016031
+  },
+  {
+    "configuration": "task",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 227,
+    "ratios": {
+      "B01": 0.7631578947368421,
+      "B02": 0.44155844155844154,
+      "B03": 1.3839285714285714
+    },
+    "geomean": 0.7754826568455881,
+    "aggregate_ratio": 0.960352422907489,
+    "leave_one_out_min": 0.5804987602596764,
+    "leave_one_out_max": 1.0276945144533924
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 69,
+    "ratios": {
+      "B01": 0.2,
+      "B02": 0.1,
+      "B03": 1.0
+    },
+    "geomean": 0.27144176165949074,
+    "aggregate_ratio": 0.43478260869565216,
+    "leave_one_out_min": 0.14142135623730953,
+    "leave_one_out_max": 0.447213595499958
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 72,
+    "ratios": {
+      "B01": 0.1875,
+      "B02": 0.09375,
+      "B03": 1.0
+    },
+    "geomean": 0.260010477881488,
+    "aggregate_ratio": 0.4166666666666667,
+    "leave_one_out_min": 0.13258252147247765,
+    "leave_one_out_max": 0.4330127018922193
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 64,
+    "ratios": {
+      "B01": 0.21428571428571427,
+      "B02": 0.10714285714285714,
+      "B03": 1.0909090909090908
+    },
+    "geomean": 0.292582491898085,
+    "aggregate_ratio": 0.46875,
+    "leave_one_out_min": 0.15152288168283162,
+    "leave_one_out_max": 0.4834937784152281
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 77,
+    "ratios": {
+      "B01": 0.1875,
+      "B02": 0.08571428571428572,
+      "B03": 0.9230769230769231
+    },
+    "geomean": 0.24571450363210376,
+    "aggregate_ratio": 0.38961038961038963,
+    "leave_one_out_min": 0.1267731382092775,
+    "leave_one_out_max": 0.41602514716892186
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 48,
+    "ratios": {
+      "B01": 0.3,
+      "B02": 0.14285714285714285,
+      "B03": 1.411764705882353
+    },
+    "geomean": 0.3925803082444868,
+    "aggregate_ratio": 0.625,
+    "leave_one_out_min": 0.20701966780270625,
+    "leave_one_out_max": 0.6507913734559685
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 2437,
+    "ratios": {
+      "B01": 0.12524461839530332,
+      "B02": 0.07952468007312614,
+      "B03": 0.5901442307692307
+    },
+    "geomean": 0.18047057003517042,
+    "aggregate_ratio": 0.2634386540828888,
+    "leave_one_out_min": 0.09979999102588769,
+    "leave_one_out_max": 0.2718683302278552
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 2378,
+    "ratios": {
+      "B01": 0.12284069097888675,
+      "B02": 0.08011049723756906,
+      "B03": 0.6368352788586251
+    },
+    "geomean": 0.1843683054445398,
+    "aggregate_ratio": 0.26997476871320436,
+    "leave_one_out_min": 0.09920095178638756,
+    "leave_one_out_max": 0.27969498689594985
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 2004,
+    "ratios": {
+      "B01": 0.15130023640661938,
+      "B02": 0.10519951632406288,
+      "B03": 0.6511936339522546
+    },
+    "geomean": 0.21803246525570105,
+    "aggregate_ratio": 0.3203592814371258,
+    "leave_one_out_min": 0.12616145088612737,
+    "leave_one_out_max": 0.31388811822600376
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1609,
+    "ratios": {
+      "B01": 0.1945288753799392,
+      "B02": 0.1277533039647577,
+      "B03": 0.8196994991652755
+    },
+    "geomean": 0.2731095974748609,
+    "aggregate_ratio": 0.399005593536358,
+    "leave_one_out_min": 0.1576442404477114,
+    "leave_one_out_max": 0.39931844650869874
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1691,
+    "ratios": {
+      "B01": 0.1693121693121693,
+      "B02": 0.1092964824120603,
+      "B03": 0.9497098646034816
+    },
+    "geomean": 0.259993068296207,
+    "aggregate_ratio": 0.37965700768775873,
+    "leave_one_out_min": 0.13603390950559088,
+    "leave_one_out_max": 0.40099555782225577
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 2005,
+    "ratios": {
+      "B01": 0.12224938875305623,
+      "B02": 0.07420091324200913,
+      "B03": 0.4930555555555556
+    },
+    "geomean": 0.16475955152678334,
+    "aggregate_ratio": 0.2344139650872818,
+    "leave_one_out_min": 0.09524188305968218,
+    "leave_one_out_max": 0.24551118159457672
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1892,
+    "ratios": {
+      "B01": 0.1187648456057007,
+      "B02": 0.07497116493656286,
+      "B03": 0.5877483443708609
+    },
+    "geomean": 0.17361657882017578,
+    "aggregate_ratio": 0.24841437632135308,
+    "leave_one_out_min": 0.09436068476102963,
+    "leave_one_out_max": 0.26420416608034686
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1505,
+    "ratios": {
+      "B01": 0.1607717041800643,
+      "B02": 0.10517799352750809,
+      "B03": 0.6163194444444444
+    },
+    "geomean": 0.21843058831932474,
+    "aggregate_ratio": 0.3122923588039867,
+    "leave_one_out_min": 0.13003709186865592,
+    "leave_one_out_max": 0.31478044317054354
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1210,
+    "ratios": {
+      "B01": 0.1937984496124031,
+      "B02": 0.13078470824949698,
+      "B03": 0.7802197802197802
+    },
+    "geomean": 0.2704216183770125,
+    "aggregate_ratio": 0.3884297520661157,
+    "leave_one_out_min": 0.1592038746129094,
+    "leave_one_out_max": 0.38885136461574016
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1292,
+    "ratios": {
+      "B01": 0.17064846416382254,
+      "B02": 0.10833333333333334,
+      "B03": 0.8897243107769424
+    },
+    "geomean": 0.25431578432615487,
+    "aggregate_ratio": 0.3637770897832817,
+    "leave_one_out_min": 0.13596660233704738,
+    "leave_one_out_max": 0.3896538042458982
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 708,
+    "ratios": {
+      "B01": 0.2265625,
+      "B02": 0.10625,
+      "B03": 0.5961538461538461
+    },
+    "geomean": 0.24301053733359748,
+    "aggregate_ratio": 0.307909604519774,
+    "leave_one_out_min": 0.15515239484133012,
+    "leave_one_out_max": 0.3675134089652114
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 815,
+    "ratios": {
+      "B01": 0.16666666666666666,
+      "B02": 0.09090909090909091,
+      "B03": 0.5805243445692884
+    },
+    "geomean": 0.20642335566136485,
+    "aggregate_ratio": 0.2674846625766871,
+    "leave_one_out_min": 0.12309149097933275,
+    "leave_one_out_max": 0.31105314245031307
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 568,
+    "ratios": {
+      "B01": 0.2636363636363636,
+      "B02": 0.1440677966101695,
+      "B03": 0.6981981981981982
+    },
+    "geomean": 0.29820641621836197,
+    "aggregate_ratio": 0.38380281690140844,
+    "leave_one_out_min": 0.1948884553158763,
+    "leave_one_out_max": 0.4290343040718703
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 426,
+    "ratios": {
+      "B01": 0.3333333333333333,
+      "B02": 0.18478260869565216,
+      "B03": 1.0
+    },
+    "geomean": 0.39492377506565923,
+    "aggregate_ratio": 0.5117370892018779,
+    "leave_one_out_min": 0.24818179405135804,
+    "leave_one_out_max": 0.5773502691896257
+  },
+  {
+    "configuration": "typed",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 456,
+    "ratios": {
+      "B01": 0.31868131868131866,
+      "B02": 0.1642512077294686,
+      "B03": 0.9810126582278481
+    },
+    "geomean": 0.371689189107782,
+    "aggregate_ratio": 0.4780701754385965,
+    "leave_one_out_min": 0.22878765586068286,
+    "leave_one_out_max": 0.5591336222828283
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 61,
+    "ratios": {
+      "B01": 0.21428571428571427,
+      "B02": 0.1111111111111111,
+      "B03": 1.2
+    },
+    "geomean": 0.30571070873287987,
+    "aggregate_ratio": 0.4918032786885246,
+    "leave_one_out_min": 0.15430334996209186,
+    "leave_one_out_max": 0.50709255283711
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 72,
+    "ratios": {
+      "B01": 0.1875,
+      "B02": 0.09375,
+      "B03": 1.0
+    },
+    "geomean": 0.260010477881488,
+    "aggregate_ratio": 0.4166666666666667,
+    "leave_one_out_min": 0.13258252147247765,
+    "leave_one_out_max": 0.4330127018922193
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 64,
+    "ratios": {
+      "B01": 0.21428571428571427,
+      "B02": 0.10714285714285714,
+      "B03": 1.0909090909090908
+    },
+    "geomean": 0.292582491898085,
+    "aggregate_ratio": 0.46875,
+    "leave_one_out_min": 0.15152288168283162,
+    "leave_one_out_max": 0.4834937784152281
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 77,
+    "ratios": {
+      "B01": 0.1875,
+      "B02": 0.08571428571428572,
+      "B03": 0.9230769230769231
+    },
+    "geomean": 0.24571450363210376,
+    "aggregate_ratio": 0.38961038961038963,
+    "leave_one_out_min": 0.1267731382092775,
+    "leave_one_out_max": 0.41602514716892186
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 30,
+    "comparator_total": 48,
+    "ratios": {
+      "B01": 0.3,
+      "B02": 0.14285714285714285,
+      "B03": 1.411764705882353
+    },
+    "geomean": 0.3925803082444868,
+    "aggregate_ratio": 0.625,
+    "leave_one_out_min": 0.20701966780270625,
+    "leave_one_out_max": 0.6507913734559685
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 2281,
+    "ratios": {
+      "B01": 0.13034623217922606,
+      "B02": 0.08397683397683398,
+      "B03": 0.6511936339522546
+    },
+    "geomean": 0.19245212395047892,
+    "aggregate_ratio": 0.28145550197281893,
+    "leave_one_out_min": 0.10462343857482759,
+    "leave_one_out_max": 0.2913428162916919
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 2378,
+    "ratios": {
+      "B01": 0.12284069097888675,
+      "B02": 0.08011049723756906,
+      "B03": 0.6368352788586251
+    },
+    "geomean": 0.1843683054445398,
+    "aggregate_ratio": 0.26997476871320436,
+    "leave_one_out_min": 0.09920095178638756,
+    "leave_one_out_max": 0.27969498689594985
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 2004,
+    "ratios": {
+      "B01": 0.15130023640661938,
+      "B02": 0.10519951632406288,
+      "B03": 0.6511936339522546
+    },
+    "geomean": 0.21803246525570105,
+    "aggregate_ratio": 0.3203592814371258,
+    "leave_one_out_min": 0.12616145088612737,
+    "leave_one_out_max": 0.31388811822600376
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1609,
+    "ratios": {
+      "B01": 0.1945288753799392,
+      "B02": 0.1277533039647577,
+      "B03": 0.8196994991652755
+    },
+    "geomean": 0.2731095974748609,
+    "aggregate_ratio": 0.399005593536358,
+    "leave_one_out_min": 0.1576442404477114,
+    "leave_one_out_max": 0.39931844650869874
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1691,
+    "ratios": {
+      "B01": 0.1693121693121693,
+      "B02": 0.1092964824120603,
+      "B03": 0.9497098646034816
+    },
+    "geomean": 0.259993068296207,
+    "aggregate_ratio": 0.37965700768775873,
+    "leave_one_out_min": 0.13603390950559088,
+    "leave_one_out_max": 0.40099555782225577
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1857,
+    "ratios": {
+      "B01": 0.1282051282051282,
+      "B02": 0.07917174177831912,
+      "B03": 0.5495356037151703
+    },
+    "geomean": 0.17734698541424115,
+    "aggregate_ratio": 0.25309639203015616,
+    "leave_one_out_min": 0.10074831663562772,
+    "leave_one_out_max": 0.26543037227790256
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1892,
+    "ratios": {
+      "B01": 0.1187648456057007,
+      "B02": 0.07497116493656286,
+      "B03": 0.5877483443708609
+    },
+    "geomean": 0.17361657882017578,
+    "aggregate_ratio": 0.24841437632135308,
+    "leave_one_out_min": 0.09436068476102963,
+    "leave_one_out_max": 0.26420416608034686
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1505,
+    "ratios": {
+      "B01": 0.1607717041800643,
+      "B02": 0.10517799352750809,
+      "B03": 0.6163194444444444
+    },
+    "geomean": 0.21843058831932474,
+    "aggregate_ratio": 0.3122923588039867,
+    "leave_one_out_min": 0.13003709186865592,
+    "leave_one_out_max": 0.31478044317054354
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1210,
+    "ratios": {
+      "B01": 0.1937984496124031,
+      "B02": 0.13078470824949698,
+      "B03": 0.7802197802197802
+    },
+    "geomean": 0.2704216183770125,
+    "aggregate_ratio": 0.3884297520661157,
+    "leave_one_out_min": 0.1592038746129094,
+    "leave_one_out_max": 0.38885136461574016
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1292,
+    "ratios": {
+      "B01": 0.17064846416382254,
+      "B02": 0.10833333333333334,
+      "B03": 0.8897243107769424
+    },
+    "geomean": 0.25431578432615487,
+    "aggregate_ratio": 0.3637770897832817,
+    "leave_one_out_min": 0.13596660233704738,
+    "leave_one_out_max": 0.3896538042458982
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 668,
+    "ratios": {
+      "B01": 0.23577235772357724,
+      "B02": 0.11147540983606558,
+      "B03": 0.6458333333333334
+    },
+    "geomean": 0.2569986292051322,
+    "aggregate_ratio": 0.3263473053892216,
+    "leave_one_out_min": 0.16211977117320156,
+    "leave_one_out_max": 0.39021743643317247
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 815,
+    "ratios": {
+      "B01": 0.16666666666666666,
+      "B02": 0.09090909090909091,
+      "B03": 0.5805243445692884
+    },
+    "geomean": 0.20642335566136485,
+    "aggregate_ratio": 0.2674846625766871,
+    "leave_one_out_min": 0.12309149097933275,
+    "leave_one_out_max": 0.31105314245031307
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 568,
+    "ratios": {
+      "B01": 0.2636363636363636,
+      "B02": 0.1440677966101695,
+      "B03": 0.6981981981981982
+    },
+    "geomean": 0.29820641621836197,
+    "aggregate_ratio": 0.38380281690140844,
+    "leave_one_out_min": 0.1948884553158763,
+    "leave_one_out_max": 0.4290343040718703
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 426,
+    "ratios": {
+      "B01": 0.3333333333333333,
+      "B02": 0.18478260869565216,
+      "B03": 1.0
+    },
+    "geomean": 0.39492377506565923,
+    "aggregate_ratio": 0.5117370892018779,
+    "leave_one_out_min": 0.24818179405135804,
+    "leave_one_out_max": 0.5773502691896257
+  },
+  {
+    "configuration": "typed",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 218,
+    "comparator_total": 456,
+    "ratios": {
+      "B01": 0.31868131868131866,
+      "B02": 0.1642512077294686,
+      "B03": 0.9810126582278481
+    },
+    "geomean": 0.371689189107782,
+    "aggregate_ratio": 0.4780701754385965,
+    "leave_one_out_min": 0.22878765586068286,
+    "leave_one_out_max": 0.5591336222828283
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 186,
+    "comparator_total": 111,
+    "ratios": {
+      "B01": 1.8333333333333333,
+      "B02": 1.3095238095238095,
+      "B03": 1.9487179487179487
+    },
+    "geomean": 1.672506983045143,
+    "aggregate_ratio": 1.6756756756756757,
+    "leave_one_out_min": 1.5494494670022803,
+    "leave_one_out_max": 1.8901453839981655
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 186,
+    "comparator_total": 116,
+    "ratios": {
+      "B01": 1.896551724137931,
+      "B02": 1.1956521739130435,
+      "B03": 1.853658536585366
+    },
+    "geomean": 1.6138621208087702,
+    "aggregate_ratio": 1.603448275862069,
+    "leave_one_out_min": 1.4887346502855248,
+    "leave_one_out_max": 1.8749824781911881
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 186,
+    "comparator_total": 106,
+    "ratios": {
+      "B01": 2.037037037037037,
+      "B02": 1.3095238095238095,
+      "B03": 2.054054054054054
+    },
+    "geomean": 1.7629556925893402,
+    "aggregate_ratio": 1.7547169811320755,
+    "leave_one_out_min": 1.6332631450203714,
+    "leave_one_out_max": 2.045527849769879
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 186,
+    "comparator_total": 109,
+    "ratios": {
+      "B01": 2.2916666666666665,
+      "B02": 1.1956521739130435,
+      "B03": 1.9487179487179487
+    },
+    "geomean": 1.7478403601687686,
+    "aggregate_ratio": 1.7064220183486238,
+    "leave_one_out_min": 1.5264301005050909,
+    "leave_one_out_max": 2.1132467829886705
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 186,
+    "comparator_total": 70,
+    "ratios": {
+      "B01": 3.4375,
+      "B02": 1.9642857142857142,
+      "B03": 2.923076923076923
+    },
+    "geomean": 2.7024802976947675,
+    "aggregate_ratio": 2.657142857142857,
+    "leave_one_out_min": 2.396196620012273,
+    "leave_one_out_max": 3.169870174483006
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9246,
+    "comparator_total": 4340,
+    "ratios": {
+      "B01": 2.583259911894273,
+      "B02": 1.7402826855123674,
+      "B03": 2.2289316522893166
+    },
+    "geomean": 2.155898043665558,
+    "aggregate_ratio": 2.130414746543779,
+    "leave_one_out_min": 1.9695103862812124,
+    "leave_one_out_max": 2.3995644987604012
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9246,
+    "comparator_total": 4276,
+    "ratios": {
+      "B01": 2.7791469194312794,
+      "B02": 1.7270601987142022,
+      "B03": 2.224503311258278
+    },
+    "geomean": 2.202000159972545,
+    "aggregate_ratio": 2.1623012160898036,
+    "leave_one_out_min": 1.9600640629280774,
+    "leave_one_out_max": 2.486407352938799
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9246,
+    "comparator_total": 3598,
+    "ratios": {
+      "B01": 3.3662456946039034,
+      "B02": 2.1600877192982457,
+      "B03": 2.471670345842531
+    },
+    "geomean": 2.619404576561523,
+    "aggregate_ratio": 2.56976097832129,
+    "leave_one_out_min": 2.3106329782568453,
+    "leave_one_out_max": 2.8844842970923867
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9246,
+    "comparator_total": 2461,
+    "ratios": {
+      "B01": 5.49063670411985,
+      "B02": 3.0276639344262297,
+      "B03": 3.5320715036803363
+    },
+    "geomean": 3.886750124372395,
+    "aggregate_ratio": 3.7570093457943927,
+    "leave_one_out_min": 3.270156801364053,
+    "leave_one_out_max": 4.403784899343182
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9246,
+    "comparator_total": 2636,
+    "ratios": {
+      "B01": 4.68370607028754,
+      "B02": 2.640750670241287,
+      "B03": 3.769921436588103
+    },
+    "geomean": 3.5992867177000725,
+    "aggregate_ratio": 3.5075872534142643,
+    "leave_one_out_min": 3.1552214756538137,
+    "leave_one_out_max": 4.202047586243499
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7310,
+    "comparator_total": 3741,
+    "ratios": {
+      "B01": 2.3727087576374744,
+      "B02": 1.6352859135285913,
+      "B03": 1.9886792452830189
+    },
+    "geomean": 1.9760637747852372,
+    "aggregate_ratio": 1.9540229885057472,
+    "leave_one_out_min": 1.8033466545115475,
+    "leave_one_out_max": 2.172223897625404
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7310,
+    "comparator_total": 3456,
+    "ratios": {
+      "B01": 2.718786464410735,
+      "B02": 1.6980448950036207,
+      "B03": 2.1633825944170773
+    },
+    "geomean": 2.1535379676900868,
+    "aggregate_ratio": 2.115162037037037,
+    "leave_one_out_min": 1.916643099377035,
+    "leave_one_out_max": 2.4252371667618258
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7310,
+    "comparator_total": 2837,
+    "ratios": {
+      "B01": 3.42143906020558,
+      "B02": 2.189542483660131,
+      "B03": 2.4285714285714284
+    },
+    "geomean": 2.630092496337359,
+    "aggregate_ratio": 2.576665491716602,
+    "leave_one_out_min": 2.305961907200619,
+    "leave_one_out_max": 2.882569885746667
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7310,
+    "comparator_total": 1890,
+    "ratios": {
+      "B01": 5.431235431235431,
+      "B02": 3.203551912568306,
+      "B03": 3.6145404663923184
+    },
+    "geomean": 3.9767457781897995,
+    "aggregate_ratio": 3.867724867724868,
+    "leave_one_out_min": 3.402847046836906,
+    "leave_one_out_max": 4.430735858602293
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7310,
+    "comparator_total": 2053,
+    "ratios": {
+      "B01": 4.678714859437751,
+      "B02": 2.7204176334106727,
+      "B03": 3.8023088023088025
+    },
+    "geomean": 3.6442082038765093,
+    "aggregate_ratio": 3.560642961519727,
+    "leave_one_out_min": 3.21618841386407,
+    "leave_one_out_max": 4.217809703333373
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1829,
+    "comparator_total": 1345,
+    "ratios": {
+      "B01": 1.6946107784431137,
+      "B02": 1.0834914611005693,
+      "B03": 1.4297520661157024
+    },
+    "geomean": 1.3794905510167743,
+    "aggregate_ratio": 1.3598513011152416,
+    "leave_one_out_min": 1.2446381623296225,
+    "leave_one_out_max": 1.5565581459556788
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1829,
+    "comparator_total": 1465,
+    "ratios": {
+      "B01": 1.6033994334277621,
+      "B02": 0.9612794612794613,
+      "B03": 1.335907335907336
+    },
+    "geomean": 1.2722015135515474,
+    "aggregate_ratio": 1.2484641638225256,
+    "leave_one_out_min": 1.1332167860477025,
+    "leave_one_out_max": 1.4635549410615967
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1829,
+    "comparator_total": 1103,
+    "ratios": {
+      "B01": 2.1853281853281854,
+      "B02": 1.3627684964200477,
+      "B03": 1.628235294117647
+    },
+    "geomean": 1.6925907856061242,
+    "aggregate_ratio": 1.658204895738894,
+    "leave_one_out_min": 1.4895998669383532,
+    "leave_one_out_max": 1.8863267162878814
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1829,
+    "comparator_total": 709,
+    "ratios": {
+      "B01": 3.515527950310559,
+      "B02": 2.0320284697508897,
+      "B03": 2.5917602996254683
+    },
+    "geomean": 2.645483510360876,
+    "aggregate_ratio": 2.5796897038081807,
+    "leave_one_out_min": 2.294892310242258,
+    "leave_one_out_max": 3.018510522399848
+  },
+  {
+    "configuration": "runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1829,
+    "comparator_total": 694,
+    "ratios": {
+      "B01": 3.605095541401274,
+      "B02": 1.9895470383275262,
+      "B03": 2.768
+    },
+    "geomean": 2.70777365618571,
+    "aggregate_ratio": 2.6354466858789625,
+    "leave_one_out_min": 2.346713915689467,
+    "leave_one_out_max": 3.1589404012419613
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 177,
+    "comparator_total": 92,
+    "ratios": {
+      "B01": 2.1666666666666665,
+      "B02": 1.4444444444444444,
+      "B03": 2.28125
+    },
+    "geomean": 1.925552107231121,
+    "aggregate_ratio": 1.923913043478261,
+    "leave_one_out_min": 1.7690759253434063,
+    "leave_one_out_max": 2.22322026199235
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 177,
+    "comparator_total": 116,
+    "ratios": {
+      "B01": 1.793103448275862,
+      "B02": 1.1304347826086956,
+      "B03": 1.7804878048780488
+    },
+    "geomean": 1.533898491571453,
+    "aggregate_ratio": 1.5258620689655173,
+    "leave_one_out_min": 1.4187055172391312,
+    "leave_one_out_max": 1.7867844924724274
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 177,
+    "comparator_total": 106,
+    "ratios": {
+      "B01": 1.9259259259259258,
+      "B02": 1.2380952380952381,
+      "B03": 1.972972972972973
+    },
+    "geomean": 1.6756047760851565,
+    "aggregate_ratio": 1.669811320754717,
+    "leave_one_out_min": 1.5441760643828963,
+    "leave_one_out_max": 1.9493075180175652
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 177,
+    "comparator_total": 109,
+    "ratios": {
+      "B01": 2.1666666666666665,
+      "B02": 1.1304347826086956,
+      "B03": 1.8717948717948718
+    },
+    "geomean": 1.661238378051168,
+    "aggregate_ratio": 1.6238532110091743,
+    "leave_one_out_min": 1.454627797405751,
+    "leave_one_out_max": 2.0138409955990952
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 177,
+    "comparator_total": 70,
+    "ratios": {
+      "B01": 3.25,
+      "B02": 1.8571428571428572,
+      "B03": 2.8076923076923075
+    },
+    "geomean": 2.568577822533059,
+    "aggregate_ratio": 2.5285714285714285,
+    "leave_one_out_min": 2.2834810518779687,
+    "leave_one_out_max": 3.020761493398643
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9084,
+    "comparator_total": 3981,
+    "ratios": {
+      "B01": 2.816046966731898,
+      "B02": 1.8302839116719243,
+      "B03": 2.405385735080058
+    },
+    "geomean": 2.3144494283645978,
+    "aggregate_ratio": 2.2818387339864357,
+    "leave_one_out_min": 2.0982227747029567,
+    "leave_one_out_max": 2.6026292865278324
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9084,
+    "comparator_total": 4276,
+    "ratios": {
+      "B01": 2.727962085308057,
+      "B02": 1.6954997077732321,
+      "B03": 2.1887417218543046
+    },
+    "geomean": 2.163267315247996,
+    "aggregate_ratio": 2.124415341440599,
+    "leave_one_out_min": 1.9263984400416894,
+    "leave_one_out_max": 2.443522955028337
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9084,
+    "comparator_total": 3598,
+    "ratios": {
+      "B01": 3.304247990815155,
+      "B02": 2.120614035087719,
+      "B03": 2.431935246504783
+    },
+    "geomean": 2.5733296522363607,
+    "aggregate_ratio": 2.5247359644246803,
+    "leave_one_out_min": 2.270946061922774,
+    "leave_one_out_max": 2.8347340531443135
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9084,
+    "comparator_total": 2461,
+    "ratios": {
+      "B01": 5.389513108614232,
+      "B02": 2.9723360655737703,
+      "B03": 3.4752891692954786
+    },
+    "geomean": 3.818382786446175,
+    "aggregate_ratio": 3.6911824461600977,
+    "leave_one_out_min": 3.213989317996384,
+    "leave_one_out_max": 4.3278304650417
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 9084,
+    "comparator_total": 2636,
+    "ratios": {
+      "B01": 4.597444089456869,
+      "B02": 2.5924932975871315,
+      "B03": 3.7093153759820425
+    },
+    "geomean": 3.5359758169608337,
+    "aggregate_ratio": 3.4461305007587253,
+    "leave_one_out_min": 3.1010280957886107,
+    "leave_one_out_max": 4.129572623315895
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7157,
+    "comparator_total": 3401,
+    "ratios": {
+      "B01": 2.6045714285714285,
+      "B02": 1.7287113790504898,
+      "B03": 2.1551292743953296
+    },
+    "geomean": 2.132933734160299,
+    "aggregate_ratio": 2.104381064392826,
+    "leave_one_out_min": 1.9301804319731437,
+    "leave_one_out_max": 2.3692167762718443
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7157,
+    "comparator_total": 3456,
+    "ratios": {
+      "B01": 2.6592765460910153,
+      "B02": 1.6611151339608978,
+      "B03": 2.1215106732348112
+    },
+    "geomean": 2.108318177088398,
+    "aggregate_ratio": 2.0708912037037037,
+    "leave_one_out_min": 1.877251577751346,
+    "leave_one_out_max": 2.3752228475692747
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7157,
+    "comparator_total": 2837,
+    "ratios": {
+      "B01": 3.3465491923641704,
+      "B02": 2.141923436041083,
+      "B03": 2.3815668202764977
+    },
+    "geomean": 2.574866057922151,
+    "aggregate_ratio": 2.5227352837504404,
+    "leave_one_out_min": 2.2585689688048207,
+    "leave_one_out_max": 2.8231242478781584
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7157,
+    "comparator_total": 1890,
+    "ratios": {
+      "B01": 5.312354312354312,
+      "B02": 3.133879781420765,
+      "B03": 3.544581618655693
+    },
+    "geomean": 3.8932424390038283,
+    "aggregate_ratio": 3.786772486772487,
+    "leave_one_out_min": 3.332910540098663,
+    "leave_one_out_max": 4.339363253676442
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 7157,
+    "comparator_total": 2053,
+    "ratios": {
+      "B01": 4.576305220883534,
+      "B02": 2.6612529002320184,
+      "B03": 3.728715728715729
+    },
+    "geomean": 3.5676874578480535,
+    "aggregate_ratio": 3.4861178762786165,
+    "leave_one_out_min": 3.1500881808586687,
+    "leave_one_out_max": 4.1308281562553955
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1784,
+    "comparator_total": 1250,
+    "ratios": {
+      "B01": 1.8125,
+      "B02": 1.118712273641851,
+      "B03": 1.5077951002227172
+    },
+    "geomean": 1.4513748123737837,
+    "aggregate_ratio": 1.4272,
+    "leave_one_out_min": 1.2987643684503356,
+    "leave_one_out_max": 1.653142044457667
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1784,
+    "comparator_total": 1465,
+    "ratios": {
+      "B01": 1.5609065155807365,
+      "B02": 0.936026936026936,
+      "B03": 1.306949806949807
+    },
+    "geomean": 1.2406274411719815,
+    "aggregate_ratio": 1.2177474402730375,
+    "leave_one_out_min": 1.1060471162388261,
+    "leave_one_out_max": 1.4282949517536423
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1784,
+    "comparator_total": 1103,
+    "ratios": {
+      "B01": 2.1274131274131274,
+      "B02": 1.3269689737470167,
+      "B03": 1.5929411764705883
+    },
+    "geomean": 1.6505833021968943,
+    "aggregate_ratio": 1.6174070716228468,
+    "leave_one_out_min": 1.453885662003908,
+    "leave_one_out_max": 1.8408813025343163
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1784,
+    "comparator_total": 709,
+    "ratios": {
+      "B01": 3.422360248447205,
+      "B02": 1.9786476868327403,
+      "B03": 2.5355805243445695
+    },
+    "geomean": 2.579826704465481,
+    "aggregate_ratio": 2.516220028208745,
+    "leave_one_out_min": 2.2398706523530616,
+    "leave_one_out_max": 2.945788518080308
+  },
+  {
+    "configuration": "runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B01",
+      "B02",
+      "B03"
+    ],
+    "triad_total": 1784,
+    "comparator_total": 694,
+    "ratios": {
+      "B01": 3.5095541401273884,
+      "B02": 1.9372822299651569,
+      "B03": 2.708
+    },
+    "geomean": 2.6405709052872193,
+    "aggregate_ratio": 2.5706051873198845,
+    "leave_one_out_min": 2.290449798346527,
+    "leave_one_out_max": 3.082835158010394
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 42,
+    "ratios": {
+      "ALL": 0.7142857142857143
+    },
+    "geomean": 0.7142857142857143,
+    "aggregate_ratio": 0.7142857142857143,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 46,
+    "ratios": {
+      "ALL": 0.6521739130434783
+    },
+    "geomean": 0.6521739130434783,
+    "aggregate_ratio": 0.6521739130434783,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 42,
+    "ratios": {
+      "ALL": 0.7142857142857143
+    },
+    "geomean": 0.7142857142857143,
+    "aggregate_ratio": 0.7142857142857143,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 51,
+    "ratios": {
+      "ALL": 0.5882352941176471
+    },
+    "geomean": 0.5882352941176471,
+    "aggregate_ratio": 0.5882352941176471,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 33,
+    "ratios": {
+      "ALL": 0.9090909090909091
+    },
+    "geomean": 0.9090909090909091,
+    "aggregate_ratio": 0.9090909090909091,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1572,
+    "ratios": {
+      "ALL": 0.4083969465648855
+    },
+    "geomean": 0.4083969465648855,
+    "aggregate_ratio": 0.4083969465648855,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1577,
+    "ratios": {
+      "ALL": 0.40710209258084973
+    },
+    "geomean": 0.40710209258084973,
+    "aggregate_ratio": 0.40710209258084973,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1394,
+    "ratios": {
+      "ALL": 0.460545193687231
+    },
+    "geomean": 0.460545193687231,
+    "aggregate_ratio": 0.460545193687231,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1107,
+    "ratios": {
+      "ALL": 0.5799457994579946
+    },
+    "geomean": 0.5799457994579946,
+    "aggregate_ratio": 0.5799457994579946,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1136,
+    "ratios": {
+      "ALL": 0.5651408450704225
+    },
+    "geomean": 0.5651408450704225,
+    "aggregate_ratio": 0.5651408450704225,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1294,
+    "ratios": {
+      "ALL": 0.36321483771251933
+    },
+    "geomean": 0.36321483771251933,
+    "aggregate_ratio": 0.36321483771251933,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1244,
+    "ratios": {
+      "ALL": 0.3778135048231511
+    },
+    "geomean": 0.3778135048231511,
+    "aggregate_ratio": 0.3778135048231511,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1058,
+    "ratios": {
+      "ALL": 0.444234404536862
+    },
+    "geomean": 0.444234404536862,
+    "aggregate_ratio": 0.444234404536862,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 822,
+    "ratios": {
+      "ALL": 0.5717761557177615
+    },
+    "geomean": 0.5717761557177615,
+    "aggregate_ratio": 0.5717761557177615,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 860,
+    "ratios": {
+      "ALL": 0.5465116279069767
+    },
+    "geomean": 0.5465116279069767,
+    "aggregate_ratio": 0.5465116279069767,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 483,
+    "ratios": {
+      "ALL": 0.45134575569358176
+    },
+    "geomean": 0.45134575569358176,
+    "aggregate_ratio": 0.45134575569358176,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 540,
+    "ratios": {
+      "ALL": 0.40370370370370373
+    },
+    "geomean": 0.40370370370370373,
+    "aggregate_ratio": 0.40370370370370373,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 408,
+    "ratios": {
+      "ALL": 0.5343137254901961
+    },
+    "geomean": 0.5343137254901961,
+    "aggregate_ratio": 0.5343137254901961,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 298,
+    "ratios": {
+      "ALL": 0.7315436241610739
+    },
+    "geomean": 0.7315436241610739,
+    "aggregate_ratio": 0.7315436241610739,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 319,
+    "ratios": {
+      "ALL": 0.6833855799373041
+    },
+    "geomean": 0.6833855799373041,
+    "aggregate_ratio": 0.6833855799373041,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 38,
+    "ratios": {
+      "ALL": 0.7894736842105263
+    },
+    "geomean": 0.7894736842105263,
+    "aggregate_ratio": 0.7894736842105263,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 46,
+    "ratios": {
+      "ALL": 0.6521739130434783
+    },
+    "geomean": 0.6521739130434783,
+    "aggregate_ratio": 0.6521739130434783,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 42,
+    "ratios": {
+      "ALL": 0.7142857142857143
+    },
+    "geomean": 0.7142857142857143,
+    "aggregate_ratio": 0.7142857142857143,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 51,
+    "ratios": {
+      "ALL": 0.5882352941176471
+    },
+    "geomean": 0.5882352941176471,
+    "aggregate_ratio": 0.5882352941176471,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 30,
+    "comparator_total": 33,
+    "ratios": {
+      "ALL": 0.9090909090909091
+    },
+    "geomean": 0.9090909090909091,
+    "aggregate_ratio": 0.9090909090909091,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1494,
+    "ratios": {
+      "ALL": 0.42971887550200805
+    },
+    "geomean": 0.42971887550200805,
+    "aggregate_ratio": 0.42971887550200805,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1577,
+    "ratios": {
+      "ALL": 0.40710209258084973
+    },
+    "geomean": 0.40710209258084973,
+    "aggregate_ratio": 0.40710209258084973,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1394,
+    "ratios": {
+      "ALL": 0.460545193687231
+    },
+    "geomean": 0.460545193687231,
+    "aggregate_ratio": 0.460545193687231,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1107,
+    "ratios": {
+      "ALL": 0.5799457994579946
+    },
+    "geomean": 0.5799457994579946,
+    "aggregate_ratio": 0.5799457994579946,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 642,
+    "comparator_total": 1136,
+    "ratios": {
+      "ALL": 0.5651408450704225
+    },
+    "geomean": 0.5651408450704225,
+    "aggregate_ratio": 0.5651408450704225,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1220,
+    "ratios": {
+      "ALL": 0.38524590163934425
+    },
+    "geomean": 0.38524590163934425,
+    "aggregate_ratio": 0.38524590163934425,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1244,
+    "ratios": {
+      "ALL": 0.3778135048231511
+    },
+    "geomean": 0.3778135048231511,
+    "aggregate_ratio": 0.3778135048231511,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 1058,
+    "ratios": {
+      "ALL": 0.444234404536862
+    },
+    "geomean": 0.444234404536862,
+    "aggregate_ratio": 0.444234404536862,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 822,
+    "ratios": {
+      "ALL": 0.5717761557177615
+    },
+    "geomean": 0.5717761557177615,
+    "aggregate_ratio": 0.5717761557177615,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 470,
+    "comparator_total": 860,
+    "ratios": {
+      "ALL": 0.5465116279069767
+    },
+    "geomean": 0.5465116279069767,
+    "aggregate_ratio": 0.5465116279069767,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 463,
+    "ratios": {
+      "ALL": 0.4708423326133909
+    },
+    "geomean": 0.4708423326133909,
+    "aggregate_ratio": 0.4708423326133909,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 540,
+    "ratios": {
+      "ALL": 0.40370370370370373
+    },
+    "geomean": 0.40370370370370373,
+    "aggregate_ratio": 0.40370370370370373,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 408,
+    "ratios": {
+      "ALL": 0.5343137254901961
+    },
+    "geomean": 0.5343137254901961,
+    "aggregate_ratio": 0.5343137254901961,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 298,
+    "ratios": {
+      "ALL": 0.7315436241610739
+    },
+    "geomean": 0.7315436241610739,
+    "aggregate_ratio": 0.7315436241610739,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "typed_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 218,
+    "comparator_total": 319,
+    "ratios": {
+      "ALL": 0.6833855799373041
+    },
+    "geomean": 0.6833855799373041,
+    "aggregate_ratio": 0.6833855799373041,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 61,
+    "ratios": {
+      "ALL": 1.3442622950819672
+    },
+    "geomean": 1.3442622950819672,
+    "aggregate_ratio": 1.3442622950819672,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 66,
+    "ratios": {
+      "ALL": 1.2424242424242424
+    },
+    "geomean": 1.2424242424242424,
+    "aggregate_ratio": 1.2424242424242424,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 62,
+    "ratios": {
+      "ALL": 1.3225806451612903
+    },
+    "geomean": 1.3225806451612903,
+    "aggregate_ratio": 1.3225806451612903,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 69,
+    "ratios": {
+      "ALL": 1.1884057971014492
+    },
+    "geomean": 1.1884057971014492,
+    "aggregate_ratio": 1.1884057971014492,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 47,
+    "ratios": {
+      "ALL": 1.7446808510638299
+    },
+    "geomean": 1.7446808510638299,
+    "aggregate_ratio": 1.7446808510638299,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3510,
+    "comparator_total": 2565,
+    "ratios": {
+      "ALL": 1.368421052631579
+    },
+    "geomean": 1.368421052631579,
+    "aggregate_ratio": 1.368421052631579,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3510,
+    "comparator_total": 2629,
+    "ratios": {
+      "ALL": 1.3351084062381133
+    },
+    "geomean": 1.3351084062381133,
+    "aggregate_ratio": 1.3351084062381133,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3510,
+    "comparator_total": 2292,
+    "ratios": {
+      "ALL": 1.531413612565445
+    },
+    "geomean": 1.531413612565445,
+    "aggregate_ratio": 1.531413612565445,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3510,
+    "comparator_total": 1705,
+    "ratios": {
+      "ALL": 2.058651026392962
+    },
+    "geomean": 2.058651026392962,
+    "aggregate_ratio": 2.058651026392962,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3510,
+    "comparator_total": 1789,
+    "ratios": {
+      "ALL": 1.9619899385131359
+    },
+    "geomean": 1.9619899385131359,
+    "aggregate_ratio": 1.9619899385131359,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2750,
+    "comparator_total": 2189,
+    "ratios": {
+      "ALL": 1.256281407035176
+    },
+    "geomean": 1.256281407035176,
+    "aggregate_ratio": 1.256281407035176,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2750,
+    "comparator_total": 2116,
+    "ratios": {
+      "ALL": 1.2996219281663517
+    },
+    "geomean": 1.2996219281663517,
+    "aggregate_ratio": 1.2996219281663517,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2750,
+    "comparator_total": 1816,
+    "ratios": {
+      "ALL": 1.5143171806167401
+    },
+    "geomean": 1.5143171806167401,
+    "aggregate_ratio": 1.5143171806167401,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2750,
+    "comparator_total": 1283,
+    "ratios": {
+      "ALL": 2.1434138737334374
+    },
+    "geomean": 2.1434138737334374,
+    "aggregate_ratio": 2.1434138737334374,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2750,
+    "comparator_total": 1369,
+    "ratios": {
+      "ALL": 2.008765522279036
+    },
+    "geomean": 2.008765522279036,
+    "aggregate_ratio": 2.008765522279036,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 755,
+    "comparator_total": 857,
+    "ratios": {
+      "ALL": 0.8809801633605601
+    },
+    "geomean": 0.8809801633605601,
+    "aggregate_ratio": 0.8809801633605601,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 755,
+    "comparator_total": 947,
+    "ratios": {
+      "ALL": 0.7972544878563886
+    },
+    "geomean": 0.7972544878563886,
+    "aggregate_ratio": 0.7972544878563886,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 755,
+    "comparator_total": 735,
+    "ratios": {
+      "ALL": 1.0272108843537415
+    },
+    "geomean": 1.0272108843537415,
+    "aggregate_ratio": 1.0272108843537415,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 755,
+    "comparator_total": 502,
+    "ratios": {
+      "ALL": 1.50398406374502
+    },
+    "geomean": 1.50398406374502,
+    "aggregate_ratio": 1.50398406374502,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 755,
+    "comparator_total": 489,
+    "ratios": {
+      "ALL": 1.543967280163599
+    },
+    "geomean": 1.543967280163599,
+    "aggregate_ratio": 1.543967280163599,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 79,
+    "comparator_total": 54,
+    "ratios": {
+      "ALL": 1.462962962962963
+    },
+    "geomean": 1.462962962962963,
+    "aggregate_ratio": 1.462962962962963,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 79,
+    "comparator_total": 66,
+    "ratios": {
+      "ALL": 1.196969696969697
+    },
+    "geomean": 1.196969696969697,
+    "aggregate_ratio": 1.196969696969697,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 79,
+    "comparator_total": 62,
+    "ratios": {
+      "ALL": 1.2741935483870968
+    },
+    "geomean": 1.2741935483870968,
+    "aggregate_ratio": 1.2741935483870968,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 79,
+    "comparator_total": 69,
+    "ratios": {
+      "ALL": 1.144927536231884
+    },
+    "geomean": 1.144927536231884,
+    "aggregate_ratio": 1.144927536231884,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 79,
+    "comparator_total": 47,
+    "ratios": {
+      "ALL": 1.6808510638297873
+    },
+    "geomean": 1.6808510638297873,
+    "aggregate_ratio": 1.6808510638297873,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3456,
+    "comparator_total": 2432,
+    "ratios": {
+      "ALL": 1.4210526315789473
+    },
+    "geomean": 1.4210526315789473,
+    "aggregate_ratio": 1.4210526315789473,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3456,
+    "comparator_total": 2629,
+    "ratios": {
+      "ALL": 1.3145682769113731
+    },
+    "geomean": 1.3145682769113731,
+    "aggregate_ratio": 1.3145682769113731,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3456,
+    "comparator_total": 2292,
+    "ratios": {
+      "ALL": 1.5078534031413613
+    },
+    "geomean": 1.5078534031413613,
+    "aggregate_ratio": 1.5078534031413613,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3456,
+    "comparator_total": 1705,
+    "ratios": {
+      "ALL": 2.0269794721407624
+    },
+    "geomean": 2.0269794721407624,
+    "aggregate_ratio": 2.0269794721407624,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3456,
+    "comparator_total": 1789,
+    "ratios": {
+      "ALL": 1.931805477920626
+    },
+    "geomean": 1.931805477920626,
+    "aggregate_ratio": 1.931805477920626,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2699,
+    "comparator_total": 2063,
+    "ratios": {
+      "ALL": 1.3082888996606883
+    },
+    "geomean": 1.3082888996606883,
+    "aggregate_ratio": 1.3082888996606883,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2699,
+    "comparator_total": 2116,
+    "ratios": {
+      "ALL": 1.2755198487712665
+    },
+    "geomean": 1.2755198487712665,
+    "aggregate_ratio": 1.2755198487712665,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2699,
+    "comparator_total": 1816,
+    "ratios": {
+      "ALL": 1.4862334801762114
+    },
+    "geomean": 1.4862334801762114,
+    "aggregate_ratio": 1.4862334801762114,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2699,
+    "comparator_total": 1283,
+    "ratios": {
+      "ALL": 2.103663289166017
+    },
+    "geomean": 2.103663289166017,
+    "aggregate_ratio": 2.103663289166017,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2699,
+    "comparator_total": 1369,
+    "ratios": {
+      "ALL": 1.9715120525931338
+    },
+    "geomean": 1.9715120525931338,
+    "aggregate_ratio": 1.9715120525931338,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 740,
+    "comparator_total": 822,
+    "ratios": {
+      "ALL": 0.9002433090024331
+    },
+    "geomean": 0.9002433090024331,
+    "aggregate_ratio": 0.9002433090024331,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 740,
+    "comparator_total": 947,
+    "ratios": {
+      "ALL": 0.781414994720169
+    },
+    "geomean": 0.781414994720169,
+    "aggregate_ratio": 0.781414994720169,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 740,
+    "comparator_total": 735,
+    "ratios": {
+      "ALL": 1.0068027210884354
+    },
+    "geomean": 1.0068027210884354,
+    "aggregate_ratio": 1.0068027210884354,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 740,
+    "comparator_total": 502,
+    "ratios": {
+      "ALL": 1.4741035856573705
+    },
+    "geomean": 1.4741035856573705,
+    "aggregate_ratio": 1.4741035856573705,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 740,
+    "comparator_total": 489,
+    "ratios": {
+      "ALL": 1.5132924335378324
+    },
+    "geomean": 1.5132924335378324,
+    "aggregate_ratio": 1.5132924335378324,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 58,
+    "comparator_total": 42,
+    "ratios": {
+      "B02": 1.380952380952381
+    },
+    "geomean": 1.380952380952381,
+    "aggregate_ratio": 1.380952380952381,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 58,
+    "comparator_total": 46,
+    "ratios": {
+      "B02": 1.2608695652173914
+    },
+    "geomean": 1.2608695652173914,
+    "aggregate_ratio": 1.2608695652173914,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 58,
+    "comparator_total": 42,
+    "ratios": {
+      "B02": 1.380952380952381
+    },
+    "geomean": 1.380952380952381,
+    "aggregate_ratio": 1.380952380952381,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 58,
+    "comparator_total": 46,
+    "ratios": {
+      "B02": 1.2608695652173914
+    },
+    "geomean": 1.2608695652173914,
+    "aggregate_ratio": 1.2608695652173914,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 58,
+    "comparator_total": 28,
+    "ratios": {
+      "B02": 2.0714285714285716
+    },
+    "geomean": 2.0714285714285716,
+    "aggregate_ratio": 2.0714285714285716,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3175,
+    "comparator_total": 1698,
+    "ratios": {
+      "B02": 1.869846878680801
+    },
+    "geomean": 1.869846878680801,
+    "aggregate_ratio": 1.869846878680801,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3175,
+    "comparator_total": 1711,
+    "ratios": {
+      "B02": 1.8556399766218585
+    },
+    "geomean": 1.8556399766218585,
+    "aggregate_ratio": 1.8556399766218585,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3175,
+    "comparator_total": 1368,
+    "ratios": {
+      "B02": 2.320906432748538
+    },
+    "geomean": 2.320906432748538,
+    "aggregate_ratio": 2.320906432748538,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3175,
+    "comparator_total": 976,
+    "ratios": {
+      "B02": 3.2530737704918034
+    },
+    "geomean": 3.253073770491803,
+    "aggregate_ratio": 3.2530737704918034,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3175,
+    "comparator_total": 1119,
+    "ratios": {
+      "B02": 2.837354781054513
+    },
+    "geomean": 2.8373547810545126,
+    "aggregate_ratio": 2.837354781054513,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2539,
+    "comparator_total": 1434,
+    "ratios": {
+      "B02": 1.7705718270571826
+    },
+    "geomean": 1.7705718270571826,
+    "aggregate_ratio": 1.7705718270571826,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2539,
+    "comparator_total": 1381,
+    "ratios": {
+      "B02": 1.838522809558291
+    },
+    "geomean": 1.838522809558291,
+    "aggregate_ratio": 1.838522809558291,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2539,
+    "comparator_total": 1071,
+    "ratios": {
+      "B02": 2.3706816059757236
+    },
+    "geomean": 2.3706816059757236,
+    "aggregate_ratio": 2.3706816059757236,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2539,
+    "comparator_total": 732,
+    "ratios": {
+      "B02": 3.4685792349726774
+    },
+    "geomean": 3.4685792349726774,
+    "aggregate_ratio": 3.4685792349726774,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2539,
+    "comparator_total": 862,
+    "ratios": {
+      "B02": 2.945475638051044
+    },
+    "geomean": 2.9454756380510436,
+    "aggregate_ratio": 2.945475638051044,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 648,
+    "comparator_total": 527,
+    "ratios": {
+      "B02": 1.2296015180265654
+    },
+    "geomean": 1.2296015180265654,
+    "aggregate_ratio": 1.2296015180265654,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 648,
+    "comparator_total": 594,
+    "ratios": {
+      "B02": 1.0909090909090908
+    },
+    "geomean": 1.0909090909090908,
+    "aggregate_ratio": 1.0909090909090908,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 648,
+    "comparator_total": 419,
+    "ratios": {
+      "B02": 1.5465393794749402
+    },
+    "geomean": 1.5465393794749402,
+    "aggregate_ratio": 1.5465393794749402,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 648,
+    "comparator_total": 281,
+    "ratios": {
+      "B02": 2.306049822064057
+    },
+    "geomean": 2.306049822064057,
+    "aggregate_ratio": 2.306049822064057,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 648,
+    "comparator_total": 287,
+    "ratios": {
+      "B02": 2.2578397212543555
+    },
+    "geomean": 2.2578397212543555,
+    "aggregate_ratio": 2.2578397212543555,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 55,
+    "comparator_total": 36,
+    "ratios": {
+      "B02": 1.5277777777777777
+    },
+    "geomean": 1.5277777777777777,
+    "aggregate_ratio": 1.5277777777777777,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 55,
+    "comparator_total": 46,
+    "ratios": {
+      "B02": 1.1956521739130435
+    },
+    "geomean": 1.1956521739130435,
+    "aggregate_ratio": 1.1956521739130435,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 55,
+    "comparator_total": 42,
+    "ratios": {
+      "B02": 1.3095238095238095
+    },
+    "geomean": 1.3095238095238095,
+    "aggregate_ratio": 1.3095238095238095,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 55,
+    "comparator_total": 46,
+    "ratios": {
+      "B02": 1.1956521739130435
+    },
+    "geomean": 1.1956521739130435,
+    "aggregate_ratio": 1.1956521739130435,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 55,
+    "comparator_total": 28,
+    "ratios": {
+      "B02": 1.9642857142857142
+    },
+    "geomean": 1.9642857142857142,
+    "aggregate_ratio": 1.9642857142857142,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3121,
+    "comparator_total": 1585,
+    "ratios": {
+      "B02": 1.9690851735015773
+    },
+    "geomean": 1.9690851735015773,
+    "aggregate_ratio": 1.9690851735015773,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3121,
+    "comparator_total": 1711,
+    "ratios": {
+      "B02": 1.8240794856808884
+    },
+    "geomean": 1.8240794856808884,
+    "aggregate_ratio": 1.8240794856808884,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3121,
+    "comparator_total": 1368,
+    "ratios": {
+      "B02": 2.2814327485380117
+    },
+    "geomean": 2.2814327485380117,
+    "aggregate_ratio": 2.2814327485380117,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3121,
+    "comparator_total": 976,
+    "ratios": {
+      "B02": 3.1977459016393444
+    },
+    "geomean": 3.197745901639345,
+    "aggregate_ratio": 3.1977459016393444,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 3121,
+    "comparator_total": 1119,
+    "ratios": {
+      "B02": 2.7890974084003575
+    },
+    "geomean": 2.789097408400358,
+    "aggregate_ratio": 2.7890974084003575,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2488,
+    "comparator_total": 1327,
+    "ratios": {
+      "B02": 1.8749058025621703
+    },
+    "geomean": 1.8749058025621703,
+    "aggregate_ratio": 1.8749058025621703,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2488,
+    "comparator_total": 1381,
+    "ratios": {
+      "B02": 1.8015930485155685
+    },
+    "geomean": 1.8015930485155685,
+    "aggregate_ratio": 1.8015930485155685,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2488,
+    "comparator_total": 1071,
+    "ratios": {
+      "B02": 2.323062558356676
+    },
+    "geomean": 2.323062558356676,
+    "aggregate_ratio": 2.323062558356676,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2488,
+    "comparator_total": 732,
+    "ratios": {
+      "B02": 3.398907103825137
+    },
+    "geomean": 3.3989071038251373,
+    "aggregate_ratio": 3.398907103825137,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 2488,
+    "comparator_total": 862,
+    "ratios": {
+      "B02": 2.88631090487239
+    },
+    "geomean": 2.8863109048723894,
+    "aggregate_ratio": 2.88631090487239,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 633,
+    "comparator_total": 497,
+    "ratios": {
+      "B02": 1.2736418511066399
+    },
+    "geomean": 1.2736418511066399,
+    "aggregate_ratio": 1.2736418511066399,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 633,
+    "comparator_total": 594,
+    "ratios": {
+      "B02": 1.0656565656565657
+    },
+    "geomean": 1.0656565656565657,
+    "aggregate_ratio": 1.0656565656565657,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 633,
+    "comparator_total": 419,
+    "ratios": {
+      "B02": 1.5107398568019093
+    },
+    "geomean": 1.5107398568019093,
+    "aggregate_ratio": 1.5107398568019093,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 633,
+    "comparator_total": 281,
+    "ratios": {
+      "B02": 2.2526690391459074
+    },
+    "geomean": 2.2526690391459074,
+    "aggregate_ratio": 2.2526690391459074,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "B02"
+    ],
+    "triad_total": 633,
+    "comparator_total": 287,
+    "ratios": {
+      "B02": 2.205574912891986
+    },
+    "geomean": 2.205574912891986,
+    "aggregate_ratio": 2.205574912891986,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 85,
+    "comparator_total": 61,
+    "ratios": {
+      "ALL": 1.3934426229508197
+    },
+    "geomean": 1.3934426229508197,
+    "aggregate_ratio": 1.3934426229508197,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 85,
+    "comparator_total": 66,
+    "ratios": {
+      "ALL": 1.2878787878787878
+    },
+    "geomean": 1.2878787878787878,
+    "aggregate_ratio": 1.2878787878787878,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 85,
+    "comparator_total": 62,
+    "ratios": {
+      "ALL": 1.3709677419354838
+    },
+    "geomean": 1.3709677419354838,
+    "aggregate_ratio": 1.3709677419354838,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 85,
+    "comparator_total": 69,
+    "ratios": {
+      "ALL": 1.2318840579710144
+    },
+    "geomean": 1.2318840579710144,
+    "aggregate_ratio": 1.2318840579710144,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 85,
+    "comparator_total": 47,
+    "ratios": {
+      "ALL": 1.8085106382978724
+    },
+    "geomean": 1.8085106382978724,
+    "aggregate_ratio": 1.8085106382978724,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3730,
+    "comparator_total": 2565,
+    "ratios": {
+      "ALL": 1.4541910331384016
+    },
+    "geomean": 1.4541910331384016,
+    "aggregate_ratio": 1.4541910331384016,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3730,
+    "comparator_total": 2629,
+    "ratios": {
+      "ALL": 1.4187904146063142
+    },
+    "geomean": 1.4187904146063142,
+    "aggregate_ratio": 1.4187904146063142,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3730,
+    "comparator_total": 2292,
+    "ratios": {
+      "ALL": 1.6273996509598603
+    },
+    "geomean": 1.6273996509598603,
+    "aggregate_ratio": 1.6273996509598603,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3730,
+    "comparator_total": 1705,
+    "ratios": {
+      "ALL": 2.187683284457478
+    },
+    "geomean": 2.187683284457478,
+    "aggregate_ratio": 2.187683284457478,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3730,
+    "comparator_total": 1789,
+    "ratios": {
+      "ALL": 2.0849636668529903
+    },
+    "geomean": 2.0849636668529903,
+    "aggregate_ratio": 2.0849636668529903,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2944,
+    "comparator_total": 2189,
+    "ratios": {
+      "ALL": 1.3449063499314755
+    },
+    "geomean": 1.3449063499314755,
+    "aggregate_ratio": 1.3449063499314755,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2944,
+    "comparator_total": 2116,
+    "ratios": {
+      "ALL": 1.391304347826087
+    },
+    "geomean": 1.391304347826087,
+    "aggregate_ratio": 1.391304347826087,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2944,
+    "comparator_total": 1816,
+    "ratios": {
+      "ALL": 1.6211453744493391
+    },
+    "geomean": 1.6211453744493391,
+    "aggregate_ratio": 1.6211453744493391,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2944,
+    "comparator_total": 1283,
+    "ratios": {
+      "ALL": 2.294621979734996
+    },
+    "geomean": 2.294621979734996,
+    "aggregate_ratio": 2.294621979734996,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2944,
+    "comparator_total": 1369,
+    "ratios": {
+      "ALL": 2.150474799123448
+    },
+    "geomean": 2.150474799123448,
+    "aggregate_ratio": 2.150474799123448,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 832,
+    "comparator_total": 857,
+    "ratios": {
+      "ALL": 0.970828471411902
+    },
+    "geomean": 0.970828471411902,
+    "aggregate_ratio": 0.970828471411902,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 832,
+    "comparator_total": 947,
+    "ratios": {
+      "ALL": 0.8785638859556494
+    },
+    "geomean": 0.8785638859556494,
+    "aggregate_ratio": 0.8785638859556494,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 832,
+    "comparator_total": 735,
+    "ratios": {
+      "ALL": 1.1319727891156464
+    },
+    "geomean": 1.1319727891156464,
+    "aggregate_ratio": 1.1319727891156464,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 832,
+    "comparator_total": 502,
+    "ratios": {
+      "ALL": 1.657370517928287
+    },
+    "geomean": 1.657370517928287,
+    "aggregate_ratio": 1.657370517928287,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "full",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 832,
+    "comparator_total": 489,
+    "ratios": {
+      "ALL": 1.7014314928425358
+    },
+    "geomean": 1.7014314928425358,
+    "aggregate_ratio": 1.7014314928425358,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 54,
+    "ratios": {
+      "ALL": 1.5185185185185186
+    },
+    "geomean": 1.5185185185185186,
+    "aggregate_ratio": 1.5185185185185186,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 66,
+    "ratios": {
+      "ALL": 1.2424242424242424
+    },
+    "geomean": 1.2424242424242424,
+    "aggregate_ratio": 1.2424242424242424,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 62,
+    "ratios": {
+      "ALL": 1.3225806451612903
+    },
+    "geomean": 1.3225806451612903,
+    "aggregate_ratio": 1.3225806451612903,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 69,
+    "ratios": {
+      "ALL": 1.1884057971014492
+    },
+    "geomean": 1.1884057971014492,
+    "aggregate_ratio": 1.1884057971014492,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "lines",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 82,
+    "comparator_total": 47,
+    "ratios": {
+      "ALL": 1.7446808510638299
+    },
+    "geomean": 1.7446808510638299,
+    "aggregate_ratio": 1.7446808510638299,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3676,
+    "comparator_total": 2432,
+    "ratios": {
+      "ALL": 1.511513157894737
+    },
+    "geomean": 1.511513157894737,
+    "aggregate_ratio": 1.511513157894737,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3676,
+    "comparator_total": 2629,
+    "ratios": {
+      "ALL": 1.398250285279574
+    },
+    "geomean": 1.398250285279574,
+    "aggregate_ratio": 1.398250285279574,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3676,
+    "comparator_total": 2292,
+    "ratios": {
+      "ALL": 1.6038394415357766
+    },
+    "geomean": 1.6038394415357766,
+    "aggregate_ratio": 1.6038394415357766,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3676,
+    "comparator_total": 1705,
+    "ratios": {
+      "ALL": 2.156011730205279
+    },
+    "geomean": 2.156011730205279,
+    "aggregate_ratio": 2.156011730205279,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 3676,
+    "comparator_total": 1789,
+    "ratios": {
+      "ALL": 2.0547792062604806
+    },
+    "geomean": 2.0547792062604806,
+    "aggregate_ratio": 2.0547792062604806,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2893,
+    "comparator_total": 2063,
+    "ratios": {
+      "ALL": 1.4023267086766844
+    },
+    "geomean": 1.4023267086766844,
+    "aggregate_ratio": 1.4023267086766844,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2893,
+    "comparator_total": 2116,
+    "ratios": {
+      "ALL": 1.367202268431002
+    },
+    "geomean": 1.367202268431002,
+    "aggregate_ratio": 1.367202268431002,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2893,
+    "comparator_total": 1816,
+    "ratios": {
+      "ALL": 1.5930616740088106
+    },
+    "geomean": 1.5930616740088106,
+    "aggregate_ratio": 1.5930616740088106,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2893,
+    "comparator_total": 1283,
+    "ratios": {
+      "ALL": 2.254871395167576
+    },
+    "geomean": 2.254871395167576,
+    "aggregate_ratio": 2.254871395167576,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "non_whitespace_characters",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 2893,
+    "comparator_total": 1369,
+    "ratios": {
+      "ALL": 2.1132213294375455
+    },
+    "geomean": 2.1132213294375455,
+    "aggregate_ratio": 2.1132213294375455,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "cpp",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 817,
+    "comparator_total": 822,
+    "ratios": {
+      "ALL": 0.9939172749391727
+    },
+    "geomean": 0.9939172749391727,
+    "aggregate_ratio": 0.9939172749391727,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "rust",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 817,
+    "comparator_total": 947,
+    "ratios": {
+      "ALL": 0.8627243928194298
+    },
+    "geomean": 0.8627243928194298,
+    "aggregate_ratio": 0.8627243928194298,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "swift",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 817,
+    "comparator_total": 735,
+    "ratios": {
+      "ALL": 1.1115646258503402
+    },
+    "geomean": 1.1115646258503402,
+    "aggregate_ratio": 1.1115646258503402,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "julia",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 817,
+    "comparator_total": 502,
+    "ratios": {
+      "ALL": 1.6274900398406376
+    },
+    "geomean": 1.6274900398406376,
+    "aggregate_ratio": 1.6274900398406376,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  },
+  {
+    "configuration": "trace_runtime_shared",
+    "view": "no_imports",
+    "metric": "tokens",
+    "comparator": "python",
+    "contracts": [
+      "ALL"
+    ],
+    "triad_total": 817,
+    "comparator_total": 489,
+    "ratios": {
+      "ALL": 1.670756646216769
+    },
+    "geomean": 1.670756646216769,
+    "aggregate_ratio": 1.670756646216769,
+    "leave_one_out_min": null,
+    "leave_one_out_max": null
+  }
+]

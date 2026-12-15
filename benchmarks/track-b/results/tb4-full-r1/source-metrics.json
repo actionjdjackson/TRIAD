@@ -1,0 +1,3602 @@
+[
+  {
+    "language": "triad",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "full",
+    "lines": 3,
+    "characters": 64,
+    "non_whitespace_characters": 50,
+    "tokens": 29,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 3,
+    "characters": 64,
+    "non_whitespace_characters": 50,
+    "tokens": 29,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "full",
+    "lines": 3,
+    "characters": 64,
+    "non_whitespace_characters": 50,
+    "tokens": 29,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 3,
+    "characters": 64,
+    "non_whitespace_characters": 50,
+    "tokens": 29,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "full",
+    "lines": 55,
+    "characters": 2932,
+    "non_whitespace_characters": 2330,
+    "tokens": 566,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "c6c37aa6ee229d686bc7bb8d3f0bea31ada3e32d8323cbc80161c44687dfd1c0",
+        "frontend": "csharp",
+        "lines": 5,
+        "characters": 361,
+        "non_whitespace_characters": 312,
+        "tokens": 55
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+        "frontend": "csharp",
+        "lines": 47,
+        "characters": 2507,
+        "non_whitespace_characters": 1968,
+        "tokens": 482
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 52,
+    "characters": 2878,
+    "non_whitespace_characters": 2279,
+    "tokens": 551,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "0431e7d6528a079f42bdc2abe205f5fc0aac0da9c22348df4dbf55144f10fd86",
+        "frontend": "csharp",
+        "lines": 4,
+        "characters": 345,
+        "non_whitespace_characters": 297,
+        "tokens": 50
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7c02ffc1b91533ad80bf176b7afb45b273ba7ae57fba1eb77260206ce6d99691",
+        "frontend": "csharp",
+        "lines": 45,
+        "characters": 2469,
+        "non_whitespace_characters": 1932,
+        "tokens": 472
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "full",
+    "lines": 3,
+    "characters": 87,
+    "non_whitespace_characters": 65,
+    "tokens": 34,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 3,
+    "characters": 87,
+    "non_whitespace_characters": 65,
+    "tokens": 34,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "full",
+    "lines": 3,
+    "characters": 87,
+    "non_whitespace_characters": 65,
+    "tokens": 34,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 3,
+    "characters": 87,
+    "non_whitespace_characters": 65,
+    "tokens": 34,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 55,
+    "characters": 2955,
+    "non_whitespace_characters": 2345,
+    "tokens": 571,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "c6c37aa6ee229d686bc7bb8d3f0bea31ada3e32d8323cbc80161c44687dfd1c0",
+        "frontend": "csharp",
+        "lines": 5,
+        "characters": 361,
+        "non_whitespace_characters": 312,
+        "tokens": 55
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+        "frontend": "csharp",
+        "lines": 47,
+        "characters": 2507,
+        "non_whitespace_characters": 1968,
+        "tokens": 482
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 52,
+    "characters": 2901,
+    "non_whitespace_characters": 2294,
+    "tokens": 556,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "0431e7d6528a079f42bdc2abe205f5fc0aac0da9c22348df4dbf55144f10fd86",
+        "frontend": "csharp",
+        "lines": 4,
+        "characters": 345,
+        "non_whitespace_characters": 297,
+        "tokens": 50
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7c02ffc1b91533ad80bf176b7afb45b273ba7ae57fba1eb77260206ce6d99691",
+        "frontend": "csharp",
+        "lines": 45,
+        "characters": 2469,
+        "non_whitespace_characters": 1932,
+        "tokens": 472
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "full",
+    "lines": 24,
+    "characters": 491,
+    "non_whitespace_characters": 355,
+    "tokens": 155,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 24,
+    "characters": 491,
+    "non_whitespace_characters": 355,
+    "tokens": 155,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "full",
+    "lines": 24,
+    "characters": 491,
+    "non_whitespace_characters": 355,
+    "tokens": 155,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 24,
+    "characters": 491,
+    "non_whitespace_characters": 355,
+    "tokens": 155,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "full",
+    "lines": 76,
+    "characters": 3359,
+    "non_whitespace_characters": 2635,
+    "tokens": 692,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "c6c37aa6ee229d686bc7bb8d3f0bea31ada3e32d8323cbc80161c44687dfd1c0",
+        "frontend": "csharp",
+        "lines": 5,
+        "characters": 361,
+        "non_whitespace_characters": 312,
+        "tokens": 55
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+        "frontend": "csharp",
+        "lines": 47,
+        "characters": 2507,
+        "non_whitespace_characters": 1968,
+        "tokens": 482
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 73,
+    "characters": 3305,
+    "non_whitespace_characters": 2584,
+    "tokens": 677,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "0431e7d6528a079f42bdc2abe205f5fc0aac0da9c22348df4dbf55144f10fd86",
+        "frontend": "csharp",
+        "lines": 4,
+        "characters": 345,
+        "non_whitespace_characters": 297,
+        "tokens": 50
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7c02ffc1b91533ad80bf176b7afb45b273ba7ae57fba1eb77260206ce6d99691",
+        "frontend": "csharp",
+        "lines": 45,
+        "characters": 2469,
+        "non_whitespace_characters": 1932,
+        "tokens": 472
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 30,
+    "characters": 642,
+    "non_whitespace_characters": 470,
+    "tokens": 218,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      },
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 30,
+    "characters": 642,
+    "non_whitespace_characters": 470,
+    "tokens": 218,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      },
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 82,
+    "characters": 3510,
+    "non_whitespace_characters": 2750,
+    "tokens": 755,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      },
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "c6c37aa6ee229d686bc7bb8d3f0bea31ada3e32d8323cbc80161c44687dfd1c0",
+        "frontend": "csharp",
+        "lines": 5,
+        "characters": 361,
+        "non_whitespace_characters": 312,
+        "tokens": 55
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+        "frontend": "csharp",
+        "lines": 47,
+        "characters": 2507,
+        "non_whitespace_characters": 1968,
+        "tokens": 482
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 79,
+    "characters": 3456,
+    "non_whitespace_characters": 2699,
+    "tokens": 740,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB2/implementations/triad/B02.triad",
+        "sha256": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 87,
+        "non_whitespace_characters": 65,
+        "tokens": 34
+      },
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "0431e7d6528a079f42bdc2abe205f5fc0aac0da9c22348df4dbf55144f10fd86",
+        "frontend": "csharp",
+        "lines": 4,
+        "characters": 345,
+        "non_whitespace_characters": 297,
+        "tokens": 50
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7c02ffc1b91533ad80bf176b7afb45b273ba7ae57fba1eb77260206ce6d99691",
+        "frontend": "csharp",
+        "lines": 45,
+        "characters": 2469,
+        "non_whitespace_characters": 1932,
+        "tokens": 472
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 58,
+    "characters": 3175,
+    "non_whitespace_characters": 2539,
+    "tokens": 648,
+    "parts": [
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "c6c37aa6ee229d686bc7bb8d3f0bea31ada3e32d8323cbc80161c44687dfd1c0",
+        "frontend": "csharp",
+        "lines": 5,
+        "characters": 361,
+        "non_whitespace_characters": 312,
+        "tokens": 55
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+        "frontend": "csharp",
+        "lines": 47,
+        "characters": 2507,
+        "non_whitespace_characters": 1968,
+        "tokens": 482
+      },
+      {
+        "path": "TB3A/triad-host/templates/B02-trace.triad",
+        "sha256": "177fe20f06194be28d0d9bc6998c04bbf50a91342cbcf7c7b5f81f728a9300ed",
+        "frontend": "triad",
+        "lines": 6,
+        "characters": 307,
+        "non_whitespace_characters": 259,
+        "tokens": 111
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 55,
+    "characters": 3121,
+    "non_whitespace_characters": 2488,
+    "tokens": 633,
+    "parts": [
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "0431e7d6528a079f42bdc2abe205f5fc0aac0da9c22348df4dbf55144f10fd86",
+        "frontend": "csharp",
+        "lines": 4,
+        "characters": 345,
+        "non_whitespace_characters": 297,
+        "tokens": 50
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7c02ffc1b91533ad80bf176b7afb45b273ba7ae57fba1eb77260206ce6d99691",
+        "frontend": "csharp",
+        "lines": 45,
+        "characters": 2469,
+        "non_whitespace_characters": 1932,
+        "tokens": 472
+      },
+      {
+        "path": "TB3A/triad-host/templates/B02-trace.triad",
+        "sha256": "177fe20f06194be28d0d9bc6998c04bbf50a91342cbcf7c7b5f81f728a9300ed",
+        "frontend": "triad",
+        "lines": 6,
+        "characters": 307,
+        "non_whitespace_characters": 259,
+        "tokens": 111
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 85,
+    "characters": 3730,
+    "non_whitespace_characters": 2944,
+    "tokens": 832,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "c6c37aa6ee229d686bc7bb8d3f0bea31ada3e32d8323cbc80161c44687dfd1c0",
+        "frontend": "csharp",
+        "lines": 5,
+        "characters": 361,
+        "non_whitespace_characters": 312,
+        "tokens": 55
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+        "frontend": "csharp",
+        "lines": 47,
+        "characters": 2507,
+        "non_whitespace_characters": 1968,
+        "tokens": 482
+      },
+      {
+        "path": "TB3A/triad-host/templates/B02-trace.triad",
+        "sha256": "177fe20f06194be28d0d9bc6998c04bbf50a91342cbcf7c7b5f81f728a9300ed",
+        "frontend": "triad",
+        "lines": 6,
+        "characters": 307,
+        "non_whitespace_characters": 259,
+        "tokens": 111
+      }
+    ]
+  },
+  {
+    "language": "triad",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 82,
+    "characters": 3676,
+    "non_whitespace_characters": 2893,
+    "tokens": 817,
+    "parts": [
+      {
+        "path": "TB2/implementations/triad/B01.triad",
+        "sha256": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+        "frontend": "triad",
+        "lines": 3,
+        "characters": 64,
+        "non_whitespace_characters": 50,
+        "tokens": 29
+      },
+      {
+        "path": "TB2/implementations/triad/B03.triad",
+        "sha256": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7",
+        "frontend": "triad",
+        "lines": 24,
+        "characters": 491,
+        "non_whitespace_characters": 355,
+        "tokens": 155
+      },
+      {
+        "path": "TB3A/triad-host/Program.cs",
+        "sha256": "0431e7d6528a079f42bdc2abe205f5fc0aac0da9c22348df4dbf55144f10fd86",
+        "frontend": "csharp",
+        "lines": 4,
+        "characters": 345,
+        "non_whitespace_characters": 297,
+        "tokens": 50
+      },
+      {
+        "path": "TB3A/triad-host/RuntimeBoundary.cs",
+        "sha256": "7c02ffc1b91533ad80bf176b7afb45b273ba7ae57fba1eb77260206ce6d99691",
+        "frontend": "csharp",
+        "lines": 45,
+        "characters": 2469,
+        "non_whitespace_characters": 1932,
+        "tokens": 472
+      },
+      {
+        "path": "TB3A/triad-host/templates/B02-trace.triad",
+        "sha256": "177fe20f06194be28d0d9bc6998c04bbf50a91342cbcf7c7b5f81f728a9300ed",
+        "frontend": "triad",
+        "lines": 6,
+        "characters": 307,
+        "non_whitespace_characters": 259,
+        "tokens": 111
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "full",
+    "lines": 5,
+    "characters": 157,
+    "non_whitespace_characters": 109,
+    "tokens": 42,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "9bb5f6306b101167935849b836cc66776fcdf26b392fefd28a561017d70d675b",
+        "frontend": "cpp",
+        "lines": 5,
+        "characters": 157,
+        "non_whitespace_characters": 109,
+        "tokens": 42
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 5,
+    "characters": 157,
+    "non_whitespace_characters": 109,
+    "tokens": 42,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "9bb5f6306b101167935849b836cc66776fcdf26b392fefd28a561017d70d675b",
+        "frontend": "cpp",
+        "lines": 5,
+        "characters": 157,
+        "non_whitespace_characters": 109,
+        "tokens": 42
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "full",
+    "lines": 15,
+    "characters": 511,
+    "non_whitespace_characters": 409,
+    "tokens": 128,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "408fa175ddce70460ec259d970606aae81389b1e3335b193bbe3a9024899c863",
+        "frontend": "cpp",
+        "lines": 15,
+        "characters": 511,
+        "non_whitespace_characters": 409,
+        "tokens": 128
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 14,
+    "characters": 491,
+    "non_whitespace_characters": 390,
+    "tokens": 123,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "2ce19411804fd08fcef9fe5de7c7c424dd111607b28e7f677d8d02e6b788d0bc",
+        "frontend": "cpp",
+        "lines": 14,
+        "characters": 491,
+        "non_whitespace_characters": 390,
+        "tokens": 123
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "full",
+    "lines": 30,
+    "characters": 1135,
+    "non_whitespace_characters": 982,
+    "tokens": 334,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "ad0a14f2d499879598bf8c7193103619e48078d5034a4143153cc33afb6d2018",
+        "frontend": "cpp",
+        "lines": 30,
+        "characters": 1135,
+        "non_whitespace_characters": 982,
+        "tokens": 334
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 24,
+    "characters": 1022,
+    "non_whitespace_characters": 875,
+    "tokens": 304,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "c178b700ea823d325ca65d8b60db157ee9ad56f62ffe3486fe472b37778d28a1",
+        "frontend": "cpp",
+        "lines": 24,
+        "characters": 1022,
+        "non_whitespace_characters": 875,
+        "tokens": 304
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "full",
+    "lines": 6,
+    "characters": 340,
+    "non_whitespace_characters": 267,
+    "tokens": 117,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "a16827fa7a129c28e6a37ff7ce5444911983b692719bbcc81e18f298c22a8881",
+        "frontend": "cpp",
+        "lines": 6,
+        "characters": 340,
+        "non_whitespace_characters": 267,
+        "tokens": 117
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 6,
+    "characters": 340,
+    "non_whitespace_characters": 267,
+    "tokens": 117,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "a16827fa7a129c28e6a37ff7ce5444911983b692719bbcc81e18f298c22a8881",
+        "frontend": "cpp",
+        "lines": 6,
+        "characters": 340,
+        "non_whitespace_characters": 267,
+        "tokens": 117
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "full",
+    "lines": 30,
+    "characters": 1094,
+    "non_whitespace_characters": 876,
+    "tokens": 320,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "18b9f8c5d76cd25be19c6437e3259cb3adaf1555829ccbbdfbe706ad46414a47",
+        "frontend": "cpp",
+        "lines": 30,
+        "characters": 1094,
+        "non_whitespace_characters": 876,
+        "tokens": 320
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 27,
+    "characters": 1036,
+    "non_whitespace_characters": 821,
+    "tokens": 305,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "79a08089a3380b55accceb0bcc98afb75be67e64d42a3386de02dc37ceeb4ad5",
+        "frontend": "cpp",
+        "lines": 27,
+        "characters": 1036,
+        "non_whitespace_characters": 821,
+        "tokens": 305
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 42,
+    "characters": 1698,
+    "non_whitespace_characters": 1434,
+    "tokens": 527,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "2e85d8c804d0ec12f79ed1ca6565dc9714ed6fd50817e0b7f85412abfe7fae40",
+        "frontend": "cpp",
+        "lines": 42,
+        "characters": 1698,
+        "non_whitespace_characters": 1434,
+        "tokens": 527
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 36,
+    "characters": 1585,
+    "non_whitespace_characters": 1327,
+    "tokens": 497,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "76161c6d247c6ae60f0cd51b14c42f8e3342fc638c93e5221e25d1afd0238dc6",
+        "frontend": "cpp",
+        "lines": 36,
+        "characters": 1585,
+        "non_whitespace_characters": 1327,
+        "tokens": 497
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "full",
+    "lines": 11,
+    "characters": 458,
+    "non_whitespace_characters": 399,
+    "tokens": 158,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "0d574b3298d2255a7f513ca6667da7b16d0af3fb911913d28cf2e5ea698fe938",
+        "frontend": "cpp",
+        "lines": 11,
+        "characters": 458,
+        "non_whitespace_characters": 399,
+        "tokens": 158
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 11,
+    "characters": 458,
+    "non_whitespace_characters": 399,
+    "tokens": 158,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "0d574b3298d2255a7f513ca6667da7b16d0af3fb911913d28cf2e5ea698fe938",
+        "frontend": "cpp",
+        "lines": 11,
+        "characters": 458,
+        "non_whitespace_characters": 399,
+        "tokens": 158
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "full",
+    "lines": 24,
+    "characters": 832,
+    "non_whitespace_characters": 720,
+    "tokens": 260,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "aa228d64f4810004caea5e8ac59eaa9fefb2e5cd383f15c57dbed7da047006e7",
+        "frontend": "cpp",
+        "lines": 24,
+        "characters": 832,
+        "non_whitespace_characters": 720,
+        "tokens": 260
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 20,
+    "characters": 754,
+    "non_whitespace_characters": 646,
+    "tokens": 240,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "857fc0766073d7c977b6cbb952ea12e34141ead597b77affc1a079373f461ce7",
+        "frontend": "cpp",
+        "lines": 20,
+        "characters": 754,
+        "non_whitespace_characters": 646,
+        "tokens": 240
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "full",
+    "lines": 39,
+    "characters": 1507,
+    "non_whitespace_characters": 1325,
+    "tokens": 484,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "2a7f035e2ba405be7e98aaa73a32718342e3b4dea82792d31f21ea615f7d954d",
+        "frontend": "cpp",
+        "lines": 39,
+        "characters": 1507,
+        "non_whitespace_characters": 1325,
+        "tokens": 484
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 32,
+    "characters": 1374,
+    "non_whitespace_characters": 1199,
+    "tokens": 449,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "13f95b1e29b1434b51d6f5ca106dcddc8d8fff0d00dcaa7f4479ac7c5b67349d",
+        "frontend": "cpp",
+        "lines": 32,
+        "characters": 1374,
+        "non_whitespace_characters": 1199,
+        "tokens": 449
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 42,
+    "characters": 1572,
+    "non_whitespace_characters": 1294,
+    "tokens": 483,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "d38fb59e0a8fff96a2ca4c17a5cdbbdd9a5179da18bae158c6cb04353306874b",
+        "frontend": "cpp",
+        "lines": 42,
+        "characters": 1572,
+        "non_whitespace_characters": 1294,
+        "tokens": 483
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 38,
+    "characters": 1494,
+    "non_whitespace_characters": 1220,
+    "tokens": 463,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "e434c8084220d5f9e2b0504a5dbadfd08fe85415234581e1e79ab2b289b2404f",
+        "frontend": "cpp",
+        "lines": 38,
+        "characters": 1494,
+        "non_whitespace_characters": 1220,
+        "tokens": 463
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 61,
+    "characters": 2565,
+    "non_whitespace_characters": 2189,
+    "tokens": 857,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "31f1ac8a8dd84eebb23ad9665689edd21465d3c90ad917dfc5e60dba43a4809b",
+        "frontend": "cpp",
+        "lines": 61,
+        "characters": 2565,
+        "non_whitespace_characters": 2189,
+        "tokens": 857
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 54,
+    "characters": 2432,
+    "non_whitespace_characters": 2063,
+    "tokens": 822,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "e462a7e1922ad38d4e5d0a704e4e50c3e8b3d79642fe5d0fd501e4e99417bd1b",
+        "frontend": "cpp",
+        "lines": 54,
+        "characters": 2432,
+        "non_whitespace_characters": 2063,
+        "tokens": 822
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 42,
+    "characters": 1698,
+    "non_whitespace_characters": 1434,
+    "tokens": 527,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "2e85d8c804d0ec12f79ed1ca6565dc9714ed6fd50817e0b7f85412abfe7fae40",
+        "frontend": "cpp",
+        "lines": 42,
+        "characters": 1698,
+        "non_whitespace_characters": 1434,
+        "tokens": 527
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 36,
+    "characters": 1585,
+    "non_whitespace_characters": 1327,
+    "tokens": 497,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "76161c6d247c6ae60f0cd51b14c42f8e3342fc638c93e5221e25d1afd0238dc6",
+        "frontend": "cpp",
+        "lines": 36,
+        "characters": 1585,
+        "non_whitespace_characters": 1327,
+        "tokens": 497
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 61,
+    "characters": 2565,
+    "non_whitespace_characters": 2189,
+    "tokens": 857,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "31f1ac8a8dd84eebb23ad9665689edd21465d3c90ad917dfc5e60dba43a4809b",
+        "frontend": "cpp",
+        "lines": 61,
+        "characters": 2565,
+        "non_whitespace_characters": 2189,
+        "tokens": 857
+      }
+    ]
+  },
+  {
+    "language": "cpp",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 54,
+    "characters": 2432,
+    "non_whitespace_characters": 2063,
+    "tokens": 822,
+    "parts": [
+      {
+        "path": "TB3B/implementations/cpp/contracts.hpp",
+        "sha256": "e462a7e1922ad38d4e5d0a704e4e50c3e8b3d79642fe5d0fd501e4e99417bd1b",
+        "frontend": "cpp",
+        "lines": 54,
+        "characters": 2432,
+        "non_whitespace_characters": 2063,
+        "tokens": 822
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "full",
+    "lines": 4,
+    "characters": 198,
+    "non_whitespace_characters": 153,
+    "tokens": 62,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "7734178b3a8a32a162515b3088941c4c263512fdd51c2cfb84efe2983e096814",
+        "frontend": "rust",
+        "lines": 4,
+        "characters": 198,
+        "non_whitespace_characters": 153,
+        "tokens": 62
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 4,
+    "characters": 198,
+    "non_whitespace_characters": 153,
+    "tokens": 62,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "7734178b3a8a32a162515b3088941c4c263512fdd51c2cfb84efe2983e096814",
+        "frontend": "rust",
+        "lines": 4,
+        "characters": 198,
+        "non_whitespace_characters": 153,
+        "tokens": 62
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "full",
+    "lines": 16,
+    "characters": 521,
+    "non_whitespace_characters": 421,
+    "tokens": 174,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "665224986442dbdf9c344d77cba0f0d7ebdb173385188b229c93d7b4a4ea848b",
+        "frontend": "rust",
+        "lines": 16,
+        "characters": 521,
+        "non_whitespace_characters": 421,
+        "tokens": 174
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 16,
+    "characters": 521,
+    "non_whitespace_characters": 421,
+    "tokens": 174,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "665224986442dbdf9c344d77cba0f0d7ebdb173385188b229c93d7b4a4ea848b",
+        "frontend": "rust",
+        "lines": 16,
+        "characters": 521,
+        "non_whitespace_characters": 421,
+        "tokens": 174
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "full",
+    "lines": 29,
+    "characters": 1055,
+    "non_whitespace_characters": 857,
+    "tokens": 353,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "943e7de2ffebaa80b33212ab1a3c0dcb178497d624411cffe8ef4537219bbc1a",
+        "frontend": "rust",
+        "lines": 29,
+        "characters": 1055,
+        "non_whitespace_characters": 857,
+        "tokens": 353
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 29,
+    "characters": 1055,
+    "non_whitespace_characters": 857,
+    "tokens": 353,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "943e7de2ffebaa80b33212ab1a3c0dcb178497d624411cffe8ef4537219bbc1a",
+        "frontend": "rust",
+        "lines": 29,
+        "characters": 1055,
+        "non_whitespace_characters": 857,
+        "tokens": 353
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "full",
+    "lines": 8,
+    "characters": 334,
+    "non_whitespace_characters": 262,
+    "tokens": 114,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "4942c2348a058140d6bb393cead371571f3b71ddb5f00e58a3e77c493b7be354",
+        "frontend": "rust",
+        "lines": 8,
+        "characters": 334,
+        "non_whitespace_characters": 262,
+        "tokens": 114
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 8,
+    "characters": 334,
+    "non_whitespace_characters": 262,
+    "tokens": 114,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "4942c2348a058140d6bb393cead371571f3b71ddb5f00e58a3e77c493b7be354",
+        "frontend": "rust",
+        "lines": 8,
+        "characters": 334,
+        "non_whitespace_characters": 262,
+        "tokens": 114
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "full",
+    "lines": 32,
+    "characters": 1086,
+    "non_whitespace_characters": 867,
+    "tokens": 374,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "02419591881ea06ec6da4eac4f1285d114fb757918c4e27f776fd4d56fa95aaa",
+        "frontend": "rust",
+        "lines": 32,
+        "characters": 1086,
+        "non_whitespace_characters": 867,
+        "tokens": 374
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 32,
+    "characters": 1086,
+    "non_whitespace_characters": 867,
+    "tokens": 374,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "02419591881ea06ec6da4eac4f1285d114fb757918c4e27f776fd4d56fa95aaa",
+        "frontend": "rust",
+        "lines": 32,
+        "characters": 1086,
+        "non_whitespace_characters": 867,
+        "tokens": 374
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 46,
+    "characters": 1711,
+    "non_whitespace_characters": 1381,
+    "tokens": 594,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "d2c27e5e04a90f4dfa0ae997895e75fcf1813245e22b5be68f7b2a1161937836",
+        "frontend": "rust",
+        "lines": 46,
+        "characters": 1711,
+        "non_whitespace_characters": 1381,
+        "tokens": 594
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 46,
+    "characters": 1711,
+    "non_whitespace_characters": 1381,
+    "tokens": 594,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "d2c27e5e04a90f4dfa0ae997895e75fcf1813245e22b5be68f7b2a1161937836",
+        "frontend": "rust",
+        "lines": 46,
+        "characters": 1711,
+        "non_whitespace_characters": 1381,
+        "tokens": 594
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "full",
+    "lines": 14,
+    "characters": 491,
+    "non_whitespace_characters": 377,
+    "tokens": 166,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "d3639561d65d3a7913bbb3a073a16018cf0b08623ada29d6f3645f499a94f8b2",
+        "frontend": "rust",
+        "lines": 14,
+        "characters": 491,
+        "non_whitespace_characters": 377,
+        "tokens": 166
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 14,
+    "characters": 491,
+    "non_whitespace_characters": 377,
+    "tokens": 166,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "d3639561d65d3a7913bbb3a073a16018cf0b08623ada29d6f3645f499a94f8b2",
+        "frontend": "rust",
+        "lines": 14,
+        "characters": 491,
+        "non_whitespace_characters": 377,
+        "tokens": 166
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "full",
+    "lines": 24,
+    "characters": 771,
+    "non_whitespace_characters": 604,
+    "tokens": 267,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "945f0ed06ecacc6b702fcf3663eb423be33f3fb301a779982ef21c510f0495d0",
+        "frontend": "rust",
+        "lines": 24,
+        "characters": 771,
+        "non_whitespace_characters": 604,
+        "tokens": 267
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 24,
+    "characters": 771,
+    "non_whitespace_characters": 604,
+    "tokens": 267,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "945f0ed06ecacc6b702fcf3663eb423be33f3fb301a779982ef21c510f0495d0",
+        "frontend": "rust",
+        "lines": 24,
+        "characters": 771,
+        "non_whitespace_characters": 604,
+        "tokens": 267
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "full",
+    "lines": 41,
+    "characters": 1510,
+    "non_whitespace_characters": 1218,
+    "tokens": 518,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "9592ef0fddfcd59deb00aca314a7a2daab86b47d746a4919bad84d0078bc8e79",
+        "frontend": "rust",
+        "lines": 41,
+        "characters": 1510,
+        "non_whitespace_characters": 1218,
+        "tokens": 518
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 41,
+    "characters": 1510,
+    "non_whitespace_characters": 1218,
+    "tokens": 518,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "9592ef0fddfcd59deb00aca314a7a2daab86b47d746a4919bad84d0078bc8e79",
+        "frontend": "rust",
+        "lines": 41,
+        "characters": 1510,
+        "non_whitespace_characters": 1218,
+        "tokens": 518
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 46,
+    "characters": 1577,
+    "non_whitespace_characters": 1244,
+    "tokens": 540,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "997b7b0a984afd10d694be8495ce2114190449be5ca9fef8722febb9096d16d5",
+        "frontend": "rust",
+        "lines": 46,
+        "characters": 1577,
+        "non_whitespace_characters": 1244,
+        "tokens": 540
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 46,
+    "characters": 1577,
+    "non_whitespace_characters": 1244,
+    "tokens": 540,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "997b7b0a984afd10d694be8495ce2114190449be5ca9fef8722febb9096d16d5",
+        "frontend": "rust",
+        "lines": 46,
+        "characters": 1577,
+        "non_whitespace_characters": 1244,
+        "tokens": 540
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 66,
+    "characters": 2629,
+    "non_whitespace_characters": 2116,
+    "tokens": 947,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+        "frontend": "rust",
+        "lines": 66,
+        "characters": 2629,
+        "non_whitespace_characters": 2116,
+        "tokens": 947
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 66,
+    "characters": 2629,
+    "non_whitespace_characters": 2116,
+    "tokens": 947,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+        "frontend": "rust",
+        "lines": 66,
+        "characters": 2629,
+        "non_whitespace_characters": 2116,
+        "tokens": 947
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 46,
+    "characters": 1711,
+    "non_whitespace_characters": 1381,
+    "tokens": 594,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "d2c27e5e04a90f4dfa0ae997895e75fcf1813245e22b5be68f7b2a1161937836",
+        "frontend": "rust",
+        "lines": 46,
+        "characters": 1711,
+        "non_whitespace_characters": 1381,
+        "tokens": 594
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 46,
+    "characters": 1711,
+    "non_whitespace_characters": 1381,
+    "tokens": 594,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "d2c27e5e04a90f4dfa0ae997895e75fcf1813245e22b5be68f7b2a1161937836",
+        "frontend": "rust",
+        "lines": 46,
+        "characters": 1711,
+        "non_whitespace_characters": 1381,
+        "tokens": 594
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 66,
+    "characters": 2629,
+    "non_whitespace_characters": 2116,
+    "tokens": 947,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+        "frontend": "rust",
+        "lines": 66,
+        "characters": 2629,
+        "non_whitespace_characters": 2116,
+        "tokens": 947
+      }
+    ]
+  },
+  {
+    "language": "rust",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 66,
+    "characters": 2629,
+    "non_whitespace_characters": 2116,
+    "tokens": 947,
+    "parts": [
+      {
+        "path": "TB3B/implementations/rust/contracts.rs",
+        "sha256": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+        "frontend": "rust",
+        "lines": 66,
+        "characters": 2629,
+        "non_whitespace_characters": 2116,
+        "tokens": 947
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "full",
+    "lines": 5,
+    "characters": 190,
+    "non_whitespace_characters": 135,
+    "tokens": 52,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "140f7db9d6cf98fd571e4f92f57758bbaf878d3e3cffa6a914f3aa44135ca61c",
+        "frontend": "swift",
+        "lines": 5,
+        "characters": 190,
+        "non_whitespace_characters": 135,
+        "tokens": 52
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 5,
+    "characters": 190,
+    "non_whitespace_characters": 135,
+    "tokens": 52,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "140f7db9d6cf98fd571e4f92f57758bbaf878d3e3cffa6a914f3aa44135ca61c",
+        "frontend": "swift",
+        "lines": 5,
+        "characters": 190,
+        "non_whitespace_characters": 135,
+        "tokens": 52
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "full",
+    "lines": 14,
+    "characters": 423,
+    "non_whitespace_characters": 311,
+    "tokens": 110,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "c8780543f657a3c43ebc268e8676c05ba1d7fb6a2249039aef8c6a0ea6b89b74",
+        "frontend": "swift",
+        "lines": 14,
+        "characters": 423,
+        "non_whitespace_characters": 311,
+        "tokens": 110
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 14,
+    "characters": 423,
+    "non_whitespace_characters": 311,
+    "tokens": 110,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "c8780543f657a3c43ebc268e8676c05ba1d7fb6a2249039aef8c6a0ea6b89b74",
+        "frontend": "swift",
+        "lines": 14,
+        "characters": 423,
+        "non_whitespace_characters": 311,
+        "tokens": 110
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "full",
+    "lines": 27,
+    "characters": 871,
+    "non_whitespace_characters": 681,
+    "tokens": 259,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "d9668e3882a77b2d4980fc3f107036314efc94aa2bd13c556736815f1f39bcde",
+        "frontend": "swift",
+        "lines": 27,
+        "characters": 871,
+        "non_whitespace_characters": 681,
+        "tokens": 259
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 27,
+    "characters": 871,
+    "non_whitespace_characters": 681,
+    "tokens": 259,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "d9668e3882a77b2d4980fc3f107036314efc94aa2bd13c556736815f1f39bcde",
+        "frontend": "swift",
+        "lines": 27,
+        "characters": 871,
+        "non_whitespace_characters": 681,
+        "tokens": 259
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "full",
+    "lines": 7,
+    "characters": 258,
+    "non_whitespace_characters": 205,
+    "tokens": 86,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "f0c4ca29fee03b82b9b06e0194624be74f3fb8d6bc708d87d88a458a72f0f3ed",
+        "frontend": "swift",
+        "lines": 7,
+        "characters": 258,
+        "non_whitespace_characters": 205,
+        "tokens": 86
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 7,
+    "characters": 258,
+    "non_whitespace_characters": 205,
+    "tokens": 86,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "f0c4ca29fee03b82b9b06e0194624be74f3fb8d6bc708d87d88a458a72f0f3ed",
+        "frontend": "swift",
+        "lines": 7,
+        "characters": 258,
+        "non_whitespace_characters": 205,
+        "tokens": 86
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "full",
+    "lines": 28,
+    "characters": 827,
+    "non_whitespace_characters": 618,
+    "tokens": 236,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "448be0db057b2ffd3522cbaf903caa7df5e91d5e618f7584123a172097dc7fe1",
+        "frontend": "swift",
+        "lines": 28,
+        "characters": 827,
+        "non_whitespace_characters": 618,
+        "tokens": 236
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 28,
+    "characters": 827,
+    "non_whitespace_characters": 618,
+    "tokens": 236,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "448be0db057b2ffd3522cbaf903caa7df5e91d5e618f7584123a172097dc7fe1",
+        "frontend": "swift",
+        "lines": 28,
+        "characters": 827,
+        "non_whitespace_characters": 618,
+        "tokens": 236
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 42,
+    "characters": 1368,
+    "non_whitespace_characters": 1071,
+    "tokens": 419,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "f3ec662b22f7d6f7f7d9e7351b1391e1f9e90eeec6f0cf2d70e0b0ee01040628",
+        "frontend": "swift",
+        "lines": 42,
+        "characters": 1368,
+        "non_whitespace_characters": 1071,
+        "tokens": 419
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 42,
+    "characters": 1368,
+    "non_whitespace_characters": 1071,
+    "tokens": 419,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "f3ec662b22f7d6f7f7d9e7351b1391e1f9e90eeec6f0cf2d70e0b0ee01040628",
+        "frontend": "swift",
+        "lines": 42,
+        "characters": 1368,
+        "non_whitespace_characters": 1071,
+        "tokens": 419
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "full",
+    "lines": 14,
+    "characters": 567,
+    "non_whitespace_characters": 440,
+    "tokens": 172,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "6cf0099838aad8300ed4748b27dfd53bfd1ebbec4f57e7924bf19b43deae5e25",
+        "frontend": "swift",
+        "lines": 14,
+        "characters": 567,
+        "non_whitespace_characters": 440,
+        "tokens": 172
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 14,
+    "characters": 567,
+    "non_whitespace_characters": 440,
+    "tokens": 172,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "6cf0099838aad8300ed4748b27dfd53bfd1ebbec4f57e7924bf19b43deae5e25",
+        "frontend": "swift",
+        "lines": 14,
+        "characters": 567,
+        "non_whitespace_characters": 440,
+        "tokens": 172
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "full",
+    "lines": 22,
+    "characters": 754,
+    "non_whitespace_characters": 576,
+    "tokens": 222,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "ae6ed157757b647e041a86efc1c05f3c8713275b649a2d50f4514c4133b30261",
+        "frontend": "swift",
+        "lines": 22,
+        "characters": 754,
+        "non_whitespace_characters": 576,
+        "tokens": 222
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 22,
+    "characters": 754,
+    "non_whitespace_characters": 576,
+    "tokens": 222,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "ae6ed157757b647e041a86efc1c05f3c8713275b649a2d50f4514c4133b30261",
+        "frontend": "swift",
+        "lines": 22,
+        "characters": 754,
+        "non_whitespace_characters": 576,
+        "tokens": 222
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "full",
+    "lines": 37,
+    "characters": 1359,
+    "non_whitespace_characters": 1085,
+    "tokens": 425,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "9b8390ad2371b24733b548b48e585559d0cf68350cd41ee612fcc058b2584cd6",
+        "frontend": "swift",
+        "lines": 37,
+        "characters": 1359,
+        "non_whitespace_characters": 1085,
+        "tokens": 425
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 37,
+    "characters": 1359,
+    "non_whitespace_characters": 1085,
+    "tokens": 425,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "9b8390ad2371b24733b548b48e585559d0cf68350cd41ee612fcc058b2584cd6",
+        "frontend": "swift",
+        "lines": 37,
+        "characters": 1359,
+        "non_whitespace_characters": 1085,
+        "tokens": 425
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 42,
+    "characters": 1394,
+    "non_whitespace_characters": 1058,
+    "tokens": 408,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "9203fb598b77bc86cff645c4fd3d53e640afa4a4ed51cd6e8d09902d8a5ec38b",
+        "frontend": "swift",
+        "lines": 42,
+        "characters": 1394,
+        "non_whitespace_characters": 1058,
+        "tokens": 408
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 42,
+    "characters": 1394,
+    "non_whitespace_characters": 1058,
+    "tokens": 408,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "9203fb598b77bc86cff645c4fd3d53e640afa4a4ed51cd6e8d09902d8a5ec38b",
+        "frontend": "swift",
+        "lines": 42,
+        "characters": 1394,
+        "non_whitespace_characters": 1058,
+        "tokens": 408
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 62,
+    "characters": 2292,
+    "non_whitespace_characters": 1816,
+    "tokens": 735,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+        "frontend": "swift",
+        "lines": 62,
+        "characters": 2292,
+        "non_whitespace_characters": 1816,
+        "tokens": 735
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 62,
+    "characters": 2292,
+    "non_whitespace_characters": 1816,
+    "tokens": 735,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+        "frontend": "swift",
+        "lines": 62,
+        "characters": 2292,
+        "non_whitespace_characters": 1816,
+        "tokens": 735
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 42,
+    "characters": 1368,
+    "non_whitespace_characters": 1071,
+    "tokens": 419,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "f3ec662b22f7d6f7f7d9e7351b1391e1f9e90eeec6f0cf2d70e0b0ee01040628",
+        "frontend": "swift",
+        "lines": 42,
+        "characters": 1368,
+        "non_whitespace_characters": 1071,
+        "tokens": 419
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 42,
+    "characters": 1368,
+    "non_whitespace_characters": 1071,
+    "tokens": 419,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "f3ec662b22f7d6f7f7d9e7351b1391e1f9e90eeec6f0cf2d70e0b0ee01040628",
+        "frontend": "swift",
+        "lines": 42,
+        "characters": 1368,
+        "non_whitespace_characters": 1071,
+        "tokens": 419
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 62,
+    "characters": 2292,
+    "non_whitespace_characters": 1816,
+    "tokens": 735,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+        "frontend": "swift",
+        "lines": 62,
+        "characters": 2292,
+        "non_whitespace_characters": 1816,
+        "tokens": 735
+      }
+    ]
+  },
+  {
+    "language": "swift",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 62,
+    "characters": 2292,
+    "non_whitespace_characters": 1816,
+    "tokens": 735,
+    "parts": [
+      {
+        "path": "TB3B/implementations/swift/contracts.swift",
+        "sha256": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+        "frontend": "swift",
+        "lines": 62,
+        "characters": 2292,
+        "non_whitespace_characters": 1816,
+        "tokens": 735
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "full",
+    "lines": 5,
+    "characters": 117,
+    "non_whitespace_characters": 93,
+    "tokens": 41,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "d32873cd0c490e78a87f7e49a855e23edc721f6875e18a05efcd9c5dd17e9450",
+        "frontend": "julia",
+        "lines": 5,
+        "characters": 117,
+        "non_whitespace_characters": 93,
+        "tokens": 41
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 5,
+    "characters": 117,
+    "non_whitespace_characters": 93,
+    "tokens": 41,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "d32873cd0c490e78a87f7e49a855e23edc721f6875e18a05efcd9c5dd17e9450",
+        "frontend": "julia",
+        "lines": 5,
+        "characters": 117,
+        "non_whitespace_characters": 93,
+        "tokens": 41
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "full",
+    "lines": 16,
+    "characters": 329,
+    "non_whitespace_characters": 258,
+    "tokens": 87,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "907d35a795a0f40c6759794d321396b7b556bd771cea0667bc7d47aa028f8c8c",
+        "frontend": "julia",
+        "lines": 16,
+        "characters": 329,
+        "non_whitespace_characters": 258,
+        "tokens": 87
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 16,
+    "characters": 329,
+    "non_whitespace_characters": 258,
+    "tokens": 87,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "907d35a795a0f40c6759794d321396b7b556bd771cea0667bc7d47aa028f8c8c",
+        "frontend": "julia",
+        "lines": 16,
+        "characters": 329,
+        "non_whitespace_characters": 258,
+        "tokens": 87
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "full",
+    "lines": 24,
+    "characters": 534,
+    "non_whitespace_characters": 429,
+    "tokens": 161,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "f076a8eda9d78880abb65a1b2ab33beb5d9693883b3b0b8245015edafbc283dc",
+        "frontend": "julia",
+        "lines": 24,
+        "characters": 534,
+        "non_whitespace_characters": 429,
+        "tokens": 161
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 24,
+    "characters": 534,
+    "non_whitespace_characters": 429,
+    "tokens": 161,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "f076a8eda9d78880abb65a1b2ab33beb5d9693883b3b0b8245015edafbc283dc",
+        "frontend": "julia",
+        "lines": 24,
+        "characters": 534,
+        "non_whitespace_characters": 429,
+        "tokens": 161
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "full",
+    "lines": 12,
+    "characters": 230,
+    "non_whitespace_characters": 153,
+    "tokens": 64,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "bc6ed4ff3cf4da33588acb2eb526ccbebbfc4649381f52392e76c6e734db6cee",
+        "frontend": "julia",
+        "lines": 12,
+        "characters": 230,
+        "non_whitespace_characters": 153,
+        "tokens": 64
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 12,
+    "characters": 230,
+    "non_whitespace_characters": 153,
+    "tokens": 64,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "bc6ed4ff3cf4da33588acb2eb526ccbebbfc4649381f52392e76c6e734db6cee",
+        "frontend": "julia",
+        "lines": 12,
+        "characters": 230,
+        "non_whitespace_characters": 153,
+        "tokens": 64
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "full",
+    "lines": 35,
+    "characters": 681,
+    "non_whitespace_characters": 497,
+    "tokens": 184,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "a4b2beb19953058e1005d2a8de786f89e5cf204f58ce57b3d67499ccc2c041d6",
+        "frontend": "julia",
+        "lines": 35,
+        "characters": 681,
+        "non_whitespace_characters": 497,
+        "tokens": 184
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 35,
+    "characters": 681,
+    "non_whitespace_characters": 497,
+    "tokens": 184,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "a4b2beb19953058e1005d2a8de786f89e5cf204f58ce57b3d67499ccc2c041d6",
+        "frontend": "julia",
+        "lines": 35,
+        "characters": 681,
+        "non_whitespace_characters": 497,
+        "tokens": 184
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 46,
+    "characters": 976,
+    "non_whitespace_characters": 732,
+    "tokens": 281,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "0c203e06156a1472cabdbb267e179313c1d4a7891023794041a55a60b9e33380",
+        "frontend": "julia",
+        "lines": 46,
+        "characters": 976,
+        "non_whitespace_characters": 732,
+        "tokens": 281
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 46,
+    "characters": 976,
+    "non_whitespace_characters": 732,
+    "tokens": 281,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "0c203e06156a1472cabdbb267e179313c1d4a7891023794041a55a60b9e33380",
+        "frontend": "julia",
+        "lines": 46,
+        "characters": 976,
+        "non_whitespace_characters": 732,
+        "tokens": 281
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "full",
+    "lines": 16,
+    "characters": 426,
+    "non_whitespace_characters": 325,
+    "tokens": 114,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "5b1de7e7e958168df21e15dc3003b62671d9496b947872424bf714f05a2e36b6",
+        "frontend": "julia",
+        "lines": 16,
+        "characters": 426,
+        "non_whitespace_characters": 325,
+        "tokens": 114
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 16,
+    "characters": 426,
+    "non_whitespace_characters": 325,
+    "tokens": 114,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "5b1de7e7e958168df21e15dc3003b62671d9496b947872424bf714f05a2e36b6",
+        "frontend": "julia",
+        "lines": 16,
+        "characters": 426,
+        "non_whitespace_characters": 325,
+        "tokens": 114
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "full",
+    "lines": 26,
+    "characters": 599,
+    "non_whitespace_characters": 455,
+    "tokens": 155,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "0fc34671684f994f54278f4eeca8dd1359a2cbfe7b05ba3c632d8d113f1623e0",
+        "frontend": "julia",
+        "lines": 26,
+        "characters": 599,
+        "non_whitespace_characters": 455,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 26,
+    "characters": 599,
+    "non_whitespace_characters": 455,
+    "tokens": 155,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "0fc34671684f994f54278f4eeca8dd1359a2cbfe7b05ba3c632d8d113f1623e0",
+        "frontend": "julia",
+        "lines": 26,
+        "characters": 599,
+        "non_whitespace_characters": 455,
+        "tokens": 155
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "full",
+    "lines": 39,
+    "characters": 951,
+    "non_whitespace_characters": 729,
+    "tokens": 267,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "a0b50f55ee47c3724efec2eb32a03f3f116ad39963d944719ad602edd4e7fb0f",
+        "frontend": "julia",
+        "lines": 39,
+        "characters": 951,
+        "non_whitespace_characters": 729,
+        "tokens": 267
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 39,
+    "characters": 951,
+    "non_whitespace_characters": 729,
+    "tokens": 267,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "a0b50f55ee47c3724efec2eb32a03f3f116ad39963d944719ad602edd4e7fb0f",
+        "frontend": "julia",
+        "lines": 39,
+        "characters": 951,
+        "non_whitespace_characters": 729,
+        "tokens": 267
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 51,
+    "characters": 1107,
+    "non_whitespace_characters": 822,
+    "tokens": 298,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "5a1db1608610f09b4c23fa97165d0edc490ec7b2924ddb1edf859eca91186e5f",
+        "frontend": "julia",
+        "lines": 51,
+        "characters": 1107,
+        "non_whitespace_characters": 822,
+        "tokens": 298
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 51,
+    "characters": 1107,
+    "non_whitespace_characters": 822,
+    "tokens": 298,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "5a1db1608610f09b4c23fa97165d0edc490ec7b2924ddb1edf859eca91186e5f",
+        "frontend": "julia",
+        "lines": 51,
+        "characters": 1107,
+        "non_whitespace_characters": 822,
+        "tokens": 298
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 69,
+    "characters": 1705,
+    "non_whitespace_characters": 1283,
+    "tokens": 502,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+        "frontend": "julia",
+        "lines": 69,
+        "characters": 1705,
+        "non_whitespace_characters": 1283,
+        "tokens": 502
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 69,
+    "characters": 1705,
+    "non_whitespace_characters": 1283,
+    "tokens": 502,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+        "frontend": "julia",
+        "lines": 69,
+        "characters": 1705,
+        "non_whitespace_characters": 1283,
+        "tokens": 502
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 46,
+    "characters": 976,
+    "non_whitespace_characters": 732,
+    "tokens": 281,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "0c203e06156a1472cabdbb267e179313c1d4a7891023794041a55a60b9e33380",
+        "frontend": "julia",
+        "lines": 46,
+        "characters": 976,
+        "non_whitespace_characters": 732,
+        "tokens": 281
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 46,
+    "characters": 976,
+    "non_whitespace_characters": 732,
+    "tokens": 281,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "0c203e06156a1472cabdbb267e179313c1d4a7891023794041a55a60b9e33380",
+        "frontend": "julia",
+        "lines": 46,
+        "characters": 976,
+        "non_whitespace_characters": 732,
+        "tokens": 281
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 69,
+    "characters": 1705,
+    "non_whitespace_characters": 1283,
+    "tokens": 502,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+        "frontend": "julia",
+        "lines": 69,
+        "characters": 1705,
+        "non_whitespace_characters": 1283,
+        "tokens": 502
+      }
+    ]
+  },
+  {
+    "language": "julia",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 69,
+    "characters": 1705,
+    "non_whitespace_characters": 1283,
+    "tokens": 502,
+    "parts": [
+      {
+        "path": "TB3B/implementations/julia/contracts.jl",
+        "sha256": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+        "frontend": "julia",
+        "lines": 69,
+        "characters": 1705,
+        "non_whitespace_characters": 1283,
+        "tokens": 502
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "full",
+    "lines": 4,
+    "characters": 162,
+    "non_whitespace_characters": 117,
+    "tokens": 38,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "330f8fa2d9d9ed4c3b31c710cf02463103dfed55db1227c493936fc60e2f2076",
+        "frontend": "python",
+        "lines": 4,
+        "characters": 162,
+        "non_whitespace_characters": 117,
+        "tokens": 38
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "task",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 4,
+    "characters": 162,
+    "non_whitespace_characters": 117,
+    "tokens": 38,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "330f8fa2d9d9ed4c3b31c710cf02463103dfed55db1227c493936fc60e2f2076",
+        "frontend": "python",
+        "lines": 4,
+        "characters": 162,
+        "non_whitespace_characters": 117,
+        "tokens": 38
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "full",
+    "lines": 10,
+    "characters": 378,
+    "non_whitespace_characters": 293,
+    "tokens": 91,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "34747e5cee7b151d9d3611761663132bb3662e66d4b250b1472ce6f2f1d2d330",
+        "frontend": "python",
+        "lines": 10,
+        "characters": 378,
+        "non_whitespace_characters": 293,
+        "tokens": 91
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 10,
+    "characters": 378,
+    "non_whitespace_characters": 293,
+    "tokens": 91,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "34747e5cee7b151d9d3611761663132bb3662e66d4b250b1472ce6f2f1d2d330",
+        "frontend": "python",
+        "lines": 10,
+        "characters": 378,
+        "non_whitespace_characters": 293,
+        "tokens": 91
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "full",
+    "lines": 16,
+    "characters": 626,
+    "non_whitespace_characters": 498,
+    "tokens": 157,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "bb10faaca298c69084a5c911bcdb68ad6c4cea22b22dac59dfdb6201fcf316d4",
+        "frontend": "python",
+        "lines": 16,
+        "characters": 626,
+        "non_whitespace_characters": 498,
+        "tokens": 157
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime",
+    "contract": "B01",
+    "view": "no_imports",
+    "lines": 16,
+    "characters": 626,
+    "non_whitespace_characters": 498,
+    "tokens": 157,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "bb10faaca298c69084a5c911bcdb68ad6c4cea22b22dac59dfdb6201fcf316d4",
+        "frontend": "python",
+        "lines": 16,
+        "characters": 626,
+        "non_whitespace_characters": 498,
+        "tokens": 157
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "full",
+    "lines": 7,
+    "characters": 274,
+    "non_whitespace_characters": 199,
+    "tokens": 77,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "59fc44bc0b97b58b92b46fb09381a935038023e2b30a04c816b8470f1dd5d6f1",
+        "frontend": "python",
+        "lines": 7,
+        "characters": 274,
+        "non_whitespace_characters": 199,
+        "tokens": 77
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "task",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 7,
+    "characters": 274,
+    "non_whitespace_characters": 199,
+    "tokens": 77,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "59fc44bc0b97b58b92b46fb09381a935038023e2b30a04c816b8470f1dd5d6f1",
+        "frontend": "python",
+        "lines": 7,
+        "characters": 274,
+        "non_whitespace_characters": 199,
+        "tokens": 77
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "full",
+    "lines": 21,
+    "characters": 796,
+    "non_whitespace_characters": 600,
+    "tokens": 207,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "80aa39419d0f439a70bb21fa8bd29dc3096d88ffcbfa131738b2cc49fe7f1a47",
+        "frontend": "python",
+        "lines": 21,
+        "characters": 796,
+        "non_whitespace_characters": 600,
+        "tokens": 207
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 21,
+    "characters": 796,
+    "non_whitespace_characters": 600,
+    "tokens": 207,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "80aa39419d0f439a70bb21fa8bd29dc3096d88ffcbfa131738b2cc49fe7f1a47",
+        "frontend": "python",
+        "lines": 21,
+        "characters": 796,
+        "non_whitespace_characters": 600,
+        "tokens": 207
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 28,
+    "characters": 1119,
+    "non_whitespace_characters": 862,
+    "tokens": 287,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "7a62476ab0d2ef93fa0246ce8615c39f6d18a5ede56b3552360810c5b639b749",
+        "frontend": "python",
+        "lines": 28,
+        "characters": 1119,
+        "non_whitespace_characters": 862,
+        "tokens": 287
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 28,
+    "characters": 1119,
+    "non_whitespace_characters": 862,
+    "tokens": 287,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "7a62476ab0d2ef93fa0246ce8615c39f6d18a5ede56b3552360810c5b639b749",
+        "frontend": "python",
+        "lines": 28,
+        "characters": 1119,
+        "non_whitespace_characters": 862,
+        "tokens": 287
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "full",
+    "lines": 12,
+    "characters": 340,
+    "non_whitespace_characters": 260,
+    "tokens": 112,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "1bd0a94822fd161b01489731c9f3ee97bbb989661699dbf6cbc31abcd81bc258",
+        "frontend": "python",
+        "lines": 12,
+        "characters": 340,
+        "non_whitespace_characters": 260,
+        "tokens": 112
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "task",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 12,
+    "characters": 340,
+    "non_whitespace_characters": 260,
+    "tokens": 112,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "1bd0a94822fd161b01489731c9f3ee97bbb989661699dbf6cbc31abcd81bc258",
+        "frontend": "python",
+        "lines": 12,
+        "characters": 340,
+        "non_whitespace_characters": 260,
+        "tokens": 112
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "full",
+    "lines": 17,
+    "characters": 517,
+    "non_whitespace_characters": 399,
+    "tokens": 158,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "25ff2d9ee76d710e366ba7dcbc56d837690d324fed7d42dcab1adcc9f616182e",
+        "frontend": "python",
+        "lines": 17,
+        "characters": 517,
+        "non_whitespace_characters": 399,
+        "tokens": 158
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 17,
+    "characters": 517,
+    "non_whitespace_characters": 399,
+    "tokens": 158,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "25ff2d9ee76d710e366ba7dcbc56d837690d324fed7d42dcab1adcc9f616182e",
+        "frontend": "python",
+        "lines": 17,
+        "characters": 517,
+        "non_whitespace_characters": 399,
+        "tokens": 158
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "full",
+    "lines": 26,
+    "characters": 891,
+    "non_whitespace_characters": 693,
+    "tokens": 250,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "29dd1612e7c30c9cd95e17446dfedc92861a26205e894988ec46aa0bb045b3a7",
+        "frontend": "python",
+        "lines": 26,
+        "characters": 891,
+        "non_whitespace_characters": 693,
+        "tokens": 250
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime",
+    "contract": "B03",
+    "view": "no_imports",
+    "lines": 26,
+    "characters": 891,
+    "non_whitespace_characters": 693,
+    "tokens": 250,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "29dd1612e7c30c9cd95e17446dfedc92861a26205e894988ec46aa0bb045b3a7",
+        "frontend": "python",
+        "lines": 26,
+        "characters": 891,
+        "non_whitespace_characters": 693,
+        "tokens": 250
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 33,
+    "characters": 1136,
+    "non_whitespace_characters": 860,
+    "tokens": 319,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "fc5d32df59626d330a424122f43ad7a8517995892ad749965d629f4a461aea9d",
+        "frontend": "python",
+        "lines": 33,
+        "characters": 1136,
+        "non_whitespace_characters": 860,
+        "tokens": 319
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "typed_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 33,
+    "characters": 1136,
+    "non_whitespace_characters": 860,
+    "tokens": 319,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "fc5d32df59626d330a424122f43ad7a8517995892ad749965d629f4a461aea9d",
+        "frontend": "python",
+        "lines": 33,
+        "characters": 1136,
+        "non_whitespace_characters": 860,
+        "tokens": 319
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 47,
+    "characters": 1789,
+    "non_whitespace_characters": 1369,
+    "tokens": 489,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "e4623a1d7cb98a5191900e290361ceac12a6e43845836b215f2ebeb00176cd36",
+        "frontend": "python",
+        "lines": 47,
+        "characters": 1789,
+        "non_whitespace_characters": 1369,
+        "tokens": 489
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 47,
+    "characters": 1789,
+    "non_whitespace_characters": 1369,
+    "tokens": 489,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "e4623a1d7cb98a5191900e290361ceac12a6e43845836b215f2ebeb00176cd36",
+        "frontend": "python",
+        "lines": 47,
+        "characters": 1789,
+        "non_whitespace_characters": 1369,
+        "tokens": 489
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "full",
+    "lines": 28,
+    "characters": 1119,
+    "non_whitespace_characters": 862,
+    "tokens": 287,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "7a62476ab0d2ef93fa0246ce8615c39f6d18a5ede56b3552360810c5b639b749",
+        "frontend": "python",
+        "lines": 28,
+        "characters": 1119,
+        "non_whitespace_characters": 862,
+        "tokens": 287
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "trace_runtime",
+    "contract": "B02",
+    "view": "no_imports",
+    "lines": 28,
+    "characters": 1119,
+    "non_whitespace_characters": 862,
+    "tokens": 287,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "7a62476ab0d2ef93fa0246ce8615c39f6d18a5ede56b3552360810c5b639b749",
+        "frontend": "python",
+        "lines": 28,
+        "characters": 1119,
+        "non_whitespace_characters": 862,
+        "tokens": 287
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "full",
+    "lines": 47,
+    "characters": 1789,
+    "non_whitespace_characters": 1369,
+    "tokens": 489,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "e4623a1d7cb98a5191900e290361ceac12a6e43845836b215f2ebeb00176cd36",
+        "frontend": "python",
+        "lines": 47,
+        "characters": 1789,
+        "non_whitespace_characters": 1369,
+        "tokens": 489
+      }
+    ]
+  },
+  {
+    "language": "python",
+    "configuration": "trace_runtime_shared",
+    "contract": "ALL",
+    "view": "no_imports",
+    "lines": 47,
+    "characters": 1789,
+    "non_whitespace_characters": 1369,
+    "tokens": 489,
+    "parts": [
+      {
+        "path": "TB3B/implementations/python/contracts.py",
+        "sha256": "e4623a1d7cb98a5191900e290361ceac12a6e43845836b215f2ebeb00176cd36",
+        "frontend": "python",
+        "lines": 47,
+        "characters": 1789,
+        "non_whitespace_characters": 1369,
+        "tokens": 489
+      }
+    ]
+  }
+]
