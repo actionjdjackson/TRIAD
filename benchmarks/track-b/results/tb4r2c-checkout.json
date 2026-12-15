@@ -1,0 +1,46 @@
+{
+  "version": "TB4R2C-v1.1-pre-LANG-IO1",
+  "baseline_lock_sha256": "3b9f58fa3a95b5ceae9bb8a1292bd6623c39d534d046feb00c9c9571646518df",
+  "commit": "579f1b35cca7441542b297eb40582b1b933818ac",
+  "tree": "089bf9f05afdb1adfbf8d69746c99977d2195bdc",
+  "clean_nonignored_worktree": true,
+  "frontend_source_hashes": {
+    "benchmarks/scripts/measure.py": "ed0203146f61818c0055bcd1cf444433141e7bbbfba881a33edc18db3e6febc8",
+    "benchmarks/scripts/lb3.py": "99e284329000007d79530bddcabceef29ecbc3f3bb170b79da4e9fc806c865df",
+    "benchmarks/scripts/lb4.py": "d192bc40cb9e3105d3627e9e93a0f6d03b2c042a4f974114fdf2964eb817119b",
+    "benchmarks/scripts/suite.py": "45f1a52afb6bfad13e1f299c5bda093650dd332e595e2cebcb6bb4e6316b888f",
+    "benchmarks/scripts/compare.py": "d20a4c5dd929aa5e1d4d0cc1fbb94b01fc174f1e9d487de52d8b48ec3bd02843",
+    "benchmarks/languages/rust/run.py": "7a5e5230fb4306114d1dfd0ad5a72b56cdd62b2dddf8adcb054edec4677a332c",
+    "benchmarks/languages/swift/Tokens.swift": "d974dd7d84b651bd055cd4a8118b64adf602a58a9ed383dda22d7fba2a04708a",
+    "benchmarks/languages/swift/fixtures.json": "b22fd844e4f416a8b8a2f6e2ad6271776e51a91a3497f12b7e587f0cc0807180",
+    "benchmarks/languages/julia/tokens.jl": "a6d81e01ce3572687555b225de10fd3a9b83218508988df9bac40b518a6758df",
+    "benchmarks/languages/julia/fixtures.json": "1edc08b68a23640bfd70a20a5e8f7f3e2eb6de5fda82afe913e0c0ef3483fbd2",
+    "benchmarks/languages/triad/lexer/Lex.csproj": "76475d84167cb0df7201466b760de6b1e82a70af7b07d5a259e8be3a9b48a7f6",
+    "benchmarks/languages/triad/lexer/Program.cs": "8d764647e2be39cab008cfe641a6f2baf0aed017da888d93ec222ed48fbc6763"
+  },
+  "optional_binary_observations": {
+    "src/TRIAD.Cli/bin/Release/net10.0/TRIAD.Compiler.dll": {
+      "archived": "4b88c3ad0e27870794a301d9789b0435dcdc7fb33864da2b9ad3f5bd32683d2e",
+      "current": "4b88c3ad0e27870794a301d9789b0435dcdc7fb33864da2b9ad3f5bd32683d2e",
+      "match": true
+    }
+  },
+  "historical_revision_comparison": {
+    "reference": {
+      "revision": "714b873a3d4601d433c0f635e994855c334c1911",
+      "available": true,
+      "changed_src_tools_tests": []
+    },
+    "host_runtime": {
+      "revision": "46c5c75d072eea845b272a111751c48c02ac4d64",
+      "available": true,
+      "changed_src_tools_tests": []
+    },
+    "mutation": {
+      "revision": "646433cbdf738775c3017ca89481526e7fd2cad7",
+      "available": true,
+      "changed_src_tools_tests": []
+    }
+  },
+  "note": "Git checkout anchor, not a fresh runtime/compiler attestation. Review any source differences before IO1; compiler binaries may differ by rebuild. Fresh regression execution required separately."
+}
