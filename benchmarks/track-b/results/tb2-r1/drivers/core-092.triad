@@ -1,0 +1,7 @@
+func choose(s: trit, start: ti<2>) -> ti<2> {
+    return s : start - 1 : 0 : start + 1;
+}
+
+func main() -> ti<2> {
+    return choose(0, -3);
+}

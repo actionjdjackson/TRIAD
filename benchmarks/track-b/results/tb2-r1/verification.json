@@ -1,0 +1,4733 @@
+[
+  {
+    "id": "core-001",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -8 does not fit ti<2>.",
+    "inputs": {
+      "a": -4,
+      "b": -4
+    },
+    "source_sha256": "61dfdffaa8b2ca35fdad69357cb389933c2606e203024c740aa839b40cffcf50",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-001.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -8 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-002",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -7 does not fit ti<2>.",
+    "inputs": {
+      "a": -4,
+      "b": -3
+    },
+    "source_sha256": "419ddc59f1d964f2c2c4e8ba90da6b22f3119f781674b9b7e2d018342f34c668",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-002.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -7 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-003",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -6 does not fit ti<2>.",
+    "inputs": {
+      "a": -4,
+      "b": -2
+    },
+    "source_sha256": "2e910f78cdef79428b086a43d8b1e5961994295955174c01eba9848e8dc45cfb",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-003.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -6 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-004",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -5 does not fit ti<2>.",
+    "inputs": {
+      "a": -4,
+      "b": -1
+    },
+    "source_sha256": "4e2b7921fb1fd74bc640cfb809282d79996353b648f48491ab02ae10d0b42aa1",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-004.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-005",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -4,
+      "b": 0
+    },
+    "source_sha256": "d958e3bb5bc7f6474d00f4a52c6e89dd00151a00f3a2eb6b7c8243fad668679e",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-005.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-006",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -4,
+      "b": 1
+    },
+    "source_sha256": "4d41359a4bff5e666afaeb32ee9445e034d39da14838afc2d1550131f847eede",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-006.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-007",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -4,
+      "b": 2
+    },
+    "source_sha256": "dcb09b2975915c0c35c8986f38c9a98dccfbc5cbaa6ec607303be40e94771405",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-007.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-008",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -4,
+      "b": 3
+    },
+    "source_sha256": "d567980973b8ae9ce21172ed9259f3c5a6befe2cad87da8765f77cac6292822a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-008.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-009",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -4,
+      "b": 4
+    },
+    "source_sha256": "20e3485b6140314a2976cd8b5f0ac97bf8ad5896e477bdb8119390bd025f1a05",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-009.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-010",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -7 does not fit ti<2>.",
+    "inputs": {
+      "a": -3,
+      "b": -4
+    },
+    "source_sha256": "28202e5c13b0cfe9a07a933dabc4799720f54c536551abf56fac968ed8f21e76",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-010.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -7 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-011",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -6 does not fit ti<2>.",
+    "inputs": {
+      "a": -3,
+      "b": -3
+    },
+    "source_sha256": "5b5ff4589f98abbd9147b9a9f0d811a6c4a35ace81184ca29be290876f46d535",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-011.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -6 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-012",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -5 does not fit ti<2>.",
+    "inputs": {
+      "a": -3,
+      "b": -2
+    },
+    "source_sha256": "63652020c082288bc1fed90f7bef1e33dc370f6d45de82c7153e8550a3a03d42",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-012.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-013",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -3,
+      "b": -1
+    },
+    "source_sha256": "724fa4c8c0401b563d064e937762d2ff66eca69595db876415809bb96dca38d6",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-013.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-014",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -3,
+      "b": 0
+    },
+    "source_sha256": "19159881ae0c5f3617c60928e88c776ab1bee0fcdec22b2cd09808ea4b17a48f",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-014.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-015",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -3,
+      "b": 1
+    },
+    "source_sha256": "9fcc2928551ad5b484235fb784ede277a395e1eb6d48245ddd4d631173504084",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-015.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-016",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -3,
+      "b": 2
+    },
+    "source_sha256": "8b5c2778d27cb5186a45e2efe7aadd9d048c5e94b14b4bf2dacb72f6e648137e",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-016.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-017",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -3,
+      "b": 3
+    },
+    "source_sha256": "15f7d7070b164c8e22c0fbd492c95b287573dffe07e6d15eff85a9a4fa42522f",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-017.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-018",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -3,
+      "b": 4
+    },
+    "source_sha256": "052a1574f438a1a315679edf0ea487438c4b57fcca3ec3dba7160053f5e7cc5d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-018.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-019",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -6 does not fit ti<2>.",
+    "inputs": {
+      "a": -2,
+      "b": -4
+    },
+    "source_sha256": "1d847d82ab5456a8faad31c2496ddce1ef78fbce10c8abe2477ee418d43183ee",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-019.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -6 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-020",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -5 does not fit ti<2>.",
+    "inputs": {
+      "a": -2,
+      "b": -3
+    },
+    "source_sha256": "bed142412837b8e4ae0c5a0e20384451a4ba1eca04211a2725ae88dd89092e47",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-020.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-021",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": -2
+    },
+    "source_sha256": "7af7fbab17f105e937175fe705fbf4647d61f88a38302bee67121ba569145449",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-021.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-022",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": -1
+    },
+    "source_sha256": "39a7ec46eb6a0e99c6b0ea844a1851a966b29b22c6d14e08c960b22ecf92f340",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-022.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-023",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": 0
+    },
+    "source_sha256": "7da0d61c05c946b90d0396a7826314085d76a6765bedc948f2f3e0ec350e3f09",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-023.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-024",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": 1
+    },
+    "source_sha256": "89635d8d7380fed27ed04c997470a42154621c66fad47828c6268bd8f600a91d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-024.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-025",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": 2
+    },
+    "source_sha256": "159d270c5901e2c3e5ecbff2eb14e319426c4225a8c17e8bf33aa30f4856684b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-025.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-026",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": 3
+    },
+    "source_sha256": "3eb4d7fdeb58f3d6a1f54d0e57b7c8b2f0e5992bf4c9715d6dcf1f76997c9ae1",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-026.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-027",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -2,
+      "b": 4
+    },
+    "source_sha256": "5c71057f714382080ff1e539b2fc5601607ed2000c106a29d158362d46847d3a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-027.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-028",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -5 does not fit ti<2>.",
+    "inputs": {
+      "a": -1,
+      "b": -4
+    },
+    "source_sha256": "0ab9db0259e2dbcae774207e92a8e59a9e8adfb5b15b07091d41766093343585",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-028.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-029",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": -3
+    },
+    "source_sha256": "4ec374074ac436569f73ac8f6eb6f2aa692d1d52075655a2526d028cc7a74f19",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-029.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-030",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": -2
+    },
+    "source_sha256": "2d5f23b2e9345f367cec67834b582edf9ba911d386164b7854da21a47e2c0cbe",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-030.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-031",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": -1
+    },
+    "source_sha256": "e1b469d3e2ac0c703685f85f827eb9088b1c8a1e2797c6c1e8ee87cbe313eb17",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-031.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-032",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": 0
+    },
+    "source_sha256": "176e2721904add15b6fc50f6c3bd88f4c48635adcaeea2b5a1e02e081f79f1a8",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-032.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-033",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": 1
+    },
+    "source_sha256": "8baf87a8f65ae22bd0a2d99c184d63c86f3a787e81b1a1da9c13f304ce5f6b7a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-033.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-034",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": 2
+    },
+    "source_sha256": "719340db8686121d2e37f4c81e5bb60cbb2be0fa0f2c7d6456008fa0eb6e9657",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-034.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-035",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": 3
+    },
+    "source_sha256": "d9f05c360f704f74c53d26c9148d386c049f6cc4d16d6ae964ee9b7d1eabee0d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-035.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-036",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": -1,
+      "b": 4
+    },
+    "source_sha256": "9f6942da40c2fef8861126ff53e34e975e1b5faaa6879c3a924e5abfc72d4074",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-036.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-037",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": -4
+    },
+    "source_sha256": "f3b56d0d2ef8e09cb534a50d005298c6209639c61fb017610c1e83ec27fb30bf",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-037.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-038",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": -3
+    },
+    "source_sha256": "70b6850c8017d6cbbfce7a6ba452c2c26af91653aeb43022953f7ef2fb8cdc0b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-038.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-039",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": -2
+    },
+    "source_sha256": "e142383f74998e03688ffa32b81546f112ca1be77d3dade246a38cb5125b385e",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-039.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-040",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": -1
+    },
+    "source_sha256": "e5ed15e1f5052adefd7e0acb1358bbb4db1ba675fadd5c4662a0e82cd45ec0e9",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-040.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-041",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": 0
+    },
+    "source_sha256": "797c0e11df7f1c16361b01b662f57a037bd1036096f54c784f1836dc1523a873",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-041.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-042",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": 1
+    },
+    "source_sha256": "27c1146dfd48c36b3ee9c34c784dffdc5d0043b5a2d69feb949264080baf3c29",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-042.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-043",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": 2
+    },
+    "source_sha256": "ba286bdf07a31a3210f7fa21c700859feed5f021482b91f56bb07c41acc121ad",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-043.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-044",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": 3
+    },
+    "source_sha256": "438608f15f5a0901b574076c7be5d5ee0036d33bee82daa01af3c7afb42c0989",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-044.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-045",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 0,
+      "b": 4
+    },
+    "source_sha256": "9f2e50f007246507eaaa5c587339ca0021109c75c26d69ae0826f86e8422ba53",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-045.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-046",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": -4
+    },
+    "source_sha256": "0bc068b0e72a9af757f0d5f8f76a7544a4b96d44eb97960a35f7b868725595b1",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-046.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-047",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": -3
+    },
+    "source_sha256": "29a83397a464ca8f82123c9f107b1081dfb4ab6ea11d67eeb3ace9c221464ac4",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-047.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-048",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": -2
+    },
+    "source_sha256": "7bf7b4a68746764330e4758d8ec6c97ae94744997daeedb5c189f9a05d7ce6a6",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-048.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-049",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": -1
+    },
+    "source_sha256": "4b88464ba4780272359d2a5df59548001e8f560fec8e32aae6e7f4ffa4a5da07",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-049.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-050",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": 0
+    },
+    "source_sha256": "5aa8bc42ea3e8f4e4079f76665b0d48c1e614111ddb69c297c4a25f3ca6ee236",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-050.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-051",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": 1
+    },
+    "source_sha256": "cc18ed42ebcc46f0abc92d1f45f41e921f176fb6c675b7a43dc87245f28decac",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-051.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-052",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": 2
+    },
+    "source_sha256": "9de966d0bf26044ef784e37a1942e9ea0268dd7b0329a861b4050668f26d7950",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-052.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-053",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 1,
+      "b": 3
+    },
+    "source_sha256": "2494e2eb8b6daade9f4348fb3cda2236d10b32fbba81833cbeb84601b299248f",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-053.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-054",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 5 does not fit ti<2>.",
+    "inputs": {
+      "a": 1,
+      "b": 4
+    },
+    "source_sha256": "0fa97a640b7548ea8bbd044effd4def7f602d427e50e9d7369abe143e8bcde0a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-054.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-055",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": -4
+    },
+    "source_sha256": "0a83cf793eceacdd595687e26c29ef119997436137b51a1d0f0cc7f73c0f7373",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-055.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-056",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": -3
+    },
+    "source_sha256": "e5596b1967f4de7be768c13e2b7cb2d684c1609696e0744b9b93a181ef92df27",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-056.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-057",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": -2
+    },
+    "source_sha256": "56a9f1ac33670885718947be764b1985c76e33fea3e3594c2ca6fa80dfb692d6",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-057.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-058",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": -1
+    },
+    "source_sha256": "bce947f6f672a61bdf22d77dab651332b403b7d6e233bc06eb12dd1834665a5a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-058.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-059",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": 0
+    },
+    "source_sha256": "5ec0401c4e72106614540db02df30087556cd835ae3b8cb9691345a94af218f7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-059.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-060",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": 1
+    },
+    "source_sha256": "caf1980c941bc3a832e55f5e320268438bfe009a6c1b692a64fb6b4d1512df66",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-060.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-061",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 2,
+      "b": 2
+    },
+    "source_sha256": "d1a3c93200e0ec56e8f20aa4d6f859165012419cd200b1f51fb5380a023ed202",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-061.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-062",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 5 does not fit ti<2>.",
+    "inputs": {
+      "a": 2,
+      "b": 3
+    },
+    "source_sha256": "7106e7fe9cfb57fd72d665134488672b278be85af64a63c3fadbd51e1b28eb45",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-062.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-063",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 6 does not fit ti<2>.",
+    "inputs": {
+      "a": 2,
+      "b": 4
+    },
+    "source_sha256": "c682f6d58fac3aa546f9baf85af42582a51b687b8b4cb23a46d66be47e708a54",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-063.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 6 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-064",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 3,
+      "b": -4
+    },
+    "source_sha256": "9c975e38d43d1f7f2bdd4313b0c38643a6b498fec42ca344eb6be6b02da895ed",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-064.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-065",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 3,
+      "b": -3
+    },
+    "source_sha256": "050c0d535d6aeb7e9b301ef0f9023d1f9f92dadad5349d5ae6516b13440b9725",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-065.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-066",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 3,
+      "b": -2
+    },
+    "source_sha256": "f48a7f7f44eb6c2c19a34421bf99ace700ebfacdf58fe694585e36304f4f8fea",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-066.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-067",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 3,
+      "b": -1
+    },
+    "source_sha256": "d50294d6792afccfad40a1a5769dc85d76299f717d5d735a198cee49792ab510",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-067.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-068",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 3,
+      "b": 0
+    },
+    "source_sha256": "ddf1ab0f8ebe5114172361fc880f2d67d98e6d209028011f7830a0c479a1bac2",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-068.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-069",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 3,
+      "b": 1
+    },
+    "source_sha256": "2e0a2d3ee833e861a5a1c31d7ebf36ebd82c2a5fb020253377201c14f502b0fc",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-069.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-070",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 5 does not fit ti<2>.",
+    "inputs": {
+      "a": 3,
+      "b": 2
+    },
+    "source_sha256": "471bbb24bb9c3da4ff99c0c09601ae8199144c13bbc3c5a7701b98434cc66073",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-070.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-071",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 6 does not fit ti<2>.",
+    "inputs": {
+      "a": 3,
+      "b": 3
+    },
+    "source_sha256": "9d8b15b4488c7012a4be819333a7c1e5cc240e4eaeccbd0687ed793466a62786",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-071.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 6 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-072",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 7 does not fit ti<2>.",
+    "inputs": {
+      "a": 3,
+      "b": 4
+    },
+    "source_sha256": "312639f2c866aad0f94390ce0b0cdcab696a05077f5c8ac2f8f9963cfc582af7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-072.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 7 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-073",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 4,
+      "b": -4
+    },
+    "source_sha256": "f133bc5077a09ea313cee0d7657157ff338b888dd6ee9fcf112bab42ded8091b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-073.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-074",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 4,
+      "b": -3
+    },
+    "source_sha256": "45ca0410ddd76af8466960a33179de08471c7c3848e1ee8af896b8616c9083b6",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-074.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-075",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 4,
+      "b": -2
+    },
+    "source_sha256": "3bd101f1cd91aa74ce4181c10a6b78bc0406fd4c4b85a5e8b569fbcfcc5857e7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-075.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-076",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 4,
+      "b": -1
+    },
+    "source_sha256": "205bfa7303671d0c37d9063a5f70e7788e9bc91899d0c6b86dfaf4536c7366f3",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-076.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-077",
+    "contract": "B01",
+    "kind": "core",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "a": 4,
+      "b": 0
+    },
+    "source_sha256": "6283af6d20fd7b14a19d04370273806b70edfd8176701b97e1761c1b2b8445c7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-077.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-078",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 5 does not fit ti<2>.",
+    "inputs": {
+      "a": 4,
+      "b": 1
+    },
+    "source_sha256": "c5e954b7e5b6d1f537ca74b3614abb487be32701b6933983c187fb5770dcb27c",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-078.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-079",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 6 does not fit ti<2>.",
+    "inputs": {
+      "a": 4,
+      "b": 2
+    },
+    "source_sha256": "b18275e326b5b5b1aaceb94b23d1036de68511a8724c071a57061c63c3bc3715",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-079.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 6 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-080",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 7 does not fit ti<2>.",
+    "inputs": {
+      "a": 4,
+      "b": 3
+    },
+    "source_sha256": "ab71ddf51a357310c43e74f8f999120a49ed0255f25b946a7eea7fec808adc18",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-080.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 7 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-081",
+    "contract": "B01",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 8 does not fit ti<2>.",
+    "inputs": {
+      "a": 4,
+      "b": 4
+    },
+    "source_sha256": "f2af8f5e1031e71627c96fc397cd04528bb7b237b6e2934268bb456d7ab37fae",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-081.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 8 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-082",
+    "contract": "B02",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value -5 does not fit ti<2>.",
+    "inputs": {
+      "selector": -1,
+      "start": -4
+    },
+    "source_sha256": "e346057e2d94835efbcdfa52be5aca679bd62862bee4ccf0d20c213bc6f86512",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-082.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value -5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-083",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": -3
+    },
+    "source_sha256": "a6bd5cb86d553fa4512765850afa11a85fad96dd2e5a5e240ef7fd19fac29f94",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-083.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-084",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": -2
+    },
+    "source_sha256": "d74f6e373f8e73511c848ff6172d08ebd00cb72a4cbdfba6d86ea7acda2cca86",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-084.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-085",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": -1
+    },
+    "source_sha256": "0b9a473796df013e1d8e979f5c4d0fb78ce54f4e54a6abc1af4f69a9766142c8",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-085.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-086",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": 0
+    },
+    "source_sha256": "5177e37b3ab726ba4d8a0786ebca29953acbbeacde130de19f3478a35c7f667c",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-086.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-087",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": 1
+    },
+    "source_sha256": "019782fc1834750403183b55f3adf28909cebc973a6644561e9be09eed4ab255",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-087.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-088",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": 2
+    },
+    "source_sha256": "bbe01982c99a1f726444b6a1381378d0b90d7c583d64136ade783dae69a8de74",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-088.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-089",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": 3
+    },
+    "source_sha256": "583e7f3e33340c0d11a8449698004d1b3a02da9ad920f16fa45236f3499c02c8",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-089.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-090",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": -1,
+      "start": 4
+    },
+    "source_sha256": "2940f1b5ad5488d56d48f538d69c8880ba87b221537c503b5d1467987123fe77",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-090.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-091",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": -4
+    },
+    "source_sha256": "37273c15b342eb8c0e2c873fb5a1c4ffc582dbd34a80d68abbc969cc64d821ab",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-091.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-092",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": -3
+    },
+    "source_sha256": "63bf6a825902ac726cfc93f51594869935820e25f37acea7ba35c8896d2fb3df",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-092.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-093",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": -2
+    },
+    "source_sha256": "8cc5db65b878f78f51c5bb19aa77ee7eefb6a6b71aeb1c7de6bf531e36d1b7a9",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-093.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-094",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": -1
+    },
+    "source_sha256": "a6a1bae0f9b643ec7350a13a206096f39515498820c4e40ae7acdfe2e14ec315",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-094.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-095",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": 0
+    },
+    "source_sha256": "3287e6837a7bd4eabb2c4ffd6ef02bfb4ce0f667def7785a52ef59e43b4f1705",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-095.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-096",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": 1
+    },
+    "source_sha256": "cc99303edbe2a6996cd48eb85ccf319828bb7d10550036a806c1bcd329661a6d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-096.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-097",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": 2
+    },
+    "source_sha256": "bff74dd04397228c73bed72116da9c9a0c15604548de630895f61184d6eeaaef",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-097.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-098",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": 3
+    },
+    "source_sha256": "3788a2955e81fa45e11364bf9597c948903fc36644b293fa91a6e08e3e36a93a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-098.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-099",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 0,
+      "start": 4
+    },
+    "source_sha256": "726faf8cce25d7c32c45b321c6c029dc63787d5ccf31fa6585e9bc89a5506f8a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-099.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-100",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": -4
+    },
+    "source_sha256": "6b828d670849315ed3685f6cd2d19c94ba8481b6c391772008856828cdd85054",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-100.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-101",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": -3
+    },
+    "source_sha256": "90cf2e223ffb5d8a97202510e2638576476d855975e3fe36457b28d57c1f3b21",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-101.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-102",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": -2
+    },
+    "source_sha256": "b3e97245f3ae90f89d66164aa5e19b49ea3f96a812a876093caa20200283e8c7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-102.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-103",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": -1
+    },
+    "source_sha256": "c5b883728e164d4377741c38619be51c9694ad1e07465d25ecf22dd0fdac7de5",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-103.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-104",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": 0
+    },
+    "source_sha256": "6e7f6c695dddd9864e7d53514317b0f2564e86cabf9ebf0e2f42b897577295b6",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-104.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-105",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": 1
+    },
+    "source_sha256": "d9564c443f226fccd7728fdac586abca1edc8620059d5b73af30b89da39b112b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-105.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-106",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": 2
+    },
+    "source_sha256": "8d80b05dbd37595937af56d969f95c3a2f00ee5b852d92d9c3155750ebd48e70",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-106.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-107",
+    "contract": "B02",
+    "kind": "core",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "selector": 1,
+      "start": 3
+    },
+    "source_sha256": "00a9684eddbb6e60a5ceb00464d26c731cebdaecd2b82d9acece66ca19518947",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-107.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-108",
+    "contract": "B02",
+    "kind": "core",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "",
+    "error": "Value 5 does not fit ti<2>.",
+    "inputs": {
+      "selector": 1,
+      "start": 4
+    },
+    "source_sha256": "36d1c13d16ced2909998383057316c0c00986ab0efeb07ce34abfd9c2cd08e93",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-108.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Value 5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "core-109",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": -1,
+      "b": -1
+    },
+    "source_sha256": "85bce81decf94bfc31021cea8abef16267d61f4229701e3f49878c3f0ed624fe",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-109.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-110",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": -1,
+      "b": 0
+    },
+    "source_sha256": "b6709634708eaf9f9600360c055aa7f1e16f6a9e20c1048180a39fe103dc40f1",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-110.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-111",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": -1,
+      "b": 1
+    },
+    "source_sha256": "8366506d4da88857dd9186710067eb865168cc6cb7d4c47ae13c7d0b9bfb5c83",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-111.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-112",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": 0,
+      "b": -1
+    },
+    "source_sha256": "ba2f136e55b2fba8ff6470b058b213aeacdba7afcc9d1e7428a366bc5895c49d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-112.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-113",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": 0,
+      "b": 0
+    },
+    "source_sha256": "6cd908fa5557c3d0343d9ee47ab44c373b392bd9a277d8880a1c7a32ce22dde6",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-113.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-114",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": 0,
+      "b": 1
+    },
+    "source_sha256": "c334f4e1e8f1fb388c30821afa90224d4f679882879805a87210a7634342ebdd",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-114.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-115",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": 1,
+      "b": -1
+    },
+    "source_sha256": "1624d95040124df3ad95942a68d997690204f8f3fc839b2aa3a9a4d37bfbb25b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-115.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-116",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": 1,
+      "b": 0
+    },
+    "source_sha256": "f7717d0cb3e99569bb64c3a1bf99a998ee5fec1cc46c41dcc5064b331a17fbbe",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-116.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-117",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "std",
+      "a": 1,
+      "b": 1
+    },
+    "source_sha256": "a920706ed6ebb50af81e34485b0c8db842d3b6072ff53d88e8ae80b564022372",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-117.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-118",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": -1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": -1,
+      "b": -1
+    },
+    "source_sha256": "e7eae481ac0eb1edb7521df0cefa61a3e77f8706771aa6eb8d9385a0bf78a1b1",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-118.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-119",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": -1,
+      "b": 0
+    },
+    "source_sha256": "02801244a6dc5f419c5fd7e398cb3a2e0f83e22921e0b5fafea290ef57fd0f33",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-119.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-120",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": -1,
+      "b": 1
+    },
+    "source_sha256": "15a17830e018e45c293be731e039d336f0bfc5a9bb21d5849c5cea49e36f0c01",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-120.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-121",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": 0,
+      "b": -1
+    },
+    "source_sha256": "880ef40121a7e7ea74b06e1a655aa4c9fd2f690d88b26ab307c7b48d5851fd40",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-121.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-122",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": 0,
+      "b": 0
+    },
+    "source_sha256": "ef795ab5f58a3c017b133a6b90caf2217175c1e5a82137e5f71815eeeebb248a",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-122.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-123",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": 0,
+      "b": 1
+    },
+    "source_sha256": "42fa3f2b6bf40b6db0a191bd25a41ec7961d34d7f1fd133069f4435bdf9cc0a5",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-123.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-124",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": 1,
+      "b": -1
+    },
+    "source_sha256": "8093d5278d9f95f8df7e5ee88989e4e2cda04e197261c7bac11bff9ee5b1e8e2",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-124.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-125",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 0,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": 1,
+      "b": 0
+    },
+    "source_sha256": "9f581d690262b75694c528ece957db88cd145c887f96bad46cd19437abd4d863",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-125.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "core-126",
+    "contract": "B03",
+    "kind": "core",
+    "status": "ok",
+    "value": 1,
+    "type": "trit",
+    "trace": "",
+    "error": null,
+    "inputs": {
+      "mode": "Consensus",
+      "a": 1,
+      "b": 1
+    },
+    "source_sha256": "b581a0918b6ddce5101690a913c47d7b37844cc378e045d1305ad0dd294043de",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/core-126.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1 : trit\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-0",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": "Value -5 does not fit ti<2>.",
+    "source_sha256": "db6cde2fcd46ee071edbab0fe149a90622ae484f8a2ce90df2ca6f96870775bd",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-0.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "negative\n",
+      "stderr": "Value -5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-1",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -4,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "cb9d6433e74c06ba0d49602f04a1e379324f0fdda9af2a032c1841dd59fd410b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-1.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n-4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-2",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "db21a0d9457a8671796d716f97b75a550cc5896a267c5c7791153d22f528bcca",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-2.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-3",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "fed052119ae5d19bc44a73c3e6c13d8d30d2234f45681c6365e14798292084ac",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-3.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-4",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "97ed3240f9e5152d0659382182153b46d7a56270a3bda1dc5b749ec8c2995600",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-4.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-5",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "8bf2c495c93adc45547e9d11f96f6b4fea3c4905e72df4a6d781e76e8ab5e3ce",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-5.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-6",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "cdc46f839e6b914915281db3047e4e05bf31ccc1a40a923b4318ea43e19fe7fd",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-6.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-7",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "f40889a78156c684be9e65c37c6917b55f86c0e13a68cd051b56a0998f744727",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-7.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-0-8",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "negative\n",
+    "error": null,
+    "source_sha256": "e1da1bde488d0efa660002894cedfa580fe70c79474ee44ead5ef79062837a60",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-0-8.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "negative\n3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-0",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "e1dd1c2088ff4a89f480e3480126f8da05a55f7dfba818fee45dfc6eb51a4555",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-0.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-1",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "598381aa7b329ce8f99f80250947833cde0967b8df66a3459c0718c6d3031503",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-1.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-2",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "da792288bf45485f6d531318bfd3e1530caf51af6232b4aadd16e5aafb36125f",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-2.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-3",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "2a94c290e20a498195e356dddd3858460809440f59438dba8b0dad46b7363a9d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-3.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-4",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "a4c57180d1b876c2a91b310008e1a9ca96399bd9ee1f2424f66b20e16a19f2e2",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-4.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-5",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "99bcd63f4aa8dbb516e36942f9944db4e9269ffdb9f7ad1059941f4ebcced422",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-5.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-6",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "2fa54b57ff01412ff6b8d66fc193395336daa1f0459d3b81606727e240a9a24f",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-6.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-7",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "ba9ac46981643ddacb0eb894c05d957e47d7bda92edf974b491e49146fa63c38",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-7.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-1-8",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "zero\n",
+    "error": null,
+    "source_sha256": "3adf50a1803d965fae7f4050c1c9209d6451fbbe5d539c3166aa5bfd8f225a79",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-1-8.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "zero\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-0",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -3,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "180b4f58682158bab462e0cfbce6743cad87febabfd28f12da5b38aeac70d936",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-0.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n-3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-1",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -2,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "e24c408c2c4b9acc40cdc93192812025c84589388975504524bb976846a4b6b7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-1.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n-2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-2",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": -1,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "dcddf9f42881375145777e5d5ed1306e6212b0d8c8d2ba882ef329de6685be7b",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-2.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n-1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-3",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 0,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "55fb72d6269a85eab4213111bf848293aff837231a592bb55d53c5920dd32e4d",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-3.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n0 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-4",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 1,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "e5214f7ac6b90f2fdf6ca29f8c05d3a5d7829368aa045245a066638b64d3695c",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-4.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n1 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-5",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 2,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "d4fb3daa7fb516388b1ca69b758043d67546aeb2bac46d5246626e5ad39a81e3",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-5.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n2 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-6",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 3,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "56561734274f33cc4782517e0461c2bc5c43f31b5adae899531d40d9c06f8057",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-6.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n3 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-7",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "ok",
+    "value": 4,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": null,
+    "source_sha256": "0e0b4af3a02abb4a1d8cb62b73c4e4752110660b53a61eb88bacf7dffc3fd5c7",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-7.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "positive\n4 : ti<2>\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "trace-2-8",
+    "contract": "B02",
+    "kind": "trace",
+    "status": "overflow",
+    "value": null,
+    "type": "ti<2>",
+    "trace": "positive\n",
+    "error": "Value 5 does not fit ti<2>.",
+    "source_sha256": "11da0a5eceea84de4bc938abb10ed37e349335b03f2f7d2c0b81140a53d10017",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/trace-2-8.triad"
+    ],
+    "observed": {
+      "exit": 1,
+      "stdout": "positive\n",
+      "stderr": "Value 5 does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-0-0",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "-1\n-1\n-1\n-1\n-1\n",
+    "error": null,
+    "source_sha256": "eac83b180202cf642fcbe3aeabace24986ef16ffd2a13ab121450cdc4de478aa",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-0-0.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1\n-1\n-1\n-1\n-1\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-0-1",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "-1\n0\n-1\n0\n-1\n",
+    "error": null,
+    "source_sha256": "d41007115c2880cc95c16eb0c448960e302f1f30e9006896177cb419ca91dd7c",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-0-1.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1\n0\n-1\n0\n-1\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-0-2",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "-1\n0\n-1\n0\n-1\n",
+    "error": null,
+    "source_sha256": "d21ae2e75dabb772f6751b6e96d2942bdc94dc69b6235545a0a5b8531999e2df",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-0-2.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1\n0\n-1\n0\n-1\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-1-0",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "-1\n0\n-1\n0\n-1\n",
+    "error": null,
+    "source_sha256": "6b50ac3307b539d03e7c9609206fe1c5b9ae6cb48d93d89869038b356f115113",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-1-0.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1\n0\n-1\n0\n-1\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-1-1",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "0\n0\n0\n0\n0\n",
+    "error": null,
+    "source_sha256": "196f217ef698e98032dda57df98f497bc647ca21f088923ceb0343c5b479eaed",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-1-1.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0\n0\n0\n0\n0\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-1-2",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "0\n0\n0\n0\n0\n",
+    "error": null,
+    "source_sha256": "b6a9ab55d9d4cb4038ee448b0320bd9497e02b27f0035a02a3edcf78c46862a4",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-1-2.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0\n0\n0\n0\n0\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-2-0",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "-1\n0\n-1\n0\n-1\n",
+    "error": null,
+    "source_sha256": "a9d1a12aa74c651003f4b823608bad7a4aeeac9dac42ccd401824414cc9c6b5f",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-2-0.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "-1\n0\n-1\n0\n-1\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-2-1",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "0\n0\n0\n0\n0\n",
+    "error": null,
+    "source_sha256": "f69f9980baeb16e38ab6219d4575b881a58657aad4ee3db408f2f8a13d1522b0",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-2-1.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "0\n0\n0\n0\n0\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "scope-2-2",
+    "contract": "B03",
+    "kind": "scope",
+    "status": "ok",
+    "value": null,
+    "type": null,
+    "trace": "1\n1\n1\n1\n1\n",
+    "error": null,
+    "source_sha256": "5c351e7f156bdbe44d88515e7ec36d7bb4e3c363575c0c10e9fff32b927ab4f4",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "run",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/scope-2-2.triad"
+    ],
+    "observed": {
+      "exit": 0,
+      "stdout": "1\n1\n1\n1\n1\n",
+      "stderr": ""
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-01",
+    "contract": "B01",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "136da4a13b240179c18e4e9b23a9fa5e588736e528e3f3ac3d1c0bf198f2045e",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-01.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-01.triad(6,23): Literal does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-02",
+    "contract": "B01",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "2d5215dbdfe3aadcfa15121b461f25be9078294edeb2dbb2519dcfecb31e2b7c",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-02.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-02.triad(6,23): Literal does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-03",
+    "contract": "B01",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "652742ec33f65f680dc6ce9a82085e72b9d2c140f814a6a42a70589d722871da",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-03.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-03.triad(6,26): Literal does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-04",
+    "contract": "B01",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "97bd1e48033656877043505076a1c9c8b2b1c736eb621b8a564a406f1612cc3c",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-04.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-04.triad(6,26): Literal does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-05",
+    "contract": "B02",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "8144aa8501a322909f275b2d4054d6f853be5385eb8e7600af6dfee5d2373826",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-05.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-05.triad(6,19): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-06",
+    "contract": "B02",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "5e1694fa100d43761fadc61ded6fe884dc68638c3a75e473d974d12401befbdb",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-06.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-06.triad(6,19): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-07",
+    "contract": "B02",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "0ff21e6ccf98a72f49daf2645d331bd35a53ca6dba1a0ff8a35658cdaf2b3334",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-07.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-07.triad(6,22): Literal does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-08",
+    "contract": "B02",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "6b8693b6d966f2433b37f650a9d7cd9e5d845def12f9c9e196587ab896458c74",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-08.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-08.triad(6,22): Literal does not fit ti<2>.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-09",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "1cec7608732d57937964c796b37119394d4e8524c379b12a833b9ba62677dfcd",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-09.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-09.triad(27,20): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-10",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "4eedd0dd4de488e942f6d41bbe54d9d9bafa399cd26c466b844820284c25d6bb",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-10.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-10.triad(27,20): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-11",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "b655aeb922a2819973760052d427b4b8aab4b2f424e459b79f8b60192c6ed751",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-11.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-11.triad(27,23): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-12",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "a658ffaa8b41fd6c89f55acc87ee100cd485f549541bdcb74b1d434152f30593",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-12.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-12.triad(27,23): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-13",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "b4cfb696238ec2c8f507f964764ae5779fe6e57aee3c0d396be29ca9cc077105",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-13.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-13.triad(27,22): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-14",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "bcc3e77192bfe9140bf6bafe882fca4ffc7b6f4cf3cc8ebb6188b378d757aba4",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-14.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-14.triad(27,22): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-15",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "8cce0f18949080cb31e9e6d72fc5a600db1951d0be338191f3244245d6aaa878",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-15.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-15.triad(27,25): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "boundary-16",
+    "contract": "B03",
+    "kind": "static-boundary",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "673d68d7cc3d60dda2f03d79e4719ee3b78ad9d65cd673bd90e84b907d2bc538",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-16.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/boundary-16.triad(27,25): Literal does not fit trit.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "nominal-01",
+    "contract": "B01",
+    "kind": "static-nominal",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "3184426c35e6e1796104b1d5834d6d8e33d044f3373c13d9ef1fa2ac2ccc8ace",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-01.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-01.triad(6,36): Expected ti<2>, found trit; implicit conversions are not allowed.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "nominal-02",
+    "contract": "B02",
+    "kind": "static-nominal",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "28aa5e5a87bf9ca89975d8790a134b3c491a525e6f1cda264abd4dd06cc039e9",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-02.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-02.triad(6,15): Expected trit, found bool; implicit conversions are not allowed.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "nominal-03",
+    "contract": "B02",
+    "kind": "static-nominal",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "7d7f60543d25f25c64c98b2ca72393abab0c219f6e8c5b85158c6b888900b358",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-03.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-03.triad(6,33): Expected trit, found ti<1>; implicit conversions are not allowed.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "nominal-04",
+    "contract": "B03",
+    "kind": "static-nominal",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "8c5bcd82889fee65dc4fb8acc62c797a53c1384125e234f997125f1486170a7e",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-04.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-04.triad(27,16): Expected trit, found bool; implicit conversions are not allowed.\n"
+    },
+    "passed": true
+  },
+  {
+    "id": "nominal-05",
+    "contract": "B03",
+    "kind": "static-nominal",
+    "status": "reject",
+    "value": null,
+    "type": null,
+    "trace": "",
+    "error": null,
+    "source_sha256": "dc86fa5c10891bb4c1ba96ff134bd575ef71f7e2971d5b7e0ffc9f70f7d4b2cd",
+    "command": [
+      "dotnet",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Cli/bin/Release/net10.0/triad.dll",
+      "check",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-05.triad"
+    ],
+    "observed": {
+      "exit": 2,
+      "stdout": "",
+      "stderr": "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb2-r1/drivers/nominal-05.triad(27,36): Expected trit, found ti<1>; implicit conversions are not allowed.\n"
+    },
+    "passed": true
+  }
+]

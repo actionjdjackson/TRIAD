@@ -1,0 +1,7 @@
+func checkedAdd(a: ti<2>, b: ti<2>) -> ti<2> {
+    return a + b;
+}
+
+func main() -> ti<2> {
+    return checkedAdd(3, -1);
+}

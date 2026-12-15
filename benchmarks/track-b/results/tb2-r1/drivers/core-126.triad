@@ -1,0 +1,28 @@
+algebra Consensus extends std for trit {
+    override infix & (a: trit, b: trit) -> trit {
+        if a == b { return a; }
+        return 0;
+    }
+}
+@algebra(std)
+func ordered(a: trit, b: trit) -> trit {
+    return a & b;
+}
+@algebra(Consensus)
+func agreement(a: trit, b: trit) -> trit {
+    return a & b;
+}
+@algebra(std)
+func scoped(a: trit, b: trit) -> void {
+    print(a & b);
+    @algebra(Consensus) {
+        print(a & b);
+        @algebra(std) { print(a & b); }
+        print(a & b);
+    }
+    print(a & b);
+}
+
+func main() -> trit {
+    return agreement(1, 1);
+}

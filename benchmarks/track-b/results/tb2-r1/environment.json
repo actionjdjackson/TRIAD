@@ -1,0 +1,34 @@
+{
+  "commit": {
+    "exit": 0,
+    "stdout": "714b873a3d4601d433c0f635e994855c334c1911\n",
+    "stderr": ""
+  },
+  "status": {
+    "exit": 0,
+    "stdout": "?? benchmarks/track-b/\n",
+    "stderr": ""
+  },
+  "dotnet": {
+    "exit": 0,
+    "stdout": "10.0.404\n",
+    "stderr": ""
+  },
+  "platform": "macOS-26.4.1-x86_64-i386-64bit",
+  "python": "3.12.8",
+  "assemblies": {
+    "TIR.Core.dll": "8a7cdc881aa6a042247e0203a35fd82fc29cd512d09296d447b36a6fd3ed2664",
+    "TIR.Text.dll": "e61bc747bb758003225856c80b3433718b6a92926570dc6a5bb3d0f02d8ffc4d",
+    "TRIAD.Compiler.dll": "bd08051d554050f4928b2a6e47e7fb419099d447d499238c95950a9892dab126",
+    "TRIAD.Float.dll": "51c8d202b9bae52414cc68bec0e1b9fc5c916128da1c713f6bd67b091dd49d65",
+    "triad.dll": "e58b08a4f7d0bcc9270e3f932da6e4c8bc4ca2b59755c37f68a921a36e2aaa37"
+  },
+  "inputs": {
+    "TB2/run_tb2.py": "b25e2bcf2cf3c5e09d27b4af3117d1d91c1362f13f8706faad36e8d1f4423c36",
+    "track-b-pilot/pilot-vectors.json": "e405455f1ba63ccbcf966a3acc0f13a0dd1d751d9134766683f3748e2a73ceda",
+    "track-b-pilot/track-b-protocol.md": "2732030fee59c3e4b956cb29e5f5617e261467aa865656cc96760fd9c287d73b",
+    "TB2/implementations/triad/B01.triad": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+    "TB2/implementations/triad/B02.triad": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+    "TB2/implementations/triad/B03.triad": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7"
+  }
+}

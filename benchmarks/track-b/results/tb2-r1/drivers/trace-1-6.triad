@@ -1,0 +1,10 @@
+func negative(start: ti<2>) -> ti<2> { print("negative"); return start - 1; }
+func zero() -> ti<2> { print("zero"); return 0; }
+func positive(start: ti<2>) -> ti<2> { print("positive"); return start + 1; }
+func choose(s: trit, start: ti<2>) -> ti<2> {
+    return s : negative(start) : zero() : positive(start);
+}
+
+func main() -> ti<2> {
+    return choose(0, 2);
+}

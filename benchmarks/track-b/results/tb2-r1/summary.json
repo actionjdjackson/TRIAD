@@ -1,0 +1,22 @@
+{
+  "core": {
+    "total": 126,
+    "passed": 126
+  },
+  "scope": {
+    "total": 9,
+    "passed": 9
+  },
+  "static-boundary": {
+    "total": 16,
+    "passed": 16
+  },
+  "static-nominal": {
+    "total": 5,
+    "passed": 5
+  },
+  "trace": {
+    "total": 27,
+    "passed": 27
+  }
+}
