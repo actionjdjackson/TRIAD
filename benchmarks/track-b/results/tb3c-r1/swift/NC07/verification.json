@@ -1,0 +1,692 @@
+[
+  {
+    "probe": {
+      "id": "core-051",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-051",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B01",
+      "add",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"trace\":[],\"diagnostic\":null,\"value\":2}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "trace": [],
+      "diagnostic": null,
+      "value": 2
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-095",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-095",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B02",
+      "select",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"trace\":[],\"diagnostic\":null,\"stage\":\"execution\",\"value\":0,\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "trace": [],
+      "diagnostic": null,
+      "stage": "execution",
+      "value": 0,
+      "status": "ok"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-114",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-114",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "std",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"stage\":\"execution\",\"diagnostic\":null,\"status\":\"ok\",\"value\":0,\"trace\":[]}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "stage": "execution",
+      "diagnostic": null,
+      "status": "ok",
+      "value": 0,
+      "trace": []
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-0-0",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "scope-0-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "-1",
+          "-1",
+          "-1",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"stage\":\"execution\",\"trace\":[\"-1\",\"-1\",\"-1\",\"-1\",\"-1\"],\"status\":\"ok\",\"value\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "diagnostic": null,
+      "stage": "execution",
+      "trace": [
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ],
+      "status": "ok",
+      "value": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-0-1",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "scope-0-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"status\":\"ok\",\"value\":null,\"stage\":\"execution\",\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"0\"]}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-0-2",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "scope-0-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"value\":null,\"status\":\"ok\",\"stage\":\"execution\",\"diagnostic\":null,\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"0\"]}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-1-0",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "scope-1-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"0\"],\"stage\":\"execution\",\"value\":null,\"status\":\"ok\",\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-1-1",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "scope-1-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"value\":null,\"trace\":[\"0\",\"0\",\"0\",\"0\",\"0\"],\"stage\":\"execution\",\"status\":\"ok\",\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "stage": "execution",
+      "status": "ok",
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-1-2",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "scope-1-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"value\":null,\"diagnostic\":null,\"stage\":\"execution\",\"trace\":[\"0\",\"0\",\"0\",\"0\",\"0\"],\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "value": null,
+      "diagnostic": null,
+      "stage": "execution",
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "status": "ok"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-2-0",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "scope-2-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"value\":null,\"status\":\"ok\",\"stage\":\"execution\",\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"0\"]}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-2-1",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "scope-2-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"trace\":[\"0\",\"0\",\"0\",\"0\",\"0\"],\"stage\":\"execution\",\"status\":\"ok\",\"value\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "diagnostic": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "stage": "execution",
+      "status": "ok",
+      "value": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "scope-2-2",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "scope-2-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-xre80ccj/adapter",
+      "B03",
+      "scope",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"stage\":\"execution\",\"diagnostic\":null,\"value\":null,\"trace\":[\"1\",\"1\",\"1\",\"1\",\"1\"],\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "stage": "execution",
+      "diagnostic": null,
+      "value": null,
+      "trace": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ],
+      "status": "ok"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  }
+]

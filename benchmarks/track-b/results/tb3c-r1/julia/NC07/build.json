@@ -1,0 +1,32 @@
+{
+  "language": "julia",
+  "mutation": "NC07",
+  "original_sources": {
+    "contracts.jl": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+    "adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18"
+  },
+  "mutant_sources": {
+    "contracts.jl": "c55c91297b62b0abe23e26554bb4917f6de4ff22707684a434f3f36b7093bd0e",
+    "adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "julia version 1.13.5\n",
+    "stderr": ""
+  },
+  "build": null,
+  "artifacts": {},
+  "command_prefix": [
+    "/Users/jacobjackson/.local/bin/julia",
+    "--startup-file=no",
+    "--history-file=no",
+    "--color=no",
+    "--threads=1",
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-ta8w_zax/adapter.jl"
+  ]
+}

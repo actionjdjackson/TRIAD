@@ -1,0 +1,8 @@
+{
+  "status": "detected",
+  "probes": 34,
+  "matched": 34,
+  "predicted_mismatches": 25,
+  "observed_mismatches": 25,
+  "confirmed_mismatches": 25
+}

@@ -1,0 +1,43 @@
+{
+  "language": "swift",
+  "mutation": "NC06",
+  "original_sources": {
+    "contracts.swift": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+    "main.swift": "9792a1d446ed2e8f666ebc1416cf5912aa4dde054d7f8aea4a12b9d832913cec"
+  },
+  "mutant_sources": {
+    "contracts.swift": "877927f78f64038f73422ce38338423e49233dafc9df424ef7a47cc5f18abf4e",
+    "main.swift": "9792a1d446ed2e8f666ebc1416cf5912aa4dde054d7f8aea4a12b9d832913cec"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/usr/bin/swiftc",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0\n",
+    "stderr": "swift-driver version: 1.148.6 "
+  },
+  "build": {
+    "command": [
+      "/usr/bin/swiftc",
+      "-swift-version",
+      "6",
+      "-Onone",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/contracts.swift",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/main.swift",
+      "-o",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifacts": {
+    "adapter": "e9784c72b6feab4b950746bcfbbedbafffe868986841efac927299afabe09904"
+  },
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter"
+  ]
+}

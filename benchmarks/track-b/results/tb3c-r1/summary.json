@@ -1,0 +1,349 @@
+{
+  "study": "TB-3C",
+  "configurations": 42,
+  "detected": 42,
+  "failed": 0,
+  "blocked": 0,
+  "probes": 978,
+  "matched": 978,
+  "confirmed_mismatches": 714,
+  "results": {
+    "triad/NC01": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "triad/NC02": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "triad/NC03": {
+      "status": "detected",
+      "probes": 19,
+      "matched": 19,
+      "predicted_mismatches": 16,
+      "observed_mismatches": 16,
+      "confirmed_mismatches": 16
+    },
+    "triad/NC04": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 30,
+      "observed_mismatches": 30,
+      "confirmed_mismatches": 30
+    },
+    "triad/NC05": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 25,
+      "observed_mismatches": 25,
+      "confirmed_mismatches": 25
+    },
+    "triad/NC06": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "triad/NC07": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "cpp/NC01": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "cpp/NC02": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "cpp/NC03": {
+      "status": "detected",
+      "probes": 19,
+      "matched": 19,
+      "predicted_mismatches": 16,
+      "observed_mismatches": 16,
+      "confirmed_mismatches": 16
+    },
+    "cpp/NC04": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 30,
+      "observed_mismatches": 30,
+      "confirmed_mismatches": 30
+    },
+    "cpp/NC05": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 25,
+      "observed_mismatches": 25,
+      "confirmed_mismatches": 25
+    },
+    "cpp/NC06": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "cpp/NC07": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "rust/NC01": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "rust/NC02": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "rust/NC03": {
+      "status": "detected",
+      "probes": 19,
+      "matched": 19,
+      "predicted_mismatches": 16,
+      "observed_mismatches": 16,
+      "confirmed_mismatches": 16
+    },
+    "rust/NC04": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 30,
+      "observed_mismatches": 30,
+      "confirmed_mismatches": 30
+    },
+    "rust/NC05": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 25,
+      "observed_mismatches": 25,
+      "confirmed_mismatches": 25
+    },
+    "rust/NC06": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "rust/NC07": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "swift/NC01": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "swift/NC02": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "swift/NC03": {
+      "status": "detected",
+      "probes": 19,
+      "matched": 19,
+      "predicted_mismatches": 16,
+      "observed_mismatches": 16,
+      "confirmed_mismatches": 16
+    },
+    "swift/NC04": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 30,
+      "observed_mismatches": 30,
+      "confirmed_mismatches": 30
+    },
+    "swift/NC05": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 25,
+      "observed_mismatches": 25,
+      "confirmed_mismatches": 25
+    },
+    "swift/NC06": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "swift/NC07": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "julia/NC01": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "julia/NC02": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "julia/NC03": {
+      "status": "detected",
+      "probes": 19,
+      "matched": 19,
+      "predicted_mismatches": 16,
+      "observed_mismatches": 16,
+      "confirmed_mismatches": 16
+    },
+    "julia/NC04": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 30,
+      "observed_mismatches": 30,
+      "confirmed_mismatches": 30
+    },
+    "julia/NC05": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 25,
+      "observed_mismatches": 25,
+      "confirmed_mismatches": 25
+    },
+    "julia/NC06": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "julia/NC07": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "python/NC01": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "python/NC02": {
+      "status": "detected",
+      "probes": 26,
+      "matched": 26,
+      "predicted_mismatches": 20,
+      "observed_mismatches": 20,
+      "confirmed_mismatches": 20
+    },
+    "python/NC03": {
+      "status": "detected",
+      "probes": 19,
+      "matched": 19,
+      "predicted_mismatches": 16,
+      "observed_mismatches": 16,
+      "confirmed_mismatches": 16
+    },
+    "python/NC04": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 30,
+      "observed_mismatches": 30,
+      "confirmed_mismatches": 30
+    },
+    "python/NC05": {
+      "status": "detected",
+      "probes": 34,
+      "matched": 34,
+      "predicted_mismatches": 25,
+      "observed_mismatches": 25,
+      "confirmed_mismatches": 25
+    },
+    "python/NC06": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    },
+    "python/NC07": {
+      "status": "detected",
+      "probes": 12,
+      "matched": 12,
+      "predicted_mismatches": 4,
+      "observed_mismatches": 4,
+      "confirmed_mismatches": 4
+    }
+  },
+  "publication_gate": "TB4 source accounting and static capability review; no rankings"
+}

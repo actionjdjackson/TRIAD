@@ -1,0 +1,554 @@
+[
+  {
+    "probe": {
+      "id": "core-051",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-051",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B01",
+      "add",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"stage\":\"execution\",\"trace\":[],\"value\":2,\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "diagnostic": null,
+      "stage": "execution",
+      "trace": [],
+      "value": 2,
+      "status": "ok"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-095",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-095",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B02",
+      "select",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"value\":0,\"stage\":\"execution\",\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "value": 0,
+      "stage": "execution",
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-114",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-114",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "std",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"value\":0,\"diagnostic\":null,\"stage\":\"execution\",\"trace\":[]}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "value": 0,
+      "diagnostic": null,
+      "stage": "execution",
+      "trace": []
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-118",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "core-118",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"trace\":[],\"stage\":\"execution\",\"diagnostic\":null,\"value\":-1}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "trace": [],
+      "stage": "execution",
+      "diagnostic": null,
+      "value": -1
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-119",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "core-119",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"value\":-1,\"stage\":\"execution\",\"status\":\"ok\",\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-120",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "core-120",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"value\":-1,\"trace\":[],\"diagnostic\":null,\"stage\":\"execution\",\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-121",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "core-121",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"trace\":[],\"diagnostic\":null,\"value\":-1,\"stage\":\"execution\",\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-122",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-122",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"value\":0,\"stage\":\"execution\",\"status\":\"ok\",\"trace\":[]}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "diagnostic": null,
+      "value": 0,
+      "stage": "execution",
+      "status": "ok",
+      "trace": []
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-123",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-123",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"trace\":[],\"diagnostic\":null,\"status\":\"ok\",\"stage\":\"execution\",\"value\":0}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "trace": [],
+      "diagnostic": null,
+      "status": "ok",
+      "stage": "execution",
+      "value": 0
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-124",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "core-124",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"diagnostic\":null,\"status\":\"ok\",\"trace\":[],\"stage\":\"execution\",\"value\":-1}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-125",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "core-125",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"value\":0,\"diagnostic\":null,\"trace\":[],\"stage\":\"execution\",\"status\":\"ok\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "value": 0,
+      "diagnostic": null,
+      "trace": [],
+      "stage": "execution",
+      "status": "ok"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-126",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-126",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-zudq3l7d/adapter",
+      "B03",
+      "Consensus",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"trace\":[],\"stage\":\"execution\",\"value\":1,\"status\":\"ok\",\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "trace": [],
+      "stage": "execution",
+      "value": 1,
+      "status": "ok",
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  }
+]

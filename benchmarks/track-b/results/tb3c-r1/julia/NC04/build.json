@@ -1,0 +1,32 @@
+{
+  "language": "julia",
+  "mutation": "NC04",
+  "original_sources": {
+    "contracts.jl": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+    "adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18"
+  },
+  "mutant_sources": {
+    "contracts.jl": "196335842695eb807924a7ec872a33e3a4b5d1f91e514c427da4e6883b9a5de2",
+    "adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "julia version 1.13.5\n",
+    "stderr": ""
+  },
+  "build": null,
+  "artifacts": {},
+  "command_prefix": [
+    "/Users/jacobjackson/.local/bin/julia",
+    "--startup-file=no",
+    "--history-file=no",
+    "--color=no",
+    "--threads=1",
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-_2fsqln_/adapter.jl"
+  ]
+}

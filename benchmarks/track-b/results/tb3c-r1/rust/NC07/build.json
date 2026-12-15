@@ -1,0 +1,44 @@
+{
+  "language": "rust",
+  "mutation": "NC07",
+  "original_sources": {
+    "contracts.rs": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+    "main.rs": "240d29733e0035184b301c18b6f026872508eb5c2057d3c2c138f1c977e4fd04"
+  },
+  "mutant_sources": {
+    "contracts.rs": "ab4d8fba8607b7451cb253c544dd296fd23b8f05987007ae9d6760b8c80e8a63",
+    "main.rs": "240d29733e0035184b301c18b6f026872508eb5c2057d3c2c138f1c977e4fd04"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/Users/jacobjackson/.cargo/bin/rustc",
+      "-Vv"
+    ],
+    "exit": 0,
+    "stdout": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+    "stderr": ""
+  },
+  "build": {
+    "command": [
+      "/Users/jacobjackson/.cargo/bin/rustc",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=yes",
+      "-C",
+      "opt-level=0",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-0dl54pb1/main.rs",
+      "-o",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-0dl54pb1/adapter"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifacts": {
+    "adapter": "f2ace30d7ae21f3e9387d5ad7100d8366a51d7c5c595d3fc7b466a0b76baf3f9"
+  },
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-0dl54pb1/adapter"
+  ]
+}

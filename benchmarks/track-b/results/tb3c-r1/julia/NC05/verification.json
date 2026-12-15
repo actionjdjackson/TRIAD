@@ -1,0 +1,1791 @@
+[
+  {
+    "probe": {
+      "id": "core-051",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-051",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B01",
+      "add",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-090",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        4
+      ],
+      "reference": "core-090",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "select",
+      "-1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-091",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -4
+      ],
+      "reference": "core-091",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "select",
+      "0",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-095",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-095",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "select",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-099",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        4
+      ],
+      "reference": "core-099",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "select",
+      "0",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-100",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        -4
+      ],
+      "reference": "core-100",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "select",
+      "1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-114",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-114",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B03",
+      "std",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-0",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -4
+      ],
+      "reference": "trace-0-0",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"negative\"],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "negative"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-1",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -3
+      ],
+      "reference": "trace-0-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-2",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -2
+      ],
+      "reference": "trace-0-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-3",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "trace-0-3",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-4",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "trace-0-4",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-5",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "trace-0-5",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-6",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        2
+      ],
+      "reference": "trace-0-6",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-7",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        3
+      ],
+      "reference": "trace-0-7",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-0-8",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        4
+      ],
+      "reference": "trace-0-8",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "-1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[\"negative\",\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [
+        "negative",
+        "negative"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-0",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -4
+      ],
+      "reference": "trace-1-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-1",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -3
+      ],
+      "reference": "trace-1-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-2",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "trace-1-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-3",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "trace-1-3",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-4",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "trace-1-4",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-5",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "trace-1-5",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-6",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "trace-1-6",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-7",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        3
+      ],
+      "reference": "trace-1-7",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-1-8",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        4
+      ],
+      "reference": "trace-1-8",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "0",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\",\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero",
+        "zero"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-0",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -4
+      ],
+      "reference": "trace-2-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-1",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -3
+      ],
+      "reference": "trace-2-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-2",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -2
+      ],
+      "reference": "trace-2-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-3",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "trace-2-3",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-4",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "trace-2-4",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-5",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "trace-2-5",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-6",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        2
+      ],
+      "reference": "trace-2-6",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-7",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        3
+      ],
+      "reference": "trace-2-7",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[\"positive\",\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [
+        "positive",
+        "positive"
+      ]
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "trace-2-8",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        4
+      ],
+      "reference": "trace-2-8",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-j5yrn0km/adapter.jl",
+      "B02",
+      "trace",
+      "1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"positive\"],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "positive"
+      ]
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  }
+]

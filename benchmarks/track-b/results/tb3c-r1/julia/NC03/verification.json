@@ -1,0 +1,913 @@
+[
+  {
+    "probe": {
+      "id": "core-051",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-051",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B01",
+      "add",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-095",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-095",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B02",
+      "select",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-114",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-114",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "std",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-01",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        5,
+        0
+      ],
+      "reference": "boundary-01",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B01",
+      "add",
+      "5",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-02",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -5,
+        0
+      ],
+      "reference": "boundary-02",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B01",
+      "add",
+      "-5",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-03",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        5
+      ],
+      "reference": "boundary-03",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B01",
+      "add",
+      "0",
+      "5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-04",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        -5
+      ],
+      "reference": "boundary-04",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B01",
+      "add",
+      "0",
+      "-5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-05",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "boundary-05",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B02",
+      "select",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-06",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "boundary-06",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B02",
+      "select",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-07",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        5
+      ],
+      "reference": "boundary-07",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B02",
+      "select",
+      "0",
+      "5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-08",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -5
+      ],
+      "reference": "boundary-08",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B02",
+      "select",
+      "0",
+      "-5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-09",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "boundary-09",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "std",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-10",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "boundary-10",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "std",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-11",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "boundary-11",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "std",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-12",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "boundary-12",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "std",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-13",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "boundary-13",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "Consensus",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-14",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "boundary-14",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "Consensus",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-15",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "boundary-15",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "Consensus",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "dynamic-16",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "boundary-16",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--startup-file=no",
+      "--history-file=no",
+      "--color=no",
+      "--threads=1",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-je6dh1dx/adapter.jl",
+      "B03",
+      "Consensus",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "language": "cpp",
+  "mutation": "NC04",
+  "original_sources": {
+    "contracts.hpp": "61b583ffa582809f5c2983cccd5bb8bb30f6c492ea6bb1f4115de2590dd624b2",
+    "adapter.cpp": "1df00aa41383f569cf7eac7c91c85b5d8b5d7be584824a0fef9deec86c18400c"
+  },
+  "mutant_sources": {
+    "contracts.hpp": "0c423132edaf467cec82dc8426d26b081b838d09fcddc8e81f4492cd5c16e891",
+    "adapter.cpp": "1df00aa41383f569cf7eac7c91c85b5d8b5d7be584824a0fef9deec86c18400c"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/usr/bin/clang++",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.4.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "stderr": ""
+  },
+  "build": {
+    "command": [
+      "/usr/bin/clang++",
+      "-std=c++20",
+      "-O0",
+      "-Wall",
+      "-Wextra",
+      "-pedantic",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-_fplbp2s/adapter.cpp",
+      "-o",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-_fplbp2s/adapter"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifacts": {
+    "adapter": "d300b1d4f2e0d04aa03383824975499dbb983afe08b2bfe9a51d69b8c6c67937"
+  },
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-_fplbp2s/adapter"
+  ]
+}

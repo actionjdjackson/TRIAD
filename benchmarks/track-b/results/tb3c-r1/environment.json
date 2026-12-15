@@ -1,0 +1,42 @@
+{
+  "plan_sha256": "8da75e030f5c3c095835e6994bcd42100974815a8888a87771ab8bc89cbc5748",
+  "lock_sha256": "4a1c8b238b9e172e7c939a0dc82638d4295d93c64bdfc9e6176c5564d18d2b2c",
+  "languages": [
+    "triad",
+    "cpp",
+    "rust",
+    "swift",
+    "julia",
+    "python"
+  ],
+  "mutations": [
+    "NC01",
+    "NC02",
+    "NC03",
+    "NC04",
+    "NC05",
+    "NC06",
+    "NC07"
+  ],
+  "jobs": 4,
+  "commit": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "exit": 0,
+    "stdout": "646433cbdf738775c3017ca89481526e7fd2cad7\n",
+    "stderr": ""
+  },
+  "status": {
+    "command": [
+      "git",
+      "status",
+      "--porcelain"
+    ],
+    "exit": 0,
+    "stdout": "?? benchmarks/track-b/TB3C/\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,9 @@
+func checkedAdd(a: ti<2>, b: ti<2>) -> ti<2> {
+    return a + b;
+}
+
+func main() -> ti<2> {
+    let inputA: ti<2> = 0;
+    let inputB: ti<2> = 1;
+    return checkedAdd(inputA, inputB);
+}

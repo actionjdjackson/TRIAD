@@ -1,0 +1,29 @@
+{
+  "language": "python",
+  "mutation": "NC02",
+  "original_sources": {
+    "contracts.py": "48195e8f0d2b72fbcf2c3c6a1b8e859564d330e9421f62d6eb9daf77f72022b8",
+    "adapter.py": "1859dce9423c7c77fcb3c93b1c513a4a7e46c752e45add7242578315d15ed745"
+  },
+  "mutant_sources": {
+    "contracts.py": "8aef5b8a4496484505d7cd17048173899962dab66b097f6f0256f6706951dd94",
+    "adapter.py": "1859dce9423c7c77fcb3c93b1c513a4a7e46c752e45add7242578315d15ed745"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/usr/local/opt/python@3.12/bin/python3.12",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Python 3.12.8\n",
+    "stderr": ""
+  },
+  "build": null,
+  "artifacts": {},
+  "command_prefix": [
+    "/usr/local/opt/python@3.12/bin/python3.12",
+    "-B",
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-0_8cjs9v/adapter.py"
+  ]
+}

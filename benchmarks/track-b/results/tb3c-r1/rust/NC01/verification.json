@@ -1,0 +1,1130 @@
+[
+  {
+    "probe": {
+      "id": "core-001",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -4
+      ],
+      "reference": "core-001",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -8 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-002",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -3
+      ],
+      "reference": "core-002",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-003",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -2
+      ],
+      "reference": "core-003",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-004",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -1
+      ],
+      "reference": "core-004",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-005",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        0
+      ],
+      "reference": "core-005",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-4",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-009",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        4
+      ],
+      "reference": "core-009",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-4",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-010",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -4
+      ],
+      "reference": "core-010",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-011",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -3
+      ],
+      "reference": "core-011",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-012",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -2
+      ],
+      "reference": "core-012",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-019",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        -4
+      ],
+      "reference": "core-019",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-2",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-020",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        -3
+      ],
+      "reference": "core-020",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-2",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-028",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        -4
+      ],
+      "reference": "core-028",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "-1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-051",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-051",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-054",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        4
+      ],
+      "reference": "core-054",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-062",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        3
+      ],
+      "reference": "core-062",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "2",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-063",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        4
+      ],
+      "reference": "core-063",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "2",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-070",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        2
+      ],
+      "reference": "core-070",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "3",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-071",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        3
+      ],
+      "reference": "core-071",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "3",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-072",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        4
+      ],
+      "reference": "core-072",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "3",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-077",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        0
+      ],
+      "reference": "core-077",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "4",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-078",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        1
+      ],
+      "reference": "core-078",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "4",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-079",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        2
+      ],
+      "reference": "core-079",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "4",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-080",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        3
+      ],
+      "reference": "core-080",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "4",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-081",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        4
+      ],
+      "reference": "core-081",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 8 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B01",
+      "add",
+      "4",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": null,
+    "passed": false,
+    "reason": "Outcome mismatch",
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": []
+    },
+    "must_fail_frozen": true,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-095",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-095",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B02",
+      "select",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  },
+  {
+    "probe": {
+      "id": "core-114",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-114",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/.mutant-tyk5jidk/adapter",
+      "B03",
+      "std",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null,
+    "mutant_expected": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": []
+    },
+    "must_fail_frozen": false,
+    "control_passed": true
+  }
+]

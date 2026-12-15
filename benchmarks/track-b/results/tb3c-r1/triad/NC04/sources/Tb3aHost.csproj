@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Tb3aHost</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
+    <ProjectReference Include="../../../../src/TIR.Core/TIR.Core.csproj" />
+  </ItemGroup>
+</Project>

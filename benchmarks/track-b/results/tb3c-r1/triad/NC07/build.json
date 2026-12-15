@@ -1,0 +1,60 @@
+{
+  "language": "triad",
+  "mutation": "NC07",
+  "original_sources": {
+    "Program.cs": "d47bacbd10cab2442731bfbeed171fa9f4fd470ad027541ec47b95ebbccdf70a",
+    "RuntimeBoundary.cs": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+    "Tb3aHost.csproj": "3e1fc68662a22e0f1ecec6b0a050c889c636acaf90eae2a7fb9f2d034bf34e48",
+    "templates/B01-add.triad": "ee6949087f120eddd6b58f1309f12e4ae62b1a2270aeb899e0bcdd6ab7f9ed8c",
+    "templates/B02-select.triad": "df48645dd4d219cf8a15044da194ccc9ca646eda7a9ac0b286895a35e069712b",
+    "templates/B02-trace.triad": "b4c57cdbdc710a9411e9ca65e889253e112e3c88bd94fbfca6c4a4fd365c24b5",
+    "templates/B03-Consensus.triad": "4a82bbe80ebd1fd9c26f57be91201bb631ee0f6ef45a72ce78e4ca03cc779c18",
+    "templates/B03-scope.triad": "9d4417447331afecbb7c7065bbd40e98ae8275a35b727d705ec5f277568fda83",
+    "templates/B03-std.triad": "5d386d69faafdb9635bf8e3f3b74e4d92e1509efc87776885b697a1c7b344511"
+  },
+  "mutant_sources": {
+    "Program.cs": "d47bacbd10cab2442731bfbeed171fa9f4fd470ad027541ec47b95ebbccdf70a",
+    "RuntimeBoundary.cs": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+    "Tb3aHost.csproj": "3e1fc68662a22e0f1ecec6b0a050c889c636acaf90eae2a7fb9f2d034bf34e48",
+    "templates/B01-add.triad": "ee6949087f120eddd6b58f1309f12e4ae62b1a2270aeb899e0bcdd6ab7f9ed8c",
+    "templates/B02-select.triad": "df48645dd4d219cf8a15044da194ccc9ca646eda7a9ac0b286895a35e069712b",
+    "templates/B02-trace.triad": "b4c57cdbdc710a9411e9ca65e889253e112e3c88bd94fbfca6c4a4fd365c24b5",
+    "templates/B03-Consensus.triad": "4a82bbe80ebd1fd9c26f57be91201bb631ee0f6ef45a72ce78e4ca03cc779c18",
+    "templates/B03-scope.triad": "37f2070ac8cd636fda91442dba0e35c60675c5670e4bf024ab2921095498dde3",
+    "templates/B03-std.triad": "5d386d69faafdb9635bf8e3f3b74e4d92e1509efc87776885b697a1c7b344511"
+  },
+  "status": "ready",
+  "version": {
+    "command": [
+      "/Users/jacobjackson/Library/Application Support/dotnetup/dotnet/dotnet",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "10.0.404\n",
+    "stderr": ""
+  },
+  "build": {
+    "command": [
+      "/Users/jacobjackson/Library/Application Support/dotnetup/dotnet/dotnet",
+      "build",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3C/.mutant-2li8ey7l/Tb3aHost.csproj",
+      "-c",
+      "Release"
+    ],
+    "exit": 0,
+    "stdout": "  Determining projects to restore...\n  Restored /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3C/.mutant-2li8ey7l/Tb3aHost.csproj (in 38 ms).\n  4 of 5 projects are up-to-date for restore.\n  TRIAD.Float -> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Float/bin/Release/net10.0/TRIAD.Float.dll\n  TIR.Core -> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TIR.Core/bin/Release/net10.0/TIR.Core.dll\n  TIR.Text -> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TIR.Text/bin/Release/net10.0/TIR.Text.dll\n  TRIAD.Compiler -> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/src/TRIAD.Compiler/bin/Release/net10.0/TRIAD.Compiler.dll\n  Tb3aHost -> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3C/.mutant-2li8ey7l/bin/Release/net10.0/Tb3aHost.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:00.60\n",
+    "stderr": ""
+  },
+  "artifacts": {
+    "TIR.Core.dll": "80d55eae386b0fd347ef1b883d995cc6851028bc84f213b276a9abb40a106484",
+    "TIR.Text.dll": "8585e84d4f5e7349b818275702b139d85c2219014d4312b276aa9047154d737d",
+    "TRIAD.Compiler.dll": "a163d972b7ebde2abded5eef207edfa3815f782255d5ba2cc89fb4fa6c0c647f",
+    "TRIAD.Float.dll": "8a71921defb3508974dee1be33326faa0b9b7a22b9d2805b657200851bb455d3",
+    "Tb3aHost.dll": "10c1a9012bfdc179988882918cc53204b59344e33c90bf5574529eefda2b3fc0"
+  },
+  "command_prefix": [
+    "/Users/jacobjackson/Library/Application Support/dotnetup/dotnet/dotnet",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3C/.mutant-2li8ey7l/bin/Release/net10.0/Tb3aHost.dll",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3C/.mutant-2li8ey7l/templates"
+  ]
+}
