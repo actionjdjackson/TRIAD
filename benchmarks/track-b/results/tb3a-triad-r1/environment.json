@@ -1,0 +1,50 @@
+{
+  "version": "TB-3A-v1.0",
+  "adapter": "triad",
+  "manifest_sha256": "5a63379eba075cf4255acec43417a8936c63d8d25807fe114d017a2ea865336b",
+  "lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "commit": {
+    "exit": 0,
+    "stdout": "46c5c75d072eea845b272a111751c48c02ac4d64\n",
+    "stderr": ""
+  },
+  "status": {
+    "exit": 0,
+    "stdout": "?? benchmarks/track-b/TB3A/\n",
+    "stderr": ""
+  },
+  "platform": "macOS-26.4.1-x86_64-i386-64bit",
+  "python": "3.12.8",
+  "toolchain": {
+    "exit": 0,
+    "stdout": "10.0.404\n",
+    "stderr": ""
+  },
+  "command_prefix": [
+    "dotnet",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/bin/Release/net10.0/Tb3aHost.dll",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates"
+  ],
+  "sources": {
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/Program.cs": "d47bacbd10cab2442731bfbeed171fa9f4fd470ad027541ec47b95ebbccdf70a",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/RuntimeBoundary.cs": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/Tb3aHost.csproj": "3e1fc68662a22e0f1ecec6b0a050c889c636acaf90eae2a7fb9f2d034bf34e48",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates/B01-add.triad": "ee6949087f120eddd6b58f1309f12e4ae62b1a2270aeb899e0bcdd6ab7f9ed8c",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates/B02-select.triad": "df48645dd4d219cf8a15044da194ccc9ca646eda7a9ac0b286895a35e069712b",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates/B02-trace.triad": "b4c57cdbdc710a9411e9ca65e889253e112e3c88bd94fbfca6c4a4fd365c24b5",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates/B03-Consensus.triad": "4a82bbe80ebd1fd9c26f57be91201bb631ee0f6ef45a72ce78e4ca03cc779c18",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates/B03-scope.triad": "9d4417447331afecbb7c7065bbd40e98ae8275a35b727d705ec5f277568fda83",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/triad-host/templates/B03-std.triad": "5d386d69faafdb9635bf8e3f3b74e4d92e1509efc87776885b697a1c7b344511",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB2/implementations/triad/B01.triad": "212d1e91b4c9eb2c97e9fba5b1f5cb1e25dbaa7164fc32af397825c0a60db4e1",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB2/implementations/triad/B02.triad": "05b680ad281c73f583635862581f37a7870cb404d5ef56431f0a38330c71034b",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB2/implementations/triad/B03.triad": "a7100c59afd7b3aaccff646d3aeafecaf1069770cd72d6a0310aaf1239d794f7"
+  },
+  "assemblies": {
+    "TIR.Core.dll": "cbb0fe934147457bfcaea532ac917a8062b5208eda6ce5cc0d80c52217564dc2",
+    "TIR.Text.dll": "1332aafe673e8bdf24d1fa1c48b27c4774d049a93361e9757aef2df19b5be10b",
+    "TRIAD.Compiler.dll": "b0a01be61a8aaae3fc6280dd78e107ec0c094c4dbb36d84e31de8020c60fa299",
+    "TRIAD.Float.dll": "47f3c0251e5f0175454178bbb1289186262a7972534f1b63423e37f238ac0f6c",
+    "Tb3aHost.dll": "1a7f6f4aec600ca8e7b285e818896ea59a9efa5351e3cd98e452b4e7dc82b45e"
+  },
+  "boundary_model": "host-constructed typed TIR slots"
+}

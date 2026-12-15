@@ -1,0 +1,20 @@
+{
+  "version": "TB-3A-v1.0",
+  "tb2d_lock_sha256": "459864ad08c502a67fbcd3b90c9805ae682e93310e0319a2b73ee85306bc7aa3",
+  "files": {
+    "README.md": "3d44d388e8e7ecdd59a1ce70bb9e3d0f892cf4114b2122c9797d14d9e958506f",
+    "run_tb3a.py": "540df9d73cee4e35c76d96d1a25f1efdabfb1b1c28963501e2bd9296f4b59357",
+    "runtime-manifest.json": "5a63379eba075cf4255acec43417a8936c63d8d25807fe114d017a2ea865336b",
+    "runtime-protocol.md": "3568909d81d965e27fb23ba444cee78660586c2419abccb7a0209ba4b2f65545",
+    "test_tb3a.py": "ad0e0343f55ec86d41b347df6f838d3c8725eb4254e176356a7504fa4fb79f86",
+    "triad-host/Program.cs": "d47bacbd10cab2442731bfbeed171fa9f4fd470ad027541ec47b95ebbccdf70a",
+    "triad-host/RuntimeBoundary.cs": "7ccbd1d38b0eea5d2b778802402451e01af4f706209ae68ae75a36b04fe0c0bf",
+    "triad-host/Tb3aHost.csproj": "3e1fc68662a22e0f1ecec6b0a050c889c636acaf90eae2a7fb9f2d034bf34e48",
+    "triad-host/templates/B01-add.triad": "ee6949087f120eddd6b58f1309f12e4ae62b1a2270aeb899e0bcdd6ab7f9ed8c",
+    "triad-host/templates/B02-select.triad": "df48645dd4d219cf8a15044da194ccc9ca646eda7a9ac0b286895a35e069712b",
+    "triad-host/templates/B02-trace.triad": "b4c57cdbdc710a9411e9ca65e889253e112e3c88bd94fbfca6c4a4fd365c24b5",
+    "triad-host/templates/B03-Consensus.triad": "4a82bbe80ebd1fd9c26f57be91201bb631ee0f6ef45a72ce78e4ca03cc779c18",
+    "triad-host/templates/B03-scope.triad": "9d4417447331afecbb7c7065bbd40e98ae8275a35b727d705ec5f277568fda83",
+    "triad-host/templates/B03-std.triad": "5d386d69faafdb9635bf8e3f3b74e4d92e1509efc87776885b697a1c7b344511"
+  }
+}
