@@ -1,0 +1,1388 @@
+{
+  "protocol": "TB-1 v0.1",
+  "status": "draft; standard conjunction table requires confirmation; core vectors only",
+  "vectors": [
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": -4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": -3
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": -2
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": -1
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": -4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -4,
+        "b": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": -4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": -3
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": -2
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -3,
+        "b": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": -4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": -3
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -2,
+        "b": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": -4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": -1,
+        "b": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": -4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 0,
+        "b": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 1,
+        "b": 4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": 3
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 2,
+        "b": 4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": 2
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": 3
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 3,
+        "b": 4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 4
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": 1
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": 2
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": 3
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B01",
+      "inputs": {
+        "a": 4,
+        "b": 4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": -4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -4
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": -1,
+        "start": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 0,
+        "start": 4
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": -4
+      },
+      "expected": {
+        "status": "ok",
+        "value": -3
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": -3
+      },
+      "expected": {
+        "status": "ok",
+        "value": -2
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": -2
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 2
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": 2
+      },
+      "expected": {
+        "status": "ok",
+        "value": 3
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": 3
+      },
+      "expected": {
+        "status": "ok",
+        "value": 4
+      }
+    },
+    {
+      "contract": "B02",
+      "inputs": {
+        "selector": 1,
+        "start": 4
+      },
+      "expected": {
+        "status": "overflow"
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": -1,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": -1,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": -1,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": 0,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": 0,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": 0,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": 1,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": 1,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "std",
+        "a": 1,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": -1,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": -1
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": -1,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": -1,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": 0,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": 0,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": 0,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": 1,
+        "b": -1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": 1,
+        "b": 0
+      },
+      "expected": {
+        "status": "ok",
+        "value": 0
+      }
+    },
+    {
+      "contract": "B03",
+      "inputs": {
+        "mode": "Consensus",
+        "a": 1,
+        "b": 1
+      },
+      "expected": {
+        "status": "ok",
+        "value": 1
+      }
+    }
+  ]
+}
