@@ -1,0 +1,8 @@
+{
+  "study": "TB4-v1.0-candidate",
+  "accounting_sha256": "ec02567dddfe4c3bd2e212f468f2acd7e983303a2807817f8ee0fe7d82cfa1cc",
+  "token_status": "not_measured",
+  "python": "3.12.8 (main, Dec  3 2024, 18:42:41) [Clang 16.0.0 (clang-1600.0.26.4)]",
+  "publication": "Candidate only; independent source review required",
+  "evidence": "Archived runs verified, not re-executed"
+}
