@@ -1,0 +1,2358 @@
+{
+  "version": "TB-2D-v1.0",
+  "scope": "archived reference probes; dynamic boundary and executable negative controls pending",
+  "probes": [
+    {
+      "id": "core-001",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -8 does not fit ti<2>.",
+      "inputs": {
+        "a": -4,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-002",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -7 does not fit ti<2>.",
+      "inputs": {
+        "a": -4,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-003",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -6 does not fit ti<2>.",
+      "inputs": {
+        "a": -4,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-004",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -5 does not fit ti<2>.",
+      "inputs": {
+        "a": -4,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-005",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -4,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-006",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -4,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-007",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -4,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-008",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -4,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-009",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -4,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-010",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -7 does not fit ti<2>.",
+      "inputs": {
+        "a": -3,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-011",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -6 does not fit ti<2>.",
+      "inputs": {
+        "a": -3,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-012",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -5 does not fit ti<2>.",
+      "inputs": {
+        "a": -3,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-013",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -3,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-014",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -3,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-015",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -3,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-016",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -3,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-017",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -3,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-018",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -3,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-019",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -6 does not fit ti<2>.",
+      "inputs": {
+        "a": -2,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-020",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -5 does not fit ti<2>.",
+      "inputs": {
+        "a": -2,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-021",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-022",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-023",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-024",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-025",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-026",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-027",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -2,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-028",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -5 does not fit ti<2>.",
+      "inputs": {
+        "a": -1,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-029",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-030",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-031",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-032",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-033",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-034",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-035",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-036",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": -1,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-037",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-038",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-039",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-040",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-041",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-042",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-043",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-044",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-045",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 0,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-046",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-047",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-048",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-049",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-050",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-051",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-052",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-053",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 1,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-054",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 5 does not fit ti<2>.",
+      "inputs": {
+        "a": 1,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-055",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-056",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-057",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-058",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-059",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-060",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-061",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 2,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-062",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 5 does not fit ti<2>.",
+      "inputs": {
+        "a": 2,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-063",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 6 does not fit ti<2>.",
+      "inputs": {
+        "a": 2,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-064",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 3,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-065",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 3,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-066",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 3,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-067",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 3,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-068",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 3,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-069",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 3,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-070",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 5 does not fit ti<2>.",
+      "inputs": {
+        "a": 3,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-071",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 6 does not fit ti<2>.",
+      "inputs": {
+        "a": 3,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-072",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 7 does not fit ti<2>.",
+      "inputs": {
+        "a": 3,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-073",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 4,
+        "b": -4
+      }
+    },
+    {
+      "id": "core-074",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 4,
+        "b": -3
+      }
+    },
+    {
+      "id": "core-075",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 4,
+        "b": -2
+      }
+    },
+    {
+      "id": "core-076",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 4,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-077",
+      "contract": "B01",
+      "kind": "core",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "a": 4,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-078",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 5 does not fit ti<2>.",
+      "inputs": {
+        "a": 4,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-079",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 6 does not fit ti<2>.",
+      "inputs": {
+        "a": 4,
+        "b": 2
+      }
+    },
+    {
+      "id": "core-080",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 7 does not fit ti<2>.",
+      "inputs": {
+        "a": 4,
+        "b": 3
+      }
+    },
+    {
+      "id": "core-081",
+      "contract": "B01",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 8 does not fit ti<2>.",
+      "inputs": {
+        "a": 4,
+        "b": 4
+      }
+    },
+    {
+      "id": "core-082",
+      "contract": "B02",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value -5 does not fit ti<2>.",
+      "inputs": {
+        "selector": -1,
+        "start": -4
+      }
+    },
+    {
+      "id": "core-083",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": -3
+      }
+    },
+    {
+      "id": "core-084",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": -2
+      }
+    },
+    {
+      "id": "core-085",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": -1
+      }
+    },
+    {
+      "id": "core-086",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": 0
+      }
+    },
+    {
+      "id": "core-087",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": 1
+      }
+    },
+    {
+      "id": "core-088",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": 2
+      }
+    },
+    {
+      "id": "core-089",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": 3
+      }
+    },
+    {
+      "id": "core-090",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": -1,
+        "start": 4
+      }
+    },
+    {
+      "id": "core-091",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": -4
+      }
+    },
+    {
+      "id": "core-092",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": -3
+      }
+    },
+    {
+      "id": "core-093",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": -2
+      }
+    },
+    {
+      "id": "core-094",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": -1
+      }
+    },
+    {
+      "id": "core-095",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": 0
+      }
+    },
+    {
+      "id": "core-096",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": 1
+      }
+    },
+    {
+      "id": "core-097",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": 2
+      }
+    },
+    {
+      "id": "core-098",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": 3
+      }
+    },
+    {
+      "id": "core-099",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 0,
+        "start": 4
+      }
+    },
+    {
+      "id": "core-100",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": -4
+      }
+    },
+    {
+      "id": "core-101",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": -3
+      }
+    },
+    {
+      "id": "core-102",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": -2
+      }
+    },
+    {
+      "id": "core-103",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": -1
+      }
+    },
+    {
+      "id": "core-104",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": 0
+      }
+    },
+    {
+      "id": "core-105",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": 1
+      }
+    },
+    {
+      "id": "core-106",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": 2
+      }
+    },
+    {
+      "id": "core-107",
+      "contract": "B02",
+      "kind": "core",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "selector": 1,
+        "start": 3
+      }
+    },
+    {
+      "id": "core-108",
+      "contract": "B02",
+      "kind": "core",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "",
+      "error": "Value 5 does not fit ti<2>.",
+      "inputs": {
+        "selector": 1,
+        "start": 4
+      }
+    },
+    {
+      "id": "core-109",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": -1,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-110",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": -1,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-111",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": -1,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-112",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": 0,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-113",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-114",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": 0,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-115",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": 1,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-116",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": 1,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-117",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "std",
+        "a": 1,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-118",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": -1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": -1,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-119",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": -1,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-120",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": -1,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-121",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": 0,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-122",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-123",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": 0,
+        "b": 1
+      }
+    },
+    {
+      "id": "core-124",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": 1,
+        "b": -1
+      }
+    },
+    {
+      "id": "core-125",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 0,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": 1,
+        "b": 0
+      }
+    },
+    {
+      "id": "core-126",
+      "contract": "B03",
+      "kind": "core",
+      "status": "ok",
+      "value": 1,
+      "type": "trit",
+      "trace": "",
+      "error": null,
+      "inputs": {
+        "mode": "Consensus",
+        "a": 1,
+        "b": 1
+      }
+    },
+    {
+      "id": "trace-0-0",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": "Value -5 does not fit ti<2>."
+    },
+    {
+      "id": "trace-0-1",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -4,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-2",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-3",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-4",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-5",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-6",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-7",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-0-8",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "negative\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-0",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-1",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-2",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-3",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-4",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-5",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-6",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-7",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-1-8",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "zero\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-0",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -3,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-1",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -2,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-2",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": -1,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-3",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 0,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-4",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 1,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-5",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 2,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-6",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 3,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-7",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "ok",
+      "value": 4,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": null
+    },
+    {
+      "id": "trace-2-8",
+      "contract": "B02",
+      "kind": "trace",
+      "status": "overflow",
+      "value": null,
+      "type": "ti<2>",
+      "trace": "positive\n",
+      "error": "Value 5 does not fit ti<2>."
+    },
+    {
+      "id": "scope-0-0",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "-1\n-1\n-1\n-1\n-1\n",
+      "error": null
+    },
+    {
+      "id": "scope-0-1",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "-1\n0\n-1\n0\n-1\n",
+      "error": null
+    },
+    {
+      "id": "scope-0-2",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "-1\n0\n-1\n0\n-1\n",
+      "error": null
+    },
+    {
+      "id": "scope-1-0",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "-1\n0\n-1\n0\n-1\n",
+      "error": null
+    },
+    {
+      "id": "scope-1-1",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "0\n0\n0\n0\n0\n",
+      "error": null
+    },
+    {
+      "id": "scope-1-2",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "0\n0\n0\n0\n0\n",
+      "error": null
+    },
+    {
+      "id": "scope-2-0",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "-1\n0\n-1\n0\n-1\n",
+      "error": null
+    },
+    {
+      "id": "scope-2-1",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "0\n0\n0\n0\n0\n",
+      "error": null
+    },
+    {
+      "id": "scope-2-2",
+      "contract": "B03",
+      "kind": "scope",
+      "status": "ok",
+      "value": null,
+      "type": null,
+      "trace": "1\n1\n1\n1\n1\n",
+      "error": null
+    },
+    {
+      "id": "boundary-01",
+      "contract": "B01",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-02",
+      "contract": "B01",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-03",
+      "contract": "B01",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-04",
+      "contract": "B01",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-05",
+      "contract": "B02",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-06",
+      "contract": "B02",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-07",
+      "contract": "B02",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-08",
+      "contract": "B02",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-09",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-10",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-11",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-12",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-13",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-14",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-15",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "boundary-16",
+      "contract": "B03",
+      "kind": "static-boundary",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "nominal-01",
+      "contract": "B01",
+      "kind": "static-nominal",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "nominal-02",
+      "contract": "B02",
+      "kind": "static-nominal",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "nominal-03",
+      "contract": "B02",
+      "kind": "static-nominal",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "nominal-04",
+      "contract": "B03",
+      "kind": "static-nominal",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    },
+    {
+      "id": "nominal-05",
+      "contract": "B03",
+      "kind": "static-nominal",
+      "status": "reject",
+      "value": null,
+      "type": null,
+      "trace": "",
+      "error": null
+    }
+  ]
+}
