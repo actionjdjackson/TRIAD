@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Triad.Language;
 using Triad.Float;
 using Triad.Tir;
@@ -5,8 +6,18 @@ using Triad.Tir.Text;
 
 if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-csharp" or "emit-llvm" or "build"))
 {
-    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction]");
+    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction] [--max-input-text-scalars N] [--json-diagnostics] [-- arg1 arg2 ...]");
     return 2;
+}
+// Only options before the separator can enable diagnostics. Runtime values
+// resembling flags are passed through unchanged.
+int separator=Array.IndexOf(args,"--",2);
+int optionEnd=separator<0?args.Length:separator;
+bool jsonDiagnostics=args.Skip(2).Take(optionEnd-2).Contains("--json-diagnostics",StringComparer.Ordinal);
+void Diagnostic(string code,string stage,string message,int? argumentIndex=null,int? elementIndex=null)
+{
+    if(jsonDiagnostics)Console.Error.WriteLine(JsonSerializer.Serialize(new {code,stage,argumentIndex,elementIndex,message}));
+    else Console.Error.WriteLine(message);
 }
 try
 {
@@ -14,13 +25,25 @@ try
     TriadTarget? requested=null;
     string? output=null;
     string? floatFormat=null;
-    bool hasLimit=false,tir=false,hasCells=false,hasAllocations=false;
-    long maxCells=1_000_000,maxAllocations=10_000;
-    for(int i=2;i<args.Length;i++)
+    bool hasLimit=false,tir=false,hasCells=false,hasAllocations=false,hasText=false,hasDiagnostics=false;
+    long maxCells=1_000_000,maxAllocations=10_000,maxTextScalars=1_000_000;
+    if(separator>=0&&args[0]!="run")throw new ArgumentException("Runtime arguments are supported only by run.");
+    for(int i=2;i<optionEnd;i++)
     {
-        if(args[i]=="--float-format")
+        if(args[i]=="--json-diagnostics")
         {
-            if(floatFormat is not null||++i>=args.Length||args[i] is not ("decimal" or "fraction"))
+            if(hasDiagnostics)throw new ArgumentException("Specify --json-diagnostics only once.");
+            hasDiagnostics=true;
+        }
+        else if(args[i]=="--max-input-text-scalars")
+        {
+            if(hasText||++i>=optionEnd||!long.TryParse(args[i],out maxTextScalars)||maxTextScalars<0)
+                throw new ArgumentException("Specify a nonnegative --max-input-text-scalars once.");
+            hasText=true;
+        }
+        else if(args[i]=="--float-format")
+        {
+            if(floatFormat is not null||++i>=optionEnd||args[i] is not ("decimal" or "fraction"))
                 throw new ArgumentException("Specify --float-format decimal|fraction exactly once.");
             floatFormat=args[i];
         }
@@ -31,19 +54,19 @@ try
         else if(args[i] is "--max-cells" or "--max-allocations")
         {
             bool cells=args[i]=="--max-cells";
-            if((cells?hasCells:hasAllocations)||++i>=args.Length||!long.TryParse(args[i],out long value)||value<0)
+            if((cells?hasCells:hasAllocations)||++i>=optionEnd||!long.TryParse(args[i],out long value)||value<0)
                 throw new ArgumentException("Memory budgets must be nonnegative 64-bit integers, specified once.");
             if(cells){maxCells=value;hasCells=true;}else{maxAllocations=value;hasAllocations=true;}
         }
         else if(args[i]=="--target")
         {
-            if(requested is not null||++i>=args.Length||!TriadTargets.TryParse(args[i],out var parsed))
+            if(requested is not null||++i>=optionEnd||!TriadTargets.TryParse(args[i],out var parsed))
                 throw new ArgumentException("Specify --target REBEL6|RV32I|MacOS_ARM64 exactly once.");
             requested=parsed;
         }
         else if(args[i]=="-o")
         {
-            if(output is not null||++i>=args.Length)throw new ArgumentException("Specify -o executable exactly once.");
+            if(output is not null||++i>=optionEnd)throw new ArgumentException("Specify -o executable exactly once.");
             output=args[i];
         }
         else
@@ -52,6 +75,7 @@ try
             hasLimit=true;
         }
     }
+    if(hasText&&args[0]!="run")throw new ArgumentException("--max-input-text-scalars is supported only by run.");
     if(floatFormat is not null&&args[0]!="run")throw new ArgumentException("--float-format is supported only by run.");
     if(limit<1)throw new ArgumentException("max-steps must be positive.");
     if(args[0]=="build" && output is null)throw new ArgumentException("build requires -o executable.");
@@ -70,7 +94,10 @@ try
     TriadTargets.Validate(compilation,selected,limit);
     switch(args[0])
     {
-        case "run":var value=new TirInterpreter().Run(compilation.Validated,limit,maxCells,maxAllocations);if(value.Type!=TirType.Void)Console.WriteLine($"{(value.Float is not null && floatFormat!="fraction"?FloatDisplay.Decimal(value.Float):value.DisplayValue(exact:floatFormat=="fraction"))} : {value.Type}");break;
+        case "run":
+            var inputs=EntryArgumentText.Parse(compilation.Validated,separator<0?Array.Empty<string>():args[(separator+1)..],maxCells,maxAllocations,maxTextScalars);
+            var value=new TirInterpreter().RunWithArguments(compilation.Validated,inputs,limit,maxCells,maxAllocations,maxInputTextScalars:maxTextScalars);
+            if(value.Type!=TirType.Void)Console.WriteLine($"{(value.Float is not null && floatFormat!="fraction"?FloatDisplay.Decimal(value.Float):value.DisplayValue(exact:floatFormat=="fraction"))} : {value.Type}");break;
         case "check":Console.WriteLine("TRIAD and generated TIR validated.");break;
         case "emit-tir":Console.Write(compilation.TirText);break;
         case "emit-csharp":Console.Write(NativeAotBackend.EmitCSharp(compilation.Validated,limit,maxCells,maxAllocations));break;
@@ -86,7 +113,9 @@ try
     }
     return 0;
 }
+catch(EntryArgumentException e)
+{Diagnostic(e.Code,e.Stage,e.Message,e.ArgumentIndex,e.ElementIndex);return 2;}
 catch(Exception e) when(e is TriadException or TirParseException or TirValidationException or ArgumentException or FormatException or NotSupportedException or IOException or System.ComponentModel.Win32Exception)
-{Console.Error.WriteLine(e.Message);return 2;}
+{Diagnostic(e.Message.Contains("UnsupportedEntryTarget:",StringComparison.Ordinal)?"UnsupportedEntryTarget":"SetupError","setup",e.Message);return 2;}
 catch(Exception e) when(e is OverflowException or DivideByZeroException or ExecutionLimitExceededException or InvalidToleranceException or InvalidRangeException or DigitTrapException or MemoryTrapException or InvalidFloatConversionException or InvalidEnumValueException)
-{Console.Error.WriteLine(e.Message);return 1;}
+{Diagnostic(e is OverflowException?"ExecutionOverflow":"ExecutionTrap","execution",e.Message);return 1;}
