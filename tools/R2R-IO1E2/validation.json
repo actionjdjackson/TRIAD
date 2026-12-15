@@ -1,0 +1,44 @@
+{
+  "r2r_archive_commit": "b83a384804da7fd30cb35410a6a7a9adeec8a78a",
+  "source_archive_sha256": "c1f0b73efb5eae6072fe49462bc02c2b40127b75dada898bae919e2a7246cefa",
+  "patch_sha256": "894e9e2c0a49c5b9f9f533870f504fcf878c051d68e84fbbe20f48a0baf3ca77",
+  "compiler": "clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)\nTarget: x86_64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /usr/local/swift/usr/bin\n",
+  "cmake": "cmake version 3.31.6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+  "cmake_flags": "-include cstdint -include algorithm -include climits -include cstring",
+  "result": {
+    "mode": "handwritten-fixtures",
+    "simulator_sha256": "cd5e4849927e73d124345c8067a4448eff8865a54eef51d07874c3f72b54b1dc",
+    "cli_sha256": null,
+    "original_simulator_sha256": "c5518dc0a5ee592df609860f5e49157bff56b0046e877648eb4a32af2361c43a",
+    "probes": 112,
+    "passed": 112,
+    "cpu_observations": 224,
+    "transport_passed": 6,
+    "transport_total": 6,
+    "legacy_passed": true,
+    "legacy_original_compared": true,
+    "unchanged_artifacts": {
+      "add": {
+        ".s": "01f508d89e342303573dd5f25e23361db75cc63aae1329a8af0b14f23af5f7b0",
+        ".bas": "e54cb14308fa638bc1c22a1037ffa5e126b2aabb55ed5009037ea00f863be372",
+        ".mbo": "d34eaf4b00dc3c6118c97708648c363d0455f56af6a4a1a59ef278b4d00ded71",
+        ".tas": "957d30f91c16bcaf9b6f2629431b6503cf837f2aa9ccceed6626918c189564cb"
+      },
+      "four": {
+        ".s": "612baa4aa652ab4c23e1fc7a5ea222ce516f0a01b329dd379d19c938ded88db2",
+        ".bas": "e679dd38aa714e06271f9005635042521b2b6e918f018649f33365e7637b3ba2",
+        ".mbo": "c99558ad53410e6206b5fd52c68ab9a5f43c3877516afef88db7376a84835069",
+        ".tas": "e53ca993ca97bfee0812cd8cd10edd4bc1eb92cd83c72582491a289cf96d35ef"
+      },
+      "domains": {
+        ".s": "a7a5e1e4c1f2a180becfbf1bc9568d126993100ba58e84ad0cfd2418b5d91948",
+        ".bas": "3ab4cb3a7948ad7112a4715cc51b2285ba839c9579171f47c2eca1a3fbbad3db",
+        ".mbo": "3413baaeea9e2d6ff343d6a7b00cf31224a5861c4ad654673f68feb04d434d6f",
+        ".tas": "a9f026d7af6388631ad776863e8c05be75811ff2338cfad62596731851ab3109"
+      }
+    },
+    "direct_native_rebel6_executed": false,
+    "physical_hardware_executed": false
+  },
+  "patch_fresh_apply_and_source_compare": "passed"
+}

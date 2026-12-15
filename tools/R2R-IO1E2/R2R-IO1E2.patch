@@ -1,0 +1,362 @@
+diff --git a/code/CMakeLists.txt b/code/CMakeLists.txt
+index b977d82..dbf2f59 100644
+--- a/code/CMakeLists.txt
++++ b/code/CMakeLists.txt
+@@ -36,6 +36,7 @@ set(HEADERS
+    Parsers/parseutils.h
+    Parsers/ternarylogic.h
+    Parsers/token.h
++   Simulators/entryinput.h
+    Simulators/REBEL6/Cpu/cpu.h
+    Simulators/REBEL6/Cpu/instructionexecutor.h
+    Simulators/REBEL6/Cpu/registry.h   
+diff --git a/code/Simulators/REBEL6/Cpu/cpu.cpp b/code/Simulators/REBEL6/Cpu/cpu.cpp
+index ce1ad3c..3299c89 100644
+--- a/code/Simulators/REBEL6/Cpu/cpu.cpp
++++ b/code/Simulators/REBEL6/Cpu/cpu.cpp
+@@ -10,6 +10,7 @@
+ #include <Assemblers/REBEL6/assemblerutils.h>
+ 
+ #include <iostream>
++#include <stdexcept>
+ #include <math.h>
+ 
+ using namespace Assemblers::REBEL6;
+@@ -35,7 +36,7 @@ namespace Simulators
+       {
+       }
+ 
+-      void CPU::executeProgram(ExecutableProgram &program)
++      void CPU::executeProgram(ExecutableProgram &program, const EntryInput* entry)
+       {
+          try
+          {
+@@ -43,6 +44,7 @@ namespace Simulators
+          }
+          catch (const std::exception &e)
+          {
++            if (entry) throw std::runtime_error("Entry program requires a main symbol");
+             m_PC = 0;
+             std::cout << __PRETTY_FUNC__ << "Found no maing function. Program will start from address 0" << std::endl;
+          }
+@@ -51,6 +53,17 @@ namespace Simulators
+ 
+          initRegisters(program.getProgramSizeTrytes());
+ 
++         // Inject inputs after reset, before the first instruction fetch.
++         if (entry)
++         {
++            if (entry->count > entry->values.size())
++               throw std::invalid_argument("Invalid entry argument count");
++            for (std::size_t i = 0; i < entry->values.size(); ++i)
++               m_registers.store("a" + std::to_string(i), i < entry->count ? entry->values[i] : 0);
++            m_registers.store("a4", entry->count);
++         }
++         std::uint32_t entryEcalls = 0;
++
+          std::uint8_t instructionSize = 0;
+          const Expressions::Instruction *instr = program.loadInstruction(m_PC, instructionSize);
+ 
+@@ -58,7 +71,10 @@ namespace Simulators
+ 
+          while (instr != nullptr)
+          {
++            if (entry && m_numberOfRanInstructions >= 10'000'000)
++               throw std::runtime_error("Entry simulation instruction limit exceeded");
+             const std::string &name = instr->getInstructionName();
++            if (entry && name == "ecall") ++entryEcalls;
+             const std::vector<std::string> &operands = instr->getInstructionOperands();
+             type = AssemblerUtils::getInstructionType(name);
+             bool isBinary = !name.ends_with(".t");
+@@ -109,6 +125,13 @@ namespace Simulators
+             instr = program.loadInstruction(m_PC, instructionSize);
+          }
+ 
++         if (entry)
++         {
++            if (m_PC != ProgramEndRAValue || entryEcalls != 1)
++               throw std::runtime_error("Entry program did not return through the expected single-ecall wrapper");
++            std::cout << "TABI_ENTRY REBEL6 status=" << m_registers.load("gp")
++                      << " value=" << m_registers.load("a1") << std::endl;
++         }
+          std::cout << "Finished executing program" << std::endl;
+       }
+ 
+diff --git a/code/Simulators/REBEL6/Cpu/cpu.h b/code/Simulators/REBEL6/Cpu/cpu.h
+index ba1901f..c1e586b 100644
+--- a/code/Simulators/REBEL6/Cpu/cpu.h
++++ b/code/Simulators/REBEL6/Cpu/cpu.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "registry.h"
++#include <Simulators/entryinput.h>
+ 
+ namespace Assemblers
+ {
+@@ -21,7 +22,7 @@ class CPU
+    CPU();
+    ~CPU();
+ 
+-   void executeProgram(Assemblers::REBEL6::ExecutableProgram& program);
++   void executeProgram(Assemblers::REBEL6::ExecutableProgram& program, const EntryInput* entry = nullptr);
+    std::uint32_t getNumberOfRanInstructions() const;
+    std::uint32_t getTritFlipCost() const;
+ 
+diff --git a/code/Simulators/REBEL6/simulator.cpp b/code/Simulators/REBEL6/simulator.cpp
+index 22e05fa..e7a25a0 100644
+--- a/code/Simulators/REBEL6/simulator.cpp
++++ b/code/Simulators/REBEL6/simulator.cpp
+@@ -9,9 +9,9 @@ Simulator::Simulator()
+ 
+ }
+ 
+-void Simulator::run(Assemblers::REBEL6::ExecutableProgram& executable)
++void Simulator::run(Assemblers::REBEL6::ExecutableProgram& executable, const EntryInput* entry)
+ {
+-   m_cpu.executeProgram(executable);
++   m_cpu.executeProgram(executable, entry);
+ }
+ 
+ std::uint32_t Simulator::getNumberOfRanInstructions()
+diff --git a/code/Simulators/REBEL6/simulator.h b/code/Simulators/REBEL6/simulator.h
+index 1634f63..25d7c5d 100644
+--- a/code/Simulators/REBEL6/simulator.h
++++ b/code/Simulators/REBEL6/simulator.h
+@@ -14,7 +14,7 @@ class Simulator
+  public:
+    Simulator();
+ 
+-   void run(Assemblers::REBEL6::ExecutableProgram& executable);
++   void run(Assemblers::REBEL6::ExecutableProgram& executable, const EntryInput* entry = nullptr);
+ 
+    std::uint32_t getNumberOfRanInstructions();
+    std::uint32_t getNumberOfTritFlips();
+diff --git a/code/Simulators/RV32I/Cpu/cpu.cpp b/code/Simulators/RV32I/Cpu/cpu.cpp
+index 9c5fffd..12931f4 100644
+--- a/code/Simulators/RV32I/Cpu/cpu.cpp
++++ b/code/Simulators/RV32I/Cpu/cpu.cpp
+@@ -10,6 +10,7 @@
+ #include <Assemblers/RV32I/assemblerutils.h>
+ 
+ #include <iostream>
++#include <stdexcept>
+ #include <limits.h>
+ 
+ using namespace Assemblers::RV32I;
+@@ -41,7 +42,7 @@ CPU::~CPU()
+ 
+ }
+ 
+-void CPU::executeProgram(ExecutableProgram& program)
++void CPU::executeProgram(ExecutableProgram& program, const EntryInput* entry)
+ {
+    try
+    {
+@@ -49,6 +50,7 @@ void CPU::executeProgram(ExecutableProgram& program)
+    }
+    catch(const std::exception& e)
+    {
++      if (entry) throw std::runtime_error("Entry program requires a main symbol");
+       m_PC = 0;
+       std::cout << __PRETTY_FUNC__ << "Found no maing function. Program will start from address 0" << std::endl;
+    }
+@@ -57,6 +59,17 @@ void CPU::executeProgram(ExecutableProgram& program)
+ 
+    initRegisters(program.getProgramSizeBytes());
+ 
++   // Inject inputs after reset, before the first instruction fetch.
++   if (entry)
++   {
++      if (entry->count > entry->values.size())
++         throw std::invalid_argument("Invalid entry argument count");
++      for (std::size_t i = 0; i < entry->values.size(); ++i)
++         m_registers.store("a" + std::to_string(i), i < entry->count ? entry->values[i] : 0);
++      m_registers.store("a4", entry->count);
++   }
++   std::uint32_t entryEcalls = 0;
++
+    std::uint8_t instructionSize = 0;
+    const Expressions::Instruction* instr = program.loadInstruction(m_PC, instructionSize);
+ 
+@@ -64,7 +77,10 @@ void CPU::executeProgram(ExecutableProgram& program)
+ 
+    while(instr != nullptr)
+    {
++      if (entry && m_numberOfRanInstructions >= 10'000'000)
++         throw std::runtime_error("Entry simulation instruction limit exceeded");
+       const std::string& name = instr->getInstructionName();
++      if (entry && name == "ecall") ++entryEcalls;
+       const std::vector<std::string>& operands = instr->getInstructionOperands();
+       type = AssemblerUtils::getInstructionType(name);
+       // std::cout << "pc = " << m_PC << "\t" << *instr << std::endl;
+@@ -114,6 +130,13 @@ void CPU::executeProgram(ExecutableProgram& program)
+       instr = program.loadInstruction(m_PC, instructionSize);
+    }
+ 
++   if (entry)
++   {
++      if (m_PC != ProgramEndRAValue || entryEcalls != 1)
++         throw std::runtime_error("Entry program did not return through the expected single-ecall wrapper");
++      std::cout << "TABI_ENTRY RV32I status=" << m_registers.load("gp")
++                << " value=" << m_registers.load("a1") << std::endl;
++   }
+    std::cout << "Finished executing program" << std::endl;
+ }
+ 
+diff --git a/code/Simulators/RV32I/Cpu/cpu.h b/code/Simulators/RV32I/Cpu/cpu.h
+index fd2cce6..cf69648 100644
+--- a/code/Simulators/RV32I/Cpu/cpu.h
++++ b/code/Simulators/RV32I/Cpu/cpu.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "registry.h"
++#include <Simulators/entryinput.h>
+ 
+ namespace Assemblers
+ {
+@@ -21,7 +22,7 @@ public:
+    CPU();
+    ~CPU();
+ 
+-   void executeProgram(Assemblers::RV32I::ExecutableProgram& program);
++   void executeProgram(Assemblers::RV32I::ExecutableProgram& program, const EntryInput* entry = nullptr);
+    std::uint32_t getNumberOfRanInstructions() const;
+    std::uint32_t getBitFlipCost() const;
+ 
+diff --git a/code/Simulators/RV32I/Cpu/registry.cpp b/code/Simulators/RV32I/Cpu/registry.cpp
+index 575ee77..848a780 100644
+--- a/code/Simulators/RV32I/Cpu/registry.cpp
++++ b/code/Simulators/RV32I/Cpu/registry.cpp
+@@ -9,7 +9,8 @@ namespace
+ {
+ std::uint32_t countBitFlips(std::int32_t oldVal, std::int32_t newVal)
+ {
+-   std::int32_t num = (oldVal ^ newVal);
++   // Unsigned subtraction makes the bit count defined even for INT32_MIN.
++   std::uint32_t num = static_cast<std::uint32_t>(oldVal) ^ static_cast<std::uint32_t>(newVal);
+    std::uint32_t bitFlips = 0;
+ 
+    // Brian Kernighan’s algorithm
+diff --git a/code/Simulators/RV32I/simulator.cpp b/code/Simulators/RV32I/simulator.cpp
+index 4a318b0..a468fb6 100644
+--- a/code/Simulators/RV32I/simulator.cpp
++++ b/code/Simulators/RV32I/simulator.cpp
+@@ -10,9 +10,9 @@ Simulator::Simulator()
+ 
+ }
+ 
+-void Simulator::run(Assemblers::RV32I::ExecutableProgram& executable)
++void Simulator::run(Assemblers::RV32I::ExecutableProgram& executable, const EntryInput* entry)
+ {
+-   m_cpu.executeProgram(executable);
++   m_cpu.executeProgram(executable, entry);
+ }
+ 
+ std::uint32_t Simulator::getNumberOfRanInstructions()
+diff --git a/code/Simulators/RV32I/simulator.h b/code/Simulators/RV32I/simulator.h
+index b16ac2a..05f1c04 100644
+--- a/code/Simulators/RV32I/simulator.h
++++ b/code/Simulators/RV32I/simulator.h
+@@ -14,7 +14,7 @@ class Simulator
+ public:
+    Simulator();
+ 
+-   void run(Assemblers::RV32I::ExecutableProgram& executable);
++   void run(Assemblers::RV32I::ExecutableProgram& executable, const EntryInput* entry = nullptr);
+ 
+    std::uint32_t getNumberOfRanInstructions();
+    std::uint32_t getNumberOfBitFlips();
+diff --git a/code/Simulators/entryinput.h b/code/Simulators/entryinput.h
+new file mode 100644
+index 0000000..e9e2dbd
+--- /dev/null
++++ b/code/Simulators/entryinput.h
+@@ -0,0 +1,11 @@
++#pragma once
++
++#include <array>
++#include <cstdint>
++
++// TRIAD experimental TABI-Register-0.1, not the upstream general ABI.
++struct EntryInput
++{
++   std::array<std::int32_t, 4> values{};
++   std::uint32_t count = 0;
++};
+diff --git a/code/main.cpp b/code/main.cpp
+index 11a6c92..535b57c 100644
+--- a/code/main.cpp
++++ b/code/main.cpp
+@@ -19,15 +19,41 @@
+ #include <iostream>
+ #include <fstream>
+ #include <filesystem>
++#include <charconv>
++#include <string_view>
++#include <stdexcept>
+ 
+ 
+ int main(int argc, char* argv[])
+ {
+-   if(argc != 2)
++   EntryInput input;
++   const EntryInput* entry = nullptr;
++   if (argc < 2 || (argc != 2 && std::string_view(argv[2]) != "--entry"))
+    {
+       std::cout << "Needs one file path." << std::endl;
+       return -1;
+    }
++   if (argc > 2)
++   {
++      entry = &input;
++      if (argc - 3 > 4)
++      {
++         std::cerr << "Entry transport accepts at most four arguments." << std::endl;
++         return 2;
++      }
++      input.count = static_cast<std::uint32_t>(argc - 3);
++      for (std::uint32_t i = 0; i < input.count; ++i)
++      {
++         std::string_view token(argv[i + 3]);
++         auto end = token.data() + token.size();
++         auto [ptr, ec] = std::from_chars(token.data(), end, input.values[i]);
++         if (ec != std::errc{} || ptr != end)
++         {
++            std::cerr << "Invalid signed int32 entry argument at index " << i << std::endl;
++            return 2;
++         }
++      }
++   }
+ 
+    std::string inputPath = argv[1];
+ 
+@@ -110,13 +136,25 @@ int main(int argc, char* argv[])
+    // Simulation
+    std::cout << "RV32I SIMULATION" << std::endl;
+    Simulators::RV32I::Simulator rv32iSim;
+-   rv32iSim.run(rv32iExecutable);
++   try { rv32iSim.run(rv32iExecutable, entry); }
++   catch (const std::exception& e)
++   {
++      if (!entry) throw;
++      std::cerr << "RV32I entry simulation failed: " << e.what() << std::endl;
++      return 3;
++   }
+ 
+    // ------------ REBEL-6 ------------
+    // Simulation
+    std::cout << "REBEL-6 SIMULATION" << std::endl;
+    Simulators::REBEL6::Simulator rebel6Sim;
+-   rebel6Sim.run(rebel6Executable);
++   try { rebel6Sim.run(rebel6Executable, entry); }
++   catch (const std::exception& e)
++   {
++      if (!entry) throw;
++      std::cerr << "REBEL-6 entry simulation failed: " << e.what() << std::endl;
++      return 3;
++   }
+ 
+    /*
+     * ------------------ BENCHMARKS ------------------
