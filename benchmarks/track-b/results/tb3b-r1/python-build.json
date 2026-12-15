@@ -1,0 +1,26 @@
+{
+  "language": "python",
+  "sources": {
+    "implementations/python/contracts.py": "48195e8f0d2b72fbcf2c3c6a1b8e859564d330e9421f62d6eb9daf77f72022b8",
+    "implementations/python/adapter.py": "1859dce9423c7c77fcb3c93b1c513a4a7e46c752e45add7242578315d15ed745"
+  },
+  "tb3a_lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "status": "ready",
+  "tool": "/usr/local/opt/python@3.12/bin/python3.12",
+  "version": {
+    "command": [
+      "/usr/local/opt/python@3.12/bin/python3.12",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Python 3.12.8\n",
+    "stderr": ""
+  },
+  "build": null,
+  "artifact_sha256": null,
+  "command_prefix": [
+    "/usr/local/opt/python@3.12/bin/python3.12",
+    "-B",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/python/adapter.py"
+  ]
+}

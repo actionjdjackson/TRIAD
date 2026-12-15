@@ -1,0 +1,24 @@
+{
+  "command": [
+    "/usr/local/opt/python@3.12/bin/python3.12",
+    "-B",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/run_tb3a.py",
+    "--adapter",
+    "rust",
+    "--command-json",
+    "[\"/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-rust-0jg4uns3/adapter\"]",
+    "--toolchain",
+    "{\"version\": {\"command\": [\"/Users/jacobjackson/.cargo/bin/rustc\", \"-Vv\"], \"exit\": 0, \"stdout\": \"rustc 1.100.1 (20ddd0171 2026-11-25)\\nbinary: rustc\\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\\ncommit-date: 2026-11-25\\nhost: aarch64-apple-darwin\\nrelease: 1.100.1\\nLLVM version: 23.1.5\\n\", \"stderr\": \"\"}, \"build_flags\": [\"/Users/jacobjackson/.cargo/bin/rustc\", \"--edition=2021\", \"-C\", \"overflow-checks=yes\", \"-C\", \"opt-level=0\", \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/main.rs\", \"-o\", \"/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-rust-0jg4uns3/adapter\"]}",
+    "--out",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb3b-r1/rust",
+    "--jobs",
+    "1",
+    "--source",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs",
+    "--source",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/main.rs"
+  ],
+  "exit": 0,
+  "stdout": "TB3A verified: 178 runtime probes (162 admissible-domain + 16 dynamic boundary); 21 static probes remain separate.\nB01 / admissible-domain 81/81\nB02 / admissible-domain 54/54\nB03 / admissible-domain 27/27\nB01 / dynamic-boundary 4/4\nB02 / dynamic-boundary 4/4\nB03 / dynamic-boundary 8/8\n178/178 passed; no source ranking authorized.\n",
+  "stderr": ""
+}

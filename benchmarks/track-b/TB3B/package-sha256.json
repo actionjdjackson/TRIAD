@@ -1,0 +1,15 @@
+{
+  "README.md": "9cd2957cacdba8fc7b7a827474a82afcbdfec842a530ac8dca4e5e332bf5ab0f",
+  "check_static.py": "be721107d6db63618cd73ef3fe5bdc8c7b350d0e2b57667b063f7890a58c29c9",
+  "implementations/cpp/adapter.cpp": "1df00aa41383f569cf7eac7c91c85b5d8b5d7be584824a0fef9deec86c18400c",
+  "implementations/cpp/contracts.hpp": "61b583ffa582809f5c2983cccd5bb8bb30f6c492ea6bb1f4115de2590dd624b2",
+  "implementations/julia/adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18",
+  "implementations/julia/contracts.jl": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+  "implementations/python/adapter.py": "1859dce9423c7c77fcb3c93b1c513a4a7e46c752e45add7242578315d15ed745",
+  "implementations/python/contracts.py": "48195e8f0d2b72fbcf2c3c6a1b8e859564d330e9421f62d6eb9daf77f72022b8",
+  "implementations/rust/contracts.rs": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+  "implementations/rust/main.rs": "240d29733e0035184b301c18b6f026872508eb5c2057d3c2c138f1c977e4fd04",
+  "implementations/swift/contracts.swift": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+  "implementations/swift/main.swift": "9792a1d446ed2e8f666ebc1416cf5912aa4dde054d7f8aea4a12b9d832913cec",
+  "run_tb3b.py": "53106f9391489a3eb834b863b71216d5b85fa9cc726e85568558cf094632ee81"
+}

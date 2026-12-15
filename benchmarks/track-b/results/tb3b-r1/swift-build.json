@@ -1,0 +1,38 @@
+{
+  "language": "swift",
+  "sources": {
+    "implementations/swift/contracts.swift": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+    "implementations/swift/main.swift": "9792a1d446ed2e8f666ebc1416cf5912aa4dde054d7f8aea4a12b9d832913cec"
+  },
+  "tb3a_lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "status": "ready",
+  "tool": "/usr/bin/swiftc",
+  "version": {
+    "command": [
+      "/usr/bin/swiftc",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0\n",
+    "stderr": "swift-driver version: 1.148.6 "
+  },
+  "build": {
+    "command": [
+      "/usr/bin/swiftc",
+      "-swift-version",
+      "6",
+      "-Onone",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/main.swift",
+      "-o",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-swift-l6xtwiwe/adapter"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifact_sha256": "627a6e23ad378e8f3700147fa8aedceeded737d905db0afc83796ceb7a7d958d",
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-swift-l6xtwiwe/adapter"
+  ]
+}

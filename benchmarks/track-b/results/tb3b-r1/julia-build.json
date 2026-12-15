@@ -1,0 +1,29 @@
+{
+  "language": "julia",
+  "sources": {
+    "implementations/julia/contracts.jl": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+    "implementations/julia/adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18"
+  },
+  "tb3a_lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "status": "ready",
+  "tool": "/Users/jacobjackson/.local/bin/julia",
+  "version": {
+    "command": [
+      "/Users/jacobjackson/.local/bin/julia",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "julia version 1.13.5\n",
+    "stderr": ""
+  },
+  "build": null,
+  "artifact_sha256": null,
+  "command_prefix": [
+    "/Users/jacobjackson/.local/bin/julia",
+    "--startup-file=no",
+    "--history-file=no",
+    "--color=no",
+    "--threads=1",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/julia/adapter.jl"
+  ]
+}

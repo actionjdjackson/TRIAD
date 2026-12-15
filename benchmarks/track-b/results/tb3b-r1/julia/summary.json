@@ -1,0 +1,31 @@
+{
+  "total": 178,
+  "passed": 178,
+  "groups": {
+    "B01 / admissible-domain": {
+      "total": 81,
+      "passed": 81
+    },
+    "B02 / admissible-domain": {
+      "total": 54,
+      "passed": 54
+    },
+    "B03 / admissible-domain": {
+      "total": 27,
+      "passed": 27
+    },
+    "B01 / dynamic-boundary": {
+      "total": 4,
+      "passed": 4
+    },
+    "B02 / dynamic-boundary": {
+      "total": 4,
+      "passed": 4
+    },
+    "B03 / dynamic-boundary": {
+      "total": 8,
+      "passed": 8
+    }
+  },
+  "publication_gate": "pending executable negative controls, source accounting review, static capability mapping and all comparator runs"
+}

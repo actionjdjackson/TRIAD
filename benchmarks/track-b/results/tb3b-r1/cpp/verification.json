@@ -1,0 +1,7338 @@
+[
+  {
+    "probe": {
+      "id": "core-001",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -4
+      ],
+      "reference": "core-001",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -8 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-002",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -3
+      ],
+      "reference": "core-002",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-003",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -2
+      ],
+      "reference": "core-003",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-004",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        -1
+      ],
+      "reference": "core-004",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-005",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        0
+      ],
+      "reference": "core-005",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-006",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        1
+      ],
+      "reference": "core-006",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-007",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        2
+      ],
+      "reference": "core-007",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-008",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        3
+      ],
+      "reference": "core-008",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-009",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -4,
+        4
+      ],
+      "reference": "core-009",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-4",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-010",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -4
+      ],
+      "reference": "core-010",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-011",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -3
+      ],
+      "reference": "core-011",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-012",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -2
+      ],
+      "reference": "core-012",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-013",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        -1
+      ],
+      "reference": "core-013",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-014",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        0
+      ],
+      "reference": "core-014",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-015",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        1
+      ],
+      "reference": "core-015",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-016",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        2
+      ],
+      "reference": "core-016",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-017",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        3
+      ],
+      "reference": "core-017",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-018",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -3,
+        4
+      ],
+      "reference": "core-018",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-3",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-019",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        -4
+      ],
+      "reference": "core-019",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-020",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        -3
+      ],
+      "reference": "core-020",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-021",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        -2
+      ],
+      "reference": "core-021",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-022",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        -1
+      ],
+      "reference": "core-022",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-023",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "core-023",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-024",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        1
+      ],
+      "reference": "core-024",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-025",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        2
+      ],
+      "reference": "core-025",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-026",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        3
+      ],
+      "reference": "core-026",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-027",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -2,
+        4
+      ],
+      "reference": "core-027",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-2",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-028",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        -4
+      ],
+      "reference": "core-028",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-029",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        -3
+      ],
+      "reference": "core-029",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-030",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        -2
+      ],
+      "reference": "core-030",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-031",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "core-031",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-032",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "core-032",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-033",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "core-033",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-034",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        2
+      ],
+      "reference": "core-034",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-035",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        3
+      ],
+      "reference": "core-035",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-036",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -1,
+        4
+      ],
+      "reference": "core-036",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-037",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        -4
+      ],
+      "reference": "core-037",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-038",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        -3
+      ],
+      "reference": "core-038",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-039",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "core-039",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-040",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "core-040",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-041",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-041",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-042",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-042",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-043",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "core-043",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-044",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        3
+      ],
+      "reference": "core-044",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-045",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        4
+      ],
+      "reference": "core-045",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-046",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        -4
+      ],
+      "reference": "core-046",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-047",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        -3
+      ],
+      "reference": "core-047",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-048",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        -2
+      ],
+      "reference": "core-048",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-049",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "core-049",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-050",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "core-050",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-051",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-051",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-052",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        2
+      ],
+      "reference": "core-052",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-053",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        3
+      ],
+      "reference": "core-053",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-054",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        1,
+        4
+      ],
+      "reference": "core-054",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-055",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        -4
+      ],
+      "reference": "core-055",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-056",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        -3
+      ],
+      "reference": "core-056",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-057",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        -2
+      ],
+      "reference": "core-057",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-058",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        -1
+      ],
+      "reference": "core-058",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-059",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "core-059",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-060",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        1
+      ],
+      "reference": "core-060",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-061",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        2
+      ],
+      "reference": "core-061",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-062",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        3
+      ],
+      "reference": "core-062",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-063",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        2,
+        4
+      ],
+      "reference": "core-063",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "2",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-064",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        -4
+      ],
+      "reference": "core-064",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-065",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        -3
+      ],
+      "reference": "core-065",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-066",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        -2
+      ],
+      "reference": "core-066",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-067",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        -1
+      ],
+      "reference": "core-067",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-068",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        0
+      ],
+      "reference": "core-068",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-069",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        1
+      ],
+      "reference": "core-069",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-070",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        2
+      ],
+      "reference": "core-070",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-071",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        3
+      ],
+      "reference": "core-071",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-072",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        3,
+        4
+      ],
+      "reference": "core-072",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "3",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-073",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        -4
+      ],
+      "reference": "core-073",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-074",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        -3
+      ],
+      "reference": "core-074",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-075",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        -2
+      ],
+      "reference": "core-075",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-076",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        -1
+      ],
+      "reference": "core-076",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-077",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        0
+      ],
+      "reference": "core-077",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-078",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        1
+      ],
+      "reference": "core-078",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-079",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        2
+      ],
+      "reference": "core-079",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 6 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-080",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        3
+      ],
+      "reference": "core-080",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 7 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-081",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        4,
+        4
+      ],
+      "reference": "core-081",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 8 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "4",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-082",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        -4
+      ],
+      "reference": "core-082",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-083",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        -3
+      ],
+      "reference": "core-083",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-084",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        -2
+      ],
+      "reference": "core-084",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-085",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "core-085",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-086",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "core-086",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-087",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "core-087",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-088",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        2
+      ],
+      "reference": "core-088",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-089",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        3
+      ],
+      "reference": "core-089",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-090",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -1,
+        4
+      ],
+      "reference": "core-090",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-091",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -4
+      ],
+      "reference": "core-091",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-092",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -3
+      ],
+      "reference": "core-092",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-093",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "core-093",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-094",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "core-094",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-095",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-095",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-096",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-096",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-097",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "core-097",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-098",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        3
+      ],
+      "reference": "core-098",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-099",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        4
+      ],
+      "reference": "core-099",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-100",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        -4
+      ],
+      "reference": "core-100",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-101",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        -3
+      ],
+      "reference": "core-101",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-102",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        -2
+      ],
+      "reference": "core-102",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-103",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "core-103",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-104",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "core-104",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-105",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-105",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-106",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        2
+      ],
+      "reference": "core-106",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-107",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        3
+      ],
+      "reference": "core-107",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-108",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        1,
+        4
+      ],
+      "reference": "core-108",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-109",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "core-109",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-110",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "core-110",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-111",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "core-111",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-112",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "core-112",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-113",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-113",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-114",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-114",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-115",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "core-115",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-116",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "core-116",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-117",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-117",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-118",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "core-118",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-119",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "core-119",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-120",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "core-120",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-121",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "core-121",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-122",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "core-122",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-123",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "core-123",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-124",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "core-124",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-125",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "core-125",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "core-126",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "core-126",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": []
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-0",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -4
+      ],
+      "reference": "trace-0-0",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"negative\"],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-1",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -3
+      ],
+      "reference": "trace-0-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -4,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-4,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -4,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-2",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -2
+      ],
+      "reference": "trace-0-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-3",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "trace-0-3",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-4",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "trace-0-4",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-5",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "trace-0-5",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-6",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        2
+      ],
+      "reference": "trace-0-6",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-7",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        3
+      ],
+      "reference": "trace-0-7",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-0-8",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        -1,
+        4
+      ],
+      "reference": "trace-0-8",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": [
+          "negative"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "-1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[\"negative\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [
+        "negative"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-0",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -4
+      ],
+      "reference": "trace-1-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-1",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -3
+      ],
+      "reference": "trace-1-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-2",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "trace-1-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-3",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "trace-1-3",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-4",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "trace-1-4",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-5",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "trace-1-5",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-6",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "trace-1-6",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-7",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        3
+      ],
+      "reference": "trace-1-7",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-1-8",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        0,
+        4
+      ],
+      "reference": "trace-1-8",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "zero"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "0",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"zero\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "zero"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-0",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -4
+      ],
+      "reference": "trace-2-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -3,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "-4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-3,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -3,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-1",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -3
+      ],
+      "reference": "trace-2-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -2,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "-3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-2,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -2,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-2",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -2
+      ],
+      "reference": "trace-2-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": -1,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":-1,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": -1,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-3",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "trace-2-3",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 0,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":0,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 0,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-4",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "trace-2-4",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 1,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":1,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 1,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-5",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "trace-2-5",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 2,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":2,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 2,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-6",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        2
+      ],
+      "reference": "trace-2-6",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 3,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":3,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 3,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-7",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        3
+      ],
+      "reference": "trace-2-7",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": 4,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "3"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":4,\"trace\":[\"positive\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": 4,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "trace-2-8",
+      "contract": "B02",
+      "mode": "trace",
+      "arguments": [
+        1,
+        4
+      ],
+      "reference": "trace-2-8",
+      "expected": {
+        "status": "overflow",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "positive"
+        ]
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "trace",
+      "1",
+      "4"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"overflow\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"positive\"],\"diagnostic\":\"ti2 addition overflow\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "overflow",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "positive"
+      ],
+      "diagnostic": "ti2 addition overflow"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-0-0",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        -1,
+        -1
+      ],
+      "reference": "scope-0-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "-1",
+          "-1",
+          "-1",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "-1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"-1\",\"-1\",\"-1\",\"-1\",\"-1\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "-1",
+        "-1",
+        "-1",
+        "-1"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-0-1",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        -1,
+        0
+      ],
+      "reference": "scope-0-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "-1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"-1\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "-1"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-0-2",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        -1,
+        1
+      ],
+      "reference": "scope-0-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "-1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"-1\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "-1"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-1-0",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        0,
+        -1
+      ],
+      "reference": "scope-1-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "0",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"-1\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "-1"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-1-1",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        0,
+        0
+      ],
+      "reference": "scope-1-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "0",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"0\",\"0\",\"0\",\"0\",\"0\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-1-2",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        0,
+        1
+      ],
+      "reference": "scope-1-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "0",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"0\",\"0\",\"0\",\"0\",\"0\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-2-0",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        1,
+        -1
+      ],
+      "reference": "scope-2-0",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "-1",
+          "0",
+          "-1",
+          "0",
+          "-1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "1",
+      "-1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"-1\",\"0\",\"-1\",\"0\",\"-1\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "-1",
+        "0",
+        "-1",
+        "0",
+        "-1"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-2-1",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        1,
+        0
+      ],
+      "reference": "scope-2-1",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "1",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"0\",\"0\",\"0\",\"0\",\"0\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "scope-2-2",
+      "contract": "B03",
+      "mode": "scope",
+      "arguments": [
+        1,
+        1
+      ],
+      "reference": "scope-2-2",
+      "expected": {
+        "status": "ok",
+        "stage": "execution",
+        "value": null,
+        "trace": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      "triad_diagnostic": null
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "scope",
+      "1",
+      "1"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"ok\",\"stage\":\"execution\",\"value\":null,\"trace\":[\"1\",\"1\",\"1\",\"1\",\"1\"],\"diagnostic\":null}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "ok",
+      "stage": "execution",
+      "value": null,
+      "trace": [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ],
+      "diagnostic": null
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-01",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        5,
+        0
+      ],
+      "reference": "boundary-01",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "5",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-02",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        -5,
+        0
+      ],
+      "reference": "boundary-02",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "-5",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-03",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        5
+      ],
+      "reference": "boundary-03",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-04",
+      "contract": "B01",
+      "mode": "add",
+      "arguments": [
+        0,
+        -5
+      ],
+      "reference": "boundary-04",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B01",
+      "add",
+      "0",
+      "-5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-05",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "boundary-05",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-06",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "boundary-06",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-07",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        5
+      ],
+      "reference": "boundary-07",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-08",
+      "contract": "B02",
+      "mode": "select",
+      "arguments": [
+        0,
+        -5
+      ],
+      "reference": "boundary-08",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -5 does not fit ti<2>."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B02",
+      "select",
+      "0",
+      "-5"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"ti2 out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "ti2 out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-09",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "boundary-09",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-10",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "boundary-10",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-11",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "boundary-11",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-12",
+      "contract": "B03",
+      "mode": "std",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "boundary-12",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "std",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-13",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        2,
+        0
+      ],
+      "reference": "boundary-13",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-14",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        -2,
+        0
+      ],
+      "reference": "boundary-14",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "-2",
+      "0"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-15",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        2
+      ],
+      "reference": "boundary-15",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value 2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  },
+  {
+    "probe": {
+      "id": "dynamic-16",
+      "contract": "B03",
+      "mode": "Consensus",
+      "arguments": [
+        0,
+        -2
+      ],
+      "reference": "boundary-16",
+      "expected": {
+        "status": "reject-input",
+        "stage": "construction",
+        "value": null,
+        "trace": []
+      },
+      "triad_diagnostic": "Value -2 does not fit trit."
+    },
+    "command": [
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter",
+      "B03",
+      "Consensus",
+      "0",
+      "-2"
+    ],
+    "raw": {
+      "exit": 0,
+      "stdout": "{\"status\":\"reject-input\",\"stage\":\"construction\",\"value\":null,\"trace\":[],\"diagnostic\":\"trit out of range\"}\n",
+      "stderr": ""
+    },
+    "normalized": {
+      "status": "reject-input",
+      "stage": "construction",
+      "value": null,
+      "trace": [],
+      "diagnostic": "trit out of range"
+    },
+    "passed": true,
+    "reason": null
+  }
+]

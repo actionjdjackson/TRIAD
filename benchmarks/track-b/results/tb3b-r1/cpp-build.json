@@ -1,0 +1,39 @@
+{
+  "language": "cpp",
+  "sources": {
+    "implementations/cpp/contracts.hpp": "61b583ffa582809f5c2983cccd5bb8bb30f6c492ea6bb1f4115de2590dd624b2",
+    "implementations/cpp/adapter.cpp": "1df00aa41383f569cf7eac7c91c85b5d8b5d7be584824a0fef9deec86c18400c"
+  },
+  "tb3a_lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "status": "ready",
+  "tool": "/usr/bin/clang++",
+  "version": {
+    "command": [
+      "/usr/bin/clang++",
+      "--version"
+    ],
+    "exit": 0,
+    "stdout": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.4.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "stderr": ""
+  },
+  "build": {
+    "command": [
+      "/usr/bin/clang++",
+      "-std=c++20",
+      "-O0",
+      "-Wall",
+      "-Wextra",
+      "-pedantic",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp/adapter.cpp",
+      "-o",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifact_sha256": "1f3efb42704b1ec16187c721035376a6aa93d6335bfad2bdec144ea00f2f8e66",
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter"
+  ]
+}

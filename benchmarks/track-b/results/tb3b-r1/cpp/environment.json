@@ -1,0 +1,28 @@
+{
+  "version": "TB-3A-v1.0",
+  "adapter": "cpp",
+  "manifest_sha256": "5a63379eba075cf4255acec43417a8936c63d8d25807fe114d017a2ea865336b",
+  "lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "commit": {
+    "exit": 0,
+    "stdout": "5f5536fdd148a62a820e3fcb4428b20e4345a97a\n",
+    "stderr": ""
+  },
+  "status": {
+    "exit": 0,
+    "stdout": "?? benchmarks/track-b/TB3B/\n?? benchmarks/track-b/results/tb3b-r1/\n",
+    "stderr": ""
+  },
+  "platform": "macOS-26.4.1-x86_64-i386-64bit",
+  "python": "3.12.8",
+  "toolchain": "{\"version\": {\"command\": [\"/usr/bin/clang++\", \"--version\"], \"exit\": 0, \"stdout\": \"Apple clang version 21.0.0 (clang-2100.1.1.101)\\nTarget: arm64-apple-darwin25.4.0\\nThread model: posix\\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\\n\", \"stderr\": \"\"}, \"build_flags\": [\"/usr/bin/clang++\", \"-std=c++20\", \"-O0\", \"-Wall\", \"-Wextra\", \"-pedantic\", \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp/adapter.cpp\", \"-o\", \"/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter\"]}",
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-cpp-5eddfrpi/adapter"
+  ],
+  "sources": {
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp/contracts.hpp": "61b583ffa582809f5c2983cccd5bb8bb30f6c492ea6bb1f4115de2590dd624b2",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp/adapter.cpp": "1df00aa41383f569cf7eac7c91c85b5d8b5d7be584824a0fef9deec86c18400c"
+  },
+  "assemblies": {},
+  "boundary_model": "adapter-declared runtime construction"
+}

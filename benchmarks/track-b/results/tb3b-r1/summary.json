@@ -1,0 +1,33 @@
+{
+  "study": "TB-3B",
+  "languages": {
+    "cpp": {
+      "status": "pass",
+      "passed": 178,
+      "total": 178
+    },
+    "rust": {
+      "status": "pass",
+      "passed": 178,
+      "total": 178
+    },
+    "swift": {
+      "status": "pass",
+      "passed": 178,
+      "total": 178
+    },
+    "julia": {
+      "status": "pass",
+      "passed": 178,
+      "total": 178
+    },
+    "python": {
+      "status": "pass",
+      "passed": 178,
+      "total": 178
+    }
+  },
+  "passed": 890,
+  "planned": 890,
+  "publication_gate": "pending TB-3C negative controls, full static capability review and source accounting"
+}

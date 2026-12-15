@@ -1,0 +1,24 @@
+{
+  "command": [
+    "/usr/local/opt/python@3.12/bin/python3.12",
+    "-B",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/run_tb3a.py",
+    "--adapter",
+    "julia",
+    "--command-json",
+    "[\"/Users/jacobjackson/.local/bin/julia\", \"--startup-file=no\", \"--history-file=no\", \"--color=no\", \"--threads=1\", \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/julia/adapter.jl\"]",
+    "--toolchain",
+    "{\"version\": {\"command\": [\"/Users/jacobjackson/.local/bin/julia\", \"--version\"], \"exit\": 0, \"stdout\": \"julia version 1.13.5\\n\", \"stderr\": \"\"}, \"build_flags\": [\"/Users/jacobjackson/.local/bin/julia\", \"--startup-file=no\", \"--history-file=no\", \"--color=no\", \"--threads=1\", \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/julia/adapter.jl\"]}",
+    "--out",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb3b-r1/julia",
+    "--jobs",
+    "1",
+    "--source",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/julia/contracts.jl",
+    "--source",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/julia/adapter.jl"
+  ],
+  "exit": 0,
+  "stdout": "TB3A verified: 178 runtime probes (162 admissible-domain + 16 dynamic boundary); 21 static probes remain separate.\nB01 / admissible-domain 81/81\nB02 / admissible-domain 54/54\nB03 / admissible-domain 27/27\nB01 / dynamic-boundary 4/4\nB02 / dynamic-boundary 4/4\nB03 / dynamic-boundary 8/8\n178/178 passed; no source ranking authorized.\n",
+  "stderr": ""
+}

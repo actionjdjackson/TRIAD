@@ -1,0 +1,1035 @@
+{
+  "study": "TB-3B-S",
+  "results": [
+    {
+      "language": "cpp",
+      "toolchain": {
+        "command": [
+          "/usr/bin/clang++",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.4.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+        "stderr": ""
+      },
+      "probes": [
+        {
+          "id": "boundary-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-02",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-03",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-04",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-05",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-06",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-07",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-08",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-09",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-10",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-11",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-12",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-13",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-14",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-15",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-16",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "nominal-01",
+          "contract": "B01",
+          "status": "supported/pass",
+          "valid": {
+            "source": "#include \"contracts.hpp\"\nint main() { (void)(Ti2(1) + Ti2(0)); }\n",
+            "sha256": "085377d4739f822da4eae717d4d827db927fbb406d5d24dd8873446727371f3f",
+            "result": {
+              "command": [
+                "/usr/bin/clang++",
+                "-std=c++20",
+                "-I",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp",
+                "-fsyntax-only",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-01-valid.cpp"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "invalid": {
+            "source": "#include \"contracts.hpp\"\nint main() { (void)(Trit(1) + Ti2(0)); }\n",
+            "sha256": "a57661cd1fa34e646a5aa010530c649243ca19ab0dc40333e9cc89f1dbf8d57e",
+            "result": {
+              "command": [
+                "/usr/bin/clang++",
+                "-std=c++20",
+                "-I",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp",
+                "-fsyntax-only",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-01-invalid.cpp"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-01-invalid.cpp:2:29: error: invalid operands to binary expression ('Trit' and 'Ti2')\n    2 | int main() { (void)(Trit(1) + Ti2(0)); }\n      |                     ~~~~~~~ ^ ~~~~~~\n1 error generated.\n"
+            }
+          }
+        },
+        {
+          "id": "nominal-02",
+          "contract": "B02",
+          "status": "supported/pass",
+          "valid": {
+            "source": "#include \"contracts.hpp\"\nint main() { (void)(choose(Trit(1),Ti2(0),[](std::string){})); }\n",
+            "sha256": "6a82219f16cca9dc492e6fe2a10c6d4fcca068a3cb7d9cc8478636dc8b17df34",
+            "result": {
+              "command": [
+                "/usr/bin/clang++",
+                "-std=c++20",
+                "-I",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp",
+                "-fsyntax-only",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-02-valid.cpp"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "invalid": {
+            "source": "#include \"contracts.hpp\"\nint main() { (void)(choose(true,Ti2(0),[](std::string){})); }\n",
+            "sha256": "49d984d7fd5e20c1b61d4a407a7a87c0e05509c0c026607bb6230374abb26064",
+            "result": {
+              "command": [
+                "/usr/bin/clang++",
+                "-std=c++20",
+                "-I",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp",
+                "-fsyntax-only",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-02-invalid.cpp"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-02-invalid.cpp:2:21: error: no matching function for call to 'choose'\n    2 | int main() { (void)(choose(true,Ti2(0),[](std::string){})); }\n      |                     ^~~~~~\n/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp/contracts.hpp:30:12: note: candidate function not viable: no known conversion from 'bool' to 'Trit' for 1st argument\n   30 | inline Ti2 choose(Trit s, Ti2 start, const Emit& mark) {\n      |            ^      ~~~~~~\n1 error generated.\n"
+            }
+          }
+        },
+        {
+          "id": "nominal-03",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Pilot implements trit and ti<2>, not a separate ti<1> type; no exact width-one nominal mapping."
+        },
+        {
+          "id": "nominal-04",
+          "contract": "B03",
+          "status": "supported/pass",
+          "valid": {
+            "source": "#include \"contracts.hpp\"\nint main() { (void)(standard(Trit(1),Trit(0))); }\n",
+            "sha256": "270146dedcef7a6c5a46b0b24ffc20437fa3ebfd5d0f392126b6451fd182d1d6",
+            "result": {
+              "command": [
+                "/usr/bin/clang++",
+                "-std=c++20",
+                "-I",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp",
+                "-fsyntax-only",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-04-valid.cpp"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "invalid": {
+            "source": "#include \"contracts.hpp\"\nint main() { (void)(standard(true,Trit(0))); }\n",
+            "sha256": "2678d0f624f65046e4da3afec01cbb06459be1c5fe0947349c2c1ebd2f0f1c20",
+            "result": {
+              "command": [
+                "/usr/bin/clang++",
+                "-std=c++20",
+                "-I",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp",
+                "-fsyntax-only",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-04-invalid.cpp"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-t88lzbll/nominal-04-invalid.cpp:2:21: error: no matching function for call to 'standard'\n    2 | int main() { (void)(standard(true,Trit(0))); }\n      |                     ^~~~~~~~\n/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/cpp/contracts.hpp:36:13: note: candidate function not viable: no known conversion from 'bool' to 'Trit' for 1st argument\n   36 | inline Trit standard(Trit a,Trit b){return Trit(std::min(a.value(),b.value()));}\n      |             ^        ~~~~~~\n1 error generated.\n"
+            }
+          }
+        },
+        {
+          "id": "nominal-05",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Pilot implements trit and ti<2>, not a separate ti<1> type; no exact width-one nominal mapping."
+        }
+      ],
+      "source_hashes": {
+        "implementations/cpp/contracts.hpp": "61b583ffa582809f5c2983cccd5bb8bb30f6c492ea6bb1f4115de2590dd624b2",
+        "implementations/cpp/adapter.cpp": "1df00aa41383f569cf7eac7c91c85b5d8b5d7be584824a0fef9deec86c18400c"
+      }
+    },
+    {
+      "language": "rust",
+      "toolchain": {
+        "command": [
+          "/Users/jacobjackson/.cargo/bin/rustc",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "rustc 1.100.1 (20ddd0171 2026-11-25)\n",
+        "stderr": ""
+      },
+      "probes": [
+        {
+          "id": "boundary-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-02",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-03",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-04",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-05",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-06",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-07",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-08",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-09",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-10",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-11",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-12",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-13",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-14",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-15",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-16",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "nominal-01",
+          "contract": "B01",
+          "status": "supported/pass",
+          "valid": {
+            "source": "#[path = \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs\"]\nmod contracts;\nuse contracts::*;\nfn main() { let _ = Ti2::checked_add(Ti2::new(1).unwrap(),Ti2::new(0).unwrap()); }\n",
+            "sha256": "16929276ed7d996540c56f3592d73e74734957099cb344df4251532c399b56ac",
+            "result": {
+              "command": [
+                "/Users/jacobjackson/.cargo/bin/rustc",
+                "--edition=2021",
+                "--crate-name",
+                "static_probe",
+                "--emit=metadata",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-01-valid.rs",
+                "-o",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-01-valid.rmeta"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": "warning: variant `Trit` is never constructed\n --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:2:23\n  |\n2 | pub enum InputError { Trit, Ti2 }\n  |          ----------   ^^^^\n  |          |\n  |          variant in this enum\n  |\n  = note: `InputError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: struct `Trit` is never constructed\n --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:7:12\n  |\n7 | pub struct Trit(i32);\n  |            ^^^^\n\nwarning: associated items `new` and `value` are never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:9:12\n   |\n 8 | impl Trit {\n   | --------- associated items in this implementation\n 9 |     pub fn new(n: i32) -> Result<Self, InputError> {\n   |            ^^^\n...\n12 |     pub fn value(self) -> i32 { self.0 }\n   |            ^^^^^\n\nwarning: method `value` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:20:12\n   |\n16 | impl Ti2 {\n   | -------- method in this implementation\n...\n20 |     pub fn value(self) -> i32 { self.0 }\n   |            ^^^^^\n\nwarning: function `choose` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:26:8\n   |\n26 | pub fn choose(s: Trit, start: Ti2, mut mark: impl FnMut(String)) -> Result<Ti2, ArithmeticOverflow> {\n   |        ^^^^^^\n\nwarning: function `standard` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:34:8\n   |\n34 | pub fn standard(a: Trit, b: Trit) -> Trit { Trit(a.0.min(b.0)) }\n   |        ^^^^^^^^\n\nwarning: function `consensus` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:35:8\n   |\n35 | pub fn consensus(a: Trit, b: Trit) -> Trit { if a.0 == b.0 { a } else { Trit(0) } }\n   |        ^^^^^^^^^\n\nwarning: function `scoped` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:36:8\n   |\n36 | pub fn scoped(a: Trit, b: Trit, mut emit: impl FnMut(String)) {\n   |        ^^^^^^\n\nwarning: enum `Inputs` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:48:10\n   |\n48 | pub enum Inputs { Add(Ti2, Ti2), Select(Trit, Ti2), Algebra(Trit, Trit) }\n   |          ^^^^^^\n\nwarning: function `construct` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:49:8\n   |\n49 | pub fn construct(contract: &str, a: i32, b: i32) -> Result<Inputs, InputError> {\n   |        ^^^^^^^^^\n\nwarning: function `execute` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:57:8\n   |\n57 | pub fn execute(mode: &str, inputs: Inputs, emit: impl FnMut(String)) -> Result<Option<i32>, ArithmeticOverfl...\n   |        ^^^^^^^\n\nwarning: 11 warnings emitted\n\n"
+            }
+          },
+          "invalid": {
+            "source": "#[path = \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs\"]\nmod contracts;\nuse contracts::*;\nfn main() { let _ = Ti2::checked_add(Trit::new(1).unwrap(),Ti2::new(0).unwrap()); }\n",
+            "sha256": "18871fc7ecec6230c965e4e4b297e8df4c2a4584e11d73e48d9bc6838ede24fc",
+            "result": {
+              "command": [
+                "/Users/jacobjackson/.cargo/bin/rustc",
+                "--edition=2021",
+                "--crate-name",
+                "static_probe",
+                "--emit=metadata",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-01-invalid.rs",
+                "-o",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-01-invalid.rmeta"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "error[E0308]: mismatched types\n  --> /var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-01-invalid.rs:4:38\n   |\n 4 | fn main() { let _ = Ti2::checked_add(Trit::new(1).unwrap(),Ti2::new(0).unwrap()); }\n   |                     ---------------- ^^^^^^^^^^^^^^^^^^^^^ expected `Ti2`, found `Trit`\n   |                     |\n   |                     arguments to this function are incorrect\n   |\nnote: method defined here\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:21:12\n   |\n21 |     pub fn checked_add(self, other: Self) -> Result<Self, ArithmeticOverflow> {\n   |            ^^^^^^^^^^^ ----\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+            }
+          }
+        },
+        {
+          "id": "nominal-02",
+          "contract": "B02",
+          "status": "supported/pass",
+          "valid": {
+            "source": "#[path = \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs\"]\nmod contracts;\nuse contracts::*;\nfn main() { let _ = choose(Trit::new(1).unwrap(),Ti2::new(0).unwrap(), |_| {}); }\n",
+            "sha256": "39095375a3bbe800fd4f4e94666ae99858cdfde00a2272909e2684b24a261303",
+            "result": {
+              "command": [
+                "/Users/jacobjackson/.cargo/bin/rustc",
+                "--edition=2021",
+                "--crate-name",
+                "static_probe",
+                "--emit=metadata",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-02-valid.rs",
+                "-o",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-02-valid.rmeta"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": "warning: method `value` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:12:12\n   |\n 8 | impl Trit {\n   | --------- method in this implementation\n...\n12 |     pub fn value(self) -> i32 { self.0 }\n   |            ^^^^^\n   |\n   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: method `value` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:20:12\n   |\n16 | impl Ti2 {\n   | -------- method in this implementation\n...\n20 |     pub fn value(self) -> i32 { self.0 }\n   |            ^^^^^\n\nwarning: function `standard` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:34:8\n   |\n34 | pub fn standard(a: Trit, b: Trit) -> Trit { Trit(a.0.min(b.0)) }\n   |        ^^^^^^^^\n\nwarning: function `consensus` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:35:8\n   |\n35 | pub fn consensus(a: Trit, b: Trit) -> Trit { if a.0 == b.0 { a } else { Trit(0) } }\n   |        ^^^^^^^^^\n\nwarning: function `scoped` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:36:8\n   |\n36 | pub fn scoped(a: Trit, b: Trit, mut emit: impl FnMut(String)) {\n   |        ^^^^^^\n\nwarning: enum `Inputs` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:48:10\n   |\n48 | pub enum Inputs { Add(Ti2, Ti2), Select(Trit, Ti2), Algebra(Trit, Trit) }\n   |          ^^^^^^\n\nwarning: function `construct` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:49:8\n   |\n49 | pub fn construct(contract: &str, a: i32, b: i32) -> Result<Inputs, InputError> {\n   |        ^^^^^^^^^\n\nwarning: function `execute` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:57:8\n   |\n57 | pub fn execute(mode: &str, inputs: Inputs, emit: impl FnMut(String)) -> Result<Option<i32>, ArithmeticOverfl...\n   |        ^^^^^^^\n\nwarning: 8 warnings emitted\n\n"
+            }
+          },
+          "invalid": {
+            "source": "#[path = \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs\"]\nmod contracts;\nuse contracts::*;\nfn main() { let _ = choose(true,Ti2::new(0).unwrap(), |_| {}); }\n",
+            "sha256": "18ccd2c5a6f6adfd47afe55cbb4e497fb4f5487c20fee915d7bd729d72144aba",
+            "result": {
+              "command": [
+                "/Users/jacobjackson/.cargo/bin/rustc",
+                "--edition=2021",
+                "--crate-name",
+                "static_probe",
+                "--emit=metadata",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-02-invalid.rs",
+                "-o",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-02-invalid.rmeta"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "error[E0308]: mismatched types\n  --> /var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-02-invalid.rs:4:28\n   |\n 4 | fn main() { let _ = choose(true,Ti2::new(0).unwrap(), |_| {}); }\n   |                     ------ ^^^^ expected `Trit`, found `bool`\n   |                     |\n   |                     arguments to this function are incorrect\n   |\nnote: function defined here\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:26:8\n   |\n26 | pub fn choose(s: Trit, start: Ti2, mut mark: impl FnMut(String)) -> Result<Ti2, ArithmeticOverflow> {\n   |        ^^^^^^ -------\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+            }
+          }
+        },
+        {
+          "id": "nominal-03",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Pilot implements trit and ti<2>, not a separate ti<1> type; no exact width-one nominal mapping."
+        },
+        {
+          "id": "nominal-04",
+          "contract": "B03",
+          "status": "supported/pass",
+          "valid": {
+            "source": "#[path = \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs\"]\nmod contracts;\nuse contracts::*;\nfn main() { let _ = standard(Trit::new(1).unwrap(),Trit::new(0).unwrap()); }\n",
+            "sha256": "8bc25b063817ce9a4070650ed0e1478c28c6d71b16ec5e5f21449109fef324a6",
+            "result": {
+              "command": [
+                "/Users/jacobjackson/.cargo/bin/rustc",
+                "--edition=2021",
+                "--crate-name",
+                "static_probe",
+                "--emit=metadata",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-04-valid.rs",
+                "-o",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-04-valid.rmeta"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": "warning: variant `Ti2` is never constructed\n --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:2:29\n  |\n2 | pub enum InputError { Trit, Ti2 }\n  |          ----------         ^^^\n  |          |\n  |          variant in this enum\n  |\n  = note: `InputError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: struct `ArithmeticOverflow` is never constructed\n --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:4:12\n  |\n4 | pub struct ArithmeticOverflow;\n  |            ^^^^^^^^^^^^^^^^^^\n\nwarning: method `value` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:12:12\n   |\n 8 | impl Trit {\n   | --------- method in this implementation\n...\n12 |     pub fn value(self) -> i32 { self.0 }\n   |            ^^^^^\n\nwarning: struct `Ti2` is never constructed\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:15:12\n   |\n15 | pub struct Ti2(i32);\n   |            ^^^\n\nwarning: associated items `new`, `value`, and `checked_add` are never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:17:12\n   |\n16 | impl Ti2 {\n   | -------- associated items in this implementation\n17 |     pub fn new(n: i32) -> Result<Self, InputError> {\n   |            ^^^\n...\n20 |     pub fn value(self) -> i32 { self.0 }\n   |            ^^^^^\n21 |     pub fn checked_add(self, other: Self) -> Result<Self, ArithmeticOverflow> {\n   |            ^^^^^^^^^^^\n\nwarning: function `choose` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:26:8\n   |\n26 | pub fn choose(s: Trit, start: Ti2, mut mark: impl FnMut(String)) -> Result<Ti2, ArithmeticOverflow> {\n   |        ^^^^^^\n\nwarning: function `consensus` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:35:8\n   |\n35 | pub fn consensus(a: Trit, b: Trit) -> Trit { if a.0 == b.0 { a } else { Trit(0) } }\n   |        ^^^^^^^^^\n\nwarning: function `scoped` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:36:8\n   |\n36 | pub fn scoped(a: Trit, b: Trit, mut emit: impl FnMut(String)) {\n   |        ^^^^^^\n\nwarning: enum `Inputs` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:48:10\n   |\n48 | pub enum Inputs { Add(Ti2, Ti2), Select(Trit, Ti2), Algebra(Trit, Trit) }\n   |          ^^^^^^\n\nwarning: function `construct` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:49:8\n   |\n49 | pub fn construct(contract: &str, a: i32, b: i32) -> Result<Inputs, InputError> {\n   |        ^^^^^^^^^\n\nwarning: function `execute` is never used\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:57:8\n   |\n57 | pub fn execute(mode: &str, inputs: Inputs, emit: impl FnMut(String)) -> Result<Option<i32>, ArithmeticOverfl...\n   |        ^^^^^^^\n\nwarning: 11 warnings emitted\n\n"
+            }
+          },
+          "invalid": {
+            "source": "#[path = \"/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs\"]\nmod contracts;\nuse contracts::*;\nfn main() { let _ = standard(true,Trit::new(0).unwrap()); }\n",
+            "sha256": "3e16ab6ca79479a3957f7396d1872a459d92ed121d62e490e3eda9ed305e7a02",
+            "result": {
+              "command": [
+                "/Users/jacobjackson/.cargo/bin/rustc",
+                "--edition=2021",
+                "--crate-name",
+                "static_probe",
+                "--emit=metadata",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-04-invalid.rs",
+                "-o",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-04-invalid.rmeta"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "error[E0308]: mismatched types\n  --> /var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-4cd4iziz/nominal-04-invalid.rs:4:30\n   |\n 4 | fn main() { let _ = standard(true,Trit::new(0).unwrap()); }\n   |                     -------- ^^^^ expected `Trit`, found `bool`\n   |                     |\n   |                     arguments to this function are incorrect\n   |\nnote: function defined here\n  --> /Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/contracts.rs:34:8\n   |\n34 | pub fn standard(a: Trit, b: Trit) -> Trit { Trit(a.0.min(b.0)) }\n   |        ^^^^^^^^ -------\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
+            }
+          }
+        },
+        {
+          "id": "nominal-05",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Pilot implements trit and ti<2>, not a separate ti<1> type; no exact width-one nominal mapping."
+        }
+      ],
+      "source_hashes": {
+        "implementations/rust/contracts.rs": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+        "implementations/rust/main.rs": "240d29733e0035184b301c18b6f026872508eb5c2057d3c2c138f1c977e4fd04"
+      }
+    },
+    {
+      "language": "swift",
+      "toolchain": {
+        "command": [
+          "/usr/bin/swiftc",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0\n",
+        "stderr": "swift-driver version: 1.148.6 "
+      },
+      "probes": [
+        {
+          "id": "boundary-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-02",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-03",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-04",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-05",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-06",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-07",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-08",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-09",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-10",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-11",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-12",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-13",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-14",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-15",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "boundary-16",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline checked constructors validate numeric range at runtime, not mandatory compile-time literal checking."
+        },
+        {
+          "id": "nominal-01",
+          "contract": "B01",
+          "status": "supported/pass",
+          "valid": {
+            "source": "func probe() throws { _ = try Ti2(1) + Ti2(0) }\n",
+            "sha256": "6c617cd0109a5e80563c81ca7a43fe793a7325b27b2249a01815f92f1f16530c",
+            "result": {
+              "command": [
+                "/usr/bin/swiftc",
+                "-swift-version",
+                "6",
+                "-typecheck",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-01-valid.swift"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "invalid": {
+            "source": "func probe() throws { _ = try Trit(1) + Ti2(0) }\n",
+            "sha256": "760dbe6d7efc1947bc3b577d6fa4dfa43286522d07f5052dcfca7a2c6a194731",
+            "result": {
+              "command": [
+                "/usr/bin/swiftc",
+                "-swift-version",
+                "6",
+                "-typecheck",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-01-invalid.swift"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-01-invalid.swift:1:31: error: cannot convert value of type 'Trit' to expected argument type 'Ti2'\n1 | func probe() throws { _ = try Trit(1) + Ti2(0) }\n  |                               `- error: cannot convert value of type 'Trit' to expected argument type 'Ti2'\n2 | \n"
+            }
+          }
+        },
+        {
+          "id": "nominal-02",
+          "contract": "B02",
+          "status": "supported/pass",
+          "valid": {
+            "source": "func probe() throws { _ = try choose(Trit(1),Ti2(0),{_ in}) }\n",
+            "sha256": "eef82a0474116923df9b26d3b7dc2bb823abd6d23537d65acf6d3dcaf10ab1e5",
+            "result": {
+              "command": [
+                "/usr/bin/swiftc",
+                "-swift-version",
+                "6",
+                "-typecheck",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-02-valid.swift"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "invalid": {
+            "source": "func probe() throws { _ = try choose(true,Ti2(0),{_ in}) }\n",
+            "sha256": "fefe7212acf7806767b6311f07c3b8f5c54f4d50f0345ae5df85e067d39c6aec",
+            "result": {
+              "command": [
+                "/usr/bin/swiftc",
+                "-swift-version",
+                "6",
+                "-typecheck",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-02-invalid.swift"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-02-invalid.swift:1:38: error: cannot convert value of type 'Bool' to expected argument type 'Trit'\n1 | func probe() throws { _ = try choose(true,Ti2(0),{_ in}) }\n  |                                      `- error: cannot convert value of type 'Bool' to expected argument type 'Trit'\n2 | \n"
+            }
+          }
+        },
+        {
+          "id": "nominal-03",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Pilot implements trit and ti<2>, not a separate ti<1> type; no exact width-one nominal mapping."
+        },
+        {
+          "id": "nominal-04",
+          "contract": "B03",
+          "status": "supported/pass",
+          "valid": {
+            "source": "func probe() throws { _ = try standard(Trit(1),Trit(0)) }\n",
+            "sha256": "0f3b14e45bd0112c18d6c75979fd5530364d909bdbecdb5dae44d79fbdc07547",
+            "result": {
+              "command": [
+                "/usr/bin/swiftc",
+                "-swift-version",
+                "6",
+                "-typecheck",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-04-valid.swift"
+              ],
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "invalid": {
+            "source": "func probe() throws { _ = try standard(true,Trit(0)) }\n",
+            "sha256": "a6274f1484e79f56a1f731e8e0a8ac96219facc8b830e1445cc5247877dd484e",
+            "result": {
+              "command": [
+                "/usr/bin/swiftc",
+                "-swift-version",
+                "6",
+                "-typecheck",
+                "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/swift/contracts.swift",
+                "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-04-invalid.swift"
+              ],
+              "exit": 1,
+              "stdout": "",
+              "stderr": "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-static-s7w7zh5_/nominal-04-invalid.swift:1:40: error: cannot convert value of type 'Bool' to expected argument type 'Trit'\n1 | func probe() throws { _ = try standard(true,Trit(0)) }\n  |                                        `- error: cannot convert value of type 'Bool' to expected argument type 'Trit'\n2 | \n"
+            }
+          }
+        },
+        {
+          "id": "nominal-05",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Pilot implements trit and ti<2>, not a separate ti<1> type; no exact width-one nominal mapping."
+        }
+      ],
+      "source_hashes": {
+        "implementations/swift/contracts.swift": "592132bd3a28fcaa3a6bfde6e52fca820f6a8b5c6e9d35307d38d01a385f470b",
+        "implementations/swift/main.swift": "9792a1d446ed2e8f666ebc1416cf5912aa4dde054d7f8aea4a12b9d832913cec"
+      }
+    },
+    {
+      "language": "julia",
+      "toolchain": {
+        "command": [
+          "/Users/jacobjackson/.local/bin/julia",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "julia version 1.13.5\n",
+        "stderr": ""
+      },
+      "probes": [
+        {
+          "id": "boundary-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-02",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-03",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-04",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-05",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-06",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-07",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-08",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-09",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-10",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-11",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-12",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-13",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-14",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-15",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-16",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-02",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-03",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-04",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-05",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        }
+      ],
+      "source_hashes": {
+        "implementations/julia/contracts.jl": "15273712d7ad67f6d68522c2692661b56cd5282efaebd6c410a5f40889b58a7a",
+        "implementations/julia/adapter.jl": "ab4e58a37d2993ed4e800ffd46403b20d1665b766ec27b80a4321769804a1d18"
+      }
+    },
+    {
+      "language": "python",
+      "toolchain": {
+        "command": [
+          "/usr/local/opt/python@3.12/bin/python3.12",
+          "--version"
+        ],
+        "exit": 0,
+        "stdout": "Python 3.12.8\n",
+        "stderr": ""
+      },
+      "probes": [
+        {
+          "id": "boundary-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-02",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-03",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-04",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-05",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-06",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-07",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-08",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-09",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-10",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-11",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-12",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-13",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-14",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-15",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "boundary-16",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-01",
+          "contract": "B01",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-02",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-03",
+          "contract": "B02",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-04",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        },
+        {
+          "id": "nominal-05",
+          "contract": "B03",
+          "status": "unsupported",
+          "reason": "Baseline uses dynamic execution; no mandatory static rejection of this expression."
+        }
+      ],
+      "source_hashes": {
+        "implementations/python/contracts.py": "48195e8f0d2b72fbcf2c3c6a1b8e859564d330e9421f62d6eb9daf77f72022b8",
+        "implementations/python/adapter.py": "1859dce9423c7c77fcb3c93b1c513a4a7e46c752e45add7242578315d15ed745"
+      }
+    }
+  ],
+  "note": "Baseline-specific capabilities, not a claim about all possible language implementations. Unsupported is not failure or a source-size penalty."
+}

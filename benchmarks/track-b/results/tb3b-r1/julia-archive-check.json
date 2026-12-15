@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/usr/local/opt/python@3.12/bin/python3.12",
+    "-B",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3A/run_tb3a.py",
+    "--verify-run",
+    "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/results/tb3b-r1/julia"
+  ],
+  "exit": 0,
+  "stdout": "TB3A verified: 178 runtime probes (162 admissible-domain + 16 dynamic boundary); 21 static probes remain separate.\nArchived julia results: 178/178 passed; not a fresh execution.\n",
+  "stderr": ""
+}

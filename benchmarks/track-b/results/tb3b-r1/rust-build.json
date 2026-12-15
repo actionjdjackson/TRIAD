@@ -1,0 +1,39 @@
+{
+  "language": "rust",
+  "sources": {
+    "implementations/rust/contracts.rs": "29f8592859978a198d2433929e1c82bf80cba4f75a4363bb7ef060c6b4b535f6",
+    "implementations/rust/main.rs": "240d29733e0035184b301c18b6f026872508eb5c2057d3c2c138f1c977e4fd04"
+  },
+  "tb3a_lock_sha256": "3e49506df3be3fcf48a236497aee60f011fbb19ae2dd54522a9d18f9e9ba53a4",
+  "status": "ready",
+  "tool": "/Users/jacobjackson/.cargo/bin/rustc",
+  "version": {
+    "command": [
+      "/Users/jacobjackson/.cargo/bin/rustc",
+      "-Vv"
+    ],
+    "exit": 0,
+    "stdout": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+    "stderr": ""
+  },
+  "build": {
+    "command": [
+      "/Users/jacobjackson/.cargo/bin/rustc",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=yes",
+      "-C",
+      "opt-level=0",
+      "/Users/jacobjackson/Documents/ChatGPT/ECE at UW-Madison/TRIAD/benchmarks/track-b/TB3B/implementations/rust/main.rs",
+      "-o",
+      "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-rust-0jg4uns3/adapter"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "artifact_sha256": "5b26f24aaadd8f5ace432c4101a4bf74ddf384a0ec11d8a7b363158e510b21ec",
+  "command_prefix": [
+    "/var/folders/k7/d9zyyb9n47jflvzbth8yz_l00000gn/T/tb3b-rust-0jg4uns3/adapter"
+  ]
+}
