@@ -1,0 +1,19 @@
+TB3A verified: 178 runtime probes (162 admissible-domain + 16 dynamic boundary); 21 static probes remain separate.
+Archived triad results: 178/178 passed; not a fresh execution.
+Archived cpp results: 178/178 passed; not a fresh execution.
+Archived rust results: 178/178 passed; not a fresh execution.
+Archived swift results: 178/178 passed; not a fresh execution.
+Archived julia results: 178/178 passed; not a fresh execution.
+Archived python results: 178/178 passed; not a fresh execution.
+Archived TB3C evidence verified (not re-executed): 42 / 42
+TB4 candidate archive verified: 156 rows; complete ; publication approval still required.
+Portable audit: 280 comparison rows checked; 1 one-ULP deviations.
+  Row 87 leave_one_out_max: computed 2.8844842970923863; recorded 2.8844842970923867
+Candidate only; no source accounting or publication approval changed.
+Review-only sensitivities (TRIAD/comparator):
+cpp 1.976064 2.029119 2.046289 1.836443 1.624441
+rust 2.153538 2.211358 2.230070 1.927882 1.705324
+swift 2.630092 2.700708 2.723561 2.409996 2.131782
+julia 3.976746 4.083518 4.118071 4.118071 3.642674
+python 3.644208 3.742052 3.773716 3.773716 3.338071
+Saved /mnt/data/TB4R1/review-sensitivities.json
