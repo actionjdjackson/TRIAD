@@ -1,0 +1,3 @@
+# LANG-IO1A design candidate
+
+Contents: `design.md` and `acceptance-tests.md`. Proposed installation: extract to a temporary directory, then copy both documents into `docs/lang-io1/` on a new feature branch after reviewing the full checkout anchor and confirming the pre-change regression record. Do not overwrite existing documentation. This package changes no compiler or benchmark source and does not claim execution verification. Review the fixed EvenRank input conversion, finite overflow rejection, special values, and interpreter-first target scope before implementation. The existing TB4R2C acceptance charter remains binding.
