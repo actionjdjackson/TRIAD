@@ -31,6 +31,8 @@ public sealed class TirAluRunner
         TextWriter? output = null)
     {
         ArgumentNullException.ThrowIfNull(program);
+        if (program.EntryParameters.Count != 0)
+            throw new NotSupportedException("UnsupportedEntryTarget: TernaryAlu.Runner does not yet expose runtime entry arguments.");
         var arithmetic = new BalancedTernaryArithmeticBackend();
         var floatArithmetic = new BalancedTernaryFloatArithmeticBackend();
         Metrics = EmptyMetrics;

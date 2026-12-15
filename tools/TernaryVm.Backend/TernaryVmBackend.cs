@@ -20,6 +20,7 @@ public static class TernaryVmBackend
     public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        validated.RequireParameterlessEntry("TernaryVM");
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
             throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program = validated.Program;

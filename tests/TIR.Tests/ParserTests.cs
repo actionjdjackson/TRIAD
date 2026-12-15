@@ -96,7 +96,8 @@ public sealed class ParserTests
     [TestMethod]
     [DataRow("")]
     [DataRow("func @f() -> trit {}")]
-    [DataRow("func @f(%x: trit) -> trit {entry: ret %x}")]
+    [DataRow("func @f(%x: trit) -> trit {entry(%y: trit): ret %x}")]
+    [DataRow("func @f(%x: void) -> trit {entry: ret %x}")]
     [DataRow("func @f() -> trit {entry: ret %x")]
     [DataRow("func @f() -> trit {entry: ret %x} trailing")]
     [DataRow("func @f() -> trit {entry: ret %x} func @g() -> trit {entry: ret %x}")]
@@ -177,8 +178,8 @@ public sealed class ParserTests
             }
             """;
         Assert.AreEqual("DominanceViolation", Assert.ThrowsExactly<TirValidationException>(() => TirParser.ParseAndValidate(text)).Code);
-        Assert.AreEqual("EntryParameters", Assert.ThrowsExactly<TirValidationException>(() =>
-            TirParser.ParseAndValidate("func @f() -> trit {entry(%x: trit): ret %x}")).Code);
+        Assert.ThrowsExactly<TirParseException>(() =>
+            TirParser.ParseAndValidate("func @f() -> trit {entry(%x: trit): ret %x}"));
     }
 
     [TestMethod]

@@ -11,6 +11,7 @@ public static class MacOSArm64Backend
     public static string EmitC(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        validated.RequireParameterlessEntry("MacOS_ARM64");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
@@ -31,6 +32,8 @@ public static class MacOSArm64Backend
     }
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
+        ArgumentNullException.ThrowIfNull(program);
+        program.RequireParameterlessEntry("MacOS_ARM64");
         if(NativeAotBackend.RequiresNativeAot(program))
         {
             NativeAotBackend.Build(program,output,maxInstructions,maxCells,maxAllocations);return;

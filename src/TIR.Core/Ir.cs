@@ -138,7 +138,19 @@ public sealed class TirValidationException(string code, string message) : Except
 public sealed class ValidatedProgram
 {
     internal TirProgram Program { get; }
-    internal ValidatedProgram(TirProgram program) => Program = program;
+    /// <summary>The ordered, immutable signature of the validated entry block.</summary>
+    public IReadOnlyList<BlockParameter> EntryParameters { get; }
+    internal ValidatedProgram(TirProgram program)
+    {
+        Program = program;
+        EntryParameters = Array.AsReadOnly(program.Blocks[program.Entry].Parameters.ToArray());
+    }
+
+    internal void RequireParameterlessEntry(string target)
+    {
+        if (EntryParameters.Count != 0)
+            throw new NotSupportedException($"UnsupportedEntryTarget: {target} does not yet support runtime entry arguments.");
+    }
 }
 
 public enum FloatBinaryKind { Add, Subtract, Multiply, Divide }

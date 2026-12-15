@@ -16,6 +16,7 @@ internal static class Rv32Emitter
         long maxCells=6_384,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        validated.RequireParameterlessEntry("RV32I");
         if(maxInstructions is <1 or >1_000_000)throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program=validated.Program;
         bool hasMemory=program.Blocks.Values.SelectMany(block=>block.Instructions)

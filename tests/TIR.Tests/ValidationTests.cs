@@ -149,7 +149,7 @@ public sealed class ValidationTests
     {
         Bad("InvalidEntry", P());
         Bad("InvalidEntry", P(("other", B(new Return("%x"), C("%x")))));
-        Bad("EntryParameters", P(("entry", new([new("%x", Ti)], [], new Return("%x")))));
+        Bad("UnsupportedEntryType", P(("entry", new([new("%x", TirType.Buffer(Ti))], [], new Return("%x")))));
         Bad("EntryPredecessor", P(("entry", B(new Branch(new("entry"))))));
         Bad("UnreachableBlock", P(("entry", B(new Return("%x"), C("%x"))), ("dead", B(new Return("%x")))));
     }

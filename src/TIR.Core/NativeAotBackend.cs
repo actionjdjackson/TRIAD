@@ -32,6 +32,7 @@ public static class NativeAotBackend
     public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        validated.RequireParameterlessEntry("NativeAOT");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
@@ -66,6 +67,8 @@ public static class NativeAotBackend
     }
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
+        ArgumentNullException.ThrowIfNull(program);
+        program.RequireParameterlessEntry("NativeAOT");
         if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
             throw new NotSupportedException("NativeAOT float builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
         output=Path.GetFullPath(output);

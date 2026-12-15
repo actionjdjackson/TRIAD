@@ -21,17 +21,31 @@ public sealed class TirInterpreter
     public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations, output);
 
-    public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null)
+    public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
+        RunWithArguments(validated, Array.Empty<EntryArgument>(), maxInstructions, maxCells, maxAllocations, output);
+
+    public TirValue RunWithArguments(TirProgram program, IReadOnlyList<EntryArgument> arguments,
+        long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000,
+        TextWriter? output = null, long maxInputTextScalars = 1_000_000) =>
+        RunWithArguments(TirValidator.Validate(program), arguments, maxInstructions, maxCells, maxAllocations, output, maxInputTextScalars);
+
+    /// <summary>Invoke a fixed validated program with a fresh frame and checked typed inputs.</summary>
+    public TirValue RunWithArguments(ValidatedProgram validated, IReadOnlyList<EntryArgument> arguments,
+        long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000,
+        TextWriter? output = null, long maxInputTextScalars = 1_000_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxInputTextScalars);
+        // The whole input set is checked before any program instruction or
+        // output, including arguments that the body does not use.
+        RuntimeValue[] incoming = EntryBinding.Prepare(validated.EntryParameters, arguments, maxInputTextScalars);
         var memory = new MemoryState(maxCells, maxAllocations);
         var program = validated.Program;
         var values = new Dictionary<string, RuntimeValue>(StringComparer.Ordinal);
         var current = program.Entry;
-        RuntimeValue[] incoming = [];
         long remaining = maxInstructions;
         void CountStep()
         {

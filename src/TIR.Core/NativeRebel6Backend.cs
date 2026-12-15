@@ -12,6 +12,7 @@ public static class NativeRebel6Backend
     public static string Emit(ValidatedProgram validated, int maxInstructions = 100_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        validated.RequireParameterlessEntry("REBEL6");
         if (maxInstructions is < 1 or > 1_000_000) throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         return new Emitter(validated.Program, maxInstructions).Emit();
     }

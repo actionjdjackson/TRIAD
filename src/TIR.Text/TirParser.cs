@@ -16,7 +16,7 @@ public sealed class TirParseException(SourceLocation location, string message)
     public SourceLocation Location { get; } = location;
 }
 
-/// <summary>Parses one parameterless function. The first block is its entry.</summary>
+/// <summary>Parses one function. The first block is its entry; the header declares its parameters.</summary>
 public static class TirParser
 {
     public static TirProgram Parse(string text, string sourceName = "<input>")
@@ -106,9 +106,25 @@ public static class TirParser
             var token=Take();return token.Text switch {"evenrank"=>TieMode.EvenRank,"towardzero"=>TieMode.TowardZero,
                 _=>throw new TirParseException(token.Location,"Expected explicit rounding: evenrank or towardzero.")};
         }
+        private List<BlockParameter> Parameters()
+        {
+            List<BlockParameter> parameters = [];
+            Expect("(");
+            if (!At(")"))
+            {
+                do
+                {
+                    var parameter = ValueName(); Expect(":");
+                    parameters.Add(new(parameter, Type()));
+                } while (Match(","));
+            }
+            Expect(")");
+            return parameters;
+        }
         public TirProgram Parse()
         {
-            Expect("func"); Expect("@"); Identifier(); Expect("("); Expect(")"); Expect("->");
+            Expect("func"); Expect("@"); Identifier();
+            var signature = Parameters(); Expect("->");
             var returnType = Match("void")?TirType.Void:Type(); Expect("{");
             var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
             string? entry = null;
@@ -117,19 +133,16 @@ public static class TirParser
                 var label = Current;
                 string name = Identifier();
                 if (blocks.ContainsKey(name)) throw new TirParseException(label.Location, $"Duplicate block '{name}'.");
+                bool isEntry = entry is null;
                 entry ??= name;
-                List<BlockParameter> parameters = [];
-                if (Match("("))
+                List<BlockParameter> parameters = At("(") ? Parameters() : [];
+                if (isEntry)
                 {
-                    if (!At(")"))
-                    {
-                        do
-                        {
-                            var parameter = ValueName(); Expect(":");
-                            parameters.Add(new(parameter, Type()));
-                        } while (Match(","));
-                    }
-                    Expect(")");
+                    // Empty parentheses are a legacy spelling emitted by the
+                    // existing frontend. The header is the sole signature.
+                    if (parameters.Count != 0)
+                        throw new TirParseException(label.Location, "Entry parameters must be declared in the function header, not the entry block label.");
+                    parameters = signature;
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];

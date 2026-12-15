@@ -398,7 +398,14 @@ public static class TirValidator
         }
         if (!blocks.TryGetValue(program.Entry, out var entry))
             throw new TirValidationException("InvalidEntry", $"Missing entry block '{program.Entry}'.");
-        if (entry.Parameters.Count != 0) Fail("EntryParameters", "Entry must be parameterless; function arguments are not yet supported.");
+        // IO1B1 supports value parameters only. Internal block parameters may
+        // still carry buffers; external buffer binding is enabled in IO1B2.
+        foreach (var parameter in entry.Parameters)
+        {
+            Type(parameter.Type, "entry signature");
+            if (!parameter.Type.IsValue)
+                Fail("UnsupportedEntryType", $"Entry parameter '{parameter.Name}' has unsupported type {parameter.Type}.");
+        }
         return new(program.Entry, program.ReturnType, blocks);
     }
 }
