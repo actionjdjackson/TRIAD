@@ -1,0 +1,543 @@
+{
+  "version": "TB4R2C-v1.1-pre-LANG-IO1",
+  "scope": "internal engineering baseline; no academic publication approval",
+  "original": {
+    "run": "results/tb4-full-r1",
+    "measurements": 156,
+    "comparisons": 280,
+    "shared": {
+      "typed_shared": {
+        "triad": {
+          "lines": 30,
+          "characters": 642,
+          "non_whitespace_characters": 470,
+          "tokens": 218
+        },
+        "cpp": {
+          "lines": 42,
+          "characters": 1572,
+          "non_whitespace_characters": 1294,
+          "tokens": 483
+        },
+        "rust": {
+          "lines": 46,
+          "characters": 1577,
+          "non_whitespace_characters": 1244,
+          "tokens": 540
+        },
+        "swift": {
+          "lines": 42,
+          "characters": 1394,
+          "non_whitespace_characters": 1058,
+          "tokens": 408
+        },
+        "julia": {
+          "lines": 51,
+          "characters": 1107,
+          "non_whitespace_characters": 822,
+          "tokens": 298
+        },
+        "python": {
+          "lines": 33,
+          "characters": 1136,
+          "non_whitespace_characters": 860,
+          "tokens": 319
+        }
+      },
+      "runtime_shared": {
+        "triad": {
+          "lines": 82,
+          "characters": 3510,
+          "non_whitespace_characters": 2750,
+          "tokens": 755
+        },
+        "cpp": {
+          "lines": 61,
+          "characters": 2565,
+          "non_whitespace_characters": 2189,
+          "tokens": 857
+        },
+        "rust": {
+          "lines": 66,
+          "characters": 2629,
+          "non_whitespace_characters": 2116,
+          "tokens": 947
+        },
+        "swift": {
+          "lines": 62,
+          "characters": 2292,
+          "non_whitespace_characters": 1816,
+          "tokens": 735
+        },
+        "julia": {
+          "lines": 69,
+          "characters": 1705,
+          "non_whitespace_characters": 1283,
+          "tokens": 502
+        },
+        "python": {
+          "lines": 47,
+          "characters": 1789,
+          "non_whitespace_characters": 1369,
+          "tokens": 489
+        }
+      }
+    },
+    "primary": [
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "cpp",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 7310,
+        "comparator_total": 3741,
+        "ratios": {
+          "B01": 2.3727087576374744,
+          "B02": 1.6352859135285913,
+          "B03": 1.9886792452830189
+        },
+        "geomean": 1.9760637747852372,
+        "aggregate_ratio": 1.9540229885057472,
+        "leave_one_out_min": 1.8033466545115475,
+        "leave_one_out_max": 2.172223897625404
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "rust",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 7310,
+        "comparator_total": 3456,
+        "ratios": {
+          "B01": 2.718786464410735,
+          "B02": 1.6980448950036207,
+          "B03": 2.1633825944170773
+        },
+        "geomean": 2.1535379676900868,
+        "aggregate_ratio": 2.115162037037037,
+        "leave_one_out_min": 1.916643099377035,
+        "leave_one_out_max": 2.4252371667618258
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "swift",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 7310,
+        "comparator_total": 2837,
+        "ratios": {
+          "B01": 3.42143906020558,
+          "B02": 2.189542483660131,
+          "B03": 2.4285714285714284
+        },
+        "geomean": 2.630092496337359,
+        "aggregate_ratio": 2.576665491716602,
+        "leave_one_out_min": 2.305961907200619,
+        "leave_one_out_max": 2.882569885746667
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "julia",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 7310,
+        "comparator_total": 1890,
+        "ratios": {
+          "B01": 5.431235431235431,
+          "B02": 3.203551912568306,
+          "B03": 3.6145404663923184
+        },
+        "geomean": 3.9767457781897995,
+        "aggregate_ratio": 3.867724867724868,
+        "leave_one_out_min": 3.402847046836906,
+        "leave_one_out_max": 4.430735858602293
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "python",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 7310,
+        "comparator_total": 2053,
+        "ratios": {
+          "B01": 4.678714859437751,
+          "B02": 2.7204176334106727,
+          "B03": 3.8023088023088025
+        },
+        "geomean": 3.6442082038765093,
+        "aggregate_ratio": 3.560642961519727,
+        "leave_one_out_min": 3.21618841386407,
+        "leave_one_out_max": 4.217809703333373
+      }
+    ]
+  },
+  "amended": {
+    "run": "results/tb4r2b-full-r1",
+    "measurements": 192,
+    "comparisons": 320,
+    "token_inventory": 105,
+    "shared": {
+      "typed_shared": {
+        "triad": {
+          "lines": 36,
+          "characters": 949,
+          "non_whitespace_characters": 729,
+          "tokens": 329
+        },
+        "cpp": {
+          "lines": 42,
+          "characters": 1572,
+          "non_whitespace_characters": 1294,
+          "tokens": 483
+        },
+        "rust": {
+          "lines": 46,
+          "characters": 1577,
+          "non_whitespace_characters": 1244,
+          "tokens": 540
+        },
+        "swift": {
+          "lines": 42,
+          "characters": 1394,
+          "non_whitespace_characters": 1058,
+          "tokens": 408
+        },
+        "julia": {
+          "lines": 51,
+          "characters": 1107,
+          "non_whitespace_characters": 822,
+          "tokens": 298
+        },
+        "python": {
+          "lines": 33,
+          "characters": 1136,
+          "non_whitespace_characters": 860,
+          "tokens": 319
+        }
+      },
+      "runtime_shared": {
+        "triad": {
+          "lines": 117,
+          "characters": 4357,
+          "non_whitespace_characters": 3408,
+          "tokens": 1048
+        },
+        "cpp": {
+          "lines": 61,
+          "characters": 2565,
+          "non_whitespace_characters": 2189,
+          "tokens": 857
+        },
+        "rust": {
+          "lines": 66,
+          "characters": 2629,
+          "non_whitespace_characters": 2116,
+          "tokens": 947
+        },
+        "swift": {
+          "lines": 62,
+          "characters": 2292,
+          "non_whitespace_characters": 1816,
+          "tokens": 735
+        },
+        "julia": {
+          "lines": 69,
+          "characters": 1705,
+          "non_whitespace_characters": 1283,
+          "tokens": 502
+        },
+        "python": {
+          "lines": 47,
+          "characters": 1789,
+          "non_whitespace_characters": 1369,
+          "tokens": 489
+        }
+      },
+      "runtime_conservative_shared": {
+        "triad": {
+          "lines": 118,
+          "characters": 4461,
+          "non_whitespace_characters": 3498,
+          "tokens": 1066
+        },
+        "cpp": {
+          "lines": 61,
+          "characters": 2565,
+          "non_whitespace_characters": 2189,
+          "tokens": 857
+        },
+        "rust": {
+          "lines": 66,
+          "characters": 2629,
+          "non_whitespace_characters": 2116,
+          "tokens": 947
+        },
+        "swift": {
+          "lines": 62,
+          "characters": 2292,
+          "non_whitespace_characters": 1816,
+          "tokens": 735
+        },
+        "julia": {
+          "lines": 69,
+          "characters": 1705,
+          "non_whitespace_characters": 1283,
+          "tokens": 502
+        },
+        "python": {
+          "lines": 47,
+          "characters": 1789,
+          "non_whitespace_characters": 1369,
+          "tokens": 489
+        }
+      },
+      "physical_shared": {
+        "triad": {
+          "lines": 214,
+          "characters": 7499,
+          "non_whitespace_characters": 5949,
+          "tokens": 1800
+        },
+        "cpp": {
+          "lines": 79,
+          "characters": 3566,
+          "non_whitespace_characters": 3119,
+          "tokens": 1181
+        },
+        "rust": {
+          "lines": 92,
+          "characters": 3893,
+          "non_whitespace_characters": 3175,
+          "tokens": 1323
+        },
+        "swift": {
+          "lines": 77,
+          "characters": 3086,
+          "non_whitespace_characters": 2520,
+          "tokens": 977
+        },
+        "julia": {
+          "lines": 101,
+          "characters": 2830,
+          "non_whitespace_characters": 2162,
+          "tokens": 781
+        },
+        "python": {
+          "lines": 63,
+          "characters": 2411,
+          "non_whitespace_characters": 1905,
+          "tokens": 647
+        }
+      }
+    },
+    "primary": [
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "cpp",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 6930,
+        "comparator_total": 4169,
+        "ratios": {
+          "B01": 1.7833182230281053,
+          "B02": 1.6701534170153418,
+          "B03": 1.5735294117647058
+        },
+        "geomean": 1.6734780728862515,
+        "aggregate_ratio": 1.6622691292875988,
+        "leave_one_out_min": 1.6211216869294434,
+        "leave_one_out_max": 1.7258085130790488
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "rust",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 6930,
+        "comparator_total": 3974,
+        "ratios": {
+          "B01": 1.8895292987512007,
+          "B02": 1.7342505430847213,
+          "B03": 1.6546391752577319
+        },
+        "geomean": 1.7568024321608575,
+        "aggregate_ratio": 1.7438349270256668,
+        "leave_one_out_min": 1.6939772396050594,
+        "leave_one_out_max": 1.8102257352423654
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "swift",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 6930,
+        "comparator_total": 3216,
+        "ratios": {
+          "B01": 2.5121328224776502,
+          "B02": 2.2362278244631186,
+          "B03": 1.8854625550660793
+        },
+        "geomean": 2.196134083767664,
+        "aggregate_ratio": 2.154850746268657,
+        "leave_one_out_min": 2.0533688971108166,
+        "leave_one_out_max": 2.3701690480578783
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "julia",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 6930,
+        "comparator_total": 1890,
+        "ratios": {
+          "B01": 4.585081585081585,
+          "B02": 3.271857923497268,
+          "B03": 3.522633744855967
+        },
+        "geomean": 3.752635060621187,
+        "aggregate_ratio": 3.6666666666666665,
+        "leave_one_out_min": 3.3949310935107135,
+        "leave_one_out_max": 4.018900734594732
+      },
+      {
+        "configuration": "runtime",
+        "view": "full",
+        "metric": "non_whitespace_characters",
+        "comparator": "python",
+        "contracts": [
+          "B01",
+          "B02",
+          "B03"
+        ],
+        "triad_total": 6930,
+        "comparator_total": 2053,
+        "ratios": {
+          "B01": 3.9497991967871484,
+          "B02": 2.7784222737819024,
+          "B03": 3.705627705627706
+        },
+        "geomean": 3.4388377424255014,
+        "aggregate_ratio": 3.3755479785679494,
+        "leave_one_out_min": 3.20870667959216,
+        "leave_one_out_max": 3.8257659802032475
+      }
+    ]
+  },
+  "evidence": {
+    "reference": 183,
+    "runtime": 1068,
+    "mutations": 42,
+    "mutant_probes": 978,
+    "mutant_mismatches": 714,
+    "mutant_unaffected": 264
+  },
+  "static_review": [
+    {
+      "language": "triad",
+      "supported_pass": 21,
+      "unsupported": 0,
+      "failed": 0,
+      "scope": "Frozen TB2 static rejections"
+    },
+    {
+      "language": "cpp",
+      "supported_pass": 3,
+      "unsupported": 18,
+      "failed": 0,
+      "scope": "Submitted baseline API only"
+    },
+    {
+      "language": "rust",
+      "supported_pass": 3,
+      "unsupported": 18,
+      "failed": 0,
+      "scope": "Submitted baseline API only"
+    },
+    {
+      "language": "swift",
+      "supported_pass": 3,
+      "unsupported": 18,
+      "failed": 0,
+      "scope": "Submitted baseline API only"
+    },
+    {
+      "language": "julia",
+      "supported_pass": 0,
+      "unsupported": 21,
+      "failed": 0,
+      "scope": "Submitted baseline API only"
+    },
+    {
+      "language": "python",
+      "supported_pass": 0,
+      "unsupported": 21,
+      "failed": 0,
+      "scope": "Submitted baseline API only"
+    }
+  ],
+  "recorded_revisions": {
+    "reference": "714b873a3d4601d433c0f635e994855c334c1911",
+    "host_runtime": "46c5c75d072eea845b272a111751c48c02ac4d64",
+    "mutation": "646433cbdf738775c3017ca89481526e7fd2cad7"
+  },
+  "frontend_source_hashes": {
+    "benchmarks/scripts/measure.py": "ed0203146f61818c0055bcd1cf444433141e7bbbfba881a33edc18db3e6febc8",
+    "benchmarks/scripts/lb3.py": "99e284329000007d79530bddcabceef29ecbc3f3bb170b79da4e9fc806c865df",
+    "benchmarks/scripts/lb4.py": "d192bc40cb9e3105d3627e9e93a0f6d03b2c042a4f974114fdf2964eb817119b",
+    "benchmarks/scripts/suite.py": "45f1a52afb6bfad13e1f299c5bda093650dd332e595e2cebcb6bb4e6316b888f",
+    "benchmarks/scripts/compare.py": "d20a4c5dd929aa5e1d4d0cc1fbb94b01fc174f1e9d487de52d8b48ec3bd02843",
+    "benchmarks/languages/rust/run.py": "7a5e5230fb4306114d1dfd0ad5a72b56cdd62b2dddf8adcb054edec4677a332c",
+    "benchmarks/languages/swift/Tokens.swift": "d974dd7d84b651bd055cd4a8118b64adf602a58a9ed383dda22d7fba2a04708a",
+    "benchmarks/languages/swift/fixtures.json": "b22fd844e4f416a8b8a2f6e2ad6271776e51a91a3497f12b7e587f0cc0807180",
+    "benchmarks/languages/julia/tokens.jl": "a6d81e01ce3572687555b225de10fd3a9b83218508988df9bac40b518a6758df",
+    "benchmarks/languages/julia/fixtures.json": "1edc08b68a23640bfd70a20a5e8f7f3e2eb6de5fda82afe913e0c0ef3483fbd2",
+    "benchmarks/languages/triad/lexer/Lex.csproj": "76475d84167cb0df7201466b760de6b1e82a70af7b07d5a259e8be3a9b48a7f6",
+    "benchmarks/languages/triad/lexer/Program.cs": "8d764647e2be39cab008cfe641a6f2baf0aed017da888d93ec222ed48fbc6763",
+    "src/TRIAD.Cli/bin/Release/net10.0/TRIAD.Compiler.dll": "4b88c3ad0e27870794a301d9789b0435dcdc7fb33864da2b9ad3f5bd32683d2e"
+  }
+}
