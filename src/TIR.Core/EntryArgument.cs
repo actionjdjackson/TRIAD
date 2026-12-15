@@ -4,15 +4,41 @@ using Triad.Float;
 
 namespace Triad.Tir;
 
-/// <summary>Closed logical input representation. IO1B1 exposes scalar/text values;
-/// IO1B2 will add an owned sequence variant, not public runtime buffer handles.</summary>
+/// <summary>Logical input: a typed value or a declared one-dimensional sequence.
+/// Array elements are snapshotted at invocation, after checking the run's limits.
+/// Callers must not mutate sequences while input preparation is in progress.</summary>
 public sealed class EntryArgument
 {
     private readonly TirValue value;
-    private EntryArgument(TirValue value) => this.value = value;
+    private readonly IReadOnlyList<TirValue>? elements;
+    private readonly TirType type;
+
+    private EntryArgument(TirValue value)
+    {
+        this.value = value;
+        type = value.Type;
+    }
+
+    private EntryArgument(TirType elementType, IReadOnlyList<TirValue> elements)
+    {
+        type = TirType.Buffer(elementType);
+        this.elements = elements;
+    }
+
     public static EntryArgument FromValue(TirValue value) => new(value);
-    public TirType Type => value.Type;
+
+    /// <summary>Declare an array input without allocating a copy yet. Empty
+    /// arrays retain elementType. Changes made before invocation are observed;
+    /// the interpreter never writes to the caller's sequence.</summary>
+    public static EntryArgument FromArray(TirType elementType, IReadOnlyList<TirValue> elements)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+        return new(elementType, elements);
+    }
+
+    public TirType Type => type;
     internal TirValue Value => value;
+    internal IReadOnlyList<TirValue>? Elements => elements;
 }
 
 /// <summary>Argument-stage failure, distinct from traps during program execution.
@@ -29,7 +55,8 @@ public sealed class EntryArgumentException(string code, string message, int? arg
 internal static class EntryBinding
 {
     internal static RuntimeValue[] Prepare(IReadOnlyList<BlockParameter> signature,
-        IReadOnlyList<EntryArgument> arguments, long maxTextScalars)
+        IReadOnlyList<EntryArgument> arguments, MemoryState memory,
+        long maxCells, long maxAllocations, long maxTextScalars)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         if (arguments.Count != signature.Count)
@@ -40,19 +67,50 @@ internal static class EntryBinding
         var snapshot = new EntryArgument[signature.Count];
         for (int i = 0; i < snapshot.Length; i++) snapshot[i] = arguments[i];
         var result = new RuntimeValue[snapshot.Length];
+        TirValue[]?[] arrays = new TirValue[snapshot.Length][];
         long remaining = maxTextScalars;
+        long remainingCells = maxCells;
+        long remainingAllocations = maxAllocations;
         for (int i = 0; i < result.Length; i++)
         {
             var argument = snapshot[i];
+            var expected = signature[i].Type;
             if (argument is null)
                 throw new EntryArgumentException("ArgumentType", $"Argument {i} is null.", i);
-            result[i] = CheckValue(signature[i].Type, argument.Value, i, null, ref remaining);
+            if ((argument.Elements is not null) != (expected.Kind == "buf") ||
+                (argument.Elements is not null && argument.Type != expected))
+                throw new EntryArgumentException("ArgumentType", $"Argument {i}: Expected {expected}, received {argument.Type?.ToString() ?? "<missing type>"} or incompatible argument kind.", i);
+            if (argument.Elements is not { } elements)
+            {
+                result[i] = CheckValue(expected, argument.Value, i, null, ref remaining);
+                continue;
+            }
+            int length = elements.Count;
+            // Check aggregate limits before allocating a snapshot or reading any
+            // elements of this argument. Empty arrays still consume an allocation.
+            if (length < 0 || length > Array.MaxLength || length > remainingCells || remainingAllocations == 0)
+                throw new EntryArgumentException("ArgumentLimit", $"Argument {i}: Input array exceeds the run's cell, allocation or host length limit.", i);
+            remainingCells -= length;
+            remainingAllocations--;
+            var copy = new TirValue[length];
+            for (int j = 0; j < length; j++)
+                copy[j] = CheckValue(expected.ElementType!, elements[j], i, j, ref remaining);
+            arrays[i] = copy;
+        }
+        // All arguments have passed validation. Allocate independent buffers in
+        // the same MemoryState the interpreter will use for body allocations.
+        // Actual host allocation faults remain infrastructure failures.
+        for (int i = 0; i < result.Length; i++)
+        {
+            if (arrays[i] is not { } copy) continue;
+            var buffer = memory.Allocate(signature[i].Type, copy.Length);
+            Array.Copy(copy, buffer.Buffer!.Cells, copy.Length);
+            result[i] = buffer;
         }
         return result;
     }
 
-    // Shared with the future array-element validation path. Never infer or
-    // coerce an argument type from its numeric or text representation.
+    // Shared scalar/array-element validation. Never infer or coerce types.
     internal static TirValue CheckValue(TirType expected, TirValue value, int index, int? elementIndex, ref long remainingTextScalars)
     {
         var where = elementIndex is int e ? $"Argument {index}, element {e}" : $"Argument {index}";

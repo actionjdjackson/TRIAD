@@ -41,8 +41,9 @@ public sealed class TirInterpreter
         ArgumentOutOfRangeException.ThrowIfNegative(maxInputTextScalars);
         // The whole input set is checked before any program instruction or
         // output, including arguments that the body does not use.
-        RuntimeValue[] incoming = EntryBinding.Prepare(validated.EntryParameters, arguments, maxInputTextScalars);
         var memory = new MemoryState(maxCells, maxAllocations);
+        RuntimeValue[] incoming = EntryBinding.Prepare(validated.EntryParameters, arguments, memory,
+            maxCells, maxAllocations, maxInputTextScalars);
         var program = validated.Program;
         var values = new Dictionary<string, RuntimeValue>(StringComparer.Ordinal);
         var current = program.Entry;

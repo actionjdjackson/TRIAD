@@ -219,15 +219,18 @@ public sealed class EntryArgumentTests
     [DataRow("func @f(%x: trit, %x: trit) -> trit {entry: ret %x}","DuplicateDefinition")]
     [DataRow("func @f(%x: trit) -> trit {entry: %x: trit = const 0 ret %x}","DuplicateDefinition")]
     [DataRow("func @f(%x: trit) -> trit {entry: br entry(%x)}","EntryPredecessor")]
-    [DataRow("func @f(%x: buf<ti<2>>) -> void {entry: ret}","UnsupportedEntryType")]
+    [DataRow("func @f(%x: buf<ti<2>>) -> ti<2> {entry: ret %x}","ReturnTypeMismatch")]
     public void InvalidSignatureOrEntryEdges(string text,string code) =>
         Assert.AreEqual(code,Assert.ThrowsExactly<TirValidationException>(()=>TirParser.ParseAndValidate(text)).Code);
 
     [TestMethod]
     [DataRow("trit")][DataRow("bool")][DataRow("ti<2>")][DataRow("tf<2,2>")][DataRow("char")][DataRow("string")]
+    [DataRow("buf<trit>")][DataRow("buf<tf<18,9>>")][DataRow("buf<string>")]
     public void NativeBackendsExplicitlyRejectParameterizedPrograms(string type)
     {
-        var p=Identity(type);
+        var p=type.StartsWith("buf<", StringComparison.Ordinal)
+            ? TirParser.ParseAndValidate($"func @f(%x: {type}) -> void {{entry: ret}}")
+            : Identity(type);
         Action[] routes=[()=>NativeRebel6Backend.Emit(p),()=>R2RBackend.Emit(p),()=>Rebel6Rv32CompatBackend.Compile(p),
             ()=>MacOSArm64Backend.EmitC(p),()=>MacOSArm64Backend.EmitLlvm(p),()=>MacOSArm64Backend.EmitAssembly(p),
             ()=>NativeAotBackend.EmitCSharp(p),()=>NativeAotBackend.Build(p,"unused"),()=>MacOSArm64Backend.Build(p,"unused")];
