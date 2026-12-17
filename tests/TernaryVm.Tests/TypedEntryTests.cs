@@ -167,7 +167,7 @@ public sealed class TypedEntryTests
     [TestMethod]
     public void UnsupportedProfilesStayFailClosed()
     {
-        foreach (string type in new[] { "ti<28>", "tf<18,9>", "tf<2,2>", "buf<ti<28>>", "buf<tf<18,9>>", "buf<string>" })
+        foreach (string type in new[] { "ti<28>", "tf<20,7>", "tf<2,2>", "buf<ti<28>>", "buf<tf<20,7>>", "buf<string>" })
         {
             var p = Parse($"func @f(%x: {type}) -> void {{entry: ret}}");
             StringAssert.Contains(Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p, typedEntry: true)).Message, "UnsupportedEntryTarget");

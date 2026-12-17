@@ -13,6 +13,9 @@ public sealed record TernaryVmArtifact(string Assembly, TernaryVmImage Image, in
 public static class TernaryVmBackend
 {
     public const long MaximumTirBudget = 3_812_798_742_493;
+    private static bool SupportedFloat(FloatFormat f) => f == new FloatFormat(21, 6) || f == new FloatFormat(18, 9);
+    private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
+    private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
     public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false) =>
         Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry);
@@ -24,7 +27,7 @@ public static class TernaryVmBackend
         if (typedEntry)
         {
             static bool NumericWord(TirType type) => type.IsScalar && type.Width <= 27 ||
-                type.IsFloat && type.FloatFormat == new FloatFormat(21, 6);
+                type.IsFloat && SupportedFloat(type.FloatFormat);
             if (validated.EntryParameters.Any(p => !(NumericWord(p.Type) || p.Type.IsText ||
                 p.Type.Kind == "buf" && (NumericWord(p.Type.ElementType!) || p.Type.ElementType == TirType.Char ||
                     compactBuffer && p.Type.ElementType == TirType.String))))
@@ -37,12 +40,13 @@ public static class TernaryVmBackend
         var program = validated.Program;
         static void CheckType(TirType type)
         {
-            if (type.IsFloat && type.FloatFormat == new FloatFormat(21, 6)) return;
+            if (type.IsFloat && SupportedFloat(type.FloatFormat)) return;
             if (!type.IsScalar || type.Width > 27)
-                throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>, not {type}.");
+                throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>/tf<18,9>, not {type}.");
         }
         if (program.ReturnType != TirType.Void && !(typedEntry && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
+        bool usesRangeFloat = RangeFloat(program.ReturnType);
         bool usesBuffers = false;
         bool usesStrings = false;
         var literals = new List<TextConstOp>();
@@ -59,6 +63,7 @@ public static class TernaryVmBackend
             else if (type.IsText) usesStrings = true;
             else if (!boundedWide) CheckType(type);
             usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
+            usesRangeFloat |= RangeFloat(type) || (type.ElementType is { } element && RangeFloat(element));
             types.Add(name, type);
             slots.Add(name, slots.Count);
         }
@@ -104,7 +109,7 @@ public static class TernaryVmBackend
 
         bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
             .OfType<PrintOp>().Any(p => types[p.Value].Kind is "bool" or "buf");
-        int imageVersion = typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
+        int imageVersion = usesRangeFloat ? 4 : typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
         compactText |= compactBuffer;
@@ -136,7 +141,7 @@ public static class TernaryVmBackend
                 homeWords += IsReference(name) ? 2 : 1;
             }
         }
-        if (managed) imageVersion = 2;
+        if (managed) imageVersion = Math.Max(imageVersion, 2);
 
         // Reference homes remain permanent; scalar homes may be colored.
         // Edge staging implements simultaneous copies even on cyclic backedges.
@@ -344,7 +349,7 @@ public static class TernaryVmBackend
         void FloatConstant(TernaryFloat value)
         {
             // Pack the already rounded reference value exactly; never round via decimal text.
-            var packed = value.Exponent * BigInteger.Pow(3, 21) + value.Significand;
+            var packed = value.Exponent * BigInteger.Pow(3, value.Format.P) + value.Significand;
             Line($"LI r0, {packed.ToString(CultureInfo.InvariantCulture)}");
         }
 
@@ -400,7 +405,7 @@ public static class TernaryVmBackend
             Line("ADDI r3, r4, 2");
             if (!managed) Line("ADD r7, r3, r1");
             if (type.ElementType!.IsFloat)
-                FloatConstant(TernaryFloat.Finite(new FloatFormat(21, 6), 0, -364));
+                FloatConstant(TernaryFloat.Finite(type.ElementType!.FloatFormat, 0, type.ElementType!.FloatFormat.Emin));
             else Line("LI r0, 0");
             string loop = Fresh(), done = Fresh();
             Line(loop + ":"); Line($"BRZ r1, {done}");
@@ -571,6 +576,7 @@ public static class TernaryVmBackend
                             Line($"LI r2, {ElementTag(printType.ElementType!)}");
                             Line("MOV r3, r7"); Line("SYS 6");
                         }
+                        else if (RangeFloat(printType)) { Line($"LI r5, {TernaryVmTypedEntry.WriteRangeSelector}"); Line("SYS 13"); }
                         else Line(printType.IsFloat ? "SYS 4" : printType.Kind == "bool" ? "SYS 5" : "SYS 2");
                         break;
                     case TextCompareOp a:
@@ -665,21 +671,23 @@ public static class TernaryVmBackend
                             FloatBinaryKind.Add => "FADD", FloatBinaryKind.Subtract => "FSUB",
                             FloatBinaryKind.Multiply => "FMUL", _ => "FDIV"
                         };
-                        Line($"{opcode} r0, r0, r1, {a.Rounding}"); break;
+                        Line($"{opcode}{FloatSuffix(a.ResultType)} r0, r0, r1, {a.Rounding}"); break;
                     case FloatCompareOp a:
                         Load(a.Left, 0); Load(a.Right, 1);
-                        Line($"FCMP r0, r0, r1, {a.Predicate}"); break;
+                        Line($"FCMP{FloatSuffix(types[a.Left])} r0, r0, r1, {a.Predicate}"); break;
                     case FloatClassOp a:
-                        Load(a.Operand, 0); Line($"FCLASS r0, r0, {a.Class}"); break;
+                        Load(a.Operand, 0); Line($"FCLASS{FloatSuffix(types[a.Operand])} r0, r0, {a.Class}"); break;
                     case FloatConvertOp a:
                         Load(a.Operand, 0);
                         if (a.Conversion == FloatConversion.FromInteger)
-                            Line($"ITOF r0, r0, {a.Rounding}");
+                            Line($"ITOF{FloatSuffix(a.ResultType)} r0, r0, {a.Rounding}");
                         else if (a.Conversion == FloatConversion.ToInteger)
                         {
-                            Line("FTOI r0, r0"); Line($"CHK r0, {a.ResultType.Width}");
+                            Line($"FTOI{FloatSuffix(types[a.Operand])} r0, r0"); Line($"CHK r0, {a.ResultType.Width}");
                         }
-                        // The sole supported format converts to itself without changing its bits.
+                        else if (types[a.Operand] != a.ResultType)
+                            Line($"FCVT{FloatSuffix(a.ResultType)} r0, r0, {a.Rounding}");
+                        // Same-format conversions preserve their bits.
                         break;
                     case AddOp a: Binary("ADD", a.Left, a.Right, a.ResultType); break;
                     case SubOp a: Binary("SUB", a.Left, a.Right, a.ResultType); break;
@@ -810,7 +818,7 @@ public static class TernaryVmBackend
         if (image.Words.Count + frame > TernaryVmMachine.RamWordCount)
             throw new NotSupportedException("VM code and spill frame exceed 4096 RAM words.");
         if (program.ReturnType.IsFloat)
-            image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version, TernaryVmResultFormat.F27);
+            image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version, RangeFloat(program.ReturnType) ? TernaryVmResultFormat.F27Range : TernaryVmResultFormat.F27);
         return new(assembly, image, frame);
     }
 }

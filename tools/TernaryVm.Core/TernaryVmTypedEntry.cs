@@ -19,14 +19,16 @@ public static class TernaryVmTypedEntry
     // The same wire bound as numeric tokens; actual string capacity is lower
     // and is enforced by the shared VM heap, including descriptors.
     public const int MaxTextTokenChars = 32_768;
-    private const int FloatTag = 15382;
-    internal static bool IsSupportedTag(long tag) => tag is 1 or 2 or CharTag or StringTag or FloatTag or >= 101 and <= 127;
+    public const int WriteRangeSelector = ReadSelector + 1;
+    private const int FloatTag = TernaryVmFloatCodec.PrecisionTag;
+    private const int RangeTag = TernaryVmFloatCodec.RangeTag;
+    internal static bool IsSupportedTag(long tag) => tag is 1 or 2 or CharTag or StringTag or FloatTag or RangeTag or >= 101 and <= 127;
 
     // Array request tags are separate from the stored element tags. Existing
     // scalar/text request values and buffer descriptors are unchanged.
     public const int ArrayTagBase = 20000;
     public const int MaxArrayTokenChars = 32_768;
-    internal static bool IsArrayTag(long tag) => tag - ArrayTagBase is 1 or 2 or CharTag or StringTag or FloatTag or >= 101 and <= 127;
+    internal static bool IsArrayTag(long tag) => tag - ArrayTagBase is 1 or 2 or CharTag or StringTag or FloatTag or RangeTag or >= 101 and <= 127;
 
     // JsonDocument parses UTF-8 internally; reject malformed raw UTF-16 before
     // it can be replaced during transcoding. Escaped surrogates are checked
@@ -106,7 +108,7 @@ public static class TernaryVmTypedEntry
                     raw = item.GetRawText();
                 else if (elementTag != 1 && item.ValueKind == JsonValueKind.Number)
                     raw = item.GetRawText();
-                else if (elementTag == FloatTag && item.ValueKind == JsonValueKind.String)
+                else if (TernaryVmFloatCodec.IsFloatTag(elementTag) && item.ValueKind == JsonValueKind.String)
                 {
                     raw = item.GetString()!;
                     if (raw is not ("nan" or "+inf" or "-inf")) return 1;
@@ -137,9 +139,10 @@ public static class TernaryVmTypedEntry
         }
         try
         {
-            if (tag == FloatTag)
+            if (TernaryVmFloatCodec.IsFloatTag(tag))
             {
-                var format = new FloatFormat(21, 6);
+                int formatId = TernaryVmFloatCodec.IdForTag(tag);
+                var format = TernaryVmFloatCodec.ReferenceFormat(formatId);
                 TernaryFloat value;
                 if (token == "nan") value = TernaryFloat.NaN(format);
                 else if (token == "+inf") value = TernaryFloat.PositiveInfinity(format);
@@ -150,9 +153,8 @@ public static class TernaryVmTypedEntry
                     value = FloatEntryConversion.FromRational(format, DecimalRational.Parse(token));
                 }
                 // Same canonical word layout as the VM's existing float constants.
-                var packed = value.Exponent * BigInteger.Pow(3, 21) + value.Significand;
-                word = TernaryVmInteger.FromInt64(checked((long)packed));
-                _ = TernaryVmFloatCodec.Decode(word);
+                word = TernaryVmFloatCodec.EncodeReference(value);
+                _ = TernaryVmFloatCodec.Decode(word, formatId);
                 return 0;
             }
             if (!IsSupportedTag(tag) || tag is CharTag or StringTag) return 1;

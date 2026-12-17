@@ -12,6 +12,7 @@ public static class TernaryVmImageCodec
         output.Append("TRIADVM ").AppendLine(image.Version.ToString(CultureInfo.InvariantCulture));
         output.Append("entry ").AppendLine(image.EntryPoint.ToString(CultureInfo.InvariantCulture));
         if (image.ResultFormat == TernaryVmResultFormat.F27) output.AppendLine("result tf<21,6>");
+        if (image.ResultFormat == TernaryVmResultFormat.F27Range) output.AppendLine("result tf<18,9>");
         output.Append("words ").AppendLine(image.Words.Count.ToString(CultureInfo.InvariantCulture));
         foreach (TritNumber word in image.Words)
             output.AppendLine(word.ToString());
@@ -27,7 +28,8 @@ public static class TernaryVmImageCodec
             "TRIADVM 1" => 1,
             "TRIADVM 2" => 2,
             "TRIADVM 3" => 3,
-            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2' or 'TRIADVM 3'.")
+            "TRIADVM 4" => 4,
+            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3' or 'TRIADVM 4'.")
         };
 
         string? entryLine = reader.ReadLine();
@@ -39,9 +41,12 @@ public static class TernaryVmImageCodec
         var resultFormat = TernaryVmResultFormat.Raw;
         if (wordsLine is not null && wordsLine.StartsWith("result", StringComparison.Ordinal))
         {
-            if (version < 2 || wordsLine != "result tf<21,6>")
-                throw new FormatException("Only version-2 or later images support 'result tf<21,6>'.");
-            resultFormat = TernaryVmResultFormat.F27;
+            resultFormat = wordsLine switch
+            {
+                "result tf<21,6>" when version >= 2 => TernaryVmResultFormat.F27,
+                "result tf<18,9>" when version >= 4 => TernaryVmResultFormat.F27Range,
+                _ => throw new FormatException("Unsupported float result metadata for this image version.")
+            };
             wordsLine = reader.ReadLine();
         }
         if (wordsLine is null || !wordsLine.StartsWith("words ", StringComparison.Ordinal) ||

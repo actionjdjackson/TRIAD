@@ -228,6 +228,24 @@ public static class BalancedTernaryFloatAlu
         return new(result, metrics.ToMetrics());
     }
 
+    public static TernaryFloatAluOutcome ConvertFormat(TernaryFloatValue value, TernaryFloatFormat format, TernaryFloatTieMode rounding)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(format);
+        if (!Enum.IsDefined(rounding)) throw new ArgumentOutOfRangeException(nameof(rounding));
+        var metrics = new FloatMetricsBuilder();
+        if (value.Format == format) return new(value, metrics.ToMetrics());
+        if (value.Kind == TernaryFloatAluKind.NaN) return new(TernaryFloatValue.NaN(format), metrics.ToMetrics());
+        if (value.Kind == TernaryFloatAluKind.PositiveInfinity) return new(TernaryFloatValue.PositiveInfinity(format), metrics.ToMetrics());
+        if (value.Kind == TernaryFloatAluKind.NegativeInfinity) return new(TernaryFloatValue.NegativeInfinity(format), metrics.ToMetrics());
+        var numerator = TernaryDigitInteger.FromTritNumber(value.Significand);
+        int sign = numerator.Sign;
+        if (sign < 0) numerator = numerator.Negate(metrics);
+        int power = value.Exponent - (value.Format.Precision - 1);
+        metrics.ExponentOperations++;
+        return new(RoundRational(sign, numerator, One, power, format, rounding, metrics), metrics.ToMetrics());
+    }
+
     public static (TritNumber? Value, TernaryFloatAluMetrics Metrics) ToInteger(TernaryFloatValue value, int width)
     {
         ArgumentNullException.ThrowIfNull(value);

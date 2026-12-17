@@ -276,21 +276,23 @@ public sealed class TernaryVmMachine
         try
         {
             var function = instruction.FloatFunction;
+            int formatId = instruction.FloatFormatId;
             if (function == TernaryVmFloatFunction.FromInteger)
             {
                 var converted = BalancedTernaryFloatAlu.FromInteger(registers[instruction.SourceA],
-                    TernaryVmFloatCodec.Format, (TernaryFloatTieMode)instruction.Mode);
+                    TernaryVmFloatCodec.GetFormat(formatId), (TernaryFloatTieMode)instruction.Mode);
                 AddFloatMetrics(converted.Metrics);
-                result = TernaryVmFloatCodec.Encode(converted.Value);
+                result = TernaryVmFloatCodec.Encode(converted.Value, formatId);
             }
             else
             {
-                var left = TernaryVmFloatCodec.Decode(registers[instruction.SourceA]);
+                var left = TernaryVmFloatCodec.Decode(registers[instruction.SourceA],
+                    function == TernaryVmFloatFunction.ConvertFormat ? 1 - formatId : formatId);
                 if (function == TernaryVmFloatFunction.Check) { programCounter++; return; }
                 if (function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
                     TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare)
                 {
-                    var right = TernaryVmFloatCodec.Decode(registers[instruction.SourceB]);
+                    var right = TernaryVmFloatCodec.Decode(registers[instruction.SourceB], formatId);
                     if (function == TernaryVmFloatFunction.Compare)
                     {
                         var comparison = BalancedTernaryFloatAlu.Compare(left, right);
@@ -310,14 +312,20 @@ public sealed class TernaryVmMachine
                             (TernaryFloatAluOperation)((int)function - 1), left, right,
                             (TernaryFloatTieMode)instruction.Mode);
                         AddFloatMetrics(outcome.Metrics);
-                        result = TernaryVmFloatCodec.Encode(outcome.Value);
+                        result = TernaryVmFloatCodec.Encode(outcome.Value, formatId);
                     }
                 }
                 else if (function == TernaryVmFloatFunction.Negate)
                 {
                     var outcome = BalancedTernaryFloatAlu.Negate(left);
                     AddFloatMetrics(outcome.Metrics);
-                    result = TernaryVmFloatCodec.Encode(outcome.Value);
+                    result = TernaryVmFloatCodec.Encode(outcome.Value, formatId);
+                }
+                else if (function == TernaryVmFloatFunction.ConvertFormat)
+                {
+                    var outcome = BalancedTernaryFloatAlu.ConvertFormat(left, TernaryVmFloatCodec.GetFormat(formatId), (TernaryFloatTieMode)instruction.Mode);
+                    AddFloatMetrics(outcome.Metrics);
+                    result = TernaryVmFloatCodec.Encode(outcome.Value, formatId);
                 }
                 else if (function == TernaryVmFloatFunction.ToInteger)
                 {
@@ -852,6 +860,8 @@ public sealed class TernaryVmMachine
     {
         long selector=TernaryVmInteger.ToInt64(registers[5]);
         if (profile is not null) TernaryVmProfileCounters.Count(profile.ExtendedSelectors, selector);
+        if (selector == TernaryVmTypedEntry.WriteRangeSelector && ImageVersion >= 4)
+        { WriteFloat(nextProgramCounter, 1); return; }
         if (selector == TernaryVmTypedEntry.ReadSelector)
         { ReadTypedEntry(nextProgramCounter); return; }
         if (selector is >= 2196 and <= 2203 && selector != 2202)
@@ -868,6 +878,8 @@ public sealed class TernaryVmMachine
     private void ReadTypedEntry(int nextProgramCounter)
     {
         long tag = TernaryVmInteger.ToInt64(registers[2]);
+        if (ImageVersion < 4 && (tag == TernaryVmFloatCodec.RangeTag || tag == TernaryVmTypedEntry.ArrayTagBase + TernaryVmFloatCodec.RangeTag))
+        { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
         bool array = TernaryVmTypedEntry.IsArrayTag(tag);
         if (!array && !TernaryVmTypedEntry.IsSupportedTag(tag))
         { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
@@ -975,7 +987,7 @@ public sealed class TernaryVmMachine
             long tag=TernaryVmInteger.ToInt64(registers[2]);
             long value=TernaryVmInteger.ToInt64(registers[0]);
             string text;
-            if(tag==15382) text=TernaryVmFloatCodec.FormatText(registers[0],selector==732);
+            if(IsFloatTag(tag)) text=TernaryVmFloatCodec.FormatText(registers[0],selector==732,TernaryVmFloatCodec.IdForTag(tag));
             else if(tag==3)
             {
                 if(value<0||value>UnicodeScalar.Maximum||!UnicodeScalar.IsValid((int)value)) { SetTrap(TernaryVmTrap.InvalidEncoding); return; }
@@ -1057,15 +1069,16 @@ public sealed class TernaryVmMachine
 
     // r0 = handle (or allocation length), r2 = element tag, r4 = index,
     // r1 = store value. All descriptor checks precede heap mutation or output.
+    private bool IsFloatTag(long tag) => tag == TernaryVmFloatCodec.PrecisionTag || ImageVersion >= 4 && tag == TernaryVmFloatCodec.RangeTag;
+
     private void CompactBufferCall(int selector, int nextProgramCounter)
     {
         if (!compactHeapMode || managedHeap is not { } heap)
         { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
-        const int floatTag = 10000 + 256 * 21 + 6;
         long tag = TernaryVmInteger.ToInt64(registers[2]);
         if (tag == TernaryVmTypedEntry.StringTag)
         { CompactStringBufferCall(selector, nextProgramCounter); return; }
-        if (!(tag is 1 or 2 or TernaryVmTypedEntry.CharTag || tag == floatTag || tag is >= 101 and <= 127))
+        if (!(tag is 1 or 2 or TernaryVmTypedEntry.CharTag || IsFloatTag(tag) || tag is >= 101 and <= 127))
         { SetTrap(TernaryVmTrap.BufferTypeMismatch); return; }
         int start = 0, length;
         if (selector == 1459)
@@ -1100,9 +1113,9 @@ public sealed class TernaryVmMachine
         if (selector is 1459 or 1460)
         {
             // Compute canonical F27 zero before allocating. Raw integer zero
-            // is not a valid F27 zero (exponent must be -364).
-            var initial = tag == floatTag
-                ? TritNumber.Parse(TernaryVmInteger.FromInt64(-364, 6).ToString() + new string('0', 21))
+            // is not a valid float zero (the exponent must be the selected Emin).
+            var initial = IsFloatTag(tag)
+                ? TernaryVmFloatCodec.ZeroForTag(tag)
                 : TernaryVmInteger.FromInt64(0);
             if (!TryManagedAllocate(length + 2, false, out var result)) return;
             MonitorWrite(result.Address, TernaryVmInteger.FromInt64(length));
@@ -1117,7 +1130,7 @@ public sealed class TernaryVmMachine
                     profile.CopyPayloadWords += length;
                 }
             }
-            else if (tag == floatTag)
+            else if (IsFloatTag(tag))
                 InitializeWords(result.Address + 2, length, initial);
             registers[0] = PackHandle(result);
         }
@@ -1672,9 +1685,8 @@ public sealed class TernaryVmMachine
         long length = TernaryVmInteger.ToInt64(MonitorRead(start));
         if (length < 0 || length > end - address - 2 || !ValidHeapSpan(address, end, 2 + length))
         { SetTrap(TernaryVmTrap.MemoryBounds); return; }
-        const int floatTag = 10000 + 256 * 21 + 6;
         if (TernaryVmInteger.ToInt64(MonitorRead(start + 1)) != tag ||
-            !(tag is 1 or 2 or TernaryVmTypedEntry.CharTag || tag == floatTag || tag is >= 101 and <= 127))
+            !(tag is 1 or 2 or TernaryVmTypedEntry.CharTag || IsFloatTag(tag) || tag is >= 101 and <= 127))
         { SetTrap(TernaryVmTrap.BufferTypeMismatch); return; }
         var text = new StringBuilder("[");
         try
@@ -1683,7 +1695,7 @@ public sealed class TernaryVmMachine
             {
                 if (i != 0) text.Append(", ");
                 var word = MonitorRead(start + 2 + i);
-                if (tag == floatTag) { text.Append(TernaryVmFloatCodec.FormatDecimal(word)); continue; }
+                if (IsFloatTag(tag)) { text.Append(TernaryVmFloatCodec.FormatText(word, false, TernaryVmFloatCodec.IdForTag(tag))); continue; }
                 long value = TernaryVmInteger.ToInt64(word);
                 if (tag == TernaryVmTypedEntry.CharTag)
                 {
@@ -1717,9 +1729,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
-    private void WriteFloat(int nextProgramCounter)
+    private void WriteFloat(int nextProgramCounter, int formatId = 0)
     {
-        try { output.WriteLine(TernaryVmFloatCodec.FormatDecimal(registers[0])); }
+        try { output.WriteLine(TernaryVmFloatCodec.FormatText(registers[0], false, formatId)); }
         catch (TernaryVmDecodeException exception) { SetTrap(exception.Trap); return; }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException)
         { SetTrap(TernaryVmTrap.MonitorIoError); return; }

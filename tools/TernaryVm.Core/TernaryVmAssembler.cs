@@ -7,12 +7,12 @@ public sealed class TernaryVmAssembler
     public TernaryVmImage Assemble(string source, int? imageVersion = null)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (imageVersion is not (null or 1 or 2 or 3))
-            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2 and 3.");
+        if (imageVersion is not (null or 1 or 2 or 3 or 4))
+            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2, 3 and 4.");
         var labels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var parsedLines = new List<ParsedLine>();
         int address = 0;
-        bool usesFloat = false, usesField = false;
+        bool usesFloat = false, usesField = false, usesRange = false;
         using var reader = new StringReader(source);
 
         string? text;
@@ -44,13 +44,20 @@ public sealed class TernaryVmAssembler
                     usesField = true;
                     if (imageVersion is 1 or 2) throw Error(lineNumber, "Trit-field instructions require image version 3.");
                 }
-                if (parsed.Mnemonic == "FLI" || FloatFunction(parsed.Mnemonic) is not null ||
+                if (parsed.Mnemonic.EndsWith(".R", StringComparison.Ordinal) || parsed.Mnemonic == "FCVT")
+                {
+                    if (parsed.Mnemonic != "FLI.R" && FloatFunction(parsed.Mnemonic) is null)
+                        throw Error(lineNumber, "Unknown range-format mnemonic.");
+                    usesRange = true;
+                    if (imageVersion is 1 or 2 or 3) throw Error(lineNumber, "Multiple float formats require image version 4.");
+                }
+                if (parsed.Mnemonic is "FLI" or "FLI.R" || FloatFunction(parsed.Mnemonic) is not null ||
                     (parsed.Mnemonic == "SYS" && parsed.Operands.Length == 1 && ParseInt64(parsed, parsed.Operands[0]) is >= 4 and <= 13))
                 {
                     usesFloat = true;
                     if (imageVersion == 1) throw Error(lineNumber, "Float instructions and extended monitor services require image version 2.");
                 }
-                if (parsed.Mnemonic == "FLI")
+                if (parsed.Mnemonic is "FLI" or "FLI.R")
                     parsed = parsed with { Mnemonic = "LI", Operands = [parsed.Operands.Length > 0 ? parsed.Operands[0] : "",
                         FloatLiteral(parsed).ToString(CultureInfo.InvariantCulture)] };
                 int instructionCount = GetInstructionCount(parsed);
@@ -89,7 +96,7 @@ public sealed class TernaryVmAssembler
             }
         }
 
-        int version = imageVersion ?? (usesField ? 3 : usesFloat ? 2 : 1);
+        int version = imageVersion ?? (usesRange ? 4 : usesField ? 3 : usesFloat ? 2 : 1);
         TernaryVmImageCodec.ValidateBranchTargets(words, version);
         return new TernaryVmImage(words, version: version);
     }
@@ -218,12 +225,13 @@ public sealed class TernaryVmAssembler
         Add(instruction, words);
     }
 
-    private static TernaryVmFloatFunction? FloatFunction(string mnemonic) => mnemonic switch
+    private static TernaryVmFloatFunction? FloatFunction(string mnemonic) => (mnemonic.EndsWith(".R", StringComparison.Ordinal) ? mnemonic[..^2] : mnemonic) switch
     {
         "FADD" => TernaryVmFloatFunction.Add, "FSUB" => TernaryVmFloatFunction.Subtract,
         "FMUL" => TernaryVmFloatFunction.Multiply, "FDIV" => TernaryVmFloatFunction.Divide,
         "FNEG" => TernaryVmFloatFunction.Negate, "FCMP" => TernaryVmFloatFunction.Compare,
         "FCLASS" => TernaryVmFloatFunction.Classify, "ITOF" => TernaryVmFloatFunction.FromInteger,
+        "FCVT" => TernaryVmFloatFunction.ConvertFormat,
         "FTOI" => TernaryVmFloatFunction.ToInteger, "FCHK" => TernaryVmFloatFunction.Check,
         _ => null
     };
@@ -241,12 +249,12 @@ public sealed class TernaryVmAssembler
         bool binary = function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
             TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;
         int count = function == TernaryVmFloatFunction.Check ? 1 : binary ? 4 :
-            function is TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.Classify ? 3 : 2;
+            function is TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.Classify or TernaryVmFloatFunction.ConvertFormat ? 3 : 2;
         RequireCount(line, count);
         int mode = function switch
         {
             TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or TernaryVmFloatFunction.Multiply or
-            TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.FromInteger =>
+            TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.ConvertFormat =>
                 NamedMode(line, operands[^1], "EvenRank", "TowardZero"),
             TernaryVmFloatFunction.Compare =>
                 NamedMode(line, operands[^1], "equal", "notEqual", "less", "lessEqual", "greater", "greaterEqual", "ordered", "unordered"),
@@ -257,14 +265,15 @@ public sealed class TernaryVmAssembler
         int destination = function == TernaryVmFloatFunction.Check ? 0 : ParseRegister(line, operands[0]);
         int source = ParseRegister(line, operands[function == TernaryVmFloatFunction.Check ? 0 : 1]);
         Add(new(TernaryVmOpcode.Float, destination, source,
-            binary ? ParseRegister(line, operands[2]) : 0, FloatFunction: function, Mode: mode), words);
+            binary ? ParseRegister(line, operands[2]) : 0, FloatFunction: function, Mode: mode,
+            FloatFormatId: line.Mnemonic.EndsWith(".R", StringComparison.Ordinal) ? 1 : 0), words);
     }
 
     private static long FloatLiteral(ParsedLine line)
     {
         if (line.Operands.Length is not (2 or 3)) throw Error(line.LineNumber, "FLI expects a register, literal, and explicit rounding for finite values.");
         string token = line.Operands[1];
-        var format = new Triad.Float.FloatFormat(21, 6);
+        var format = TernaryVmFloatCodec.ReferenceFormat(line.Mnemonic == "FLI.R" ? 1 : 0);
         Triad.Float.TernaryFloat value;
         if (token.ToLowerInvariant() is "nan" or "+inf" or "-inf")
         {
@@ -298,7 +307,7 @@ public sealed class TernaryVmAssembler
                 : new Triad.Float.Rational(numerator, System.Numerics.BigInteger.Pow(10, -scale));
             value = Triad.Float.FloatRounder.Round(rational, format, (Triad.Float.TieMode)mode);
         }
-        return checked((long)(value.Exponent * System.Numerics.BigInteger.Pow(3, 21) + value.Significand));
+        return checked((long)(value.Exponent * System.Numerics.BigInteger.Pow(3, format.P) + value.Significand));
     }
 
     private static void EmitLoadImmediate(ParsedLine line, int destination, long value, List<TritNumber> words)

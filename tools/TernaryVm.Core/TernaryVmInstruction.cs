@@ -38,7 +38,7 @@ public enum TernaryVmFieldFunction
 public enum TernaryVmFloatFunction
 {
     Add = 1, Subtract = 2, Multiply = 3, Divide = 4, Negate = 5,
-    Compare = 6, Classify = 7, FromInteger = 8, ToInteger = 9, Check = 10
+    Compare = 6, Classify = 7, FromInteger = 8, ToInteger = 9, Check = 10, ConvertFormat = 11
 }
 
 public enum TernaryVmTrap
@@ -90,7 +90,8 @@ public readonly record struct TernaryVmInstruction(
     int Mode = 0,
     TernaryVmFieldFunction FieldFunction = default,
     int FieldStart = 0,
-    int FieldWidth = 0);
+    int FieldWidth = 0,
+    int FloatFormatId = 0);
 
 public sealed class TernaryVmDecodeException(TernaryVmTrap trap, string message) : Exception(message)
 {

@@ -46,7 +46,7 @@ public static class TernaryVmCli
         int selectedVersion = 0;
         if (arguments.Length == 6 && (arguments[4] != "--image-version" ||
             !int.TryParse(arguments[5], NumberStyles.None, CultureInfo.InvariantCulture, out selectedVersion) ||
-            selectedVersion is not (1 or 2 or 3)))
+            selectedVersion is not (1 or 2 or 3 or 4)))
             return InvalidCommand();
         if (arguments.Length == 6) version = selectedVersion;
         string source = File.ReadAllText(arguments[1]);
@@ -256,10 +256,10 @@ public static class TernaryVmCli
     {
         if (image.ResultFormat == TernaryVmResultFormat.Raw)
             return TernaryVmIntegerValue(word).ToString(CultureInfo.InvariantCulture);
-        try { return TernaryVmFloatCodec.FormatDecimal(word); }
+        try { return TernaryVmFloatCodec.FormatText(word, false, image.ResultFormat == TernaryVmResultFormat.F27Range ? 1 : 0); }
         catch (TernaryVmDecodeException exception)
         {
-            throw new FormatException("HALT result is not a canonical tf<21,6> word: " + exception.Message, exception);
+            throw new FormatException("HALT result is not a canonical " + (image.ResultFormat == TernaryVmResultFormat.F27Range ? "tf<18,9>" : "tf<21,6>") + " word: " + exception.Message, exception);
         }
     }
 
@@ -280,7 +280,7 @@ public static class TernaryVmCli
     static void PrintUsage()
     {
         Console.Error.WriteLine("Usage:");
-        Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3]");
+        Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3|4]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
         Console.Error.WriteLine("    Typed text arguments use one JSON string token each (escape CR/LF/NUL). Numeric tokens are unchanged.");

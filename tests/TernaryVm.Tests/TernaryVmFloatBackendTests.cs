@@ -154,7 +154,7 @@ public sealed class TernaryVmFloatBackendTests
     [TestMethod]
     public void OtherFormatsAreRejectedIncludingConversionInputs()
     {
-        var other = TirType.Tf(18, 9);
+        var other = TirType.Tf(20, 7);
         var program = Program(TirType.Ti(12), new FloatConstOp("f", other, new(1, 3), TieMode.EvenRank),
             new FloatConvertOp("r", TirType.Ti(12), FloatConversion.ToInteger, "f", TieMode.TowardZero));
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(program));

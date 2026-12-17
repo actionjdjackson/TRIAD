@@ -1,6 +1,6 @@
 namespace Triad.TernaryVm;
 
-public enum TernaryVmResultFormat { Raw, F27 }
+public enum TernaryVmResultFormat { Raw, F27, F27Range }
 
 public sealed class TernaryVmImage
 {
@@ -10,10 +10,11 @@ public sealed class TernaryVmImage
         TernaryVmResultFormat resultFormat = TernaryVmResultFormat.Raw)
     {
         ArgumentNullException.ThrowIfNull(words);
-        if (version is not (1 or 2 or 3))
-            throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1, 2 and 3.");
-        if (!Enum.IsDefined(resultFormat) || (resultFormat == TernaryVmResultFormat.F27 && version < 2))
-            throw new ArgumentOutOfRangeException(nameof(resultFormat), "F27 result display requires a version-2 or later image.");
+        if (version is not (1 or 2 or 3 or 4))
+            throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1, 2, 3 and 4.");
+        if (!Enum.IsDefined(resultFormat) || (resultFormat == TernaryVmResultFormat.F27 && version < 2) ||
+            (resultFormat == TernaryVmResultFormat.F27Range && version < 4))
+            throw new ArgumentOutOfRangeException(nameof(resultFormat), "Float result display requires a compatible image version.");
         ResultFormat = resultFormat;
         Version = version;
         this.words = words.ToArray();

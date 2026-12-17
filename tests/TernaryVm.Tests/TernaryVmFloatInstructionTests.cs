@@ -14,7 +14,7 @@ public sealed class TernaryVmFloatInstructionTests
     [TestMethod]
     public void AllFunctionsModesAndRegisterSelectorsRoundTrip()
     {
-        foreach(var f in Enum.GetValues<TernaryVmFloatFunction>())
+        foreach(var f in Enum.GetValues<TernaryVmFloatFunction>().Where(f => f != TernaryVmFloatFunction.ConvertFormat))
         {
             int maximum=f switch {
                 TernaryVmFloatFunction.Compare=>7,TernaryVmFloatFunction.Classify=>5,
