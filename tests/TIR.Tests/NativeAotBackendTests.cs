@@ -175,6 +175,31 @@ public sealed class NativeAotBackendTests
         }
         finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
     }
+    [TestMethod]
+    [TestCategory("NativeAOT")]
+    public void NativeAotTypedEntryBuildsAndAcceptsRuntimeFloatArguments()
+    {
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+            Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
+        var p=TriadCompiler.Compile("func main(a: float, b: float) -> float { return a + b; }").Validated;
+        string dir=Path.Combine(Path.GetTempPath(),"triad-native-entry-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string executable=Path.Combine(dir,"typed-entry");
+            NativeAotBackend.Build(p,executable,withEntry:true);
+            foreach(var (a,b,expected) in new[]{("1.0","2.0","3"),("-2","2","0")})
+            {
+                var result=Run(executable,dir,a,b);
+                Assert.AreEqual(0,result.Code,result.Output);
+                Assert.AreEqual(expected+" : tf<18,9>"+Environment.NewLine,result.Output);
+            }
+            var rejected=Run(executable,dir,"bad","1");
+            Assert.AreEqual(16,rejected.Code,rejected.Output);
+            StringAssert.Contains(rejected.Output,"ArgumentParse:");
+        }
+        finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
+    }
     private static int TrapCode(Exception e)=>e switch
     {
         OverflowException=>1,ExecutionLimitExceededException=>2,InvalidToleranceException=>3,InvalidRangeException=>4,

@@ -74,7 +74,7 @@ public sealed class EntryNativeBackendTests
         try
         {
             NativeAotBackend.WriteProject(p,directory,withEntry:true);
-            foreach(string name in new[]{"Program.cs","Native.csproj","EntryArgument.cs","EntryArgumentText.cs","EntryValueFactory.cs","DecimalRational.cs"})
+            foreach(string name in new[]{"Program.cs","Native.csproj","EntryArgument.cs","EntryArgumentText.cs","EntryValueFactory.cs","DecimalRational.cs","FloatEntryConversion.cs"})
                 Assert.IsTrue(File.Exists(Path.Combine(directory,name)),name);
             Assert.AreEqual(emitted,File.ReadAllText(Path.Combine(directory,"Program.cs")));
         }
