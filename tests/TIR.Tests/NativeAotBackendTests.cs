@@ -42,6 +42,17 @@ public sealed class NativeAotBackendTests
         Assert.ThrowsExactly<NotSupportedException>(()=>MacOSArm64Backend.EmitC(c.Validated));
     }
     [TestMethod]
+    public void NativeFixedScalarEmissionAndFallback()
+    {
+        var p=P("entry: %a: ti<27> = const 7 %b: ti<27> = const 3 %r: ti<27> = tmul.checked %a, %b ret %r","ti<27>");
+        string text=NativeAotBackend.EmitCSharp(p);
+        StringAssert.Contains(text,"long v0 = default;");
+        StringAssert.Contains(text,"NativeWide((Int128)v0 * v1");
+        StringAssert.Contains(text,"return TirValue.Create(TirType.Ti(27), v2);");
+        var wide=P("entry: %a: ti<28> = const 7 ret %a","ti<28>");
+        Assert.DoesNotContain("long v0 = default;",NativeAotBackend.EmitCSharp(wide));
+    }
+    [TestMethod]
     public void EmittedProjectIncludesRuntimeAndIsIndependentOfSourceTree()
     {
         string dir=Path.Combine(Path.GetTempPath(),"triad-export-"+Guid.NewGuid().ToString("N"));
@@ -102,6 +113,13 @@ public sealed class NativeAotBackendTests
         Add(P("entry: %n: ti<12> = const -1 %b: buf<ti<12>> = mem.alloc %n ret %n","ti<12>"));
         Add(P("entry: %n: ti<12> = const 1 %b: buf<ti<12>> = mem.alloc %n %v: ti<12> = mem.load %b, %n ret %v","ti<12>"));
         Add(P("entry: %n: ti<12> = const 1 %z: ti<12> = const 0 %b: buf<ti<12>> = mem.alloc %n mem.store %b, %z, %n %v: ti<12> = mem.load %b, %z %f: tf<2,2> = itof %v, evenrank ret %f"));
+        foreach(int width in new[]{1,12,27})
+        {
+            long max=(long)((System.Numerics.BigInteger.Pow(3,width)-1)/2);
+            foreach(string op in new[]{"tadd.checked","tsub.checked","tmul.checked","tdiv.checked","trem"})
+            foreach(var (a,b) in new (long,long)[]{(max,1),(max,max),(-max,max),(-max,-1),(max,0),(0,0)})
+                Add(P($"entry: %a: ti<{width}> = const {a} %b: ti<{width}> = const {b} %r: ti<{width}> = {op} %a, %b ret %r",$"ti<{width}>"));
+        }
         // All remaining scalar instructions are exercised by the checked-in TIR corpus.
         foreach(string path in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"examples"),"*.tir"))
         {

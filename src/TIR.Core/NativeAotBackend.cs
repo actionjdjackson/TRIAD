@@ -102,9 +102,9 @@ public static class NativeAotBackend
         private int serial;
         private void Line(string s)=>text.AppendLine(s);
         private string V(string name)=>values[name];
-        private string N(string name)=>V(name)+".Number";
+        private string N(string name)=>Native(name) ? $"((BigInteger){V(name)})" : V(name)+".Number";
         private readonly HashSet<string> inlineValues = new(StringComparer.Ordinal);
-        private string S(string name)=>inlineValues.Contains(name) ? V(name) : V(name)+".Scalar";
+        private string S(string name)=>Native(name) ? Create(nativeTypes[name],V(name)) : inlineValues.Contains(name) ? V(name) : V(name)+".Scalar";
 
         // Keep buffers as handles. A large method uses the original representation
         // to avoid unbounded growth in stack space for value-type locals.
@@ -124,6 +124,62 @@ public static class NativeAotBackend
                 }
             }
         }
+        // R2: use a homogeneous native scalar representation only for a verified
+        // subset of integer programs. Unsupported programs retain OPT1D lowering.
+        private readonly Dictionary<string,TirType> nativeTypes = new(StringComparer.Ordinal);
+        private bool Native(string name)=>nativeTypes.ContainsKey(name);
+        private static bool Eligible(TirType t)=>t.Kind is "bool" or "trit" || (t.Kind=="ti" && t.Width<=27);
+        private void SelectNativeLocals()
+        {
+            if (values.Count>256) return;
+            var types=new Dictionary<string,TirType>(StringComparer.Ordinal);
+            foreach(var block in program.Blocks.Values)
+            {
+                foreach(var p in block.Parameters)
+                {
+                    if(p.Type.Kind=="buf") continue;
+                    if(!Eligible(p.Type)) return;
+                    types.Add(p.Name,p.Type);
+                }
+                foreach(var op in block.Instructions)
+                {
+                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferConcatOp or BufferSliceOp) continue;
+                    if(op is Select3Op sel && sel.ResultType.Kind=="buf") continue;
+                    TirType? t=op switch {
+                        ConstOp a=>a.Value.Type, AddOp a=>a.ResultType, SubOp a=>a.ResultType,
+                        MulOp a=>a.ResultType, DivOp a=>a.ResultType, RemOp a=>a.ResultType,
+                        NegOp a=>a.ResultType, ConvertOp a=>a.ResultType, Cmp3Op=>TirType.Trit,
+                        Select3Op a=>a.ResultType, AbsOp a=>a.ResultType, MinOp a=>a.ResultType,
+                        MaxOp a=>a.ResultType, LoadOp a=>a.ResultType, LengthOp a=>a.ResultType,
+                        _=>null
+                    };
+                    if(t is null || !Eligible(t)) return;
+                    types.Add(op.Dest!,t);
+                }
+            }
+            foreach(var pair in types) nativeTypes.Add(pair.Key,pair.Value);
+        }
+        private static string LongLiteral(BigInteger n)=>n.ToString(CultureInfo.InvariantCulture)+"L";
+        private string Bound(TirType t,string expression,bool wide=false)=>
+            $"{(wide?"NativeWide":"NativeChecked")}({expression}, {LongLiteral(t.MinValue)}, {LongLiteral(t.MaxValue)}, \"{t}\")";
+        private string NativeInstruction(TirInstruction op)=>op switch
+        {
+            ConstOp a=>LongLiteral(a.Value.Number),
+            AddOp a=>Bound(a.ResultType,$"{V(a.Left)} + {V(a.Right)}"),
+            SubOp a=>Bound(a.ResultType,$"{V(a.Left)} - {V(a.Right)}"),
+            MulOp a=>Bound(a.ResultType,$"(Int128){V(a.Left)} * {V(a.Right)}",true),
+            DivOp a=>Bound(a.ResultType,$"{V(a.Left)} / {V(a.Right)}"),
+            RemOp a=>Bound(a.ResultType,$"{V(a.Left)} % {V(a.Right)}"),
+            NegOp a=>Bound(a.ResultType,$"-{V(a.Operand)}"),
+            ConvertOp a=>Bound(a.ResultType,V(a.Operand)),
+            Cmp3Op a=>$"{V(a.Left)}.CompareTo({V(a.Right)})",
+            Select3Op a=>$"({V(a.Condition)} < 0 ? {V(a.Negative)} : ({V(a.Condition)} == 0 ? {V(a.Zero)} : {V(a.Positive)}))",
+            AbsOp a=>Bound(a.ResultType,$"Math.Abs({V(a.Operand)})"),
+            MinOp a=>Bound(a.ResultType,$"Math.Min({V(a.Left)}, {V(a.Right)})"),
+            MaxOp a=>Bound(a.ResultType,$"Math.Max({V(a.Left)}, {V(a.Right)})"),
+            LoadOp or LengthOp=>$"(long)({Instruction(op)}).Number",
+            _=>throw new NotSupportedException(op.GetType().Name)
+        };
         private string F(string name)=>S(name)+".Float!";
         private static string B(BigInteger n)=>$"BigInteger.Parse(\"{n.ToString(CultureInfo.InvariantCulture)}\", CultureInfo.InvariantCulture)";
         private static string IntegerLiteral(BigInteger n)
@@ -197,6 +253,9 @@ public static class NativeAotBackend
             }
             Line("using System; using System.Numerics; using System.Globalization; using Triad.Float; using Triad.Tir;");
             Line("internal static class NativeProgram {");
+            SelectValueLocals();
+            SelectNativeLocals();
+            if(nativeTypes.Count>0) Line(NativeHelpers);
             var parameters=program.Blocks[program.Entry].Parameters;
             if(withEntry)
             {
@@ -216,9 +275,9 @@ public static class NativeAotBackend
                 Line($"internal static TirValue Run() {{ const long limit = {budget}; long remaining=limit;");
             }
             Line($"var memory = new MemoryState({maxCells}L, {maxAllocations}L);");
-            SelectValueLocals();
+
             foreach (var pair in values)
-                Line(inlineValues.Contains(pair.Key)
+                Line(Native(pair.Key) ? $"long {pair.Value} = default;" : inlineValues.Contains(pair.Key)
                     ? $"TirValue {pair.Value} = default;"
                     : $"RuntimeValue {pair.Value} = null!;");
             if(withEntry)
@@ -228,7 +287,7 @@ public static class NativeAotBackend
                 {
                     var parameterName=parameters[i].Name;
                     var suffix=inlineValues.Contains(parameterName) ? ".Scalar" : "";
-                    Line($"{V(parameterName)}=incoming[{i}]{suffix};");
+                    Line(Native(parameterName) ? $"{V(parameterName)}=(long)incoming[{i}].Number;" : $"{V(parameterName)}=incoming[{i}]{suffix};");
                 }
             }
             Line($"goto {blocks[program.Entry]};");
@@ -238,9 +297,9 @@ public static class NativeAotBackend
                 foreach(var op in b.Instructions)
                 {
                     Step();
-                    if(op is PrintOp print)Line($"MemoryState.Print({V(print.Value)}, Console.Out);");
+                    if(op is PrintOp print)Line($"MemoryState.Print({(Native(print.Value)?S(print.Value):V(print.Value))}, Console.Out);");
                     else if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
-                    else Line($"{V(op.Dest!)} = {Instruction(op)};");
+                    else Line($"{V(op.Dest!)} = {(Native(op.Dest!)?NativeInstruction(op):Instruction(op))};");
                 }
                 Step();
                 switch(b.Terminator)
@@ -249,14 +308,24 @@ public static class NativeAotBackend
                     case Return r:Line($"return {S(r.Value)};");break;
                     case Branch branch:Edge(branch.Target);break;
                     case Switch3 branch:
-                        Line($"if({N(branch.Condition)}.Sign < 0)");Edge(branch.Less);
-                        Line($"else if({N(branch.Condition)}.IsZero)");Edge(branch.Equal);
+                        Line($"if({(Native(branch.Condition)?V(branch.Condition):N(branch.Condition)+".Sign")} < 0)");Edge(branch.Less);
+                        Line($"else if({(Native(branch.Condition)?V(branch.Condition)+" == 0":N(branch.Condition)+".IsZero")})");Edge(branch.Equal);
                         Line("else");Edge(branch.Greater);break;
                 }
             }
             Line("} }");return text.ToString();
         }
     }
+    private const string NativeHelpers="""
+        private static long NativeChecked(long n,long min,long max,string type) {
+            if(n<min || n>max) throw new OverflowException($"Value {n} does not fit {type}.");
+            return n;
+        }
+        private static long NativeWide(Int128 n,long min,long max,string type) {
+            if(n<min || n>max) throw new OverflowException($"Value {n} does not fit {type}.");
+            return (long)n;
+        }
+        """;
     private const string MainAndHelpers="""
         private static int Main() {
             try { var value=Run(); if(value.Type!=TirType.Void)Console.WriteLine(value.ToString()); return 0; }
