@@ -103,7 +103,27 @@ public static class NativeAotBackend
         private void Line(string s)=>text.AppendLine(s);
         private string V(string name)=>values[name];
         private string N(string name)=>V(name)+".Number";
-        private string S(string name)=>V(name)+".Scalar";
+        private readonly HashSet<string> inlineValues = new(StringComparer.Ordinal);
+        private string S(string name)=>inlineValues.Contains(name) ? V(name) : V(name)+".Scalar";
+
+        // Keep buffers as handles. A large method uses the original representation
+        // to avoid unbounded growth in stack space for value-type locals.
+        private void SelectValueLocals()
+        {
+            if (values.Count > 256) return;
+            foreach (var block in program.Blocks.Values)
+            {
+                foreach (var parameter in block.Parameters)
+                    if (parameter.Type.Kind != "buf") inlineValues.Add(parameter.Name);
+                foreach (var op in block.Instructions)
+                {
+                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferConcatOp or BufferSliceOp)
+                        continue;
+                    if (op is Select3Op selection && selection.ResultType.Kind == "buf") continue;
+                    inlineValues.Add(op.Dest);
+                }
+            }
+        }
         private string F(string name)=>S(name)+".Float!";
         private static string B(BigInteger n)=>$"BigInteger.Parse(\"{n.ToString(CultureInfo.InvariantCulture)}\", CultureInfo.InvariantCulture)";
         private static string IntegerLiteral(BigInteger n)
@@ -196,11 +216,20 @@ public static class NativeAotBackend
                 Line($"internal static TirValue Run() {{ const long limit = {budget}; long remaining=limit;");
             }
             Line($"var memory = new MemoryState({maxCells}L, {maxAllocations}L);");
-            foreach(string name in values.Values)Line($"RuntimeValue {name} = null!;");
+            SelectValueLocals();
+            foreach (var pair in values)
+                Line(inlineValues.Contains(pair.Key)
+                    ? $"TirValue {pair.Value} = default;"
+                    : $"RuntimeValue {pair.Value} = null!;");
             if(withEntry)
             {
                 Line($"var incoming=EntryBinding.Prepare(Signature,inputs,memory,{maxCells}L,{maxAllocations}L,1_000_000L);");
-                for(int i=0;i<parameters.Count;i++)Line($"{V(parameters[i].Name)}=incoming[{i}];");
+                for (int i=0;i<parameters.Count;i++)
+                {
+                    var parameterName=parameters[i].Name;
+                    var suffix=inlineValues.Contains(parameterName) ? ".Scalar" : "";
+                    Line($"{V(parameterName)}=incoming[{i}]{suffix};");
+                }
             }
             Line($"goto {blocks[program.Entry]};");
             foreach(var (name,b) in program.Blocks)
