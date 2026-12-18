@@ -15,8 +15,19 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     public bool IsValue => IsScalar || IsFloat || IsText;
     public static TirType Bool { get; } = new("bool", 1);
     public static TirType Trit { get; } = new("trit", 1);
+    private static class IntegerDescriptors
+    {
+        internal static readonly TirType[] All = Build();
+        private static TirType[] Build()
+        {
+            var result = new TirType[256];
+            for (int i = 0; i < result.Length; i++)
+                result[i] = new TirType("ti", i + 1);
+            return result;
+        }
+    }
     public static TirType Ti(int width) => width is >= 1 and <= 256
-        ? new("ti", width) : throw new ArgumentOutOfRangeException(nameof(width));
+        ? IntegerDescriptors.All[width - 1] : throw new ArgumentOutOfRangeException(nameof(width));
     public static TirType Buffer(TirType element) => element is not null && element.IsValue
         ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be scalar value types.", nameof(element));
     public static TirType Tf(int precision,int exponentWidth) => precision is >=2 and <=256 && exponentWidth is >=2 and <=9
