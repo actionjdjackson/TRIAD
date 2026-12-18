@@ -28,8 +28,21 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     public bool IsScalar => IsNumeric || (ExponentWidth==0 && ElementType is null && Kind == "bool" && Width == 1);
     public BigInteger MinValue => Kind == "bool" && IsScalar ? BigInteger.Zero : -MaxValue;
     public bool IsValid => IsValue || (ExponentWidth==0 && Kind == "buf" && Width == 0 && ElementType is { } element && element.IsValue);
+
+    // Cache the upper bounds for valid integer widths. Bool and trit share width 1.
+    private static class IntegerBounds
+    {
+        internal static readonly BigInteger[] Maximum = Build();
+        private static BigInteger[] Build()
+        {
+            var result = new BigInteger[257];
+            for (int width = 1; width < result.Length; width++)
+                result[width] = (BigInteger.Pow(3, width) - 1) / 2;
+            return result;
+        }
+    }
     public BigInteger MaxValue => IsScalar
-        ? (BigInteger.Pow(3, Width) - 1) / 2
+        ? IntegerBounds.Maximum[Width]
         : throw new ArgumentException("Not an integer/bool type.");
     public override string ToString() => Kind == "buf" ? $"buf<{ElementType}>" : Kind == "tf" ? $"tf<{Width},{ExponentWidth}>" : Kind == "ti" ? $"ti<{Width}>" : Kind;
 
