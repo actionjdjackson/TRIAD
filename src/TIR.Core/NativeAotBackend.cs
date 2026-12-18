@@ -106,6 +106,12 @@ public static class NativeAotBackend
         private string S(string name)=>V(name)+".Scalar";
         private string F(string name)=>S(name)+".Float!";
         private static string B(BigInteger n)=>$"BigInteger.Parse(\"{n.ToString(CultureInfo.InvariantCulture)}\", CultureInfo.InvariantCulture)";
+        private static string IntegerLiteral(BigInteger n)
+        {
+            if (n < long.MinValue || n > long.MaxValue) return B(n);
+            if (n == long.MinValue) return "new BigInteger(long.MinValue)";
+            return $"new BigInteger({n.ToString(CultureInfo.InvariantCulture)}L)";
+        }
         private static string T(TirType t)=>t.Kind switch {"tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
         private static string Create(TirType t,string expression)=>$"TirValue.Create({T(t)}, {expression})";
         private void Step()=>Line("if(remaining-- == 0) throw new ExecutionLimitExceededException(limit);");
@@ -129,7 +135,7 @@ public static class NativeAotBackend
             TextAtOp a=>$"TextOperations.At({S(a.Operand)}, {N(a.Index)})",
             TextCompareOp a=>$"TextOperations.Compare({S(a.Left)}, {S(a.Right)})",
             TextConstOp a=>$"TirValue.FromText({T(a.Value.Type)}, {System.Text.Json.JsonSerializer.Serialize(a.Value.Text!)})",
-            ConstOp a=>Create(a.Value.Type,B(a.Value.Number)),
+            ConstOp a=>Create(a.Value.Type,IntegerLiteral(a.Value.Number)),
             FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",
             FloatSpecialOp a=>$"FloatExecution.Special(new(\"\", {T(a.ResultType)}, FloatKind.{a.Kind}))",
             FloatBinaryOp a=>$"FloatExecution.Binary(new(\"\", {T(a.ResultType)}, FloatBinaryKind.{a.Operation}, \"\", \"\", TieMode.{a.Rounding}), {F(a.Left)}, {F(a.Right)})",
