@@ -1,0 +1,290 @@
+[
+  {
+    "arm": "triad-original",
+    "task": "C01",
+    "n": 2000,
+    "calls": 16
+  },
+  {
+    "arm": "triad-opt1d",
+    "task": "C01",
+    "n": 2000,
+    "calls": 16
+  },
+  {
+    "arm": "triad-opt1e",
+    "task": "C01",
+    "n": 2000,
+    "calls": 16
+  },
+  {
+    "arm": "cpp",
+    "task": "C01",
+    "n": 2000,
+    "calls": 1024
+  },
+  {
+    "arm": "rust",
+    "task": "C01",
+    "n": 2000,
+    "calls": 1024
+  },
+  {
+    "arm": "swift",
+    "task": "C01",
+    "n": 2000,
+    "calls": 1024
+  },
+  {
+    "arm": "julia",
+    "task": "C01",
+    "n": 2000,
+    "calls": 1024
+  },
+  {
+    "arm": "python",
+    "task": "C01",
+    "n": 2000,
+    "calls": 16
+  },
+  {
+    "arm": "triad-original",
+    "task": "C01",
+    "n": 4000,
+    "calls": 16
+  },
+  {
+    "arm": "triad-opt1d",
+    "task": "C01",
+    "n": 4000,
+    "calls": 16
+  },
+  {
+    "arm": "triad-opt1e",
+    "task": "C01",
+    "n": 4000,
+    "calls": 16
+  },
+  {
+    "arm": "cpp",
+    "task": "C01",
+    "n": 4000,
+    "calls": 256
+  },
+  {
+    "arm": "rust",
+    "task": "C01",
+    "n": 4000,
+    "calls": 256
+  },
+  {
+    "arm": "swift",
+    "task": "C01",
+    "n": 4000,
+    "calls": 256
+  },
+  {
+    "arm": "julia",
+    "task": "C01",
+    "n": 4000,
+    "calls": 256
+  },
+  {
+    "arm": "python",
+    "task": "C01",
+    "n": 4000,
+    "calls": 8
+  },
+  {
+    "arm": "triad-original",
+    "task": "C02",
+    "n": 512,
+    "calls": 256
+  },
+  {
+    "arm": "triad-opt1d",
+    "task": "C02",
+    "n": 512,
+    "calls": 256
+  },
+  {
+    "arm": "triad-opt1e",
+    "task": "C02",
+    "n": 512,
+    "calls": 256
+  },
+  {
+    "arm": "cpp",
+    "task": "C02",
+    "n": 512,
+    "calls": 16384
+  },
+  {
+    "arm": "rust",
+    "task": "C02",
+    "n": 512,
+    "calls": 16384
+  },
+  {
+    "arm": "swift",
+    "task": "C02",
+    "n": 512,
+    "calls": 16384
+  },
+  {
+    "arm": "julia",
+    "task": "C02",
+    "n": 512,
+    "calls": 8192
+  },
+  {
+    "arm": "python",
+    "task": "C02",
+    "n": 512,
+    "calls": 128
+  },
+  {
+    "arm": "triad-original",
+    "task": "C02",
+    "n": 1024,
+    "calls": 256
+  },
+  {
+    "arm": "triad-opt1d",
+    "task": "C02",
+    "n": 1024,
+    "calls": 256
+  },
+  {
+    "arm": "triad-opt1e",
+    "task": "C02",
+    "n": 1024,
+    "calls": 256
+  },
+  {
+    "arm": "cpp",
+    "task": "C02",
+    "n": 1024,
+    "calls": 8192
+  },
+  {
+    "arm": "rust",
+    "task": "C02",
+    "n": 1024,
+    "calls": 8192
+  },
+  {
+    "arm": "swift",
+    "task": "C02",
+    "n": 1024,
+    "calls": 8192
+  },
+  {
+    "arm": "julia",
+    "task": "C02",
+    "n": 1024,
+    "calls": 4096
+  },
+  {
+    "arm": "python",
+    "task": "C02",
+    "n": 1024,
+    "calls": 64
+  },
+  {
+    "arm": "triad-original",
+    "task": "C03",
+    "n": 256,
+    "calls": 64
+  },
+  {
+    "arm": "triad-opt1d",
+    "task": "C03",
+    "n": 256,
+    "calls": 64
+  },
+  {
+    "arm": "triad-opt1e",
+    "task": "C03",
+    "n": 256,
+    "calls": 64
+  },
+  {
+    "arm": "cpp",
+    "task": "C03",
+    "n": 256,
+    "calls": 16384
+  },
+  {
+    "arm": "rust",
+    "task": "C03",
+    "n": 256,
+    "calls": 16384
+  },
+  {
+    "arm": "swift",
+    "task": "C03",
+    "n": 256,
+    "calls": 8192
+  },
+  {
+    "arm": "julia",
+    "task": "C03",
+    "n": 256,
+    "calls": 16384
+  },
+  {
+    "arm": "python",
+    "task": "C03",
+    "n": 256,
+    "calls": 256
+  },
+  {
+    "arm": "triad-original",
+    "task": "C03",
+    "n": 512,
+    "calls": 64
+  },
+  {
+    "arm": "triad-opt1d",
+    "task": "C03",
+    "n": 512,
+    "calls": 64
+  },
+  {
+    "arm": "triad-opt1e",
+    "task": "C03",
+    "n": 512,
+    "calls": 64
+  },
+  {
+    "arm": "cpp",
+    "task": "C03",
+    "n": 512,
+    "calls": 8192
+  },
+  {
+    "arm": "rust",
+    "task": "C03",
+    "n": 512,
+    "calls": 8192
+  },
+  {
+    "arm": "swift",
+    "task": "C03",
+    "n": 512,
+    "calls": 4096
+  },
+  {
+    "arm": "julia",
+    "task": "C03",
+    "n": 512,
+    "calls": 8192
+  },
+  {
+    "arm": "python",
+    "task": "C03",
+    "n": 512,
+    "calls": 128
+  }
+]
