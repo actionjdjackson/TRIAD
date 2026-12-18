@@ -1,0 +1,2 @@
+let state: trit = 30 <=> 20;
+return state;

@@ -1,0 +1,2 @@
+let signal: trit = 0;
+return !signal;

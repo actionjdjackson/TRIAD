@@ -1,0 +1,9 @@
+let direction: trit = -1;
+var level: ti<12> = 8;
+if direction {
+    -=> level = 7;
+    +=> level = 9;
+} else {
+    level = 8;
+}
+return level;

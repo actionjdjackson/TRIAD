@@ -1,0 +1,2 @@
+let word: string = "A😀B";
+return word.count;
