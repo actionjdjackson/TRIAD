@@ -29,7 +29,8 @@ public static class TernaryVmImageCodec
             "TRIADVM 2" => 2,
             "TRIADVM 3" => 3,
             "TRIADVM 4" => 4,
-            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3' or 'TRIADVM 4'.")
+            "TRIADVM 5" => 5,
+            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3' 'TRIADVM 4' or 'TRIADVM 5'.")
         };
 
         string? entryLine = reader.ReadLine();
@@ -49,10 +50,11 @@ public static class TernaryVmImageCodec
             };
             wordsLine = reader.ReadLine();
         }
+        int maximumWords = TernaryVmImage.MaximumWords(version);
         if (wordsLine is null || !wordsLine.StartsWith("words ", StringComparison.Ordinal) ||
             !int.TryParse(wordsLine.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int count) ||
-            count is < 1 or > TernaryVmMachine.RamWordCount)
-            throw new FormatException($"Image word count must be between 1 and {TernaryVmMachine.RamWordCount}.");
+            count < 1 || count > maximumWords)
+            throw new FormatException($"Image word count must be between 1 and {maximumWords}.");
 
         var words = new TritNumber[count];
         for (int i = 0; i < count; i++)
@@ -91,7 +93,7 @@ public static class TernaryVmImageCodec
             TernaryVmInstruction instruction;
             try
             {
-                instruction = TernaryVmInstructionCodec.Decode(words[address], version);
+                instruction = TernaryVmInstructionCodec.Decode(words[address], version == 5 ? 4 : version);
             }
             catch (TernaryVmDecodeException)
             {

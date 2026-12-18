@@ -1009,3 +1009,15 @@ Earlier statements about unsupported text, memory management, or buffer operatio
 The original allocator remains the default. `--packed-allocator` on `run` and `benchmark` (not compilation) selects the alternative implementation; guest heap initialization creates it. Its protected metadata storage is separate from the 4,096 guest RAM words. The same image runs with either allocator; no new guest ABI is implied. Packed handles still require allocation identity checks, and raw guest addresses do not acquire universal generation protection. Monitor operations are atomic at VM instruction boundaries, not hardware transactions.
 
 Optional profiling exposes detached guest and packed [memory](ternary-packed-allocator-memory-profile.md), [algorithm](ternary-packed-allocator-algorithm-profile.md) and [ALU](ternary-packed-allocator-alu-profile.md) snapshots. External inspection is excluded from packed counters. Conventional allocator metadata is unmeasured, not zero. The [Phase 4E baseline](research-results.md) verifies all 21 same-image allocator pairs at the parsed guest-profile level; it does not prove universal program equivalence or hardware performance.
+
+### M1C-A2 experimental version 5 container (execution deferred)
+
+`TRIADVM 5` retains the version-4 text envelope and result metadata. Its
+contiguous initial image is limited to 1–531,441 words, with the entry point
+inside that image. The expanded profile defines an unsigned 18-trit logical
+word address and 729-word pages; the image limit is not the logical address
+limit. Branch validation uses the version-4 instruction encoding rules.
+The legacy machine explicitly rejects version 5; assembler and compiler
+emission remain unchanged. Paging, residency, permissions and the expanded
+execution ABI are not implemented by this container change. The initial image
+cap is a conservative staging constraint, not a permanent loader policy.

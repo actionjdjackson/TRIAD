@@ -1,0 +1,5 @@
+# Expanded allocation handles (M1C-D2)
+
+A 27-trit word contains a low 12-trit identifier and high 15-trit generation, each encoded as a centered residue. All-zero is null; other generation-zero patterns are invalid. IDs 0 through 531440 are available with generations 1 through 14348906. Lowest reusable ID is preferred; exhausted IDs retire permanently. Reduced limits enable retirement testing. Logical allocation failure does not consume an ID or generation; identifier exhaustion does not reserve logical space. Bounds checks use subtraction to avoid overflow.
+
+Handles are local to one allocator, not unforgeable capabilities. Host metadata is sparse and single-threaded; host allocation exceptions are outside the ordinary failure-atomicity contract. No guest instructions, physical pages, legacy behavior, or executable version support changes. D3 must integrate page mapping and D4 must ensure clean subpage reuse. Tests cover field boundaries, stale references, bounds, null, and retirement. Native hardware performance is not measured.

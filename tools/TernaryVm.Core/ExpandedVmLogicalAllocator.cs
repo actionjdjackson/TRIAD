@@ -1,0 +1,98 @@
+namespace Triad.TernaryVm;
+
+/// <summary>Host-side logical extent metadata; does not map pages or own payload RAM.</summary>
+public sealed class ExpandedVmLogicalAllocator
+{
+    private readonly SortedDictionary<int, int> free = new();
+    private readonly SortedDictionary<int, int> live = new();
+    public int Start { get; }
+    public int EndExclusive { get; }
+    public int CapacityWords => EndExclusive - Start;
+    public int LiveWords { get; private set; }
+    public int FreeWords => CapacityWords - LiveWords;
+    public int LargestFreeExtent => free.Count == 0 ? 0 : free.Values.Max();
+    public int FreeExtentCount => free.Count;
+    public int LiveExtentCount => live.Count;
+
+    public ExpandedVmLogicalAllocator(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords)
+    {
+        if (start < 0 || start > ExpandedVmMemoryProfile.LogicalWords)
+            throw new ArgumentOutOfRangeException(nameof(start));
+        if (endExclusive < start || endExclusive > ExpandedVmMemoryProfile.LogicalWords)
+            throw new ArgumentOutOfRangeException(nameof(endExclusive));
+        Start = start;
+        EndExclusive = endExclusive;
+        if (CapacityWords != 0) free.Add(start, CapacityWords);
+    }
+
+    public bool TryAllocate(int words, out int address)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
+        address = -1;
+        int size = 0;
+        foreach (var extent in free)
+        {
+            if (extent.Value < words) continue;
+            address = extent.Key;
+            size = extent.Value;
+            break;
+        }
+        if (address == -1) return false;
+        free.Remove(address);
+        if (size > words) free.Add(address + words, size - words);
+        live.Add(address, words);
+        LiveWords += words;
+        return true;
+    }
+
+    public int GetSize(int address) => live.TryGetValue(address, out int words)
+        ? words : throw new InvalidOperationException("Unknown allocation base.");
+
+    public bool ContainsLiveSpan(int address, int words)
+    {
+        if (words <= 0 || address < Start || address >= EndExclusive) return false;
+        foreach (var extent in live)
+        {
+            if (extent.Key > address) break;
+            if ((long)address + words <= (long)extent.Key + extent.Value) return true;
+        }
+        return false;
+    }
+
+    public void Release(int address)
+    {
+        int words = GetSize(address);
+        int baseAddress = address, size = words;
+        int left = -1, right = -1;
+        foreach (var extent in free)
+        {
+            if (extent.Key + extent.Value == address) left = extent.Key;
+            if (extent.Key == address + words) right = extent.Key;
+            if (extent.Key > address + words) break;
+        }
+        if (left != -1) { baseAddress = left; size += free[left]; free.Remove(left); }
+        if (right != -1) { size += free[right]; free.Remove(right); }
+        live.Remove(address);
+        free.Add(baseAddress, size);
+        LiveWords -= words;
+    }
+
+    public void ValidateInvariants()
+    {
+        int cursor = Start, used = 0;
+        bool previousFree = false;
+        foreach (var extent in free.Select(e => (Address: e.Key, Words: e.Value, IsFree: true))
+            .Concat(live.Select(e => (Address: e.Key, Words: e.Value, IsFree: false)))
+            .OrderBy(e => e.Address))
+        {
+            if (extent.Address != cursor || extent.Words <= 0 || extent.Words > EndExclusive - cursor ||
+                (previousFree && extent.IsFree))
+                throw new InvalidOperationException("Invalid logical extent partition.");
+            cursor += extent.Words;
+            if (!extent.IsFree) used += extent.Words;
+            previousFree = extent.IsFree;
+        }
+        if (cursor != EndExclusive || used != LiveWords)
+            throw new InvalidOperationException("Invalid logical extent accounting.");
+    }
+}

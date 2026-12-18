@@ -34,13 +34,13 @@ public sealed class TernaryVmImageVersionTests
     public void UnknownOrMalformedVersionsAreRejected()
     {
         var words = new TernaryVmAssembler().Assemble("HALT").Words;
-        foreach (int version in new[] {-1,0,5,int.MaxValue})
+        foreach (int version in new[] {-1,0,6,int.MaxValue})
         {
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>new TernaryVmImage(words,version:version));
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>new TernaryVmAssembler().Assemble("HALT",version));
         }
         string text = TernaryVmImageCodec.Serialize(new TernaryVmImage(words));
-        foreach (string header in new[] {"TRIADVM 0","TRIADVM 5","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
+        foreach (string header in new[] {"TRIADVM 0","TRIADVM 6","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
             Assert.ThrowsExactly<FormatException>(()=>TernaryVmImageCodec.Parse(text.Replace("TRIADVM 1",header)));
     }
 

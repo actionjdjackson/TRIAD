@@ -1,0 +1,91 @@
+namespace Triad.TernaryVm;
+
+public readonly record struct ExpandedVmHandle(int Identifier, int Generation)
+{
+    public const int IdentifierCount = 531441;
+    public const int MaximumGeneration = 14348906;
+    public TritNumber Pack()
+    {
+        Validate();
+        return TernaryVmInteger.FromInt64(Center(Generation, MaximumGeneration + 1) * IdentifierCount + Center(Identifier, IdentifierCount));
+    }
+    private static long Center(int n, int radix) => n > radix / 2 ? n - radix : n;
+    public static ExpandedVmHandle Unpack(TritNumber word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        if (word.Width != 27) throw new ArgumentException("Expected 27 trits.", nameof(word));
+        long n = TernaryVmInteger.ToInt64(word);
+        long id = n % IdentifierCount;
+        if (id > IdentifierCount / 2) id -= IdentifierCount;
+        if (id < -IdentifierCount / 2) id += IdentifierCount;
+        long gen = (n - id) / IdentifierCount;
+        var result = new ExpandedVmHandle((int)(id < 0 ? id + IdentifierCount : id), (int)(gen < 0 ? gen + MaximumGeneration + 1 : gen));
+        result.Validate();
+        return result;
+    }
+    private void Validate()
+    {
+        if (this == default) return;
+        if (Identifier < 0 || Identifier >= IdentifierCount || Generation <= 0 || Generation > MaximumGeneration)
+            throw new ArgumentOutOfRangeException(nameof(ExpandedVmHandle));
+    }
+}
+
+/// <summary>Single-threaded, address-space-local handle metadata. No payload mapping.</summary>
+public sealed class ExpandedVmHandleAllocator
+{
+    private readonly ExpandedVmLogicalAllocator logical;
+    private readonly int identifierCount, generationLimit;
+    private readonly SortedSet<int> reusable = new();
+    private readonly Dictionary<int, int> generations = new();
+    private readonly Dictionary<int, (int Address, int Words)> live = new();
+    private int next;
+    public int LiveCount => live.Count;
+    public int LiveWords => logical.LiveWords;
+    public int RetiredCount { get; private set; }
+    public ExpandedVmHandleAllocator(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords,
+        int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration)
+    {
+        if (identifierCount < 1 || identifierCount > ExpandedVmHandle.IdentifierCount) throw new ArgumentOutOfRangeException(nameof(identifierCount));
+        if (generationLimit < 1 || generationLimit > ExpandedVmHandle.MaximumGeneration) throw new ArgumentOutOfRangeException(nameof(generationLimit));
+        logical = new(start, endExclusive);
+        this.identifierCount = identifierCount;
+        this.generationLimit = generationLimit;
+    }
+    public bool TryAllocate(int words, out ExpandedVmHandle handle)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
+        handle = default;
+        if (reusable.Count == 0 && next == identifierCount) return false;
+        if (!logical.TryAllocate(words, out int address)) return false;
+        int id;
+        if (reusable.Count != 0) { id = reusable.Min; reusable.Remove(id); }
+        else { id = next++; }
+        int generation = generations.GetValueOrDefault(id) + 1;
+        generations[id] = generation;
+        live.Add(id, (address, words));
+        handle = new(id, generation);
+        return true;
+    }
+    private (int Address, int Words) Require(ExpandedVmHandle handle)
+    {
+        if (handle.Generation <= 0 || !live.TryGetValue(handle.Identifier, out var extent) || generations[handle.Identifier] != handle.Generation)
+            throw new InvalidOperationException("Invalid or stale allocation handle.");
+        return extent;
+    }
+    public int Resolve(ExpandedVmHandle handle, int offset, int words = 1)
+    {
+        var extent = Require(handle);
+        if (offset < 0 || words <= 0 || offset >= extent.Words || words > extent.Words - offset)
+            throw new ArgumentOutOfRangeException(nameof(offset));
+        return extent.Address + offset;
+    }
+    public void Release(ExpandedVmHandle handle)
+    {
+        var extent = Require(handle);
+        logical.Release(extent.Address);
+        live.Remove(handle.Identifier);
+        if (handle.Generation == generationLimit) RetiredCount++;
+        else reusable.Add(handle.Identifier);
+    }
+}

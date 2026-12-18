@@ -51,6 +51,8 @@ public sealed class TernaryVmMachine
         UsePackedAllocator = usePackedAllocator;
         profile = enableProfiling ? new TernaryVmProfileCounters() : null;
         ArgumentNullException.ThrowIfNull(image);
+        if (image.Version == 5)
+            throw new NotSupportedException("TRIADVM 5 requires the expanded memory execution engine, which is not yet enabled.");
         this.input = input ?? Console.In;
         this.output = output ?? Console.Out;
         ImageVersion = image.Version;
