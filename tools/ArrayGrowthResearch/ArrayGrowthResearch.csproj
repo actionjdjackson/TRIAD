@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
+    <ProjectReference Include="../TernaryVm.Backend/TernaryVm.Backend.csproj" />
+  </ItemGroup>
+</Project>

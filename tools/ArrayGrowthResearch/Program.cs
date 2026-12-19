@@ -1,0 +1,109 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Triad.Language;
+using Triad.TernaryAlu;
+using Triad.TernaryVm;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard"))
+    throw new ArgumentException("Usage: pilot|standard OUTPUT_DIRECTORY GIT_REVISION");
+string output = Path.GetFullPath(args[1]);
+if (Directory.Exists(output)) throw new IOException("Output directory already exists.");
+Directory.CreateDirectory(output);
+int[] sizes = args[0] == "pilot" ? [243, 729] : [243, 726, 729, 1024, 2187, 4096, 6561, 10000];
+string[] workloads = ["dense", "zero", "sparse", "oscillate", "burst"];
+var rows = new List<Result>();
+var options = new JsonSerializerOptions { WriteIndented = true };
+File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new
+{
+    revision = args[2], mode = args[0], sizes, workloads, trials = 3,
+    runtime = RuntimeInformation.FrameworkDescription, os = RuntimeInformation.OSDescription,
+    architecture = RuntimeInformation.ProcessArchitecture.ToString(), processors = Environment.ProcessorCount,
+    staticReclamation = false, instructionBudget = 10000000, timing = "Run only; fresh machine per trial; one warmup"
+}, options));
+using var csv = new StreamWriter(Path.Combine(output, "results.csv"));
+csv.WriteLine("workload,target,policy,final_length,model_capacity,checksum,steps,requests,failures,noops,relocations,live_elements,examined,written,peak_logical_words,peak_frames,final_heap_frames,trial1_ms,trial2_ms,trial3_ms,median_ms");
+foreach (int n in sizes)
+foreach (string workload in workloads)
+foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+{
+    string value = workload switch { "zero" => "0", "sparse" => "(i % 729 == 0) ? 1 : 0", _ => "i + 1" };
+    // Avoid conditional-expression syntax: sparse writes use a statement branch.
+    string push = workload == "sparse" ? "if (i % 729 == 0) { a.push(1); } else { a.push(0); }" : $"a.push({value});";
+    var reference = new List<long>();
+    int capacity = 0, growth = 0;
+    long moved = 0, written = 0, popped = 0;
+    void Push(long v)
+    {
+        if (reference.Count == capacity)
+        {
+            growth++; moved += reference.Count; written += reference.Count(x => x != 0);
+            capacity = capacity == 0 ? 1 : policy switch
+            {
+                ArrayGrowthPolicy.ThreeHalves => (3 * capacity + 1) / 2,
+                ArrayGrowthPolicy.Double => 2 * capacity,
+                _ => 3 * capacity
+            };
+        }
+        reference.Add(v);
+    }
+    void Pop() { popped += reference[^1]; reference.RemoveAt(reference.Count - 1); }
+    for (int i = 0; i < n; i++) Push(workload switch { "zero" => 0, "sparse" => i % 729 == 0 ? 1 : 0, _ => i + 1 });
+    string extra = "";
+    if (workload == "oscillate")
+    {
+        extra = $"i = 0; while (i < {n}) {{ sum = sum + a.pop; a.push(i + 1); i = i + 1; }}";
+        for (int i = 0; i < n; i++) { Pop(); Push(i + 1); }
+    }
+    if (workload == "burst")
+    {
+        extra = $"while (i > {n / 2}) {{ sum = sum + a.pop; i = i - 1; }} while (i < {n}) {{ a.push(i + 2); i = i + 1; }}";
+        while (reference.Count > n / 2) Pop();
+        while (reference.Count < n) Push(reference.Count + 2);
+    }
+    long expected = popped;
+    for (int i = 0; i < reference.Count; i++) expected += (i + 1L) * reference[i];
+    string source = $"func main() -> ti<27> {{ var a: [ti<27>] = []; var i: ti<27> = 0; var sum: ti<27> = 0; while (i < {n}) {{ {push} i = i + 1; }} {extra} i = 0; while (i < {n}) {{ sum = sum + (i + 1) * a[i]; i = i + 1; }} return sum; }}";
+    var image = TernaryVmBackend.Compile(TriadCompiler.CompileWithGrowingPush(source, policy).Validated,
+        expandedV5: true, expandedStaticReclamation: false).Image;
+    var vm = new ExpandedVmMachine(image, profileGrowth: true);
+    void Check(ExpandedVmMachine machine)
+    {
+        if (machine.Run(10000000) != TernaryVmStopReason.Halted || DecodeWord(machine.Snapshot().Registers[0]) != expected)
+            throw new InvalidOperationException($"Guest mismatch: {workload}/{n}/{policy}: {machine.Trap}");
+    }
+    Check(vm);
+    var m = vm.GrowthMetrics!;
+    if (m.Requests != growth || m.Relocations != growth || m.Failures != 0 || m.NoOps != 0 || m.LiveElementsRelocated != moved || m.NonzeroPayloadWordsWritten != written)
+        throw new InvalidOperationException($"Counter mismatch: {workload}/{n}/{policy}");
+    Check(new ExpandedVmMachine(image));
+    double[] times = new double[3];
+    for (int t = 0; t < times.Length; t++)
+    {
+        var timed = new ExpandedVmMachine(image);
+        var watch = Stopwatch.StartNew();
+        var stop = timed.Run(10000000);
+        watch.Stop();
+        if (stop != TernaryVmStopReason.Halted || timed.MachineSteps != vm.MachineSteps || DecodeWord(timed.Snapshot().Registers[0]) != expected)
+            throw new InvalidOperationException("Timing run diverged.");
+        times[t] = watch.Elapsed.TotalMilliseconds;
+    }
+    var row = new Result(workload, n, policy.ToString(), reference.Count, capacity, expected, vm.MachineSteps, m, vm.Snapshot().HeapFrames, times, times.Order().ElementAt(1));
+    rows.Add(row);
+    csv.WriteLine(string.Join(",", new object[] { workload,n,policy,reference.Count,capacity,expected,vm.MachineSteps,m.Requests,m.Failures,m.NoOps,m.Relocations,m.LiveElementsRelocated,m.PayloadWordsExamined,m.NonzeroPayloadWordsWritten,m.PeakLogicalHeapWords,m.PeakAllocatedFrames,row.FinalHeapFrames,times[0],times[1],times[2],row.MedianMs }));
+    csv.Flush();
+    File.WriteAllText(Path.Combine(output, "results.json"), JsonSerializer.Serialize(rows, options));
+    Console.WriteLine($"{workload}/{n}/{policy}: verified ({rows.Count})");
+}
+// Decode the public balanced-trit representation without relying on VM internals.
+static long DecodeWord(TritNumber word)
+{
+    long result = 0;
+    for (int position = word.Width - 1; position >= 0; position--)
+        result = checked(result * 3 + word.GetDigit(position));
+    return result;
+}
+
+record Result(string Workload, int Target, string Policy, int FinalLength, int ModelCapacity, long Checksum, long Steps, ExpandedVmGrowthMetrics Metrics, int FinalHeapFrames, double[] TrialsMs, double MedianMs);
