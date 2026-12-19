@@ -102,4 +102,56 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             profiled.Heap.ValidateAllocationInvariants();
         }
     }
+    [TestMethod]
+    public void AdaptivePushModuleFilePolicyAndParity()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "triad-adaptive-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string entry = Path.Combine(directory, "Main.triad");
+            File.WriteAllText(entry, "import Numbers\nfunc main() -> ti<12> { return Numbers.value(); }");
+            File.WriteAllText(Path.Combine(directory, "Numbers.triad"),
+                "public func value() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(3); return a[0] + a[2]; }");
+            var ordinary = TriadCompiler.CompileFile(entry);
+            var adaptive = TriadCompiler.CompileFileWithAdaptivePush(entry);
+            Assert.IsFalse(ordinary.TirText.Contains("mem.push.adaptive", StringComparison.Ordinal));
+            StringAssert.Contains(adaptive.TirText, "mem.push.adaptive");
+            Assert.AreEqual(new BigInteger(4), new TirInterpreter().Run(ordinary.Validated).Number);
+            Assert.AreEqual(new BigInteger(4), new TirInterpreter().Run(adaptive.Validated).Number);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var artifact = TernaryVmBackend.Compile(adaptive.Validated, expandedV5: true,
+                    expandedStaticReclamation: reclaim, enableAdaptivePush: true);
+                var vm = new ExpandedVmMachine(artifact.Image, enableAdaptivePush: true);
+                Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+                Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+                vm.Heap.ValidateAllocationInvariants();
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [TestMethod]
+    public void AdaptivePushBlockAliasesObserveRelocationButCopyDoesNot()
+    {
+        var p = TirParser.ParseAndValidate("func @f() -> ti<27> { entry: " +
+            "%n: ti<27> = const 1 %z: ti<27> = const 0 %v: ti<27> = const 42 " +
+            "%a: buf<ti<27>> = mem.alloc %n mem.store %a,%z,%v " +
+            "%b: buf<ti<27>> = mem.copy %a br join(%a,%a,%b) " +
+            "join(%x: buf<ti<27>>,%y: buf<ti<27>>,%copy: buf<ti<27>>): " +
+            "mem.push.adaptive %x,%v %new: ti<27> = mem.load %y,%n " +
+            "%old: ti<27> = mem.load %copy,%z %len: ti<27> = mem.len %copy " +
+            "%sum: ti<27> = tadd.checked %new,%old %r: ti<27> = tadd.checked %sum,%len ret %r }");
+        Assert.AreEqual(new BigInteger(85), new TirInterpreter().Run(p).Number);
+        foreach (bool reclaim in new[] { false, true })
+        {
+            var artifact = TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: reclaim, enableAdaptivePush: true);
+            var vm = new ExpandedVmMachine(artifact.Image, enableAdaptivePush: true);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(85L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            vm.Heap.ValidateAllocationInvariants();
+        }
+    }
 }
