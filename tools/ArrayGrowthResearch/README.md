@@ -94,3 +94,11 @@ Timing adds two warmups and seven measured unprofiled Run-only samples
 per successful case. See the [C4G research report](../../docs/ternary-vm-v5-adaptive-results.md)
 for the completed evidence, exact archive names, checksum audit,
 manifest caveat and replication protocol.
+
+# C4H-D paired float-array growth
+
+Use the separate `float-adaptive-pilot` and `float-adaptive-timing` modes
+with a fresh directory and clean Git revision. The [float-growth research
+protocol](../../docs/ternary-vm-v5-float-growth-research.md) defines the 512
+matched profiles, exact fractional/sentinel workloads, audit and
+interleaved unprofiled timing. The C4G modes and evidence are unchanged.
