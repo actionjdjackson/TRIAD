@@ -56,4 +56,45 @@ public sealed class ExpandedVmArrayCopyTests
             Assert.AreEqual(28L, Read(vm, id, 2));
         }
     }
+    [TestMethod]
+    public void BlockAliasesAndCopiesRemainDistinct()
+    {
+        var p = TirParser.ParseAndValidate("func @f() -> ti<27> { entry: " +
+            "%n: ti<27> = const 1 %i: ti<27> = const 0 %v: ti<27> = const 42 " +
+            "%a: buf<ti<27>> = mem.alloc %n %b: buf<ti<27>> = mem.copy %a " +
+            "br aliases(%a,%a,%b) aliases(%x: buf<ti<27>>,%y: buf<ti<27>>,%z: buf<ti<27>>): " +
+            "mem.store %x, %i, %v %r: ti<27> = mem.load %y, %i ret %r }");
+        var expected = new TirInterpreter().Run(p, 1000);
+        var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true).Image);
+        Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(10000));
+        Assert.AreEqual(new BigInteger(42), expected.Number);
+        Assert.AreEqual(expected.Number, new BigInteger(TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0])));
+        Assert.AreEqual(2, vm.Heap.LiveCount);
+        Assert.AreEqual(42L, Read(vm, 0, 3));
+        Assert.AreEqual(0L, Read(vm, 1, 3));
+    }
+
+    [TestMethod]
+    public void LoopSwapsPreserveAllocationIdentity()
+    {
+        foreach (int visits in new[] { 0, 1, 2, 3, 10, 11 })
+        {
+            var p = TirParser.ParseAndValidate("func @f() -> ti<27> { entry: " +
+                "%n: ti<27> = const 1 %i: ti<27> = const 0 %v: ti<27> = const 42 " +
+                $"%visits: ti<27> = const {visits} %a: buf<ti<27>> = mem.alloc %n %b: buf<ti<27>> = mem.copy %a " +
+                "mem.store %a, %i, %v br loop(%a,%b,%visits) " +
+                "loop(%x: buf<ti<27>>,%y: buf<ti<27>>,%left: ti<27>): " +
+                "%c: trit = tcmp3 %left,%i switch3 %c,done,done,body " +
+                "body: %next: ti<27> = tsub.checked %left,%n br loop(%y,%x,%next) " +
+                "done: %r: ti<27> = mem.load %x, %i ret %r }");
+            var expected = new TirInterpreter().Run(p, 1000);
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(10000));
+            Assert.AreEqual(new BigInteger(visits % 2 == 0 ? 42 : 0), expected.Number);
+            Assert.AreEqual(expected.Number, new BigInteger(TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0])));
+            Assert.AreEqual(2, vm.Heap.LiveCount);
+            Assert.AreEqual(42L, Read(vm, 0, 3));
+            Assert.AreEqual(0L, Read(vm, 1, 3));
+        }
+    }
 }
