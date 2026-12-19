@@ -86,9 +86,12 @@ public sealed class TernaryVmImageVersionTests
             Assert.AreEqual(0,TernaryVmCli.MainEntry(["assemble",input,"-o",output,"--image-version","2"]));
             string original = File.ReadAllText(output);
             Assert.AreEqual(2,TernaryVmImageCodec.Parse(original).Version);
+            Assert.AreEqual(0,TernaryVmCli.MainEntry(["assemble",input,"-o",output,"--image-version","5"]));
+            original = File.ReadAllText(output);
+            Assert.AreEqual(5,TernaryVmImageCodec.Parse(original).Version);
             foreach (var args in new string[][] {
                 ["assemble",input,"-o",output,"--image-version"],
-                ["assemble",input,"-o",output,"--image-version","5"],
+                ["assemble",input,"-o",output,"--image-version","6"],
                 ["assemble",input,"-o",output,"--version","2"]
             })
             {

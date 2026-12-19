@@ -17,10 +17,10 @@ public static class TernaryVmBackend
     private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");
@@ -38,6 +38,33 @@ public static class TernaryVmBackend
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
             throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program = validated.Program;
+        if (expandedV5)
+        {
+            if (managedMemory || ownershipSlots || lastUseReclamation || optimizeOwnership || moveOwnership ||
+                optimizeEdges || reuseScalarSlots || reuseReferenceSlots || compactReferences || compactStaging ||
+                compactText || compactBuffer || monitorEntry || typedEntry)
+                throw new NotSupportedException("Expanded v5 scalar target does not support legacy backend profiles.");
+            static bool Scalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
+            if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType))
+                throw new NotSupportedException("Expanded v5 requires a scalar return type.");
+            foreach (var block in program.Blocks.Values)
+            {
+                if (block.Parameters.Any(p => !Scalar(p.Type)))
+                    throw new NotSupportedException("Expanded v5 requires scalar block parameters.");
+                foreach (var op in block.Instructions)
+                {
+                    TirType type = op switch
+                    {
+                        ConstOp a => a.Value.Type, AddOp a => a.ResultType, SubOp a => a.ResultType,
+                        MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
+                        NegOp a => a.ResultType, ConvertOp a => a.ResultType,
+                        Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
+                        _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
+                    };
+                    if (!Scalar(type)) throw new NotSupportedException($"Expanded v5 does not support {type}.");
+                }
+            }
+        }
         static void CheckType(TirType type)
         {
             if (type.IsFloat && SupportedFloat(type.FloatFormat)) return;
@@ -109,7 +136,7 @@ public static class TernaryVmBackend
 
         bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
             .OfType<PrintOp>().Any(p => types[p.Value].Kind is "bool" or "buf");
-        int imageVersion = usesRangeFloat ? 4 : typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
+        int imageVersion = expandedV5 ? 5 : usesRangeFloat ? 4 : typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
         compactText |= compactBuffer;
@@ -151,8 +178,8 @@ public static class TernaryVmBackend
         int stagingStride = owned && !(compact && compactStaging) ? 2 : 1;
         int scratch = checked(homeWords + staging * stagingStride);
         int frame = checked(scratch + (owned ? 1 : 0));
-        if (frame >= TernaryVmMachine.RamWordCount)
-            throw new NotSupportedException("Ternary VM spill frame leaves no room for code.");
+        if (expandedV5 ? frame > ExpandedVmMemoryProfile.InstalledWords : frame >= TernaryVmMachine.RamWordCount)
+            throw new NotSupportedException(expandedV5 ? "Expanded v5 spill frame exceeds default stack window." : "Ternary VM spill frame leaves no room for code.");
         var labels = program.Blocks.Keys.Select((n, i) => (n, label: "block" + i))
             .ToDictionary(p => p.n, p => p.label, StringComparer.Ordinal);
         var text = new StringBuilder();
@@ -814,8 +841,8 @@ public static class TernaryVmBackend
                 image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
             }
         }
-        catch (FormatException e) { throw new NotSupportedException("VM image cannot be encoded within the 4096-word envelope.", e); }
-        if (image.Words.Count + frame > TernaryVmMachine.RamWordCount)
+        catch (FormatException e) { throw new NotSupportedException(expandedV5 ? "Expanded v5 image cannot be encoded." : "VM image cannot be encoded within the 4096-word envelope.", e); }
+        if (!expandedV5 && image.Words.Count + frame > TernaryVmMachine.RamWordCount)
             throw new NotSupportedException("VM code and spill frame exceed 4096 RAM words.");
         if (program.ReturnType.IsFloat)
             image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version, RangeFloat(program.ReturnType) ? TernaryVmResultFormat.F27Range : TernaryVmResultFormat.F27);

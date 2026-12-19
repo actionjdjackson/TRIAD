@@ -32,7 +32,10 @@ public sealed class ExpandedVmImageTests
         foreach (string invalid in new[] { text.Replace("words 1", "words 531442"),
             text.Replace("words 1", "words 0"), text.Replace("entry 0", "entry 1"), text + "extra\n" })
             Assert.ThrowsExactly<FormatException>(() => TernaryVmImageCodec.Parse(invalid));
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TernaryVmAssembler().Assemble("HALT", 5));
+        var expanded = new TernaryVmAssembler().Assemble("HALT", 5);
+        Assert.AreEqual(5, expanded.Version);
+        CollectionAssert.AreEqual(words.ToArray(), expanded.Words.ToArray());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TernaryVmAssembler().Assemble("HALT", 6));
     }
 
     [TestMethod]

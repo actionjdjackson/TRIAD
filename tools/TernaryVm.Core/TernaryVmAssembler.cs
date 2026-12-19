@@ -7,8 +7,8 @@ public sealed class TernaryVmAssembler
     public TernaryVmImage Assemble(string source, int? imageVersion = null)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (imageVersion is not (null or 1 or 2 or 3 or 4))
-            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2, 3 and 4.");
+        if (imageVersion is not (null or 1 or 2 or 3 or 4 or 5))
+            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2, 3, 4 and 5.");
         var labels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var parsedLines = new List<ParsedLine>();
         int address = 0;
@@ -61,8 +61,8 @@ public sealed class TernaryVmAssembler
                     parsed = parsed with { Mnemonic = "LI", Operands = [parsed.Operands.Length > 0 ? parsed.Operands[0] : "",
                         FloatLiteral(parsed).ToString(CultureInfo.InvariantCulture)] };
                 int instructionCount = GetInstructionCount(parsed);
-                if (instructionCount > TernaryVmMachine.RamWordCount - address)
-                    throw Error(lineNumber, $"Program exceeds the {TernaryVmMachine.RamWordCount}-word image limit.");
+                if (instructionCount > TernaryVmImage.MaximumWords(imageVersion ?? 1) - address)
+                    throw Error(lineNumber, $"Program exceeds the {TernaryVmImage.MaximumWords(imageVersion ?? 1)}-word image limit.");
                 parsedLines.Add(parsed);
                 address += instructionCount;
             }
