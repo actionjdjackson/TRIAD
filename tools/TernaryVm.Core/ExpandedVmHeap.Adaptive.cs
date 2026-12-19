@@ -5,6 +5,8 @@ namespace Triad.TernaryVm;
 public sealed partial class ExpandedVmHeap
 {
     internal ExpandedVmAdaptiveMetrics? AdaptiveMetrics { get; set; }
+    // Host-only research control; null preserves the production candidate order.
+    internal Func<int, IEnumerable<(int Capacity, int Factor)>>? ResearchCandidates { get; set; }
 
     // Test diagnostic, never on the allocation path.
     internal void ValidateAllocationInvariants()
@@ -107,7 +109,7 @@ public sealed partial class ExpandedVmHeap
                 ", heapPages=" + string.Join(";", owners.Keys.OrderBy(p => p).Select(p =>
                     $"{p}:{memory.Lookup(p * Width).State}"));
         }
-        foreach (var (next, factor) in AdaptiveCandidates(capacity))
+        foreach (var (next, factor) in (ResearchCandidates?.Invoke(capacity) ?? AdaptiveCandidates(capacity)))
         {
             if (counters != null) counters.Candidates++;
             bool staged = false;
