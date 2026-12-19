@@ -12,22 +12,33 @@ if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard"))
 string output = Path.GetFullPath(args[1]);
 if (Directory.Exists(output)) throw new IOException("Output directory already exists.");
 Directory.CreateDirectory(output);
-int[] sizes = args[0] == "pilot" ? [243, 729] : [243, 726, 729, 1024, 2187, 4096, 6561, 10000];
+int[] sizes = args[0] == "pilot" ? [243, 729, 730] : [243, 726, 729, 730, 1024, 2187, 2188, 4096, 6561, 10000];
 string[] workloads = ["dense", "zero", "sparse", "oscillate", "burst"];
 var rows = new List<Result>();
 var options = new JsonSerializerOptions { WriteIndented = true };
 File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new
 {
-    revision = args[2], mode = args[0], sizes, workloads, trials = 3,
+    revision = args[2], mode = args[0], sizes, workloads, schemaVersion = 2, trials = 7,
     runtime = RuntimeInformation.FrameworkDescription, os = RuntimeInformation.OSDescription,
     architecture = RuntimeInformation.ProcessArchitecture.ToString(), processors = Environment.ProcessorCount,
-    staticReclamation = false, instructionBudget = 10000000, timing = "Run only; fresh machine per trial; one warmup"
+    staticReclamation = false, instructionBudget = 10000000, timing = "Run only; fresh machine per trial; global warmup for each policy and workload; one local warmup; rotating configuration order"
 }, options));
 using var csv = new StreamWriter(Path.Combine(output, "results.csv"));
-csv.WriteLine("workload,target,policy,final_length,model_capacity,checksum,steps,requests,failures,noops,relocations,live_elements,examined,written,peak_logical_words,peak_frames,final_heap_frames,trial1_ms,trial2_ms,trial3_ms,median_ms");
+csv.WriteLine("workload,target,policy,final_length,model_capacity,measured_capacity,checksum,steps,requests,failures,noops,relocations,live_elements,examined,written,peak_logical_words,peak_frames,final_heap_frames,trial1_ms,trial2_ms,trial3_ms,trial4_ms,trial5_ms,trial6_ms,trial7_ms,median_ms,min_ms,max_ms,median_absolute_deviation_ms");
+var policies = Enum.GetValues<ArrayGrowthPolicy>();
+// Exercise every workload and policy before recording any timings.
+foreach (string workload in workloads)
+foreach (var policy in policies)
+    RunCase(243, workload, policy, warmupOnly: true);
+int group = 0;
 foreach (int n in sizes)
 foreach (string workload in workloads)
-foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+{
+    for (int j = 0; j < policies.Length; j++)
+        RunCase(n, workload, policies[(group + j) % policies.Length], warmupOnly: false);
+    group++;
+}
+void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
 {
     string value = workload switch { "zero" => "0", "sparse" => "(i % 729 == 0) ? 1 : 0", _ => "i + 1" };
     // Avoid conditional-expression syntax: sparse writes use a statement branch.
@@ -68,6 +79,11 @@ foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
     string source = $"func main() -> ti<27> {{ var a: [ti<27>] = []; var i: ti<27> = 0; var sum: ti<27> = 0; while (i < {n}) {{ {push} i = i + 1; }} {extra} i = 0; while (i < {n}) {{ sum = sum + (i + 1) * a[i]; i = i + 1; }} return sum; }}";
     var image = TernaryVmBackend.Compile(TriadCompiler.CompileWithGrowingPush(source, policy).Validated,
         expandedV5: true, expandedStaticReclamation: false).Image;
+    if (warmupOnly)
+    {
+        for (int i = 0; i < 3; i++) Check(new ExpandedVmMachine(image));
+        return;
+    }
     var vm = new ExpandedVmMachine(image, profileGrowth: true);
     void Check(ExpandedVmMachine machine)
     {
@@ -75,11 +91,29 @@ foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
             throw new InvalidOperationException($"Guest mismatch: {workload}/{n}/{policy}: {machine.Trap}");
     }
     Check(vm);
+    long VerifyHeap(ExpandedVmMachine machine)
+    {
+        var literal = new ExpandedVmHandle(0, 1);
+        var array = new ExpandedVmHandle(1, 1);
+        long Read(ExpandedVmHandle h, int offset) => DecodeWord(machine.Heap.Read(h, offset));
+        long actualCapacity = Read(array, 1);
+        if (machine.Heap.LiveCount != 2 || machine.Heap.LiveWords != capacity + 6 ||
+            Read(literal, 0) != 0 || Read(literal, 1) != 0 || Read(literal, 2) != 27 ||
+            Read(array, 0) != reference.Count || actualCapacity != capacity || Read(array, 2) != 27)
+            throw new InvalidOperationException($"Heap metadata mismatch: {workload}/{n}/{policy}");
+        for (int i = 0; i < reference.Count; i++)
+            if (Read(array, i + 3) != reference[i])
+                throw new InvalidOperationException($"Heap payload mismatch: {workload}/{n}/{policy}/{i}");
+        return actualCapacity;
+    }
+    long measuredCapacity = VerifyHeap(vm);
     var m = vm.GrowthMetrics!;
     if (m.Requests != growth || m.Relocations != growth || m.Failures != 0 || m.NoOps != 0 || m.LiveElementsRelocated != moved || m.NonzeroPayloadWordsWritten != written)
         throw new InvalidOperationException($"Counter mismatch: {workload}/{n}/{policy}");
-    Check(new ExpandedVmMachine(image));
-    double[] times = new double[3];
+    var warm = new ExpandedVmMachine(image);
+    Check(warm);
+    VerifyHeap(warm);
+    double[] times = new double[7];
     for (int t = 0; t < times.Length; t++)
     {
         var timed = new ExpandedVmMachine(image);
@@ -89,10 +123,13 @@ foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
         if (stop != TernaryVmStopReason.Halted || timed.MachineSteps != vm.MachineSteps || DecodeWord(timed.Snapshot().Registers[0]) != expected)
             throw new InvalidOperationException("Timing run diverged.");
         times[t] = watch.Elapsed.TotalMilliseconds;
+        VerifyHeap(timed);
     }
-    var row = new Result(workload, n, policy.ToString(), reference.Count, capacity, expected, vm.MachineSteps, m, vm.Snapshot().HeapFrames, times, times.Order().ElementAt(1));
+    double median = times.Order().ElementAt(3);
+    double mad = times.Select(t => Math.Abs(t - median)).Order().ElementAt(3);
+    var row = new Result(workload, n, policy.ToString(), reference.Count, capacity, measuredCapacity, expected, vm.MachineSteps, m, vm.Snapshot().HeapFrames, times, median, times.Min(), times.Max(), mad);
     rows.Add(row);
-    csv.WriteLine(string.Join(",", new object[] { workload,n,policy,reference.Count,capacity,expected,vm.MachineSteps,m.Requests,m.Failures,m.NoOps,m.Relocations,m.LiveElementsRelocated,m.PayloadWordsExamined,m.NonzeroPayloadWordsWritten,m.PeakLogicalHeapWords,m.PeakAllocatedFrames,row.FinalHeapFrames,times[0],times[1],times[2],row.MedianMs }));
+    csv.WriteLine(string.Join(",", new object[] { workload,n,policy,reference.Count,capacity,measuredCapacity,expected,vm.MachineSteps,m.Requests,m.Failures,m.NoOps,m.Relocations,m.LiveElementsRelocated,m.PayloadWordsExamined,m.NonzeroPayloadWordsWritten,m.PeakLogicalHeapWords,m.PeakAllocatedFrames,row.FinalHeapFrames,times[0],times[1],times[2],times[3],times[4],times[5],times[6],row.MedianMs,row.MinMs,row.MaxMs,row.MedianAbsoluteDeviationMs }));
     csv.Flush();
     File.WriteAllText(Path.Combine(output, "results.json"), JsonSerializer.Serialize(rows, options));
     Console.WriteLine($"{workload}/{n}/{policy}: verified ({rows.Count})");
@@ -106,4 +143,4 @@ static long DecodeWord(TritNumber word)
     return result;
 }
 
-record Result(string Workload, int Target, string Policy, int FinalLength, int ModelCapacity, long Checksum, long Steps, ExpandedVmGrowthMetrics Metrics, int FinalHeapFrames, double[] TrialsMs, double MedianMs);
+record Result(string Workload, int Target, string Policy, int FinalLength, int ModelCapacity, long MeasuredCapacity, long Checksum, long Steps, ExpandedVmGrowthMetrics Metrics, int FinalHeapFrames, double[] TrialsMs, double MedianMs, double MinMs, double MaxMs, double MedianAbsoluteDeviationMs);

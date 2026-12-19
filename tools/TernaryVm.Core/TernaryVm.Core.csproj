@@ -7,5 +7,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TernaryVm.Tests" />
+    <InternalsVisibleTo Include="ArrayGrowthResearch" />
   </ItemGroup>
 </Project>
