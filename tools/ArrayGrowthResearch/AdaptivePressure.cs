@@ -5,16 +5,17 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 internal static class AdaptivePressure
 {
-    public static void Run(string output, string revision, long tirBudget, long vmBudget, bool expanded = false)
+    public static void Run(string output, string revision, long tirBudget, long vmBudget, bool expanded = false, bool legacyComparison = false)
     {
         const int page = ExpandedVmMemoryProfile.PageWords;
         const int frames = ExpandedVmMemoryProfile.FrameCount;
         int[] lengths = expanded ? [243, 486, 726, 972] : [726];
         string[] workloads = expanded ? ["equal", "three", "asymmetric", "mixed", "phased"] : ["equal", "three"];
         string[] policies = ["adaptive", "triple", "double", "three-halves", "direct"];
+        if (legacyComparison) policies = [.. policies, "legacy-triple", "legacy-double", "legacy-three-halves"];
         File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new
-        { revision, schemaVersion = 1, mode = expanded ? "adaptive-expanded" : "adaptive-pilot", n = expanded ? (int?)null : 726, lengths, workloads, policies, page, frames, tirBudget, vmBudget,
-          method = "Same fused adaptive instruction and preflight; host-only candidate filters; paired budgets; no timing" }));
+        { revision, schemaVersion = 1, mode = legacyComparison ? "adaptive-legacy" : expanded ? "adaptive-expanded" : "adaptive-pilot", n = expanded ? (int?)null : 726, lengths, workloads, policies, page, frames, tirBudget, vmBudget,
+          method = legacyComparison ? "Fused and original fixed-growth compiler paths; matched budgets; no timing" : "Same fused adaptive instruction and preflight; host-only candidate filters; paired budgets; no timing" }));
         using var log = new StreamWriter(Path.Combine(output, "attempts.jsonl")) { AutoFlush = true };
         var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
         int runs = 0;
@@ -41,11 +42,16 @@ internal static class AdaptivePressure
                 foreach (int pages in new[] { center - 1, center, center + 1 })
                 foreach (int budget in new[] { center, center + 1, center + 2 })
                 {
-                    int pad = (frames - budget) * page - image.Words.Count;
-                    var padded = new TernaryVmImage(image.Words.Concat(Enumerable.Repeat(halt, pad)), image.EntryPoint, 5);
-                    int imagePages = (padded.Words.Count + page - 1) / page;
                     foreach (string policy in policies)
                     {
+                    bool legacy = policy.StartsWith("legacy-", StringComparison.Ordinal);
+                    var selectedImage = legacy ? TernaryVmBackend.Compile(
+                        TriadCompiler.CompileWithGrowingPush(source, policy switch
+                        { "legacy-triple" => ArrayGrowthPolicy.Triple, "legacy-double" => ArrayGrowthPolicy.Double, _ => ArrayGrowthPolicy.ThreeHalves }).Validated,
+                        maxInstructions: tirBudget, expandedV5: true, expandedStaticReclamation: reclaim).Image : image;
+                    int pad = (frames - budget) * page - selectedImage.Words.Count;
+                    var padded = new TernaryVmImage(selectedImage.Words.Concat(Enumerable.Repeat(halt, pad)), selectedImage.EntryPoint, 5);
+                    int imagePages = (padded.Words.Count + page - 1) / page;
                         // Filter before deduplication: a fixed double policy must retain its own clamped candidate.
                         IEnumerable<(int Capacity, int Factor)> Candidates(int capacity)
                         {
@@ -63,25 +69,26 @@ internal static class AdaptivePressure
                             }
                         }
                         var vm = new ExpandedVmMachine(padded, stackLimit: (imagePages + pages + 1) * page,
-                            enableAdaptivePush: true);
-                        if (policy != "adaptive") vm.Heap.ResearchCandidates = Candidates;
+                            enableAdaptivePush: !legacy, profileGrowth: legacy);
+                        if (!legacy && policy != "adaptive") vm.Heap.ResearchCandidates = Candidates;
                         if (vm.Snapshot().FreeFrames != budget || (vm.Layout.GuardStart - vm.Layout.HeapStart) / page != pages)
                             throw new InvalidOperationException("Budget mismatch.");
-                        vm.Heap.AdaptiveMetrics = new();
+                        if (!legacy) vm.Heap.AdaptiveMetrics = new();
                         var stop = vm.Run(vmBudget);
                         var s = vm.Snapshot();
-                        var m = vm.Heap.AdaptiveMetrics!;
+                        var m = vm.Heap.AdaptiveMetrics;
                         bool success = stop == TernaryVmStopReason.Halted;
                         long? value = success ? ToInt64(s.Registers[0]) : null;
                         vm.Heap.ValidateAllocationInvariants();
                         log.WriteLine(JsonSerializer.Serialize(new { workload, n, policy, reclaim, pages, budget,
                             success, stop = stop.ToString(), trap = vm.Trap?.ToString(), expected, value,
                             s.MachineSteps, s.ImageFrames, s.StackFrames, s.HeapFrames, s.FreeFrames,
-                            vm.Heap.LiveCount, vm.Heap.LiveWords, metrics = m }));
+                            vm.Heap.LiveCount, vm.Heap.LiveWords, metrics = m, legacyMetrics = vm.GrowthMetrics, codeWords = selectedImage.Words.Count }));
                         if ((success ? value != expected : stop != TernaryVmStopReason.Trapped || vm.Trap != TernaryVmTrap.MemoryLimitExceeded) ||
-                            m.Attempts != m.SpareSuccesses + m.GrowthSuccesses + m.Failures ||
+                            (!legacy && (m!.Attempts != m.SpareSuccesses + m.GrowthSuccesses + m.Failures ||
                             m.Candidates != m.LogicalRejects + m.StagingRejects + m.AppendRejects + m.GrowthSuccesses ||
-                            m.AppendStores != m.SpareSuccesses + m.GrowthSuccesses)
+                            m.AppendStores != m.SpareSuccesses + m.GrowthSuccesses)) ||
+                            (legacy && vm.GrowthMetrics!.Requests != vm.GrowthMetrics.Relocations + vm.GrowthMetrics.NoOps + vm.GrowthMetrics.Failures))
                             throw new InvalidOperationException($"Unexpected result: {workload}/{policy}/{reclaim}/{pages}/{budget}");
                         runs++;
                     }
