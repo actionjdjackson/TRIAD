@@ -45,12 +45,13 @@ public static class TernaryVmBackend
                 compactText || compactBuffer || monitorEntry || typedEntry)
                 throw new NotSupportedException("Expanded v5 scalar target does not support legacy backend profiles.");
             static bool Scalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
+            static bool Buffer(TirType t) => t.Kind == "buf" && Scalar(t.ElementType!);
             if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType))
                 throw new NotSupportedException("Expanded v5 requires a scalar return type.");
             foreach (var block in program.Blocks.Values)
             {
-                if (block.Parameters.Any(p => !Scalar(p.Type)))
-                    throw new NotSupportedException("Expanded v5 requires scalar block parameters.");
+                if (block.Parameters.Any(p => !Scalar(p.Type) && !Buffer(p.Type)))
+                    throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
                     TirType type = op switch
@@ -59,9 +60,13 @@ public static class TernaryVmBackend
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
                         Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
+                        AllocOp a => a.ResultType, LengthOp a => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
                     };
-                    if (!Scalar(type)) throw new NotSupportedException($"Expanded v5 does not support {type}.");
+                    bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or ConvertOp ||
+                        op is ConstOp c && BigInteger.Abs(c.Value.Number) <= MaximumTirBudget);
+                    if (!Scalar(type) && !boundedWide && !(op is AllocOp && Buffer(type)))
+                        throw new NotSupportedException($"Expanded v5 does not support {type}.");
                 }
             }
         }
@@ -124,7 +129,8 @@ public static class TernaryVmBackend
                 bool boundedWide = type == TirType.Ti(40) && (instruction switch
                 {
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
-                    LengthOp or TextCountOp => true, // at most 4096 words of physical RAM
+                    LengthOp or TextCountOp => true, // bounded by target logical memory
+                    ConvertOp when expandedV5 => true, // all admitted inputs fit one word
                     _ => false
                 });
                 Define(instruction.Dest!, type, boundedWide);
@@ -132,6 +138,19 @@ public static class TernaryVmBackend
             }
             if (block.Terminator is not (Branch or Switch3 or Return or ReturnVoid))
                 throw new NotSupportedException("Unsupported Ternary VM terminator.");
+        }
+
+        if (expandedV5)
+        {
+            foreach (var op in program.Blocks.Values.SelectMany(b => b.Instructions))
+            {
+                // Wide values are admitted only as proven word-sized counts, or
+                // checked narrowing conversions. No general wide arithmetic.
+                if (op is ConvertOp conversion && conversion.ResultType == TirType.Bool && types[conversion.Operand].Width > 27)
+                    throw new NotSupportedException("Expanded v5 does not support wide-to-bool conversion.");
+                if (op is Cmp3Op cmp && (types[cmp.Left].Width > 27 || types[cmp.Right].Width > 27))
+                    throw new NotSupportedException("Expanded v5 does not support wide comparisons.");
+            }
         }
 
         bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
@@ -404,7 +423,21 @@ public static class TernaryVmBackend
         }
         void Allocate(AllocOp a)
         {
-            if (nativeBuffer)
+            if (expandedV5)
+            {
+                LoadRaw(a.Count, 0);
+                Line("BRN r0, buffer_size_error");
+                Line($"LI r2, {ExpandedVmMemoryProfile.LogicalWords - 3}");
+                Line("CMP r2, r0, r2"); Line("BRP r2, buffer_memory_error");
+                Line("ADDI r0, r0, 3"); CompactCall(3646);
+                // Heap services preserve r0 on store and clear r1.
+                LoadRaw(a.Count, 3); Line("LI r2, 0"); CompactCall(3649);
+                Line("LI r2, 1"); CompactCall(3649);
+                var element = a.ResultType.ElementType!;
+                int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+                Line("LI r2, 2"); Line($"LI r3, {tag}"); CompactCall(3649);
+            }
+            else if (nativeBuffer)
             {
                 LoadRaw(a.Count, 0); Line($"LI r2, {ElementTag(a.ResultType.ElementType!)}"); CompactCall(1459);
             }
@@ -467,7 +500,7 @@ public static class TernaryVmBackend
             Line($"LI r0, {TernaryVmMachine.RamWordCount - frame}");
             CompactCall(compact ? 2202 : 2194); Line("MOV r7, r3");
         }
-        else if (usesBuffers)
+        else if (usesBuffers && !expandedV5)
         {
             Line("LI r7, 0 ; heap-start relocation");
             Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
@@ -574,7 +607,8 @@ public static class TernaryVmBackend
                     case AllocOp a: Allocate(a); break;
                     case BufferCopyOp a: CopyBuffer(a); break;
                     case LengthOp a:
-                        if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1461); }
+                        if (expandedV5) { LoadRaw(a.Buffer, 0); Line("LI r2, 0"); CompactCall(3648); Line("MOV r0, r3"); }
+                        else if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1461); }
                         else { BufferHeader(a.Buffer); Line("LD r0, r0, 0"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
@@ -724,7 +758,9 @@ public static class TernaryVmBackend
                     case NegOp a:
                         Load(a.Operand, 0); Line("NEG r0, r0"); Line($"CHK r0, {a.ResultType.Width}"); break;
                     case ConvertOp a:
-                        Load(a.Operand, 0); Line($"CHK r0, {a.ResultType.Width}"); break;
+                        Load(a.Operand, 0);
+                        if (!expandedV5 || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
                     case Cmp3Op a: Binary("CMP", a.Left, a.Right, null); break;
                     case Select3Op a:
                         string negative = Fresh(), zero = Fresh(), done = Fresh();
@@ -833,7 +869,7 @@ public static class TernaryVmBackend
         try
         {
             image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
-            if (usesBuffers && !managed)
+            if (usesBuffers && !managed && !expandedV5)
             {
                 // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
                 assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",
