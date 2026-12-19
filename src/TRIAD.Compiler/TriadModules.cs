@@ -10,6 +10,14 @@ public static partial class TriadCompiler
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 
+    /// <summary>Compile an entry file and sibling modules with experimental growing push.</summary>
+    public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy)
+    {
+        string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
+        return CompileWithGrowingPush(File.ReadAllText(fullPath),policy,fullPath,
+            name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
+    }
+
     private sealed partial class Compiler
     {
         private Compiler? activeModule;

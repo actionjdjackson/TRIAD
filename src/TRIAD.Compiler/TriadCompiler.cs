@@ -25,11 +25,14 @@ public static partial class TriadCompiler
     }
 
     // Experimental expanded-VM lowering; ordinary Compile retains legacy semantics.
-    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source = "<input>")
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source = "<input>") =>
+        CompileWithGrowingPush(text, policy, source, null);
+
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source, Func<string,string>? moduleResolver)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!Enum.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(policy));
-        return new Compiler(text, source) { GrowthPolicy = policy }.Compile();
+        return new Compiler(text, source) { GrowthPolicy = policy }.Compile(moduleResolver);
     }
 
     private sealed record Token(string Text, int Line, int Column, string? Source = null);

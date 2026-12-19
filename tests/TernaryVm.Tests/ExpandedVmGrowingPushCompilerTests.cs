@@ -153,6 +153,80 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         }
     }
 
+    [TestMethod]
+    public void ImportedAndTransitiveFunctionsUseSelectedGrowthPolicy()
+    {
+        const string source = "import Outer; func main() -> ti<12> { return Outer.value(); }";
+        var modules = new Dictionary<string,string>
+        {
+            ["Outer"] = "import Inner; public func value() -> ti<12> { return Inner.value(); }",
+            ["Inner"] = "public func value() -> ti<12> { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); a.push(4); return a[3]; }"
+        };
+        var ordinary = TriadCompiler.Compile(source, "Main.triad", name => modules[name]);
+        StringAssert.Contains(ordinary.TirText, "mem.concat");
+        Assert.IsFalse(ordinary.TirText.Contains("mem.reserve", StringComparison.Ordinal));
+        Assert.AreEqual(new BigInteger(4), new TirInterpreter().Run(ordinary.Validated).Number);
+        foreach (var (policy, capacity) in new[] { (ArrayGrowthPolicy.ThreeHalves, 5L), (ArrayGrowthPolicy.Double, 4L), (ArrayGrowthPolicy.Triple, 9L) })
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy, "Main.triad", name => modules[name]);
+            StringAssert.Contains(compilation.TirText, "mem.reserve");
+            StringAssert.Contains(compilation.TirText, "mem.push.inplace");
+            Assert.AreEqual(new BigInteger(4), new TirInterpreter().Run(compilation.Validated).Number);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(compilation.Validated,
+                    expandedV5: true, expandedStaticReclamation: reclaim).Image);
+                Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+                Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+                if (!reclaim)
+                    Assert.AreEqual(capacity, TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(1, 1), 1)));
+            }
+        }
+    }
+
+    [TestMethod]
+    public void ImportedArrayCopiesRemainIndependentInInterpreter()
+    {
+        const string source = "import Lib; func main() -> ti<12> { var a: [ti<12>] = [1,2]; var b: [ti<12>] = Lib.extend(a); a.push(9); b.push(4); return a[2] * 100 + b[2] * 10 + b[3]; }";
+        const string module = "public func extend(input: [ti<12>]) -> [ti<12>] { var local: [ti<12>] = input; local.push(7); return local; }";
+        var ordinary = TriadCompiler.Compile(source, "Main.triad", _ => module);
+        Assert.AreEqual(new BigInteger(974), new TirInterpreter().Run(ordinary.Validated).Number);
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy, "Main.triad", _ => module);
+            Assert.AreEqual(new BigInteger(974), new TirInterpreter().Run(compilation.Validated).Number);
+        }
+    }
+
+    [TestMethod]
+    public void FileCompilationSupportsExperimentalPolicy()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string entry = Path.Combine(directory, "Main.triad");
+            File.WriteAllText(entry, "import Lib; func main() -> ti<12> { return Lib.value(); }");
+            File.WriteAllText(Path.Combine(directory, "Lib.triad"), "public func value() -> ti<12> { var a: [ti<12>] = [1]; a.push(2); return a[1]; }");
+            StringAssert.Contains(TriadCompiler.CompileFile(entry).TirText, "mem.concat");
+            foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+            {
+                var compilation = TriadCompiler.CompileFileWithGrowingPush(entry, policy);
+                StringAssert.Contains(compilation.TirText, "mem.reserve");
+                Assert.AreEqual(new BigInteger(2), new TirInterpreter().Run(compilation.Validated).Number);
+            }
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [TestMethod]
+    public void InvalidPolicyIsRejectedBeforeResolvingModules()
+    {
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => TriadCompiler.CompileWithGrowingPush(
+            "import Lib; func main() -> ti<12> { return 0; }", (ArrayGrowthPolicy)99, "Main.triad",
+            _ => throw new InvalidOperationException("Resolver must not run.")));
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
