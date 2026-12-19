@@ -42,7 +42,7 @@ var reason = vm.Run(1000);
 var state = vm.Snapshot();
 ```
 
-Run takes a positive per-call budget. A budget stop permits resumption. Step attempts one instruction and returns void. LI, unconditional branch, zero/negative/positive conditional branches, HALT, LD, ST, ADJSP, LDSP and STSP are available. An unsupported decoded instruction traps with InvalidOpcode and records UnsupportedOpcode. Malformed words retain their decoder trap with no unsupported opcode. Image, stack and heap share one physical pool. SYS 13 supports the four heap selectors below. The legacy machine, CLI, assembler and compiler remain unchanged.
+Run takes a positive per-call budget. A budget stop permits resumption. Step attempts one instruction and returns void. LI, unconditional branch, zero/negative/positive conditional branches, HALT, LD, ST, ADJSP, LDSP and STSP are available. An unsupported decoded instruction traps with InvalidOpcode and records UnsupportedOpcode. Malformed words retain their decoder trap with no unsupported opcode. Image, stack and heap share one physical pool. SYS 13 supports the five heap selectors below. The legacy machine, CLI, assembler and compiler remain unchanged.
 
 Run `dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmStackTests` and `dotnet test -c Release`. Compare with M1C-E and retain skip reasons.
 
@@ -89,7 +89,7 @@ On a memory fault, preserve faulting PC, SP, registers, payload, mappings, handl
 
 ## M1D-E2 and M1D-E3 guest heap services
 
-SYS 13 reads the full signed selector from r5. All four calls cost one VM step, advance PC once and set r1 to zero on success. All other registers are preserved except as listed. No initialization call is required.
+SYS 13 reads the full signed selector from r5. All five calls cost one VM step, advance PC once and set r1 to zero on success. All other registers are preserved except as listed. No initialization call is required.
 
 | r5 | Operation | r0 input | r0 on success |
 |---|---|---|---|
@@ -97,6 +97,25 @@ SYS 13 reads the full signed selector from r5. All four calls cost one VM step, 
 | 3647 | HFREE | Live packed handle | Unchanged, now stale |
 | 3648 | HLOAD | Live packed handle | Unchanged |
 | 3649 | HSTORE | Live packed handle | Unchanged |
+| 3651 | HRESERVE | Live scalar array handle | Unchanged |
+
+HRESERVE takes a signed minimum element capacity in r2 and the expected
+positive scalar tag (1 through 29) in r3. Both operands and the selector
+are full signed 27-trit words. Selector 3650 remains invalid. Success
+preserves all registers except r1, including every copy of the handle.
+The length, signed tag and live values are unchanged. A request at or
+below capacity succeeds without shrinking. Growth reserves exactly the
+requested capacity, even when relocation is necessary.
+
+Check the handle first (MemoryBounds), then the three-word minimum header
+size (InvalidAllocationSize), then the expected tag and stored magnitude
+(BufferTypeMismatch). Reject inconsistent length, capacity or extent size
+and negative requests with InvalidAllocationSize before considering a
+no-op. Growth on a fixed array traps IndexOutOfBounds. Architectural,
+contiguous space and physical frame limits trap MemoryLimitExceeded.
+A guest fault preserves storage and accounting. The [growth contract](ternary-vm-v5-array-growth.md)
+describes the temporary space needed. The call costs one VM step
+regardless of the number of host page scans and writes.
 
 HLOAD and HSTORE use r2 as a signed zero-based word offset. HLOAD replaces r3 with the full 27-trit word. HSTORE copies all of r3 into the addressed word and preserves r3. Both preserve r2 and r5. Validate the handle first (MemoryBounds), then check the full offset against the allocation length before narrowing (IndexOutOfBounds). A neighboring allocation on the same page grants no access.
 

@@ -117,7 +117,7 @@ public sealed class ExpandedVmHeap
         }
     }
 
-    // Host-only until the reserve syscall is introduced. Null denotes success.
+    // HRESERVE validates the packed handle before entry. Null denotes success.
     internal TernaryVmTrap? ReserveArray(ExpandedVmHandle handle, long minimum, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;

@@ -23,9 +23,9 @@ The first implementation uses a separate contiguous destination while
 keeping the source live. This gives deterministic failure behavior at the
 cost of temporary space. Adjacent extension and shrink are separate work.
 
-## Proposed E3B interface
+## E3B interface
 
-`mem.reserve %buffer,%minimum` has no result. Evaluate the integer minimum
+The proposed R4 operation `mem.reserve %buffer,%minimum` has no result. Evaluate the integer minimum
 once. Admit the same proven single-word count forms as allocation on v5.
 Reject unsupported backends and widths before emission, even in dead blocks.
 Use the existing scalar array subset. Treat reserve as a mutating use in
@@ -33,8 +33,8 @@ validation, liveness and reclamation. It publishes no new reference. Release
 an eligible last-use handle only after success. Block-carried aliases retain
 the current conservative treatment.
 
-Propose SYS 13 selector **3651** for array reserve. E2 rejects it. E3B must
-explicitly update the v5 service contract and tests. Keep 3650 invalid as
+E3B-R3 implements SYS 13 selector **3651** (HRESERVE) in expanded v5.
+Selector 3650 stays invalid as
 required by ExpandedVmHeapServiceTests and ExpandedVmMemoryIsolationTests.
 Versions 1–4 and selectors 3646–3649 retain their meanings.
 
@@ -185,8 +185,7 @@ or page mapping changes.
 
 The internal ExpandedVmHeap.ReserveArray method accepts a decoded handle,
 a signed minimum capacity and an expected positive scalar tag. It returns
-null for success or a guest trap reason for rejection. The v5 dispatcher
-and TIR do not expose this method yet.
+null for success or a guest trap reason for rejection. R3 exposes the method to guest assembly. TIR lowering remains pending.
 
 The heap validates the original header and reserves a disjoint logical
 range through R1. ArrayWrites enumerates the three header stores followed

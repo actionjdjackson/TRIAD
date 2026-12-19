@@ -275,6 +275,7 @@ public sealed class ExpandedVmMachine
         const int free = allocate + 1;
         const int load = allocate + 2;
         const int store = allocate + 3;
+        const int reserve = 3651; // 3650 remains invalid.
         if (service != 13)
         {
             Fail(TernaryVmTrap.InvalidSystemCall);
@@ -304,6 +305,20 @@ public sealed class ExpandedVmMachine
                 if (!Heap.TryRelease(registers[0]))
                 {
                     Fail(TernaryVmTrap.MemoryBounds);
+                    return;
+                }
+                break;
+            case reserve:
+                if (!Heap.TryGetLiveHandle(registers[0], out var array, out _))
+                {
+                    Fail(TernaryVmTrap.MemoryBounds);
+                    return;
+                }
+                // Check the full signed words before narrowing in the heap.
+                if (Heap.ReserveArray(array, TernaryVmInteger.ToInt64(registers[2]),
+                    TernaryVmInteger.ToInt64(registers[3])) is { } fault)
+                {
+                    Fail(fault);
                     return;
                 }
                 break;
