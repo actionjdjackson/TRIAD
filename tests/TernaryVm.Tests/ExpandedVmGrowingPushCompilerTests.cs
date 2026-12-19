@@ -35,4 +35,40 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         StringAssert.Contains(compilation.TirText, "mem.concat");
         Assert.IsFalse(compilation.TirText.Contains("mem.reserve", StringComparison.Ordinal));
     }
+    [TestMethod]
+    public void AssignmentCopiesRemainIndependent()
+    {
+        CheckSemantics("var a: [ti<12>] = [1,2]; var b: [ti<12>] = a; a.push(3); b.push(9); return a[2] + b[2] * 10;", 93);
+    }
+
+    [TestMethod]
+    public void AssignedPushResultRemainsIndependent()
+    {
+        CheckSemantics("var a: [ti<12>] = [1,2]; var b: [ti<12>] = a.push(3); a.push(4); b.push(9); return a[3] + b[3] * 10;", 94);
+    }
+
+    [TestMethod]
+    public void RepeatedGrowthPreservesIndependentSnapshots()
+    {
+        CheckSemantics("var a: [ti<12>] = []; a.push(1); a.push(2); var b: [ti<12>] = a; a.push(3); a.push(4); a.push(5); b.push(8); return a[4] + b[2] * 10 + b[0];", 86);
+    }
+
+    private static void CheckSemantics(string body, long expected)
+    {
+        string source = $"func main() -> ti<12> {{ {body} }}";
+        var ordinary = TriadCompiler.Compile(source);
+        Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(ordinary.Validated).Number);
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(compilation.Validated).Number);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(compilation.Validated,
+                    expandedV5: true, expandedStaticReclamation: reclaim).Image);
+                Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+                Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            }
+        }
+    }
 }
