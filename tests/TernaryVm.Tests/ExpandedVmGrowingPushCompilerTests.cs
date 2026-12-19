@@ -314,6 +314,58 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         }
     }
 
+    [TestMethod]
+    public void PopOriginalPreservesIndependentCopy()
+    {
+        CheckSemantics("var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = a; let x: ti<12> = a.pop; return x * 100 + a[1] * 10 + b[2];", 323);
+    }
+
+    [TestMethod]
+    public void PopCopyPreservesOriginal()
+    {
+        CheckSemantics("var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = a; let x: ti<12> = b.pop; return x * 100 + b[1] * 10 + a[2];", 323);
+    }
+
+    [TestMethod]
+    public void MultiplePopsPreserveEvaluationOrder()
+    {
+        CheckSemantics("var a: [ti<12>] = [1,2,3]; let x: ti<12> = a.pop * 10 + a.pop; return x * 10 + a[0];", 321);
+    }
+
+    [TestMethod]
+    public void PopAsScalarFunctionArgumentExecutesOnce()
+    {
+        CheckProgram("func twice(x: ti<12>) -> ti<12> { return x + x; } func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; let x: ti<12> = twice(a.pop); return x * 100 + a.pop * 10 + a[0]; }", 621, verifyVm: true);
+    }
+
+    [TestMethod]
+    public void PopInsideConditionalMutatesOnlySelectedArray()
+    {
+        CheckSemantics("var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = [4,5,6]; var n: ti<12> = 2; var x: ti<12> = 0; if (n > 1) { x = a.pop; } else { x = b.pop; } return x * 100 + a[1] * 10 + b[2];", 326);
+    }
+
+    [TestMethod]
+    public void ImportedScalarPopPreservesLocalCopy()
+    {
+        const string source = "import Lib; func main() -> ti<12> { return Lib.value(); }";
+        const string module = "public func value() -> ti<12> { var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = a; let x: ti<12> = a.pop; return x * 100 + a[1] * 10 + b[2]; }";
+        var ordinary = TriadCompiler.Compile(source, "Main.triad", _ => module);
+        Assert.AreEqual(new BigInteger(323), new TirInterpreter().Run(ordinary.Validated).Number);
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy, "Main.triad", _ => module);
+            StringAssert.Contains(compilation.TirText, "mem.pop");
+            Assert.AreEqual(new BigInteger(323), new TirInterpreter().Run(compilation.Validated).Number);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(compilation.Validated,
+                    expandedV5: true, expandedStaticReclamation: reclaim).Image);
+                Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+                Assert.AreEqual(323L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            }
+        }
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
