@@ -35,6 +35,13 @@ public static partial class TriadCompiler
         return new Compiler(text, source) { GrowthPolicy = policy }.Compile(moduleResolver);
     }
 
+    // Experimental adaptive policy; keep fixed-factor research policies unchanged.
+    public static Compilation CompileWithAdaptivePush(string text, string source = "<input>", Func<string,string>? moduleResolver = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new Compiler(text, source) { AdaptivePush = true }.Compile(moduleResolver);
+    }
+
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
     private static bool IsTextLiteral(Token token)=>token.Text.Length>0&&token.Text[0] is '\'' or '"';
     private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
@@ -56,6 +63,7 @@ public static partial class TriadCompiler
     private sealed partial class Compiler
     {
         internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
+        internal bool AdaptivePush { get; init; }
         private readonly string source;
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;

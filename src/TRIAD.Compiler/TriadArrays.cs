@@ -132,6 +132,11 @@ public static partial class TriadCompiler
             var binding=env[e.Name!];string source=binding.Value;
             if(e.Operation=="array-push")
             {
+                if(AdaptivePush && e.Right!.Type is { Kind: "ti", Width: >= 1 and <= 27 })
+                {
+                    Effect(current,$"mem.push.adaptive {source}, {argument}");
+                    return source;
+                }
                 if(GrowthPolicy is { } policy && e.Right!.Type.Kind=="ti")
                 {
                     GrowingPush(source,argument!,policy,ref current);
@@ -145,7 +150,8 @@ public static partial class TriadCompiler
                 string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
                 env[e.Name!]=binding with {Value=combined};return combined;
             }
-            if(GrowthPolicy is not null && e.Operation=="array-pop" && e.Type.Kind=="ti")
+            if(e.Operation=="array-pop" && e.Type.Kind=="ti" &&
+                (GrowthPolicy is not null || (AdaptivePush && e.Type.Width is >= 1 and <= 27)))
                 return Emit(current,e.Type,$"mem.pop {source}");
             string lengthValue=Emit(current,CountType,$"mem.len {source}");
             string count=argument is null?Const(current,CountType,1):e.Right!.Type==CountType?argument:Emit(current,CountType,$"tconvert.checked {argument}");

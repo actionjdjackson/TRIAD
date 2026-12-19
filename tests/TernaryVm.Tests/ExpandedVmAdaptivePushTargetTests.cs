@@ -1,3 +1,4 @@
+using Triad.Language;
 using Triad.TernaryVm;
 using Triad.Tir.Text;
 using Triad.Tir;
@@ -49,5 +50,26 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             "%a: buf<ti<27>> = mem.alloc %n mem.push.adaptive %a,%n ret %n }");
         Assert.ThrowsExactly<NotSupportedException>(() =>
             TernaryVmBackend.Compile(p, enableAdaptivePush: true));
+    }
+    [TestMethod]
+    public void AdaptivePushSourceCompilerOptInAndParity()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(3); a.push(a.pop); return a[0] + a[1] + a[2]; }";
+        var ordinary = TriadCompiler.Compile(source);
+        StringAssert.Contains(ordinary.TirText, "mem.concat");
+        Assert.IsFalse(ordinary.TirText.Contains("mem.push.adaptive", StringComparison.Ordinal));
+        var adaptive = TriadCompiler.CompileWithAdaptivePush(source);
+        StringAssert.Contains(adaptive.TirText, "mem.push.adaptive");
+        StringAssert.Contains(adaptive.TirText, "mem.pop");
+        Assert.AreEqual(new BigInteger(6), new TirInterpreter().Run(adaptive.Validated).Number);
+        foreach (bool reclaim in new[] { false, true })
+        {
+            var artifact = TernaryVmBackend.Compile(adaptive.Validated, expandedV5: true,
+                expandedStaticReclamation: reclaim, enableAdaptivePush: true);
+            var vm = new ExpandedVmMachine(artifact.Image, enableAdaptivePush: true);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(6L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            vm.Heap.ValidateAllocationInvariants();
+        }
     }
 }

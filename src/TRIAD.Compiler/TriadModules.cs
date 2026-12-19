@@ -18,6 +18,13 @@ public static partial class TriadCompiler
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 
+    public static Compilation CompileFileWithAdaptivePush(string path)
+    {
+        string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
+        return CompileWithAdaptivePush(File.ReadAllText(fullPath),fullPath,
+            name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
+    }
+
     private sealed partial class Compiler
     {
         private Compiler? activeModule;
