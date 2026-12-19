@@ -1,16 +1,21 @@
+using Triad.Architecture;
+
 namespace Triad.TernaryVm;
 
 /// <summary>Experimental M1C geometry; not an executable image version.</summary>
 public static class ExpandedVmMemoryProfile
 {
-    public const int WordTrits = 27;
-    public const int AddressTrits = 18;
-    public const int FieldTrits = 6;
-    public const int PageWords = 729;
-    public const int FrameCount = 729;
-    public const int InstalledWords = PageWords * FrameCount;
-    public const int LogicalPages = PageWords * PageWords;
-    public const int LogicalWords = LogicalPages * PageWords;
+    public const int WordTrits = ExpandedMemoryGeometry.WordTrits;
+    public const int AddressTrits = ExpandedMemoryGeometry.AddressTrits;
+    public const int FieldTrits = ExpandedMemoryGeometry.FieldTrits;
+    public const int PageWords = ExpandedMemoryGeometry.PageWords;
+    public const int FrameCount = ExpandedMemoryGeometry.FrameCount;
+    public const int InstalledWords = ExpandedMemoryGeometry.InstalledWords;
+    public const int LogicalPages = ExpandedMemoryGeometry.LogicalPages;
+    public const int LogicalWords = ExpandedMemoryGeometry.LogicalWords;
+
+    public const int ArrayHeaderWords = ExpandedMemoryGeometry.ArrayHeaderWords;
+    public const int MaximumSingleWordArrayCapacity = ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
 
     public static (int Directory, int Page, int Offset) Decode(long address)
     {

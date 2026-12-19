@@ -1,3 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup><ProjectReference Include="../TIR.Text/TIR.Text.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../TRIAD.Architecture/TRIAD.Architecture.csproj" /></ItemGroup>
 </Project>

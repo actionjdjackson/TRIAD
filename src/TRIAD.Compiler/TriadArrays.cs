@@ -1,3 +1,4 @@
+using Triad.Architecture;
 using Triad.Tir;
 
 namespace Triad.Language;
@@ -70,11 +71,9 @@ public static partial class TriadCompiler
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
-        // v5 uses an 18-trit logical address space and a three-word array header.
-        private const int ExpandedArrayMaximum = 387420489 - 3;
         private void GrowingPush(string source, string argument, ArrayGrowthPolicy policy, ref Block current)
         {
-            var growthCountType = TirType.Ti(27);
+            var growthCountType = TirType.Ti(ExpandedMemoryGeometry.WordTrits);
             var (numerator, denominator) = policy switch
             {
                 ArrayGrowthPolicy.ThreeHalves => (3, 2),
@@ -96,7 +95,7 @@ public static partial class TriadCompiler
             string adjust=Const(scale,growthCountType,denominator-1);
             string rounded=Emit(scale,growthCountType,$"tadd.checked {product}, {adjust}");
             string candidate=Emit(scale,growthCountType,$"tdiv.checked {rounded}, {den}");
-            string max=Const(scale,growthCountType,ExpandedArrayMaximum);
+            string max=Const(scale,growthCountType,ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity);
             string limit=Emit(scale,TirType.Trit,$"tcmp3 {candidate}, {max}");
             var normal=NewBlock();var clamp=NewBlock();
             scale.Terminator=$"switch3 {limit}, {normal.Name}, {normal.Name}, {clamp.Name}";

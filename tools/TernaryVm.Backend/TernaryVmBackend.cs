@@ -469,7 +469,7 @@ public static class TernaryVmBackend
                 Line("BRN r3, buffer_size_error");
                 Line("CMP r2, r3, r0"); Line("BRP r2, buffer_size_error");
             }
-            Line($"LI r2, {ExpandedVmMemoryProfile.LogicalWords - 3}");
+            Line($"LI r2, {ExpandedVmMemoryProfile.MaximumSingleWordArrayCapacity}");
             Line("CMP r2, r0, r2"); Line("BRP r2, buffer_memory_error");
             Line("ADDI r0, r0, 3"); CompactCall(3646);
             LoadRaw(length, 3); Line("LI r2, 0"); CompactCall(3649);
@@ -541,7 +541,7 @@ public static class TernaryVmBackend
                 Line("LI r2, 1"); CompactCall(3648);
                 Line("BRN r3, buffer_size_error");
                 Line("CMP r2, r4, r3"); Line("BRP r2, buffer_size_error");
-                Line($"LI r2, {ExpandedVmMemoryProfile.LogicalWords - 3}");
+                Line($"LI r2, {ExpandedVmMemoryProfile.MaximumSingleWordArrayCapacity}");
                 Line("CMP r2, r3, r2"); Line("BRP r2, buffer_memory_error");
                 Line("ADDI r0, r3, 3"); CompactCall(3646); Line("MOV r6, r0");
                 for (int offset = 0; offset < 3; offset++)

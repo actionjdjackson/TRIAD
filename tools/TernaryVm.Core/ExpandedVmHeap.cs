@@ -6,6 +6,7 @@ namespace Triad.TernaryVm;
 public sealed class ExpandedVmHeap
 {
     private const int Width = ExpandedVmMemoryProfile.PageWords;
+    private const int ArrayHeaderWords = ExpandedVmMemoryProfile.ArrayHeaderWords;
     private static readonly TritNumber Zero = TritNumber.Parse(new string('0', 27));
     private readonly ExpandedVmHandleAllocator handles;
     private readonly ExpandedVmMemory memory;
@@ -121,22 +122,22 @@ public sealed class ExpandedVmHeap
     internal TernaryVmTrap? ReserveArray(ExpandedVmHandle handle, long minimum, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
-        if (words < 3) return TernaryVmTrap.InvalidAllocationSize;
+        if (words < ArrayHeaderWords) return TernaryVmTrap.InvalidAllocationSize;
         long tag = TernaryVmInteger.ToInt64(Read(handle, 2));
         if (expectedTag is < 1 or > 29 || (tag != expectedTag && tag != -expectedTag))
             return TernaryVmTrap.BufferTypeMismatch;
 
         long length = TernaryVmInteger.ToInt64(Read(handle, 0));
         long capacity = TernaryVmInteger.ToInt64(Read(handle, 1));
-        if (capacity != words - 3 || length < 0 || length > capacity || minimum < 0)
+        if (capacity != words - ArrayHeaderWords || length < 0 || length > capacity || minimum < 0)
             return TernaryVmTrap.InvalidAllocationSize;
         if (minimum <= capacity) return null;
         if (tag < 0) return TernaryVmTrap.IndexOutOfBounds;
-        if (minimum > ExpandedVmMemoryProfile.LogicalWords - 3)
+        if (minimum > ExpandedVmMemoryProfile.MaximumSingleWordArrayCapacity)
             return TernaryVmTrap.MemoryLimitExceeded;
 
         int source = handles.Resolve(handle, 0);
-        int newWords = (int)minimum + 3;
+        int newWords = (int)minimum + ArrayHeaderWords;
         if (!handles.TryRelocateForGrowth(handle, newWords, plan => PrepareArray(plan, (int)length)))
             return TernaryVmTrap.MemoryLimitExceeded;
 
@@ -174,11 +175,11 @@ public sealed class ExpandedVmHeap
         ExpandedVmHandleAllocator.GrowthPlan plan, int length)
     {
         yield return (plan.Destination, memory.Read(plan.Source));
-        yield return (plan.Destination + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - 3));
+        yield return (plan.Destination + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - ArrayHeaderWords));
         yield return (plan.Destination + 2, memory.Read(plan.Source + 2));
 
-        int end = plan.Source + 3 + length;
-        for (int start = plan.Source + 3; start < end; )
+        int end = plan.Source + ArrayHeaderWords + length;
+        for (int start = plan.Source + ArrayHeaderWords; start < end; )
         {
             int next = Math.Min(end, (start / Width + 1) * Width);
             if (memory.Lookup(start).State == ExpandedVmPageState.Resident)

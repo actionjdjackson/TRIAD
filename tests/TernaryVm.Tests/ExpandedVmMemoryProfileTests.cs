@@ -15,6 +15,26 @@ public sealed class ExpandedVmMemoryProfileTests
     }
 
     [TestMethod]
+    public void ArrayCapacityMatchesExpandedGeometry()
+    {
+        var profile = typeof(ExpandedVmMemoryProfile);
+
+        int headerWords = (int)profile
+            .GetField(nameof(ExpandedVmMemoryProfile.ArrayHeaderWords))!
+            .GetRawConstantValue()!;
+
+        int maximumCapacity = (int)profile
+            .GetField(nameof(ExpandedVmMemoryProfile.MaximumSingleWordArrayCapacity))!
+            .GetRawConstantValue()!;
+
+        int logicalWords = ExpandedVmMemoryProfile.Encode(728, 728, 728) + 1;
+
+        Assert.AreEqual(3, headerWords);
+        Assert.AreEqual(387420486, maximumCapacity);
+        Assert.AreEqual(logicalWords, maximumCapacity + headerWords);
+    }
+
+    [TestMethod]
     public void AddressBoundariesRoundTrip()
     {
         foreach (int address in new[] { 0, 1, 728, 729, 730, 531440, 531441, 387420488 })
