@@ -109,10 +109,10 @@ public sealed class ExpandedVmMachineTests
     [TestMethod]
     public void UnsupportedValidInstructionStopsWithoutLegacyFallback()
     {
-        var vm = new ExpandedVmMachine(new TernaryVmImage([Encode(TernaryVmOpcode.Add), Halt], version: 5));
+        var vm = new ExpandedVmMachine(new TernaryVmImage([TernaryVmInstructionCodec.Encode(new(TernaryVmOpcode.Field, FieldFunction: TernaryVmFieldFunction.Extract, FieldWidth: 1)), Halt], version: 5));
         Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(2));
         Assert.AreEqual(TernaryVmTrap.InvalidOpcode, vm.Trap);
-        Assert.AreEqual(TernaryVmOpcode.Add, vm.UnsupportedOpcode);
+        Assert.AreEqual(TernaryVmOpcode.Field, vm.UnsupportedOpcode);
         Assert.AreEqual(0, vm.ProgramCounter);
         Assert.AreEqual(1L, vm.MachineSteps);
     }

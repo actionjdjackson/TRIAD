@@ -146,6 +146,45 @@ public sealed class ExpandedVmMachine
                 registers[op.Destination] = TernaryVmInteger.FromInt64(op.Immediate);
                 ProgramCounter++;
                 return;
+            case TernaryVmOpcode.Move:
+                registers[op.Destination] = registers[op.SourceA];
+                ProgramCounter++;
+                return;
+            case TernaryVmOpcode.Add:
+            case TernaryVmOpcode.AddImmediate:
+            case TernaryVmOpcode.Subtract:
+            case TernaryVmOpcode.Negate:
+            case TernaryVmOpcode.Multiply:
+            case TernaryVmOpcode.Divide:
+            case TernaryVmOpcode.Remainder:
+            case TernaryVmOpcode.MultiplyByThree:
+            case TernaryVmOpcode.Compare:
+                ExecuteScalar(op);
+                return;
+            case TernaryVmOpcode.CheckWidth:
+                if (op.Immediate is < 1 or > TernaryVmInteger.WordWidth)
+                {
+                    Fail(TernaryVmTrap.InvalidEncoding);
+                    return;
+                }
+                long bound = TernaryVmInteger.MaximumForWidth((int)op.Immediate);
+                long checkedValue = TernaryVmInteger.ToInt64(registers[op.Destination]);
+                if (checkedValue < -bound || checkedValue > bound)
+                    Fail(TernaryVmTrap.ArithmeticOverflow);
+                else ProgramCounter++;
+                return;
+            case TernaryVmOpcode.Trap:
+                Fail(op.Immediate switch
+                {
+                    1 => TernaryVmTrap.ExplicitTrap,
+                    2 => TernaryVmTrap.TirInstructionLimit,
+                    10 => TernaryVmTrap.InvalidAllocationSize,
+                    11 => TernaryVmTrap.MemoryLimitExceeded,
+                    12 => TernaryVmTrap.IndexOutOfBounds,
+                    13 => TernaryVmTrap.BufferTypeMismatch,
+                    _ => TernaryVmTrap.InvalidEncoding
+                });
+                return;
             case TernaryVmOpcode.SystemCall:
                 SystemCall(op.Immediate);
                 return;
@@ -189,6 +228,45 @@ public sealed class ExpandedVmMachine
                 Fail(TernaryVmTrap.InvalidOpcode);
                 return;
         }
+    }
+
+    private void ExecuteScalar(TernaryVmInstruction op)
+    {
+        var left = registers[op.SourceA];
+        var right = registers[op.SourceB];
+        AluOutcome outcome = op.Opcode switch
+        {
+            TernaryVmOpcode.Add => BalancedTernaryAlu.Run(AluOperation.Add, left, right),
+            TernaryVmOpcode.AddImmediate => BalancedTernaryAlu.Run(AluOperation.Add, left, TernaryVmInteger.FromInt64(op.Immediate)),
+            TernaryVmOpcode.Subtract => BalancedTernaryAlu.Run(AluOperation.Subtract, left, right),
+            TernaryVmOpcode.Negate => BalancedTernaryAlu.Run(AluOperation.Negate, left),
+            TernaryVmOpcode.Multiply => BalancedTernaryAlu.Run(AluOperation.Multiply, left, right),
+            TernaryVmOpcode.Divide => BalancedTernaryAlu.Run(AluOperation.Divide, left, right),
+            TernaryVmOpcode.Remainder => BalancedTernaryAlu.Run(AluOperation.Remainder, left, right),
+            TernaryVmOpcode.MultiplyByThree => BalancedTernaryAlu.Run(AluOperation.Multiply, left, TernaryVmInteger.FromInt64(3)),
+            TernaryVmOpcode.Compare => BalancedTernaryAlu.Run(AluOperation.Compare, left, right),
+            _ => throw new InvalidOperationException("Unexpected scalar opcode.")
+        };
+        switch (outcome)
+        {
+            case IntegerOutcome result:
+                registers[op.Destination] = result.Value;
+                break;
+            case TritOutcome comparison:
+                registers[op.Destination] = TernaryVmInteger.FromInt64(comparison.Value);
+                break;
+            case TrapOutcome failure:
+                Fail(failure.Trap switch
+                {
+                    AluTrap.Overflow => TernaryVmTrap.ArithmeticOverflow,
+                    AluTrap.DivideByZero => TernaryVmTrap.DivideByZero,
+                    _ => throw new ArgumentOutOfRangeException(nameof(failure))
+                });
+                return;
+            default:
+                throw new InvalidOperationException("Unexpected scalar ALU outcome.");
+        }
+        ProgramCounter++;
     }
 
     private void SystemCall(long service)
