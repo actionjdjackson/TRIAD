@@ -9,11 +9,16 @@ using Triad.TernaryVm;
 const long TirInstructionBudget = 10_000_000;
 const long VmInstructionBudget = 100_000_000;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard"))
-    throw new ArgumentException("Usage: pilot|standard OUTPUT_DIRECTORY GIT_REVISION");
+if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard" && args[0] != "pressure"))
+    throw new ArgumentException("Usage: pilot|standard|pressure OUTPUT_DIRECTORY GIT_REVISION");
 string output = Path.GetFullPath(args[1]);
 if (Directory.Exists(output)) throw new IOException("Output directory already exists.");
 Directory.CreateDirectory(output);
+if (args[0] == "pressure")
+{
+    RunPressure(output, args[2]);
+    return;
+}
 int[] sizes = args[0] == "pilot" ? [243, 729, 730] : [243, 726, 729, 730, 1024, 2187, 2188, 4096, 6561, 10000];
 string[] workloads = ["dense", "zero", "sparse", "oscillate", "burst"];
 var rows = new List<Result>();
@@ -137,6 +142,92 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
     File.WriteAllText(Path.Combine(output, "results.json"), JsonSerializer.Serialize(rows, options));
     Console.WriteLine($"{workload}/{n}/{policy}: verified ({rows.Count})");
 }
+// Separate deterministic experiment; no host timing comparisons with padded images.
+static void RunPressure(string output, string revision)
+{
+    const long tirBudget = 10_000_000, vmBudget = 100_000_000;
+    int[] targets = [726, 729, 730, 2187, 2188, 10000];
+    string[] distributions = ["dense", "sparse", "zero"];
+    var options = new JsonSerializerOptions { WriteIndented = true };
+    File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new
+    {
+        revision, mode = "pressure", schemaVersion = 1, targets, distributions,
+        tirBudget, vmBudget, staticReclamation = false,
+        pageWords = ExpandedVmMemoryProfile.PageWords, totalFrames = ExpandedVmMemoryProfile.FrameCount,
+        method = "Unreachable HALT padding; ascending exhaustive budgets through first success; available frames include stack and heap"
+    }, options));
+    var rows = new List<PressureResult>();
+    var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
+    foreach (int n in targets)
+    foreach (string workload in distributions)
+    foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+    {
+        long Value(int i) => workload == "zero" ? 0 : workload == "sparse" ? (i % 729 == 0 ? 1 : 0) : i + 1;
+        string push = workload == "sparse" ? "if (i % 729 == 0) { a.push(1); } else { a.push(0); }" : workload == "zero" ? "a.push(0);" : "a.push(i + 1);";
+        string source = $"func main() -> ti<27> {{ var a: [ti<27>] = []; var i: ti<27> = 0; var sum: ti<27> = 0; while (i < {n}) {{ {push} i = i + 1; }} i = 0; while (i < {n}) {{ sum = sum + (i + 1) * a[i]; i = i + 1; }} return sum; }}";
+        var image = TernaryVmBackend.Compile(TriadCompiler.CompileWithGrowingPush(source, policy).Validated,
+            maxInstructions: tirBudget, expandedV5: true, expandedStaticReclamation: false).Image;
+        long expected = Enumerable.Range(0, n).Sum(i => (i + 1L) * Value(i));
+        int Next(int c) => c == 0 ? 1 : policy switch
+        {
+            ArrayGrowthPolicy.ThreeHalves => (3 * c + 1) / 2,
+            ArrayGrowthPolicy.Double => 2 * c,
+            _ => 3 * c
+        };
+        int finalCapacity = 0;
+        while (finalCapacity < n) finalCapacity = Next(finalCapacity);
+        var control = new ExpandedVmMachine(image, profileGrowth: true);
+        if (control.Run(vmBudget) != TernaryVmStopReason.Halted || DecodeWord(control.Snapshot().Registers[0]) != expected)
+            throw new InvalidOperationException("Unconstrained control failed.");
+        int upper = control.GrowthMetrics!.PeakAllocatedFrames - control.Snapshot().ImageFrames;
+        bool success = false;
+        for (int budget = 0; budget <= upper + 2; budget++)
+        {
+            int words = (ExpandedVmMemoryProfile.FrameCount - budget) * ExpandedVmMemoryProfile.PageWords;
+            var padded = new TernaryVmImage(image.Words.Concat(Enumerable.Repeat(halt, words - image.Words.Count)), image.EntryPoint, 5);
+            var vm = new ExpandedVmMachine(padded, profileGrowth: true);
+            if (vm.Snapshot().FreeFrames != budget) throw new InvalidOperationException("Frame budget mismatch.");
+            var stop = vm.Run(vmBudget);
+            var snapshot = vm.Snapshot();
+            var metrics = vm.GrowthMetrics!;
+            success = stop == TernaryVmStopReason.Halted;
+            if (!success && (stop != TernaryVmStopReason.Trapped || vm.Trap != TernaryVmTrap.MemoryLimitExceeded))
+                throw new InvalidOperationException($"Unexpected stop: {workload}/{n}/{policy}/{budget}: {stop}/{vm.Trap}");
+            long? length = null, capacity = null;
+            string check = "not-applicable";
+            long selector = DecodeWord(snapshot.Registers[5]);
+            var handle = new ExpandedVmHandle(1, 1);
+            // Only inspect fully initialized arrays on successful execution or faults in their mutation services.
+            bool mutationFault = !success && (selector == 3651 || selector == 3649) &&
+                vm.Heap.TryGetLiveHandle(snapshot.Registers[0], out var faultHandle, out _) && faultHandle == handle;
+            if (success || mutationFault)
+            {
+                long tag = DecodeWord(vm.Heap.Read(handle, 2));
+                if (success || tag == 27)
+                {
+                    long len = DecodeWord(vm.Heap.Read(handle, 0));
+                    long cap = DecodeWord(vm.Heap.Read(handle, 1));
+                    int model = 0;
+                    for (long k = 0; k < metrics.Relocations; k++) model = Next(model);
+                    if (len < 0 || len > n || cap != model || len > cap || tag != 27 || vm.Heap.LiveCount != 2 || vm.Heap.LiveWords != cap + 6)
+                        throw new InvalidOperationException("Pressure heap metadata mismatch.");
+                    for (int i = 0; i < len; i++)
+                        if (DecodeWord(vm.Heap.Read(handle, i + 3)) != Value(i)) throw new InvalidOperationException("Pressure payload mismatch.");
+                    length = len; capacity = cap; check = "prefix-and-capacity-verified";
+                    if (success && (len != n || cap != finalCapacity || DecodeWord(snapshot.Registers[0]) != expected))
+                        throw new InvalidOperationException("Pressure result mismatch.");
+                }
+            }
+            rows.Add(new(workload, n, policy.ToString(), budget, success, vm.Trap?.ToString(), selector,
+                snapshot.AccessFault?.ToString(), snapshot.MachineSteps, snapshot.FreeFrames, snapshot.HeapFrames,
+                length, capacity, check, metrics));
+            File.WriteAllText(Path.Combine(output, "pressure.json"), JsonSerializer.Serialize(rows, options));
+            if (success) { Console.WriteLine($"{workload}/{n}/{policy}: minimum {budget} frames"); break; }
+        }
+        if (!success) throw new InvalidOperationException($"No successful budget: {workload}/{n}/{policy}");
+    }
+}
+
 // Decode the public balanced-trit representation without relying on VM internals.
 static long DecodeWord(TritNumber word)
 {
@@ -147,3 +238,5 @@ static long DecodeWord(TritNumber word)
 }
 
 record Result(string Workload, int Target, string Policy, int FinalLength, int ModelCapacity, long MeasuredCapacity, long Checksum, long Steps, ExpandedVmGrowthMetrics Metrics, int FinalHeapFrames, double[] TrialsMs, double MedianMs, double MinMs, double MaxMs, double MedianAbsoluteDeviationMs);
+
+record PressureResult(string Workload, int Target, string Policy, int AvailableFrames, bool Success, string? Trap, long Selector, string? AccessFault, long Steps, int FreeFrames, int HeapFrames, long? Length, long? Capacity, string Verification, ExpandedVmGrowthMetrics Metrics);
