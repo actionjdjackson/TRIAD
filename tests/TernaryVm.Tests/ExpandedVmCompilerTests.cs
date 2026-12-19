@@ -72,6 +72,61 @@ public sealed class ExpandedVmCompilerTests
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p));
     }
 
+    private static ValidatedProgram Rotation(int count, int visits, int observed, bool reverse)
+    {
+        string defs = string.Join(" ", Enumerable.Range(0,count).Select(i=>$"%v{i}: ti<12> = const {i+1}"));
+        string args = string.Join(",", Enumerable.Range(0,count).Select(i=>$"%v{i}"));
+        string pars = string.Join(",", Enumerable.Range(0,count).Select(i=>$"%p{i}: ti<12>"));
+        string rotated = string.Join(",", Enumerable.Range(0,count).Select(i=>$"%p{(i+(reverse ? count-1 : 1))%count}"));
+        return TirParser.ParseAndValidate($"func @f() -> ti<12> {{ entry: {defs} %n: ti<12> = const {visits} %one: ti<12> = const 1 %zero: ti<12> = const 0 br loop({args},%n) loop({pars},%left: ti<12>): %c: trit = tcmp3 %left,%zero switch3 %c,done,done,body body: %next: ti<12> = tsub.checked %left,%one br loop({rotated},%next) done: br result(%p{observed},%p{observed}) result(%a: ti<12>,%b: ti<12>): %sum: ti<12> = tadd.checked %a,%b ret %sum }}");
+    }
+
+    [TestMethod]
+    public void CyclicBackedgesPreserveEveryHomeAndDuplicateArguments()
+    {
+        foreach (int count in new[] { 2, 3, 20 })
+        foreach (int visits in new[] { 0, 1, count, count+3 })
+        foreach (bool reverse in new[] { false, true })
+        foreach (int observed in Enumerable.Range(0,count))
+        {
+            var p = Rotation(count, visits, observed, reverse);
+            int shift = visits % count;
+            int expected = 2 * (1 + (observed + (reverse ? count-shift : shift)) % count);
+            Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(p, 1000).Number);
+            Compare(p);
+        }
+    }
+
+    [TestMethod]
+    public void MultiPageSpillFrameSurvivesInstructionBudgetResumption()
+    {
+        const int count = 400;
+        var p = Rotation(count, 3, count-2, false);
+        var artifact = TernaryVmBackend.Compile(p, expandedV5: true);
+        Assert.IsGreaterThan(ExpandedVmMemoryProfile.PageWords, artifact.StackWords);
+        StringAssert.Contains(artifact.Assembly, "STSP");
+        StringAssert.Contains(artifact.Assembly, "LDSP");
+        Compare(p, legacy: false);
+        var machine = new ExpandedVmMachine(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)));
+        int peak = 0;
+        TernaryVmStopReason stop = TernaryVmStopReason.VmInstructionLimit;
+        for (int i = 0; i < 2000 && stop == TernaryVmStopReason.VmInstructionLimit; i++)
+        {
+            stop = machine.Run(100);
+            var snapshot = machine.Snapshot();
+            peak = Math.Max(peak, snapshot.StackFrames);
+            Assert.IsNull(snapshot.AccessFault);
+            Assert.IsNull(snapshot.Trap);
+        }
+        Assert.AreEqual(TernaryVmStopReason.Halted, stop);
+        Assert.IsGreaterThan(1, peak);
+        var final = machine.Snapshot();
+        Assert.AreEqual(4L, TernaryVmInteger.ToInt64(final.Registers[0]));
+        Assert.AreEqual(final.Layout.StackBase, final.StackPointer);
+        Assert.AreEqual(0, final.StackFrames);
+        Assert.AreEqual(0, final.StackPages);
+    }
+
     [TestMethod]
     public void UnsupportedTypesOperationsAndProfilesAreRejected()
     {
