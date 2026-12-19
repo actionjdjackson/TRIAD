@@ -3,9 +3,12 @@ using System.Collections.Frozen;
 namespace Triad.Tir;
 
 public sealed record ProtectedArrayLifetime(string Allocation, string Block, int DefinitionIndex,
-    int? ReleaseAfterInstruction, string Reason);
+    int? ReleaseAfterInstruction, string Reason)
+{
+    public string ReleaseBlock { get; init; } = Block;
+}
 
-/// <summary>Conservative local reclamation candidates; never emits releases.</summary>
+/// <summary>Conservative reclamation candidates; never emits releases.</summary>
 public static class ProtectedArrayLifetimeAnalysis
 {
     public static IReadOnlyDictionary<string, ProtectedArrayLifetime> Analyze(ValidatedProgram validated)
@@ -45,7 +48,29 @@ public static class ProtectedArrayLifetimeAnalysis
                     }
                     if (reason == "local-last-use") release = last;
                 }
-                result.Add(name, new(name, label, i, release, reason));
+                var candidate = new ProtectedArrayLifetime(name, label, i, release, reason);
+                // Growing push splits direct uses across blocks without forwarding
+                // the handle. Admit only a unique instruction-level last use;
+                // paths that bypass it remain conservatively unreclaimed.
+                if (release is null && (reason is "live-transfer-or-alias" or "cross-block-use") &&
+                    (element.Kind == "ti" && element.Width <= 27 || element == TirType.Trit || element == TirType.Bool) &&
+                    !ownership.AliasInputs.Values.Any(a => a.Contains(name)) &&
+                    !ownership.Blocks.Values.Any(b => b.ReturnedReference == name ||
+                        b.Edges.Any(e => e.Arguments.Contains(name))))
+                {
+                    var uses = program.Blocks.SelectMany(b => b.Value.Instructions
+                        .Select((instruction, index) => (Block: b.Key, Index: index, Op: instruction)))
+                        .Where(u => OwnershipAnalysis.Uses(u.Op).Contains(name)).ToArray();
+                    if (uses.Any(u => u.Op is ReserveOp) && uses.All(u => u.Op is
+                        LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or ReserveOp or PopOp or BufferCopyOp))
+                    {
+                        var last = uses.Where(u => ownership.Blocks[u.Block].Instructions[u.Index].LastUses.Contains(name)).ToArray();
+                        if (last.Length == 1)
+                            candidate = candidate with { ReleaseBlock = last[0].Block,
+                                ReleaseAfterInstruction = last[0].Index, Reason = "direct-cross-block-last-use" };
+                    }
+                }
+                result.Add(name, candidate);
             }
         }
         return result.ToFrozenDictionary(StringComparer.Ordinal);

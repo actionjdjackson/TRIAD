@@ -215,7 +215,7 @@ public static class TernaryVmBackend
         var releases = expandedStaticReclamation
             ? ProtectedArrayLifetimeAnalysis.Analyze(validated).Values
                 .Where(a => a.ReleaseAfterInstruction.HasValue)
-                .ToLookup(a => (a.Block, a.ReleaseAfterInstruction.GetValueOrDefault()))
+                .ToLookup(a => (a.ReleaseBlock, a.ReleaseAfterInstruction.GetValueOrDefault()))
             : null;
         var labels = program.Blocks.Keys.Select((n, i) => (n, label: "block" + i))
             .ToDictionary(p => p.n, p => p.label, StringComparer.Ordinal);

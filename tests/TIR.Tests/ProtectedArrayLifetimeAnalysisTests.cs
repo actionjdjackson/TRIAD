@@ -47,4 +47,33 @@ public sealed class ProtectedArrayLifetimeAnalysisTests
         Assert.IsNull(r["a"].ReleaseAfterInstruction);
         Assert.AreEqual<int?>(1, r["local"].ReleaseAfterInstruction);
     }
+    [TestMethod]
+    public void DirectGrowingArrayAcrossBlocksHasReleaseAtLastUse()
+    {
+        var r = Analyze(("entry", new([], [One(), new AllocOp("a", B, "n")], new Branch(new("grow")))),
+            ("grow", new([], [new ReserveOp("a", "n")], new Branch(new("read")))),
+            ("read", new([], [new LengthOp("len", I, "a")], new ReturnVoid())));
+        Assert.AreEqual("entry", r["a"].Block);
+        Assert.AreEqual("read", r["a"].ReleaseBlock);
+        Assert.AreEqual<int?>(0, r["a"].ReleaseAfterInstruction);
+    }
+
+    [TestMethod]
+    public void GrowingArrayLiveAcrossBackedgeIsRetained()
+    {
+        var r = Analyze(("entry", new([], [One(), new AllocOp("a", B, "n")], new Branch(new("loop")))),
+            ("loop", new([], [new ReserveOp("a", "n"), new LengthOp("len", I, "a"),
+                new Cmp3Op("c", "n", "len")], new Switch3("c", new("exit"), new("exit"), new("loop")))),
+            ("exit", new([], [], new ReturnVoid())));
+        Assert.IsNull(r["a"].ReleaseAfterInstruction);
+    }
+
+    [TestMethod]
+    public void GrowingArrayTransferredThroughBlockParameterIsRetained()
+    {
+        var r = Analyze(("entry", new([], [One(), new AllocOp("a", B, "n"), new ReserveOp("a", "n")],
+                new Branch(new("read", "a")))),
+            ("read", new([new("x", B)], [new LengthOp("len", I, "x")], new ReturnVoid())));
+        Assert.IsNull(r["a"].ReleaseAfterInstruction);
+    }
 }

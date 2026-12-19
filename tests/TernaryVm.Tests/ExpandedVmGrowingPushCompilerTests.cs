@@ -227,6 +227,31 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             _ => throw new InvalidOperationException("Resolver must not run.")));
     }
 
+    [TestMethod]
+    public void GrowingPushAcrossEverySupportedIntegerWidth()
+    {
+        for (int width = 1; width <= 27; width++)
+        {
+            string source = $"func main() -> ti<{width}> {{ var a: [ti<{width}>] = []; a.push(-1); a.push(0); a.push(1); a.push(-1); return a[3]; }}";
+            CheckProgram(source, -1, verifyVm: true);
+        }
+    }
+
+    [TestMethod]
+    public void GrowingPushReclaimsLoopLocalArrays()
+    {
+        const string source = "func main() -> ti<12> { var i: ti<12> = 0; var sum: ti<12> = 0; while (i < 8) { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); sum = sum + a[2]; i = i + 1; } return sum; }";
+        CheckProgram(source, 24, verifyVm: true);
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(compilation.Validated,
+                expandedV5: true, expandedStaticReclamation: true).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(0, vm.Heap.LiveCount);
+        }
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);

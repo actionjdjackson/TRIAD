@@ -71,8 +71,10 @@ Floating-point roadmap: `float` aliases tf<18,9>; `floatp` aliases tf<21,6>; `fl
 Expanded v5 defaults to retention. The backend option `expandedStaticReclamation: true`
 (or CLI `--expanded-v5 --expanded-static-reclamation`) emits HFREE after the
 instruction result has been stored, for locally proven candidates from
-`ProtectedArrayLifetimeAnalysis`. Cross-block and uncertain references remain
-retained. No array header or instruction encoding changes are required.
+`ProtectedArrayLifetimeAnalysis`. R4D3-fix1 extends candidates to direct cross-block scalar array uses involving
+reservation, when no handle is transferred or aliased and exactly one instruction
+is a proven last use. Paths bypassing that instruction may retain the allocation.
+Other cross-block and uncertain references remain retained. No array header or instruction encoding changes are required.
 Reclamation adds VM instructions but does not consume additional TIR steps.
 Allocation failures and machine-step exhaustion may differ between policies;
 terminal traps do not guarantee cleanup. This is not a general garbage collector.
