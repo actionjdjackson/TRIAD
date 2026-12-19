@@ -43,6 +43,9 @@ public sealed class ExpandedVmHandleAllocator
     private bool preparingGrowth;
     public int LiveCount => live.Count;
     public int LiveWords => logical.LiveWords;
+    internal int LogicalFreeWords => logical.FreeWords;
+    internal int LargestFreeExtent => logical.LargestFreeExtent;
+    internal int LogicalStart => logical.Start;
     public int RetiredCount { get; private set; }
     public ExpandedVmHandleAllocator(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords,
         int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration)

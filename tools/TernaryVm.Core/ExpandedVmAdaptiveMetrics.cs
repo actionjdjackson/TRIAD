@@ -3,6 +3,10 @@ namespace Triad.TernaryVm;
 /// <summary>Optional host diagnostics for adaptive integer pushes, schema 1.</summary>
 internal sealed class ExpandedVmAdaptiveMetrics
 {
+    // Opt-in snapshot of the most recent growth, before any candidate is staged.
+    internal bool CaptureLayout { get; set; }
+    internal string? BeforeGrowthLayout { get; set; }
+    internal int BeforeGrowthLargestFreeExtent { get; set; }
     public long Attempts { get; internal set; }
     public long Failures { get; internal set; }
     public long SpareSuccesses { get; internal set; }

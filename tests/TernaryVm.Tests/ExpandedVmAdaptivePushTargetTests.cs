@@ -177,7 +177,7 @@ public sealed class ExpandedVmAdaptivePushTargetTests
                 int heapStart = ((artifact.Image.Words.Count + page - 1) / page) * page;
                 var vm = new ExpandedVmMachine(artifact.Image, stackLimit: heapStart + 2 * page,
                     enableAdaptivePush: true);
-                vm.Heap.AdaptiveMetrics = new();
+                vm.Heap.AdaptiveMetrics = new() { CaptureLayout = true };
                 var stop = vm.Run(1000000);
                 var m = vm.Heap.AdaptiveMetrics!;
                 int expectedRejects = reclaim
@@ -187,6 +187,16 @@ public sealed class ExpandedVmAdaptivePushTargetTests
                     $"capacity={capacity}, reclaim={reclaim}, " +
                     $"rejects={m.LogicalRejects}, stop={stop}, " +
                     $"growths={m.GrowthSuccesses}, failures={m.Failures}");
+                Console.WriteLine(m.BeforeGrowthLayout);
+                Console.WriteLine($"candidates={m.Candidates}, stagingRejects={m.StagingRejects}, " +
+                    $"appendRejects={m.AppendRejects}, triple={m.Triple}, double={m.Double}, " +
+                    $"threeHalves={m.ThreeHalves}");
+                Assert.IsNotNull(m.BeforeGrowthLayout);
+                int predictedRejects = ExpandedVmHeap.AdaptiveCandidates(capacity)
+                    .TakeWhile(c => c.Capacity + ExpandedVmMemoryProfile.ArrayHeaderWords >
+                        m.BeforeGrowthLargestFreeExtent).Count();
+                Assert.AreEqual((long)predictedRejects, m.LogicalRejects,
+                    $"Extent model: capacity={capacity}, reclaim={reclaim}");
                 Assert.AreEqual((long)expectedRejects, m.LogicalRejects,
                     $"capacity={capacity}, reclaim={reclaim}");
                 Assert.AreEqual(1L, m.Attempts);

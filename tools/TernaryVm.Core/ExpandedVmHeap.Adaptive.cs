@@ -93,6 +93,20 @@ public sealed partial class ExpandedVmHeap
     private bool TryGrowForAppend(ExpandedVmHandle handle, int source, int capacity)
     {
         var counters = AdaptiveMetrics;
+        if (counters is { CaptureLayout: true })
+        {
+            counters.BeforeGrowthLargestFreeExtent = handles.LargestFreeExtent;
+            var extents = sizes.Select(e => (Address: handles.Resolve(e.Key, 0), Words: e.Value))
+                .OrderBy(e => e.Address);
+            counters.BeforeGrowthLayout =
+                $"sourceOffset={source - handles.LogicalStart}, liveWords={LiveWords}, " +
+                $"freeWords={handles.LogicalFreeWords}, largestFree={handles.LargestFreeExtent}, " +
+                $"residentHeapPages={ResidentPages}, freeFrames={FreeFrames}, " +
+                "liveExtents=" + string.Join(";", extents.Select(e =>
+                    $"{e.Address - handles.LogicalStart}:{e.Words}")) +
+                ", heapPages=" + string.Join(";", owners.Keys.OrderBy(p => p).Select(p =>
+                    $"{p}:{memory.Lookup(p * Width).State}"));
+        }
         foreach (var (next, factor) in AdaptiveCandidates(capacity))
         {
             if (counters != null) counters.Candidates++;
