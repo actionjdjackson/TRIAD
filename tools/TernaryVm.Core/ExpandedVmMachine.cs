@@ -50,6 +50,7 @@ public sealed class ExpandedVmMachine
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private readonly ExpandedVmMemory memory = new();
+    private readonly bool enableAdaptivePush;
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
@@ -65,9 +66,11 @@ public sealed class ExpandedVmMachine
 
     public ExpandedVmMachine(TernaryVmImage image,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit,
-        int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false)
+        int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false,
+        bool enableAdaptivePush = false)
     {
         ArgumentNullException.ThrowIfNull(image);
+        this.enableAdaptivePush = enableAdaptivePush;
         if (image.Version != 5)
             throw new ArgumentException("Expected a TRIADVM 5 image.", nameof(image));
 
@@ -329,6 +332,19 @@ public sealed class ExpandedVmMachine
                 {
                     if (GrowthMetrics is { } failed) failed.Failures++;
                     Fail(fault);
+                    return;
+                }
+                break;
+            case 3653 when enableAdaptivePush:
+                if (!Heap.TryGetLiveHandle(registers[0], out var adaptiveArray, out _))
+                {
+                    Fail(TernaryVmTrap.MemoryBounds);
+                    return;
+                }
+                if (Heap.PushAdaptive(adaptiveArray, TernaryVmInteger.ToInt64(registers[2]),
+                    TernaryVmInteger.ToInt64(registers[3])) is { } adaptiveFault)
+                {
+                    Fail(adaptiveFault);
                     return;
                 }
                 break;

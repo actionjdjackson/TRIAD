@@ -16,7 +16,7 @@ public sealed class ExpandedVmReserveServiceTests
 
     private static ExpandedVmMachine Ready(string setup, long minimum, long tag = 27,
         long selector = 3651, string tail = "HALT", int budget = 0,
-        int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool profileGrowth = false)
+        int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool profileGrowth = false, bool enableAdaptivePush = false)
     {
         string prefix = setup + $"LI r1, -9\nLI r2, {minimum}\nLI r3, {tag}\nLI r4, 14\n" +
             $"LI r5, {selector}\nLI r6, 16\nLI r7, 17\nLI r8, 18\n";
@@ -30,7 +30,7 @@ public sealed class ExpandedVmReserveServiceTests
             image = new TernaryVmImage(image.Words.Concat(
                 Enumerable.Repeat(halt, words - image.Words.Count)), image.EntryPoint, 5);
         }
-        var vm = new ExpandedVmMachine(image, stackLimit, profileGrowth: profileGrowth);
+        var vm = new ExpandedVmMachine(image, stackLimit, profileGrowth: profileGrowth, enableAdaptivePush: enableAdaptivePush);
         Assert.AreEqual(TernaryVmStopReason.VmInstructionLimit, vm.Run(steps));
         return vm;
     }
@@ -73,6 +73,30 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(count, vm.Heap.LiveCount);
         Assert.AreEqual(words, vm.Heap.LiveWords);
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
+    }
+
+    [TestMethod]
+    public void AdaptivePushGuestServiceIsOptInAndPreservesRegisters()
+    {
+        Fault(Ready(ArraySetup(), 7, selector: 3653), TernaryVmTrap.InvalidSystemCall);
+        var vm = Ready(ArraySetup(), 7, selector: 3653, enableAdaptivePush: true);
+        Success(vm);
+        Assert.AreEqual(2L, Read(vm, 0));
+        Assert.AreEqual(3L, Read(vm, 1));
+        Assert.AreEqual(-42L, Read(vm, 3));
+        Assert.AreEqual(7L, Read(vm, 4));
+        vm.Heap.ValidateAllocationInvariants();
+    }
+
+    [TestMethod]
+    public void AdaptivePushGuestServiceRejectsInvalidHandleAndWidth()
+    {
+        Fault(Ready("LI r0, 0\n", 7, selector: 3653, enableAdaptivePush: true),
+            TernaryVmTrap.MemoryBounds);
+        var vm = Ready(ArraySetup(), 7, tag: 28, selector: 3653, enableAdaptivePush: true);
+        Fault(vm, TernaryVmTrap.BufferTypeMismatch);
+        Assert.AreEqual(1L, Read(vm, 0));
+        Assert.AreEqual(-42L, Read(vm, 3));
     }
 
     [TestMethod]
