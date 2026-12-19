@@ -5,7 +5,7 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 internal static class AdaptivePressure
 {
-    public static void Run(string output, string revision, long tirBudget, long vmBudget, bool expanded = false, bool legacyComparison = false)
+    public static void Run(string output, string revision, long tirBudget, long vmBudget, bool expanded = false, bool legacyComparison = false, bool timing = false)
     {
         const int page = ExpandedVmMemoryProfile.PageWords;
         const int frames = ExpandedVmMemoryProfile.FrameCount;
@@ -19,6 +19,9 @@ internal static class AdaptivePressure
         using var log = new StreamWriter(Path.Combine(output, "attempts.jsonl")) { AutoFlush = true };
         var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
         int runs = 0;
+        const int trials = 7;
+        using var timingLog = timing ? new StreamWriter(Path.Combine(output, "timing.jsonl")) { AutoFlush = true } : null;
+        if (timing) File.WriteAllText(Path.Combine(output, "timing-manifest.json"), JsonSerializer.Serialize(new { trials, warmups = 2, runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, os = System.Runtime.InteropServices.RuntimeInformation.OSDescription, architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(), method = "Run only; fresh VM; profiling disabled; rotating policy order per configuration; successful cases only" }));
         foreach (int n in lengths)
         foreach (string workload in workloads)
         {
@@ -42,7 +45,7 @@ internal static class AdaptivePressure
                 foreach (int pages in new[] { center - 1, center, center + 1 })
                 foreach (int budget in new[] { center, center + 1, center + 2 })
                 {
-                    foreach (string policy in policies)
+                    foreach (string policy in policies.Skip(timing ? runs / policies.Length % policies.Length : 0).Concat(policies.Take(timing ? runs / policies.Length % policies.Length : 0)).ToArray())
                     {
                     bool legacy = policy.StartsWith("legacy-", StringComparison.Ordinal);
                     var selectedImage = legacy ? TernaryVmBackend.Compile(
@@ -90,6 +93,25 @@ internal static class AdaptivePressure
                             m.AppendStores != m.SpareSuccesses + m.GrowthSuccesses)) ||
                             (legacy && vm.GrowthMetrics!.Requests != vm.GrowthMetrics.Relocations + vm.GrowthMetrics.NoOps + vm.GrowthMetrics.Failures))
                             throw new InvalidOperationException($"Unexpected result: {workload}/{policy}/{reclaim}/{pages}/{budget}");
+                        if (timing && success)
+                        {
+                            var samples = new double[trials];
+                            for (int trial = -2; trial < trials; trial++)
+                            {
+                                var fresh = new ExpandedVmMachine(padded, stackLimit: (imagePages + pages + 1) * page,
+                                    enableAdaptivePush: !legacy, profileGrowth: false);
+                                if (!legacy && policy != "adaptive") fresh.Heap.ResearchCandidates = Candidates;
+                                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                                var timedStop = fresh.Run(vmBudget);
+                                double ms = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                                var snapshot = fresh.Snapshot();
+                                if (timedStop != stop || ToInt64(snapshot.Registers[0]) != expected || snapshot.MachineSteps != s.MachineSteps)
+                                    throw new InvalidOperationException("Unprofiled execution mismatch.");
+                                fresh.Heap.ValidateAllocationInvariants();
+                                if (trial >= 0) samples[trial] = ms;
+                            }
+                            timingLog!.WriteLine(JsonSerializer.Serialize(new { workload, n, policy, reclaim, pages, budget, samples, medianMs = samples.OrderBy(x => x).ElementAt(trials / 2), s.MachineSteps }));
+                        }
                         runs++;
                     }
                 }
