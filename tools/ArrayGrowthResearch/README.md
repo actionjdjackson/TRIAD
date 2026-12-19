@@ -52,3 +52,33 @@ but no single gap fits. Shortage means even the aggregate is insufficient.
 attempts.jsonl records the control and both probes per configuration. Check
 the failed guest's handle, requested capacity, completed prefix, live words
 and peak against replay. Only complete.json marks a completed run.
+
+# C3D paired static reclamation
+
+Hypothesis before measurement — releasing empty literals can alter placement
+without freeing a physical frame. Loop-local arrays with a proven last use
+should show a clearer reduction. Conservative loop-carried lifetimes may
+remain live. Report regressions as well as savings.
+
+Run with arguments `reclamation FRESH_DIRECTORY REVISION`. Recompile the
+same validated TIR with expanded static reclamation off and on. Reuse all
+90 C3B/C3C cases and add a separate 243-iteration loop-local positive control
+per policy. Keep these three pairs separate when summarizing the matrix.
+
+For each image run a default control and probe physical working frames at
+the measured peak and one frame below via C3B padding. Separately bound
+the logical heap using C3C's stack limit. Start at the rounded peak live
+words including staging, grow the upper bound until success, then bisect.
+First fit preserves the same execution prefix until a request fails.
+Both adjacent logical budgets are executed, including zero if necessary.
+A zero-page heap can reject the initial allocation. Traps must be memory
+limits. No fragmentation attribution is inferred from the trap itself.
+
+attempts.jsonl records every guest run. Successful probes must reproduce
+their control's checksum, steps, live heap, relocation work and normalized
+peaks. Pairs must agree on the expected checksum and relocation work.
+Handle IDs can be reused, so C3D does not inspect released payloads.
+thresholds.csv reports absolute values, one row per setting. Compare
+MinimumFrames (stack plus heap) and MinimumPages (logical heap only)
+separately. ImageFrames and Steps expose code costs. No timings.
+Only complete.json marks a finished experiment.

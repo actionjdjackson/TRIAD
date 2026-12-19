@@ -207,7 +207,7 @@ internal static class InterleavedPressure
         Save("complete.json", new { cases, attempts });
     }
 
-    private static string Source(string workload, int n, int chunk)
+    internal static string Source(string workload, int n, int chunk)
     {
         const string a = "a.push(i + 1); sum = sum + a[i];";
         const string b = "b.push(2 * (i + 1)); sum = sum + b[j]; j = j + 1;";
