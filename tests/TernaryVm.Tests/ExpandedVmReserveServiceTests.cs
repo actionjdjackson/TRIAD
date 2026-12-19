@@ -16,7 +16,7 @@ public sealed class ExpandedVmReserveServiceTests
 
     private static ExpandedVmMachine Ready(string setup, long minimum, long tag = 27,
         long selector = 3651, string tail = "HALT", int budget = 0,
-        int stackLimit = ExpandedVmLayout.DefaultStackLimit)
+        int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool profileGrowth = false)
     {
         string prefix = setup + $"LI r1, -9\nLI r2, {minimum}\nLI r3, {tag}\nLI r4, 14\n" +
             $"LI r5, {selector}\nLI r6, 16\nLI r7, 17\nLI r8, 18\n";
@@ -30,7 +30,7 @@ public sealed class ExpandedVmReserveServiceTests
             image = new TernaryVmImage(image.Words.Concat(
                 Enumerable.Repeat(halt, words - image.Words.Count)), image.EntryPoint, 5);
         }
-        var vm = new ExpandedVmMachine(image, stackLimit);
+        var vm = new ExpandedVmMachine(image, stackLimit, profileGrowth: profileGrowth);
         Assert.AreEqual(TernaryVmStopReason.VmInstructionLimit, vm.Run(steps));
         return vm;
     }
@@ -73,6 +73,32 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(count, vm.Heap.LiveCount);
         Assert.AreEqual(words, vm.Heap.LiveWords);
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
+    }
+
+    [TestMethod]
+    public void GrowthMetricsDistinguishRelocationNoOpAndFailure()
+    {
+        var vm = Ready(ArraySetup(), 4, profileGrowth: true);
+        Success(vm);
+        var metrics = vm.GrowthMetrics!;
+        Assert.AreEqual(1L, metrics.Requests);
+        Assert.AreEqual(1L, metrics.Relocations);
+        Assert.AreEqual(0L, metrics.Failures);
+        Assert.AreEqual(0L, metrics.NoOps);
+        Assert.AreEqual(1L, metrics.LiveElementsRelocated);
+        Assert.AreEqual(2L, metrics.PayloadWordsExamined);
+        Assert.AreEqual(1L, metrics.NonzeroPayloadWordsWritten);
+        Assert.AreEqual(11, metrics.PeakLogicalHeapWords);
+        Assert.AreEqual(7, vm.Heap.LiveWords);
+        var noop = Ready(ArraySetup(), 1, profileGrowth: true);
+        Success(noop);
+        Assert.AreEqual(1L, noop.GrowthMetrics!.NoOps);
+        Assert.AreEqual(0L, noop.GrowthMetrics!.Relocations);
+        var invalid = Ready("LI r0, 0\n", 4, profileGrowth: true);
+        Fault(invalid, TernaryVmTrap.MemoryBounds);
+        Assert.AreEqual(1L, invalid.GrowthMetrics!.Requests);
+        Assert.AreEqual(1L, invalid.GrowthMetrics!.Failures);
+        Assert.IsNull(Ready(ArraySetup(), 4).GrowthMetrics);
     }
 
     [TestMethod]

@@ -12,6 +12,7 @@ public sealed class ExpandedVmHeap
     private readonly ExpandedVmMemory memory;
     private readonly Dictionary<ExpandedVmHandle, int> sizes = new();
     private readonly Dictionary<int, int> owners = new();
+    internal ExpandedVmGrowthMetrics? GrowthMetrics { get; set; }
     public int LiveCount => handles.LiveCount;
     public int LiveWords => handles.LiveWords;
     public int MappedPages => owners.Count;
@@ -39,6 +40,7 @@ public sealed class ExpandedVmHeap
         if (!handles.TryAllocate(words, out handle)) return false;
         AttachRange(handles.Resolve(handle, 0), words);
         sizes.Add(handle, words);
+        GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         return true;
     }
 
@@ -60,6 +62,7 @@ public sealed class ExpandedVmHeap
         int before = memory.ResidentPages;
         if (!memory.TryWrite(address, value)) return false;
         ResidentPages += memory.ResidentPages - before;
+        GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         return true;
     }
 
@@ -131,7 +134,11 @@ public sealed class ExpandedVmHeap
         long capacity = TernaryVmInteger.ToInt64(Read(handle, 1));
         if (capacity != words - ArrayHeaderWords || length < 0 || length > capacity || minimum < 0)
             return TernaryVmTrap.InvalidAllocationSize;
-        if (minimum <= capacity) return null;
+        if (minimum <= capacity)
+        {
+            if (GrowthMetrics is { } metrics) metrics.NoOps++;
+            return null;
+        }
         if (tag < 0) return TernaryVmTrap.IndexOutOfBounds;
         if (minimum > ExpandedVmMemoryProfile.MaximumSingleWordArrayCapacity)
             return TernaryVmTrap.MemoryLimitExceeded;
@@ -151,9 +158,10 @@ public sealed class ExpandedVmHeap
     {
         // Destination addresses increase monotonically, so each page is charged once.
         // Even a zero header store requires a frame. Do not borrow source frames.
+        GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         int remaining = FreeFrames;
         int lastPage = -1;
-        foreach (var (address, _) in ArrayWrites(plan, length))
+        foreach (var (address, _) in ArrayWrites(plan, length, false))
         {
             int page = address / Width;
             if (page == lastPage) continue;
@@ -165,14 +173,20 @@ public sealed class ExpandedVmHeap
         // No guest code runs between passes. The disjoint ranges can share pages.
         AttachRange(plan.Destination, plan.DestinationWords);
         int before = memory.ResidentPages;
-        foreach (var (address, value) in ArrayWrites(plan, length))
+        foreach (var (address, value) in ArrayWrites(plan, length, true))
             memory.Write(address, value);
+        if (GrowthMetrics is { } metrics)
+        {
+            metrics.Relocations++;
+            metrics.LiveElementsRelocated += length;
+            metrics.Observe(LiveWords, memory.AllocatedFrames);
+        }
         ResidentPages += memory.ResidentPages - before;
         return true;
     }
 
     private IEnumerable<(int Address, TritNumber Value)> ArrayWrites(
-        ExpandedVmHandleAllocator.GrowthPlan plan, int length)
+        ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing)
     {
         yield return (plan.Destination, memory.Read(plan.Source));
         yield return (plan.Destination + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - ArrayHeaderWords));
@@ -187,6 +201,11 @@ public sealed class ExpandedVmHeap
                 for (int word = start; word < next; word++)
                 {
                     var value = memory.Read(word);
+                    if (GrowthMetrics is { } metrics)
+                    {
+                        metrics.PayloadWordsExamined++;
+                        if (writing && !Zero.Equals(value)) metrics.NonzeroPayloadWordsWritten++;
+                    }
                     if (!Zero.Equals(value))
                         yield return (plan.Destination + (word - plan.Source), value);
                 }

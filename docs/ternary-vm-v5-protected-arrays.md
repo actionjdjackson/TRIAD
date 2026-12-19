@@ -158,3 +158,24 @@ future work. The bounded push instruction never reallocates.
 ### E3A growth design
 
 See [Growing protected arrays without invalidating aliases](ternary-vm-v5-array-growth.md) for the proposed reserve transaction and baseline tests. E2 behavior is unchanged.
+
+### E3D-A experimental growth instrumentation
+
+Hypothesis: larger growth factors reduce relocation frequency and payload scan work,
+but can increase unused capacity and transient logical occupancy. Physical frame
+pressure depends on residency and placement, not capacity alone.
+
+`ExpandedVmMachine(..., profileGrowth: true)` enables per-machine host counters;
+by default `GrowthMetrics` is null. Requests count HRESERVE dispatches including
+invalid handles; failures count trapped requests; no-ops and relocations partition
+successful requests. LiveElementsRelocated counts logical live payload length on
+successful relocation, including implicit zeros. PayloadWordsExamined counts actual
+resident payload reads in both preflight and write passes, including partial failed
+preflights; nonresident ranges and header reads are excluded. NonzeroPayloadWordsWritten
+counts destination payload writes only, excluding the three header stores.
+PeakLogicalHeapWords includes all live heap extents and provisional replacement
+extents during preflight, even if physical preflight fails. PeakAllocatedFrames
+includes image, stack and heap, sampled at instruction boundaries and inside
+relocation before source release. These are host-side diagnostic counters, not
+modeled metadata traffic or hardware cycles. MachineSteps remains separate.
+Timing comparisons should use profiling disabled in a separate equivalent run.

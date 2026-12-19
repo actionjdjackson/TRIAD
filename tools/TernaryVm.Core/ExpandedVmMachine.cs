@@ -52,6 +52,7 @@ public sealed class ExpandedVmMachine
     private readonly ExpandedVmMemory memory = new();
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
+    public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
     public ExpandedVmLayout Layout { get; }
     public int ProgramCounter { get; private set; }
     public int StackPointer { get; private set; }
@@ -64,7 +65,7 @@ public sealed class ExpandedVmMachine
 
     public ExpandedVmMachine(TernaryVmImage image,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit,
-        int stackBase = ExpandedVmMemoryProfile.LogicalWords)
+        int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false)
     {
         ArgumentNullException.ThrowIfNull(image);
         if (image.Version != 5)
@@ -80,6 +81,11 @@ public sealed class ExpandedVmMachine
             memory.Write(i, image.Words[i]);
         }
         Heap = new(memory, Layout);
+        if (profileGrowth)
+        {
+            Heap.GrowthMetrics = new();
+            Heap.GrowthMetrics.Observe(0, memory.AllocatedFrames);
+        }
         Array.Fill(registers, TernaryVmInteger.FromInt64(0));
         ProgramCounter = image.EntryPoint;
         StackPointer = Layout.StackBase;
@@ -118,6 +124,7 @@ public sealed class ExpandedVmMachine
     public void Step()
     {
         if (Terminal) return;
+        GrowthMetrics?.Observe(Heap.LiveWords, memory.AllocatedFrames);
         MachineSteps++;
         State = TernaryVmState.Running;
         if (ProgramCounter < 0 || ProgramCounter >= Layout.ImageEnd)
@@ -309,8 +316,10 @@ public sealed class ExpandedVmMachine
                 }
                 break;
             case reserve:
+                if (GrowthMetrics is { } growth) growth.Requests++;
                 if (!Heap.TryGetLiveHandle(registers[0], out var array, out _))
                 {
+                    if (GrowthMetrics is { } invalid) invalid.Failures++;
                     Fail(TernaryVmTrap.MemoryBounds);
                     return;
                 }
@@ -318,6 +327,7 @@ public sealed class ExpandedVmMachine
                 if (Heap.ReserveArray(array, TernaryVmInteger.ToInt64(registers[2]),
                     TernaryVmInteger.ToInt64(registers[3])) is { } fault)
                 {
+                    if (GrowthMetrics is { } failed) failed.Failures++;
                     Fail(fault);
                     return;
                 }
