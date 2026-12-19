@@ -12,6 +12,8 @@ public static class MacOSArm64Backend
     {
         ArgumentNullException.ThrowIfNull(validated);
         validated.RequireParameterlessEntry("MacOS_ARM64");
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))
+            throw new NotSupportedException("mem.reserve requires the interpreter or expanded v5.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);

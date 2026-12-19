@@ -56,7 +56,7 @@ public static class TernaryVmBackend
                     throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
-                    if (op is StoreOp or PushInPlaceOp) continue; // validated scalar buffer operands
+                    if (op is StoreOp or PushInPlaceOp or ReserveOp) continue; // validated scalar buffer operands
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type, AddOp a => a.ResultType, SubOp a => a.ResultType,
@@ -109,9 +109,9 @@ public static class TernaryVmBackend
             foreach (var parameter in block.Parameters) Define(parameter.Name, parameter.Type);
             foreach (var instruction in block.Instructions)
             {
-                if (instruction is PushInPlaceOp)
+                if (instruction is PushInPlaceOp or ReserveOp)
                 {
-                    if (!expandedV5) throw new NotSupportedException("In-place push requires expanded v5.");
+                    if (!expandedV5) throw new NotSupportedException("In-place push and reserve require expanded v5.");
                     continue;
                 }
                 if (instruction is StoreOp or PrintOp) continue;
@@ -697,6 +697,12 @@ public static class TernaryVmBackend
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1461); }
                         else { BufferHeader(a.Buffer); Line("LD r0, r0, 0"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
+                    case ReserveOp a:
+                        LoadRaw(a.Buffer, 0); LoadRaw(a.Minimum, 2);
+                        var reserveElement = types[a.Buffer].ElementType!;
+                        int reserveTag = reserveElement.Kind == "bool" ? 29 : reserveElement.Kind == "trit" ? 28 : reserveElement.Width;
+                        Line($"LI r3, {reserveTag}"); CompactCall(3651);
                         break;
                     case PushInPlaceOp a:
                         ExpandedBufferLength(a.Buffer);

@@ -25,7 +25,7 @@ cost of temporary space. Adjacent extension and shrink are separate work.
 
 ## E3B interface
 
-The proposed R4 operation `mem.reserve %buffer,%minimum` has no result. Evaluate the integer minimum
+The R4 operation `mem.reserve %buffer,%minimum` has no result. Evaluate the integer minimum
 once. Admit the same proven single-word count forms as allocation on v5.
 Reject unsupported backends and widths before emission, even in dead blocks.
 Use the existing scalar array subset. Treat reserve as a mutating use in
@@ -202,3 +202,13 @@ when they contain old payload. Auxiliary traversal storage is constant.
 Page ownership and mapping metadata still scale with reserved pages.
 The guarantee covers modeled guest failures in the single-threaded VM.
 Host allocation failures and internal invariant violations are outside it.
+
+## E3B-R4 integration
+
+The TIR interpreter and expanded v5 compiler accept `mem.reserve %buffer,%minimum`.
+The effect has no SSA result; aliases retain identity. The interpreter checks
+replacement storage against the cell budget before allocating and refunds the
+old capacity only after success. Other allocations remain retained. Expanded
+v5 emits HRESERVE with the positive scalar tag; local last-use reclamation
+follows the successful service. Other backends reject reserve before emission.
+No source-language syntax or automatic growth is introduced here.

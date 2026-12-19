@@ -7,7 +7,7 @@ internal static class ScalarRegisterAllocator
         {
             CapacityAllocOp a => [a.Length, a.Capacity], CapacityOp a => [a.Buffer],
             ConstOp=>[], AllocOp a=>[a.Count], LengthOp a=>[a.Buffer], LoadOp a=>[a.Buffer,a.Index],
-            PushInPlaceOp a => [a.Buffer, a.Value], PopOp a => [a.Buffer],
+            ReserveOp a => [a.Buffer, a.Minimum], PushInPlaceOp a => [a.Buffer, a.Value], PopOp a => [a.Buffer],
             StoreOp a=>[a.Buffer,a.Index,a.Value], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
             BufferCopyOp a=>[a.Buffer],BufferConcatOp a=>[a.Left,a.Right],
             BufferSliceOp a=>[a.Buffer,a.Start,a.Count],

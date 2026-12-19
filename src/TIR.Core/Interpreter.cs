@@ -66,6 +66,11 @@ public sealed class TirInterpreter
             {
                 CountStep();
                 if(instruction is PrintOp print){MemoryState.Print(values[print.Value],output??Console.Out);continue;}
+                if (instruction is ReserveOp reserve)
+                {
+                    memory.Reserve(values[reserve.Buffer], values[reserve.Minimum].Number);
+                    continue;
+                }
                 if (instruction is PushInPlaceOp push)
                 {
                     values[push.Buffer].Buffer!.PushInPlace(values[push.Value].Scalar);

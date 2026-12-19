@@ -36,7 +36,7 @@ public static class TirValidator
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is StoreOp or PushInPlaceOp or PrintOp)
+                if (op is StoreOp or PushInPlaceOp or ReserveOp or PrintOp)
                 {
                     if (op.Dest is not null) Fail("InvalidDestination", "Effect instructions have no result.");
                     continue;
@@ -222,6 +222,11 @@ public static class TirValidator
                     case LengthOp a:
                         if (Use(a.Buffer, i).Kind != "buf" || a.ResultType.Kind != "ti")
                             Fail("TypeMismatch", "mem.len requires a buffer and a ti<N> result.");
+                        break;
+                    case ReserveOp a:
+                        var reserveType = Use(a.Buffer, i);
+                        if (reserveType.Kind != "buf" || reserveType.ElementType is not { IsScalar: true, Width: <= 27 } || Use(a.Minimum, i).Kind != "ti")
+                            Fail("TypeMismatch", "mem.reserve requires a supported scalar buffer and integer minimum.");
                         break;
                     case PushInPlaceOp a:
                         var target = Use(a.Buffer, i);

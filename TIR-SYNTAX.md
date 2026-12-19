@@ -46,6 +46,7 @@ block       := identifier [ "(" [ parameters ] ")" ] ":" instruction* terminator
 parameters  := value ":" type ("," value ":" type)*
 instruction := value ":" type "=" operation
              | "mem.store" value "," value "," value
+             | "mem.reserve" value "," value
 operation   := "const" integer
              | "mem.alloc" value
              | "mem.len" value

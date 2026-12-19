@@ -79,3 +79,9 @@ dotnet test TRIAD.slnx -c Release
 ```
 
 When adding an operation, reconcile the IR record, textual parser, validation, reference semantics, compiler emission, each supported backend and regression tests. Unsupported targets must reject rather than approximate the operation. Preserve historical evidence and distinguish new validation runs from existing results. See [research methodology and results](research-results.md) for the Phase 4E architectural baseline; it does not establish full language conformance or native hardware performance.
+
+### Expanded scalar buffer reserve
+
+`mem.reserve %buffer,%minimum` is a destinationless mutating effect supported
+by the interpreter and expanded v5. See [array growth contract](ternary-vm-v5-array-growth.md)
+for capacity, aliasing, resource accounting and trap semantics.

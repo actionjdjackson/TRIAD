@@ -18,7 +18,7 @@ internal sealed record RuntimeValue(TirValue Scalar, RuntimeBuffer? Buffer = nul
 internal sealed class RuntimeBuffer
 {
     internal TirType ElementType { get; }
-    internal TirValue[] Cells { get; }
+    internal TirValue[] Cells { get; private set; }
     internal int Length { get; private set; }
     internal bool FixedCapacity { get; }
     internal RuntimeBuffer(TirType elementType, int length, int capacity, bool fixedCapacity)
@@ -33,6 +33,13 @@ internal sealed class RuntimeBuffer
             ? TirValue.FromFloat(elementType,TernaryFloat.Finite(elementType.FloatFormat,0,elementType.FloatFormat.Emin))
             : TirValue.Create(elementType,0);
         Array.Fill(Cells,zero);
+    }
+
+    internal void Grow(int capacity)
+    {
+        var replacement = new RuntimeBuffer(ElementType, Length, capacity, FixedCapacity);
+        Array.Copy(Cells, replacement.Cells, Length);
+        Cells = replacement.Cells;
     }
 
     internal void PushInPlace(TirValue value)
@@ -74,6 +81,21 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         allocations.Add(buffer); // Retain every allocation until the run ends.
         cells += (long)count;
         return new(default, buffer);
+    }
+
+    internal void Reserve(RuntimeValue value, BigInteger minimum)
+    {
+        var buffer = value.Buffer!;
+        if (minimum.Sign < 0)
+            throw new MemoryTrapException("InvalidAllocationSize", "Negative reserve minimum.");
+        int oldCapacity = buffer.Cells.Length;
+        if (minimum <= oldCapacity) return;
+        if (buffer.FixedCapacity)
+            throw new MemoryTrapException("IndexOutOfBounds", "Cannot grow a fixed buffer.");
+        if (minimum > maxCells - cells || minimum > Array.MaxLength)
+            throw new MemoryTrapException("MemoryLimitExceeded", "Reserve exceeds replacement storage budget.");
+        buffer.Grow((int)minimum);
+        cells += (long)minimum - oldCapacity;
     }
 
     internal RuntimeValue Copy(RuntimeValue value)

@@ -39,7 +39,7 @@ public static class ProtectedArrayLifetimeAnalysis
                     {
                         if (!OwnershipAnalysis.Uses(block.Instructions[j]).Contains(name)) continue;
                         // Only operations known not to publish the handle are allowed.
-                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PopOp or BufferCopyOp))
+                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or ReserveOp or PopOp or BufferCopyOp))
                         { reason = "unproven-use"; break; }
                         if (life.Instructions[j].LastUses.Contains(name)) last = j;
                     }
