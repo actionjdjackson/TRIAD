@@ -122,6 +122,36 @@ public sealed class ExpandedVmReserveServiceTests
     }
 
     [TestMethod]
+    public void AdaptivePushGuestServiceLogicalFallbackPreservesPayload()
+    {
+        // One image page, one guard page, and the requested heap pages.
+        // The source and replacement must coexist within one heap page.
+        foreach (bool profile in new[] { false, true })
+        foreach (var (capacity, expected, rejects) in new[]
+        {
+            (180, 540, 0), (200, 400, 1), (250, 375, 2), (300, 300, 3)
+        })
+        {
+            var vm = Ready(ArraySetup(capacity, length: capacity), 7,
+                selector: 3653, stackLimit: 3 * Page, enableAdaptivePush: true);
+            if (profile) vm.Heap.AdaptiveMetrics = new();
+            if (rejects == 3) Fault(vm, TernaryVmTrap.MemoryLimitExceeded);
+            else Success(vm);
+            Assert.AreEqual((long)expected, Read(vm, 1));
+            Assert.AreEqual((long)(capacity + (rejects == 3 ? 0 : 1)), Read(vm, 0));
+            Assert.AreEqual(-42L, Read(vm, 3));
+            for (int i = 1; i < capacity; i++) Assert.AreEqual(0L, Read(vm, i + 3));
+            if (rejects != 3) Assert.AreEqual(7L, Read(vm, capacity + 3));
+            if (vm.Heap.AdaptiveMetrics is { } m)
+            {
+                Assert.AreEqual((long)rejects, m.LogicalRejects);
+                Assert.AreEqual(rejects == 3 ? 1L : 0L, m.Failures);
+            }
+            vm.Heap.ValidateAllocationInvariants();
+        }
+    }
+
+    [TestMethod]
     public void GrowthMetricsDistinguishRelocationNoOpAndFailure()
     {
         var vm = Ready(ArraySetup(), 4, profileGrowth: true);
