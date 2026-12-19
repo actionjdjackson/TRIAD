@@ -5,29 +5,39 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 internal static class AdaptivePressure
 {
-    public static void Run(string output, string revision, long tirBudget, long vmBudget)
+    public static void Run(string output, string revision, long tirBudget, long vmBudget, bool expanded = false)
     {
         const int page = ExpandedVmMemoryProfile.PageWords;
         const int frames = ExpandedVmMemoryProfile.FrameCount;
-        const int n = 726;
+        int[] lengths = expanded ? [243, 486, 726, 972] : [726];
+        string[] workloads = expanded ? ["equal", "three", "asymmetric", "mixed", "phased"] : ["equal", "three"];
         string[] policies = ["adaptive", "triple", "double", "three-halves", "direct"];
         File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new
-        { revision, schemaVersion = 1, mode = "adaptive-pilot", n, policies, page, frames, tirBudget, vmBudget,
+        { revision, schemaVersion = 1, mode = expanded ? "adaptive-expanded" : "adaptive-pilot", n = expanded ? (int?)null : 726, lengths, workloads, policies, page, frames, tirBudget, vmBudget,
           method = "Same fused adaptive instruction and preflight; host-only candidate filters; paired budgets; no timing" }));
         using var log = new StreamWriter(Path.Combine(output, "attempts.jsonl")) { AutoFlush = true };
         var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
         int runs = 0;
-        foreach (string workload in new[] { "equal", "three" })
+        foreach (int n in lengths)
+        foreach (string workload in workloads)
         {
             string source = InterleavedPressure.Source(workload, n, (n + 2) / 3);
-            File.WriteAllText(Path.Combine(output, workload + ".triad"), source);
-            long expected = n * (n + 1L) / 2 * (workload == "equal" ? 3 : 6);
+            File.WriteAllText(Path.Combine(output, (expanded ? $"{workload}-{n}" : workload) + ".triad"), source);
+            long expected = n * (n + 1L) / 2;
+            expected += workload switch
+            {
+                "three" => 5 * expected,
+                "mixed" => 0,
+                "asymmetric" => Enumerable.Range(0, n).Where(i => i % 3 == 0).Sum(i => 2L * (i + 1)),
+                _ => 2 * expected
+            };
             var tir = TriadCompiler.CompileWithAdaptivePush(source).Validated;
             foreach (bool reclaim in new[] { false, true })
             {
                 var image = TernaryVmBackend.Compile(tir, maxInstructions: tirBudget, expandedV5: true,
                     expandedStaticReclamation: reclaim, enableAdaptivePush: true).Image;
-                int center = workload == "equal" ? 3 : 4;
+                int center = workload == "three" ? 4 : 3;
+                if (expanded) center = Math.Max(2, (center * n + 725) / 726);
                 foreach (int pages in new[] { center - 1, center, center + 1 })
                 foreach (int budget in new[] { center, center + 1, center + 2 })
                 {
@@ -79,6 +89,6 @@ internal static class AdaptivePressure
             }
         }
         File.WriteAllText(Path.Combine(output, "complete.json"), JsonSerializer.Serialize(new { runs }));
-        Console.WriteLine($"Adaptive pilot completed: {runs} runs.");
+        Console.WriteLine($"Adaptive experiment completed: {runs} runs.");
     }
 }
