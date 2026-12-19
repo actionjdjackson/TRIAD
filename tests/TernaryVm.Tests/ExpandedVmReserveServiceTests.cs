@@ -102,6 +102,88 @@ public sealed class ExpandedVmReserveServiceTests
     }
 
     [TestMethod]
+    public void DenseAndSparseRelocationCountersMatchPageGeometry()
+    {
+        foreach (bool dense in new[] { false, true })
+        {
+            // Two page-aligned source pages; only the first is resident in the sparse case.
+            int length = 2 * Page - 3;
+            string setup = ArraySetup(length, length: length);
+            if (dense)
+                for (int i = 1; i < length; i++)
+                    setup += $"LI r2, {i + 3}\nLI r3, 1\nSYS 13\n";
+            var vm = Ready(setup, 3 * Page - 3, profileGrowth: true);
+            int initialFrames = ExpandedVmMemoryProfile.FrameCount - vm.Heap.FreeFrames;
+            Success(vm);
+            var m = vm.GrowthMetrics!;
+            Assert.AreEqual(1L, m.Requests);
+            Assert.AreEqual(1L, m.Relocations);
+            Assert.AreEqual(0L, m.Failures);
+            Assert.AreEqual(0L, m.NoOps);
+            Assert.AreEqual((long)length, m.LiveElementsRelocated);
+            Assert.AreEqual(2L * (dense ? length : Page - 3), m.PayloadWordsExamined);
+            Assert.AreEqual(dense ? (long)length : 1L, m.NonzeroPayloadWordsWritten);
+            Assert.AreEqual(5 * Page, m.PeakLogicalHeapWords);
+            Assert.AreEqual(initialFrames + (dense ? 2 : 1), m.PeakAllocatedFrames);
+            Assert.AreEqual(3 * Page, vm.Heap.LiveWords);
+            Assert.AreEqual(dense ? 2 : 1, vm.Heap.ResidentPages);
+            Assert.AreEqual(-42L, Read(vm, 3));
+            Assert.AreEqual(dense ? 1L : 0L, Read(vm, 2 * Page - 1));
+        }
+    }
+
+    [TestMethod]
+    public void FailedPreflightRecordsWorkWithoutCommittedRelocation()
+    {
+        string setup = ArraySetup(Page - 3, length: Page - 3) +
+            $"LI r2, {Page - 1}\nLI r3, 7\nSYS 13\n";
+        // Source occupies exactly one page. Destination also needs only one resident page,
+        // so exhaust all free frames to force rejection at the first header.
+        var vm = Ready(setup, Page, budget: 1, profileGrowth: true);
+        Fault(vm, TernaryVmTrap.MemoryLimitExceeded);
+        var m = vm.GrowthMetrics!;
+        Assert.AreEqual(1L, m.Requests);
+        Assert.AreEqual(1L, m.Failures);
+        Assert.AreEqual(0L, m.NoOps);
+        Assert.AreEqual(0L, m.Relocations);
+        Assert.AreEqual(0L, m.LiveElementsRelocated);
+        Assert.AreEqual(0L, m.PayloadWordsExamined);
+        Assert.AreEqual(0L, m.NonzeroPayloadWordsWritten);
+        Assert.AreEqual(2 * Page + 3, m.PeakLogicalHeapWords);
+        Assert.AreEqual(ExpandedVmMemoryProfile.FrameCount, m.PeakAllocatedFrames);
+        Assert.AreEqual(7L, Read(vm, Page - 1));
+    }
+
+    [TestMethod]
+    public void ProfilingPreservesGuestStateAndCountersAreMachineLocal()
+    {
+        var plain = Ready(ArraySetup(), 1500);
+        var profiled = Ready(ArraySetup(), 1500, profileGrowth: true);
+        var untouched = Ready(ArraySetup(), 1500, profileGrowth: true);
+        Success(plain);
+        Success(profiled);
+        Assert.AreEqual(TernaryVmStopReason.Halted, plain.Run(10));
+        Assert.AreEqual(TernaryVmStopReason.Halted, profiled.Run(10));
+        var a = plain.Snapshot();
+        var b = profiled.Snapshot();
+        Assert.AreEqual(a.MachineSteps, b.MachineSteps);
+        Assert.AreEqual(a.ProgramCounter, b.ProgramCounter);
+        Assert.AreEqual(a.StackPointer, b.StackPointer);
+        Assert.AreEqual(a.FreeFrames, b.FreeFrames);
+        Assert.AreEqual(a.HeapPages, b.HeapPages);
+        Assert.AreEqual(a.HeapFrames, b.HeapFrames);
+        CollectionAssert.AreEqual(a.Registers.ToArray(), b.Registers.ToArray());
+        Assert.AreEqual(plain.Heap.LiveWords, profiled.Heap.LiveWords);
+        for (int i = 0; i < 1503; i++)
+            Assert.AreEqual(Read(plain, i), Read(profiled, i));
+        Assert.IsNull(plain.GrowthMetrics);
+        Assert.AreEqual(1L, profiled.GrowthMetrics!.Requests);
+        Assert.AreEqual(0L, untouched.GrowthMetrics!.Requests);
+        Assert.AreEqual(0L, untouched.GrowthMetrics!.Relocations);
+        Assert.AreEqual(4, untouched.GrowthMetrics!.PeakLogicalHeapWords);
+    }
+
+    [TestMethod]
     public void StackAliasCanUseNewCapacityReadOriginalDataAndFree()
     {
         var vm = Ready(ArraySetup() + "ADJSP -1\nSTSP r0, 0\n", 1500, tail:
