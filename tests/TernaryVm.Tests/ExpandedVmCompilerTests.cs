@@ -128,6 +128,103 @@ public sealed class ExpandedVmCompilerTests
     }
 
     [TestMethod]
+    public void CompiledSpillsAtExactPhysicalCapacityAndOneFrameShort()
+    {
+        const int page = ExpandedVmMemoryProfile.PageWords;
+        const int frames = ExpandedVmMemoryProfile.FrameCount;
+        var program = Rotation(400, 3, 398, false);
+        var artifact = TernaryVmBackend.Compile(program, expandedV5: true);
+        var baseline = new ExpandedVmMachine(artifact.Image);
+        int peak = 0;
+        for (int i = 0; i < 2000 && baseline.State != TernaryVmState.Halted; i++)
+        {
+            baseline.Run(100);
+            var snapshot = baseline.Snapshot();
+            Assert.IsNull(snapshot.Trap);
+            peak = Math.Max(peak, snapshot.StackFrames);
+        }
+        Assert.AreEqual(TernaryVmState.Halted, baseline.State);
+        Assert.IsGreaterThan(1, peak);
+        long expected = (long)new TirInterpreter().Run(program, 1000).Number;
+        Assert.AreEqual(expected, TernaryVmInteger.ToInt64(baseline.Snapshot().Registers[0]));
+
+        // Unreachable HALT padding consumes image frames without changing the compiled code.
+        TernaryVmImage Padded(int imageFrames)
+        {
+            int words = imageFrames * page;
+            Assert.IsGreaterThanOrEqualTo(artifact.Image.Words.Count, words);
+            var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
+            return new TernaryVmImage(artifact.Image.Words.Concat(
+                Enumerable.Repeat(halt, words - artifact.Image.Words.Count)),
+                artifact.Image.EntryPoint, 5);
+        }
+
+        var exact = new ExpandedVmMachine(Padded(frames - peak));
+        int minimumFree = frames;
+        for (int i = 0; i < 2000 && exact.State != TernaryVmState.Halted; i++)
+        {
+            exact.Run(100);
+            var snapshot = exact.Snapshot();
+            Assert.IsNull(snapshot.Trap);
+            Assert.AreEqual(frames, snapshot.ImageFrames + snapshot.StackFrames + snapshot.HeapFrames + snapshot.FreeFrames);
+            minimumFree = Math.Min(minimumFree, snapshot.FreeFrames);
+        }
+        Assert.AreEqual(TernaryVmState.Halted, exact.State);
+        Assert.AreEqual(0, minimumFree);
+        var done = exact.Snapshot();
+        Assert.AreEqual(expected, TernaryVmInteger.ToInt64(done.Registers[0]));
+        Assert.AreEqual(peak, done.FreeFrames);
+        Assert.AreEqual(done.Layout.StackBase, done.StackPointer);
+        Assert.AreEqual(0, done.StackPages);
+        Assert.AreEqual(0, done.StackFrames);
+
+        var shortVm = new ExpandedVmMachine(Padded(frames - peak + 1));
+        for (int i = 0; i < 200_000; i++)
+        {
+            var before = shortVm.Snapshot();
+            shortVm.Step();
+            if (shortVm.State != TernaryVmState.Trapped) continue;
+            var after = shortVm.Snapshot();
+            Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, after.Trap);
+            Assert.AreEqual(ExpandedVmAccessFailure.FrameExhaustion, after.AccessFault?.Reason);
+            Assert.AreEqual(0, before.FreeFrames);
+            Assert.AreEqual(before.FreeFrames, after.FreeFrames);
+            Assert.AreEqual(before.StackFrames, after.StackFrames);
+            Assert.AreEqual(before.StackPages, after.StackPages);
+            Assert.AreEqual(before.StackPointer, after.StackPointer);
+            Assert.AreEqual(before.ProgramCounter, after.ProgramCounter);
+            Assert.AreEqual(before.ReservedTableEntries, after.ReservedTableEntries);
+            Assert.AreEqual(before.MachineSteps + 1, after.MachineSteps);
+            CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
+            shortVm.Step();
+            Assert.AreEqual(after.MachineSteps, shortVm.MachineSteps);
+            break;
+        }
+        Assert.AreEqual(TernaryVmState.Trapped, shortVm.State);
+        Assert.AreEqual(peak, exact.Snapshot().FreeFrames);
+        Assert.AreEqual(expected, TernaryVmInteger.ToInt64(exact.Snapshot().Registers[0]));
+    }
+
+    [TestMethod]
+    public void CompiledFrameBeyondStackWindowTrapsBeforeMapping()
+    {
+        var artifact = TernaryVmBackend.Compile(Rotation(400, 3, 398, false), expandedV5: true);
+        const int page = ExpandedVmMemoryProfile.PageWords;
+        Assert.IsGreaterThan(page, artifact.StackWords);
+        var vm = new ExpandedVmMachine(artifact.Image, stackLimit: ExpandedVmMemoryProfile.LogicalWords - page);
+        var before = vm.Snapshot();
+        Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100));
+        var after = vm.Snapshot();
+        Assert.AreEqual(TernaryVmTrap.StackBounds, after.Trap);
+        Assert.AreEqual(ExpandedVmAccessFailure.StackBounds, after.AccessFault?.Reason);
+        Assert.AreEqual(before.StackPointer, after.StackPointer);
+        Assert.AreEqual(0, after.StackPages);
+        Assert.AreEqual(0, after.StackFrames);
+        Assert.AreEqual(before.FreeFrames, after.FreeFrames);
+        Assert.AreEqual(before.ReservedTableEntries, after.ReservedTableEntries);
+    }
+
+    [TestMethod]
     public void UnsupportedTypesOperationsAndProfilesAreRejected()
     {
         foreach (string body in new[] {
