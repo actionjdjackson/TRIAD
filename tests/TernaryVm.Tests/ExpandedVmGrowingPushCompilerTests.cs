@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Text.RegularExpressions;
+using Triad.Tir.Text;
 using Triad.Language;
 using Triad.TernaryVm;
 using Triad.Tir;
@@ -109,6 +111,45 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             var handle = new ExpandedVmHandle(1, 1);
             Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Heap.Read(handle, 0)));
             Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Heap.Read(handle, 1)));
+        }
+    }
+
+    [TestMethod]
+    public void CompilerGrowthArithmeticClampsWithoutAllocatingHugeArrays()
+    {
+        const string source = "func main() -> ti<27> { var a: [ti<27>] = []; a.push(1); return a[0]; }";
+        long maximum = ExpandedVmMemoryProfile.LogicalWords - 3;
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            foreach (long capacity in new long[] { 0, 1, 5, 729, 200000000, maximum - 1, maximum })
+            {
+                // Substitute synthetic full-buffer metadata, then return the actual
+                // compiler-generated reservation operand instead of allocating it.
+                string text = Regex.Replace(compilation.TirText,
+                    @"mem\.(?:len|capacity)\s+%[\w.]+", $"const {capacity}");
+                Assert.AreNotEqual(compilation.TirText, text);
+                var reserve = new Regex(@"mem\.reserve\s+%[\w.]+,\s*(%[\w.]+)\s*\r?\n\s*br\s+[^\r\n]+");
+                Assert.HasCount(1, reserve.Matches(text));
+                text = reserve.Replace(text, "ret $1");
+                var program = TirParser.ParseAndValidate(text);
+                long scaled = policy switch
+                {
+                    ArrayGrowthPolicy.ThreeHalves => (capacity * 3 + 1) / 2,
+                    ArrayGrowthPolicy.Double => capacity * 2,
+                    ArrayGrowthPolicy.Triple => capacity * 3,
+                    _ => throw new ArgumentOutOfRangeException(nameof(policy))
+                };
+                long expected = Math.Min(maximum, Math.Max(1, scaled));
+                Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(program).Number);
+                foreach (bool reclaim in new[] { false, true })
+                {
+                    var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(program,
+                        expandedV5: true, expandedStaticReclamation: reclaim).Image);
+                    Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+                    Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+                }
+            }
         }
     }
 
