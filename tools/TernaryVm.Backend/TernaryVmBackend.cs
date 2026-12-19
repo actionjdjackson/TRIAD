@@ -17,13 +17,15 @@ public static class TernaryVmBackend
     private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        TirValidator.RejectAdaptivePush(validated);
+        if (!expandedV5 || !enableAdaptivePush) TirValidator.RejectAdaptivePush(validated);
+        if (enableAdaptivePush && !expandedV5)
+            throw new ArgumentException("Adaptive push requires expanded v5.");
         if (expandedStaticReclamation && !expandedV5)
             throw new ArgumentException("Static protected reclamation requires expanded v5.");
         if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");
@@ -57,7 +59,7 @@ public static class TernaryVmBackend
                     throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
-                    if (op is StoreOp or PushInPlaceOp or ReserveOp) continue; // validated scalar buffer operands
+                    if (op is StoreOp or PushInPlaceOp or ReserveOp or PushAdaptiveOp) continue; // validated scalar buffer operands
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type, AddOp a => a.ResultType, SubOp a => a.ResultType,
@@ -110,7 +112,7 @@ public static class TernaryVmBackend
             foreach (var parameter in block.Parameters) Define(parameter.Name, parameter.Type);
             foreach (var instruction in block.Instructions)
             {
-                if (instruction is PushInPlaceOp or ReserveOp)
+                if (instruction is PushInPlaceOp or ReserveOp or PushAdaptiveOp)
                 {
                     if (!expandedV5) throw new NotSupportedException("In-place push and reserve require expanded v5.");
                     continue;
@@ -704,6 +706,10 @@ public static class TernaryVmBackend
                         var reserveElement = types[a.Buffer].ElementType!;
                         int reserveTag = reserveElement.Kind == "bool" ? 29 : reserveElement.Kind == "trit" ? 28 : reserveElement.Width;
                         Line($"LI r3, {reserveTag}"); CompactCall(3651);
+                        break;
+                    case PushAdaptiveOp a:
+                        LoadRaw(a.Buffer, 0); LoadRaw(a.Value, 2);
+                        Line($"LI r3, {types[a.Buffer].ElementType!.Width}"); CompactCall(3653);
                         break;
                     case PushInPlaceOp a:
                         ExpandedBufferLength(a.Buffer);
