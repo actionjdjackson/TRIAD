@@ -54,13 +54,14 @@ public static class TernaryVmBackend
                     throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
+                    if (op is StoreOp) continue; // validated scalar buffer operands
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type, AddOp a => a.ResultType, SubOp a => a.ResultType,
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
                         Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
-                        AllocOp a => a.ResultType, LengthOp a => a.ResultType,
+                        AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
                     };
                     bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or ConvertOp ||
@@ -421,6 +422,22 @@ public static class TernaryVmBackend
             string valid = Fresh(); Line($"BRN r2, {valid}"); Line("BR buffer_index_error");
             Line(valid + ":"); Line("ADD r0, r0, r1"); Line("ADDI r0, r0, 2");
         }
+        void ExpandedBufferAddress(string buffer, string index)
+        {
+            LoadRaw(buffer, 0);
+            Line("LI r2, 2"); CompactCall(3648);
+            var element = types[buffer].ElementType!;
+            int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+            string validTag = Fresh();
+            Line($"LI r4, {tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
+            Line($"LI r4, {-tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
+            Line("TRAP 13"); Line(validTag + ":");
+            Line("LI r2, 0"); CompactCall(3648);
+            LoadRaw(index, 2);
+            Line("BRN r2, buffer_index_error");
+            Line("CMP r4, r2, r3"); Line("BRZ r4, buffer_index_error"); Line("BRP r4, buffer_index_error");
+            Line("ADDI r2, r2, 3");
+        }
         void Allocate(AllocOp a)
         {
             if (expandedV5)
@@ -613,11 +630,13 @@ public static class TernaryVmBackend
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case LoadOp a:
-                        if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); CompactCall(1462); }
+                        if (expandedV5) { ExpandedBufferAddress(a.Buffer, a.Index); CompactCall(3648); Line("MOV r0, r3"); }
+                        else if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); CompactCall(1462); }
                         else { BufferAddress(a.Buffer, a.Index); Line("LD r0, r0, 0"); }
                         break;
                     case StoreOp a:
-                        if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); LoadRaw(a.Value, 1); CompactCall(1463); }
+                        if (expandedV5) { ExpandedBufferAddress(a.Buffer, a.Index); LoadRaw(a.Value, 3); CompactCall(3649); }
+                        else if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); LoadRaw(a.Value, 1); CompactCall(1463); }
                         else { BufferAddress(a.Buffer, a.Index); Load(a.Value, 1); Line("ST r1, r0, 0"); }
                         break;
                     case PrintOp a:
