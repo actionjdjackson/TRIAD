@@ -152,3 +152,7 @@ interrupted between heap calls. Static reclamation may free an eligible
 local buffer after its final mutation, once any pop result is stored.
 Automatic growth, TRIAD method syntax and floating-point elements remain
 future work. The bounded push instruction never reallocates.
+
+### E3A growth design
+
+See [Growing protected arrays without invalidating aliases](ternary-vm-v5-array-growth.md) for the proposed reserve transaction and baseline tests. E2 behavior is unchanged.
