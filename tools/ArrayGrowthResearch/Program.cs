@@ -9,14 +9,14 @@ using Triad.TernaryVm;
 const long TirInstructionBudget = 10_000_000;
 const long VmInstructionBudget = 100_000_000;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard" && args[0] != "pressure" && args[0] != "interleaved"))
-    throw new ArgumentException("Usage: pilot|standard|pressure|interleaved OUTPUT_DIRECTORY GIT_REVISION");
+if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard" && args[0] != "pressure" && args[0] != "interleaved" && args[0] != "logical"))
+    throw new ArgumentException("Usage: pilot|standard|pressure|interleaved|logical OUTPUT_DIRECTORY GIT_REVISION");
 string output = Path.GetFullPath(args[1]);
 if (Directory.Exists(output)) throw new IOException("Output directory already exists.");
 Directory.CreateDirectory(output);
-if (args[0] == "interleaved")
+if (args[0] is "interleaved" or "logical")
 {
-    InterleavedPressure.Run(output, args[2], TirInstructionBudget, VmInstructionBudget);
+    InterleavedPressure.Run(output, args[2], TirInstructionBudget, VmInstructionBudget, args[0] == "logical");
     return;
 }
 if (args[0] == "pressure")

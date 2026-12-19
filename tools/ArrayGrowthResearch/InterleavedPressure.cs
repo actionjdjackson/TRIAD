@@ -5,7 +5,7 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 internal static class InterleavedPressure
 {
-    public static void Run(string output, string revision, long tirBudget, long vmBudget)
+    public static void Run(string output, string revision, long tirBudget, long vmBudget, bool logical)
     {
         int[] targets = [726, 729, 730, 2187, 2188, 10000];
         string[] workloads = ["equal", "asymmetric", "three", "mixed", "phased"];
@@ -13,13 +13,15 @@ internal static class InterleavedPressure
         const int page = ExpandedVmMemoryProfile.PageWords, frames = ExpandedVmMemoryProfile.FrameCount;
         void Save(string name, object data) =>
             File.WriteAllText(Path.Combine(output, name), JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
-        Save("manifest.json", new { revision, mode = "interleaved", schemaVersion = 1, targets, workloads,
+        Save("manifest.json", new { revision, mode = logical ? "logical" : "interleaved", schemaVersion = 1, targets, workloads,
             policies = policies.Select(p => p.ToString()), tirBudget, vmBudget, staticReclamation = false,
-            pageWords = page, totalFrames = frames, method = "Unreachable HALT padding, ascending through first success" });
+            pageWords = page, totalFrames = frames, method = logical ? "First-fit replay and adjacent guest heap page budgets" : "Unreachable HALT padding, ascending through first success" });
         var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
         using var log = new StreamWriter(Path.Combine(output, "attempts.jsonl")) { AutoFlush = true };
         using var summary = new StreamWriter(Path.Combine(output, "thresholds.csv")) { AutoFlush = true };
-        summary.WriteLine("Workload,Target,Policy,MinimumFrames,PeakLogicalWords,LiveWords,Slack,Relocations,ElementsRelocated,Steps");
+        summary.WriteLine(logical
+            ? "Workload,Target,Policy,MinimumWords,MinimumPages,PeakLogicalWords,LiveWords,Failure,Completed,RequestWords,FreeWords,LargestGap"
+            : "Workload,Target,Policy,MinimumFrames,PeakLogicalWords,LiveWords,Slack,Relocations,ElementsRelocated,Steps");
         int cases = 0, attempts = 0;
         foreach (int n in targets)
         foreach (string workload in workloads)
@@ -42,6 +44,21 @@ internal static class InterleavedPressure
                 var image = TernaryVmBackend.Compile(TriadCompiler.CompileWithGrowingPush(source, policy).Validated,
                     maxInstructions: tirBudget, expandedV5: true, expandedStaticReclamation: false).Image;
                 int upper = Check(image, null);
+                if (logical)
+                {
+                    var boundary = LogicalPressure.Predict(events, slots, workload == "phased", policy);
+                    int pages = boundary.Pages;
+                    var failure = boundary.Below;
+                    var pass = boundary.At;
+                    Require(Check(image, pages - 1, failure) < 0, "lower logical budget succeeded");
+                    Require(Check(image, pages, pass) == upper, "working peak changed");
+                    summary.WriteLine($"{workload},{n},{policy},{boundary.Words},{pages},{pass.PeakWords},{pass.LiveWords}," +
+                        $"{failure.Outcome},{failure.Completed},{failure.RequestWords},{failure.FreeWords},{failure.LargestGap}");
+                    Console.WriteLine($"{workload}/{n}/{policy}: {pages} pages, {failure.Outcome} one page below");
+                    attempts += 2;
+                    cases++;
+                    continue;
+                }
                 bool found = false;
                 for (int budget = 0; budget <= upper; budget++)
                 {
@@ -62,11 +79,17 @@ internal static class InterleavedPressure
                     if (!ok) throw new InvalidOperationException($"{workload}/{n}/{policy}: {detail}");
                 }
 
-                int Check(TernaryVmImage program, int? budget)
+                int Check(TernaryVmImage program, int? budget, LogicalPressure.Replay? replay = null)
                 {
-                    var vm = new ExpandedVmMachine(program, profileGrowth: true);
+                    int heapStart = (program.Words.Count + page - 1) / page * page;
+                    int limit = replay == null ? ExpandedVmLayout.DefaultStackLimit :
+                        heapStart + (budget.GetValueOrDefault() + 1) * page;
+                    var vm = new ExpandedVmMachine(program, stackLimit: limit, profileGrowth: true);
                     int available = vm.Snapshot().FreeFrames;
-                    Require(budget == null || available == budget, "initial budget");
+                    if (replay == null)
+                        Require(budget == null || available == budget, "initial budget");
+                    else
+                        Require(vm.Layout.GuardStart - vm.Layout.HeapStart == budget * page, "logical budget");
                     var stop = vm.Run(vmBudget);
                     var s = vm.Snapshot();
                     var m = vm.GrowthMetrics!;
@@ -151,13 +174,31 @@ internal static class InterleavedPressure
                         m.Failures == (stage == "reserve" ? 1 : 0) && m.Requests == moves + m.Failures, "growth accounting");
                     long? result = success ? ToInt64(s.Registers[0]) : null;
                     Require(!success || result == checksum, "guest checksum");
-                    log.WriteLine(JsonSerializer.Serialize(new { Workload = workload, Target = n, Policy = policy.ToString(),
+                    if (replay != null)
+                    {
+                        Require(success == (replay.RequestWords == 0) && replay.Completed == done &&
+                            replay.LiveWords == vm.Heap.LiveWords && replay.PeakWords == m.PeakLogicalHeapWords,
+                            "logical replay mismatch");
+                        Require(available - peak > budget.GetValueOrDefault(), "insufficient physical headroom");
+                        if (!success)
+                        {
+                            Require(stage == "reserve" && ExpandedVmHandle.Unpack(s.Registers[0]) ==
+                                new ExpandedVmHandle(2 * replay.Slot + 1, 1) &&
+                                ToInt64(s.Registers[2]) + ExpandedVmMemoryProfile.ArrayHeaderWords == replay.RequestWords &&
+                                replay.FreeWords == budget * page - vm.Heap.LiveWords, "logical fault mismatch");
+                        }
+                    }
+                    var row = new { Workload = workload, Target = n, Policy = policy.ToString(),
                         Control = budget == null, AvailableFrames = available, Success = success, Trap = vm.Trap?.ToString(),
                         Stage = stage, AccessFault = s.AccessFault?.ToString(), s.MachineSteps, s.ImageFrames, s.StackFrames,
                         s.HeapFrames, s.FreeFrames, PeakWorkingFrames = peak, vm.Heap.LiveCount, vm.Heap.LiveWords,
                         vm.Heap.MappedPages, Lengths = lengths, Capacities = capacities, Completed = done,
-                        Expected = checksum, Result = result, Metrics = m }));
-                    if (success && budget != null)
+                        Expected = checksum, Result = result, Metrics = m };
+                    if (logical)
+                        log.WriteLine(JsonSerializer.Serialize(new { Guest = row, HeapBudgetPages = budget, Replay = replay }));
+                    else
+                        log.WriteLine(JsonSerializer.Serialize(row));
+                    if (!logical && success && budget != null)
                         summary.WriteLine($"{workload},{n},{policy},{budget},{m.PeakLogicalHeapWords},{vm.Heap.LiveWords},{capacities.Sum() - done},{moves},{copied},{s.MachineSteps}");
                     return success ? peak : -1;
                 }
