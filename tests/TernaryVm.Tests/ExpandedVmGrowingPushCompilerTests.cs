@@ -71,15 +71,44 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         CheckSemantics("var a: [ti<12>] = [1]; var n: ti<12> = 2; if (n > 1) { a.push(7); } else { a.push(9); } a.push(4); return a[1] * 10 + a[2];", 74);
     }
 
+    [TestMethod]
+    public void NestedPopArgumentExecutesExactlyOnceInInterpreter()
+    {
+        CheckProgram("func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; a.push(a.pop); return a[0] * 100 + a[1] * 10 + a[2]; }", 123, verifyVm: false);
+    }
+
+    [TestMethod]
+    public void NestedArrayPushPreservesEvaluationOrderInInterpreter()
+    {
+        CheckProgram("func main() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(a.push(3)); return a[2] * 100 + a[3] * 10 + a[5]; }", 313, verifyVm: false);
+    }
+
+    [TestMethod]
+    public void FunctionParameterAndReturnCopiesRemainIndependent()
+    {
+        CheckProgram("func extend(input: [ti<12>]) -> [ti<12>] { var local: [ti<12>] = input; local.push(7); return local; } func main() -> ti<12> { var a: [ti<12>] = [1,2]; var b: [ti<12>] = extend(a); a.push(9); b.push(4); return a[2] * 100 + b[2] * 10 + b[3]; }", 974, verifyVm: false);
+    }
+
+    [TestMethod]
+    public void ScalarFunctionArgumentPreservesGrowthSemantics()
+    {
+        CheckProgram("func twice(x: ti<12>) -> ti<12> { return x + x; } func main() -> ti<12> { var a: [ti<12>] = [3]; a.push(twice(a[0])); return a[0] * 10 + a[1]; }", 36, verifyVm: true);
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
-        string source = $"func main() -> ti<12> {{ {body} }}";
+        CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
+    }
+
+    private static void CheckProgram(string source, long expected, bool verifyVm)
+    {
         var ordinary = TriadCompiler.Compile(source);
         Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(ordinary.Validated).Number);
         foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
         {
             var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
             Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(compilation.Validated).Number);
+            if (!verifyVm) continue;
             foreach (bool reclaim in new[] { false, true })
             {
                 var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(compilation.Validated,
