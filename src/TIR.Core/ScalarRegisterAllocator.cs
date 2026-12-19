@@ -5,6 +5,7 @@ internal static class ScalarRegisterAllocator
 {
         internal static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
         {
+            CapacityAllocOp a => [a.Length, a.Capacity], CapacityOp a => [a.Buffer],
             ConstOp=>[], AllocOp a=>[a.Count], LengthOp a=>[a.Buffer], LoadOp a=>[a.Buffer,a.Index],
             StoreOp a=>[a.Buffer,a.Index,a.Value], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
             BufferCopyOp a=>[a.Buffer],BufferConcatOp a=>[a.Left,a.Right],

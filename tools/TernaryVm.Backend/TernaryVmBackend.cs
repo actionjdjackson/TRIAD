@@ -63,12 +63,13 @@ public static class TernaryVmBackend
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
                         Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
+                        CapacityAllocOp a => a.ResultType, CapacityOp a => a.ResultType,
                         AllocOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
                     };
-                    bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or ConvertOp ||
+                    bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or CapacityOp or ConvertOp ||
                         op is ConstOp c && BigInteger.Abs(c.Value.Number) <= MaximumTirBudget);
-                    if (!Scalar(type) && !boundedWide && !((op is AllocOp or BufferCopyOp) && Buffer(type)))
+                    if (!Scalar(type) && !boundedWide && !((op is AllocOp or CapacityAllocOp or BufferCopyOp) && Buffer(type)))
                         throw new NotSupportedException($"Expanded v5 does not support {type}.");
                 }
             }
@@ -110,6 +111,8 @@ public static class TernaryVmBackend
                 if (instruction is StoreOp or PrintOp) continue;
                 TirType type = instruction switch
                 {
+                    CapacityAllocOp a when expandedV5 => a.ResultType,
+                    CapacityOp a when expandedV5 => a.ResultType,
                     BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                     TextConstOp a => a.Value.Type,
                     TextCountOp a => a.ResultType,
@@ -132,7 +135,7 @@ public static class TernaryVmBackend
                 bool boundedWide = type == TirType.Ti(40) && (instruction switch
                 {
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
-                    LengthOp or TextCountOp => true, // bounded by target logical memory
+                    LengthOp or CapacityOp or TextCountOp => true, // bounded by target logical memory
                     ConvertOp when expandedV5 => true, // all admitted inputs fit one word
                     _ => false
                 });
@@ -445,22 +448,30 @@ public static class TernaryVmBackend
             Line("CMP r4, r2, r3"); Line("BRZ r4, buffer_index_error"); Line("BRP r4, buffer_index_error");
             Line("ADDI r2, r2, 3");
         }
+        void AllocateExpanded(TirType type, string length, string capacity, bool fixedCapacity)
+        {
+            LoadRaw(capacity, 0);
+            Line("BRN r0, buffer_size_error");
+            if (length != capacity)
+            {
+                LoadRaw(length, 3);
+                Line("BRN r3, buffer_size_error");
+                Line("CMP r2, r3, r0"); Line("BRP r2, buffer_size_error");
+            }
+            Line($"LI r2, {ExpandedVmMemoryProfile.LogicalWords - 3}");
+            Line("CMP r2, r0, r2"); Line("BRP r2, buffer_memory_error");
+            Line("ADDI r0, r0, 3"); CompactCall(3646);
+            LoadRaw(length, 3); Line("LI r2, 0"); CompactCall(3649);
+            if (length != capacity) LoadRaw(capacity, 3);
+            Line("LI r2, 1"); CompactCall(3649);
+            var element = type.ElementType!;
+            int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+            if (fixedCapacity) tag = -tag;
+            Line("LI r2, 2"); Line($"LI r3, {tag}"); CompactCall(3649);
+        }
         void Allocate(AllocOp a)
         {
-            if (expandedV5)
-            {
-                LoadRaw(a.Count, 0);
-                Line("BRN r0, buffer_size_error");
-                Line($"LI r2, {ExpandedVmMemoryProfile.LogicalWords - 3}");
-                Line("CMP r2, r0, r2"); Line("BRP r2, buffer_memory_error");
-                Line("ADDI r0, r0, 3"); CompactCall(3646);
-                // Heap services preserve r0 on store and clear r1.
-                LoadRaw(a.Count, 3); Line("LI r2, 0"); CompactCall(3649);
-                Line("LI r2, 1"); CompactCall(3649);
-                var element = a.ResultType.ElementType!;
-                int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
-                Line("LI r2, 2"); Line($"LI r3, {tag}"); CompactCall(3649);
-            }
+            if (expandedV5) AllocateExpanded(a.ResultType, a.Count, a.Count, false);
             else if (nativeBuffer)
             {
                 LoadRaw(a.Count, 0); Line($"LI r2, {ElementTag(a.ResultType.ElementType!)}"); CompactCall(1459);
@@ -661,6 +672,13 @@ public static class TernaryVmBackend
                 }
                 switch (instruction)
                 {
+                    case CapacityAllocOp a:
+                        AllocateExpanded(a.ResultType, a.Length, a.Capacity, a.FixedCapacity);
+                        break;
+                    case CapacityOp a:
+                        LoadRaw(a.Buffer, 0); Line("LI r2, 1"); CompactCall(3648); Line("MOV r0, r3");
+                        if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
                     case AllocOp a: Allocate(a); break;
                     case BufferCopyOp a: CopyBuffer(a); break;
                     case LengthOp a:

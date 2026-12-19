@@ -50,6 +50,8 @@ public static class TirValidator
                     TextAtOp=>TirType.Char,TextCompareOp=>TirType.Trit,
                     TextConstOp c=>c.Value.Type,
                     ConstOp c => c.Value.Type,
+                    CapacityAllocOp a => a.ResultType,
+                    CapacityOp a => a.ResultType,
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
                     LoadOp a => a.ResultType,
@@ -203,6 +205,14 @@ public static class TirValidator
                         break;
                     case BufferSliceOp a:
                         if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType||Use(a.Start,i).Kind!="ti"||Use(a.Count,i).Kind!="ti")Fail("TypeMismatch","mem.slice requires a matching buffer and integer start/count.");
+                        break;
+                    case CapacityAllocOp a:
+                        if (Use(a.Length, i).Kind != "ti" || Use(a.Capacity, i).Kind != "ti" || a.ResultType.Kind != "buf")
+                            Fail("TypeMismatch", "Explicit allocation requires integer length and capacity and a buffer result.");
+                        break;
+                    case CapacityOp a:
+                        if (Use(a.Buffer, i).Kind != "buf" || a.ResultType.Kind != "ti")
+                            Fail("TypeMismatch", "mem.capacity requires a buffer and a ti<N> result.");
                         break;
                     case AllocOp a:
                         if (Use(a.Count, i).Kind != "ti" || a.ResultType.Kind != "buf")

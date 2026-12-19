@@ -19,10 +19,14 @@ internal sealed class RuntimeBuffer
 {
     internal TirType ElementType { get; }
     internal TirValue[] Cells { get; }
-    internal RuntimeBuffer(TirType elementType, int length)
+    internal int Length { get; }
+    internal bool FixedCapacity { get; }
+    internal RuntimeBuffer(TirType elementType, int length, int capacity, bool fixedCapacity)
     {
         ElementType=elementType;
-        Cells=new TirValue[length];
+        Length = length;
+        FixedCapacity = fixedCapacity;
+        Cells = new TirValue[capacity];
         // Values and TernaryFloat payloads are immutable. Sharing the initial zero
         // is safe; a store replaces just one cell and never rounds its value.
         var zero=elementType.IsText?TirValue.FromText(elementType,elementType==TirType.Char?"\0":""):elementType.IsFloat
@@ -37,25 +41,35 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     private long cells;
     private readonly List<RuntimeBuffer> allocations = [];
 
-    internal RuntimeValue Allocate(TirType bufferType, BigInteger count)
+    internal RuntimeValue Allocate(TirType bufferType, BigInteger count) =>
+        Allocate(bufferType, count, count, false);
+
+    internal RuntimeValue Allocate(TirType bufferType, BigInteger length, BigInteger count, bool fixedCapacity)
     {
-        if (count.Sign < 0) throw new MemoryTrapException("InvalidAllocationSize", "Allocation count must be nonnegative.");
+        if (length.Sign < 0 || length > count)
+            throw new MemoryTrapException("InvalidAllocationSize", "Expected 0 <= length <= capacity.");
         if (allocations.Count >= maxAllocations || count > maxCells - cells)
             throw new MemoryTrapException("MemoryLimitExceeded", "Allocation exceeds the run's cell or allocation budget.");
         if (count > Array.MaxLength)
             throw new MemoryTrapException("InvalidAllocationSize", "Allocation exceeds the host array length limit.");
         // No narrowing conversion occurs until mathematical bounds are checked.
-        var buffer = new RuntimeBuffer(bufferType.ElementType!, (int)count);
+        var buffer = new RuntimeBuffer(bufferType.ElementType!, (int)length, (int)count, fixedCapacity);
         allocations.Add(buffer); // Retain every allocation until the run ends.
         cells += (long)count;
         return new(default, buffer);
     }
 
-    internal RuntimeValue Copy(RuntimeValue value)=>Slice(value,0,value.Buffer!.Cells.Length);
+    internal RuntimeValue Copy(RuntimeValue value)
+    {
+        var source = value.Buffer!;
+        var result = Allocate(TirType.Buffer(source.ElementType), source.Length, source.Cells.Length, source.FixedCapacity);
+        Array.Copy(source.Cells, result.Buffer!.Cells, source.Length);
+        return result;
+    }
     internal RuntimeValue Slice(RuntimeValue value,BigInteger start,BigInteger count)
     {
         var source=value.Buffer!;
-        if(start.Sign<0||count.Sign<0||start>source.Cells.Length||count>source.Cells.Length-start)
+        if(start.Sign<0||count.Sign<0||start>source.Length||count>source.Length-start)
             throw new MemoryTrapException("IndexOutOfBounds","Array slice/pop range is outside the array.");
         var result=Allocate(TirType.Buffer(source.ElementType),count);
         Array.Copy(source.Cells,(int)start,result.Buffer!.Cells,0,(int)count);
@@ -64,23 +78,23 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     internal RuntimeValue Concat(RuntimeValue left,RuntimeValue right)
     {
         var a=left.Buffer!;var b=right.Buffer!;
-        var result=Allocate(TirType.Buffer(a.ElementType),(BigInteger)a.Cells.Length+b.Cells.Length);
-        Array.Copy(a.Cells,0,result.Buffer!.Cells,0,a.Cells.Length);
-        Array.Copy(b.Cells,0,result.Buffer.Cells,a.Cells.Length,b.Cells.Length);
+        var result=Allocate(TirType.Buffer(a.ElementType),(BigInteger)a.Length+b.Length);
+        Array.Copy(a.Cells,0,result.Buffer!.Cells,0,a.Length);
+        Array.Copy(b.Cells,0,result.Buffer.Cells,a.Length,b.Length);
         return result;
     }
     internal static void Print(RuntimeValue value,TextWriter output,bool exact=false)
     {
         if(value.Buffer is not { } buffer){output.WriteLine(value.Scalar.DisplayValue(exact));return;}
         output.Write('[');
-        for(int i=0;i<buffer.Cells.Length;i++){if(i!=0)output.Write(", ");var cell=buffer.Cells[i];output.Write(cell.Text is null?cell.DisplayValue(exact):TextLiterals.Quote(cell.Text,cell.Type==TirType.Char));}
+        for(int i=0;i<buffer.Length;i++){if(i!=0)output.Write(", ");var cell=buffer.Cells[i];output.Write(cell.Text is null?cell.DisplayValue(exact):TextLiterals.Quote(cell.Text,cell.Type==TirType.Char));}
         output.WriteLine(']');
     }
 
     private static int Index(RuntimeBuffer buffer, BigInteger index)
     {
-        if (index.Sign < 0 || index >= buffer.Cells.Length)
-            throw new MemoryTrapException("IndexOutOfBounds", $"Index {index} is outside buffer length {buffer.Cells.Length}.");
+        if (index.Sign < 0 || index >= buffer.Length)
+            throw new MemoryTrapException("IndexOutOfBounds", $"Index {index} is outside buffer length {buffer.Length}.");
         return (int)index;
     }
 
@@ -95,5 +109,5 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         buffer.Cells[Index(buffer, index)] = element;
     }
     internal static TirValue Length(RuntimeValue value, TirType resultType) =>
-        TirValue.Create(resultType, value.Buffer!.Cells.Length);
+        TirValue.Create(resultType, value.Buffer!.Length);
 }

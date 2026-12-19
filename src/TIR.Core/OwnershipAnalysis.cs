@@ -31,6 +31,7 @@ public static class OwnershipAnalysis
     {
         TextConstOp a => Classify(a.Value.Type, ReferenceOrigin.PinnedLiteral),
         TextConcatOp or TextSliceOp or TextFormatOp => Classify(TirType.String, ReferenceOrigin.FreshAllocation),
+        CapacityAllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         AllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferConcatOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),

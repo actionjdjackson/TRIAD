@@ -76,3 +76,40 @@ retained. No array header or instruction encoding changes are required.
 Reclamation adds VM instructions but does not consume additional TIR steps.
 Allocation failures and machine-step exhaustion may differ between policies;
 terminal traps do not guarantee cleanup. This is not a general garbage collector.
+
+### E1 explicit capacity in textual TIR and expanded v5
+
+The TIR interpreter and expanded v5 accept these additional operations.
+
+```tir
+func @f() -> ti<27> {
+entry:
+    %n: ti<27> = const 5
+    %c: ti<12> = const 15
+    %a: buf<ti<27>> = mem.alloc.fixed %n,%c
+    %b: buf<ti<27>> = mem.alloc.capacity %n,%c
+    %l: ti<27> = mem.len %a
+    %k: ti<27> = mem.capacity %b
+    %r: ti<27> = tadd.checked %l,%k
+    ret %r
+}
+```
+
+Both arrays start with five zero elements and room for fifteen. The result is 20.
+The first allocation has a fixed capacity and the second carries the growable policy.
+The original one-operand `mem.alloc` still creates a growable buffer with equal
+length and capacity. Legacy VM targets reject the three new operations.
+
+Lengths and capacities must be integers. Negative sizes or length above capacity
+trap with InvalidAllocationSize before allocation. Capacity determines the
+interpreter cell charge and the v5 logical reservation. The VM checks the
+architectural maximum before adding the header. The capacity query checks the
+destination integer width. Indexed access still requires an index below length.
+A copy preserves both sizes and policy and copies only live elements.
+Interpreter print, slice and concat use logical lengths. Slice and concat
+produce growable results with capacity equal to the result length.
+
+E1 exposes no length or capacity setter. No operation in this subset can
+resize either array. Future push and reserve operations must enforce the
+fixed limit before any growth. TRIAD declaration syntax, float arrays and
+expanded-v5 concat and slice lowering remain separate work.

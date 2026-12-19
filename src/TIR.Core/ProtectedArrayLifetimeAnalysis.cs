@@ -20,7 +20,7 @@ public static class ProtectedArrayLifetimeAnalysis
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is not (AllocOp or BufferCopyOp)) continue;
+                if (op is not (AllocOp or CapacityAllocOp or BufferCopyOp)) continue;
                 string name = op.Dest!;
                 var element = ownership.Values[name].ReferenceType!.ElementType!;
                 int? release = null;
@@ -39,7 +39,7 @@ public static class ProtectedArrayLifetimeAnalysis
                     {
                         if (!OwnershipAnalysis.Uses(block.Instructions[j]).Contains(name)) continue;
                         // Only operations known not to publish the handle are allowed.
-                        if (block.Instructions[j] is not (LengthOp or LoadOp or StoreOp or BufferCopyOp))
+                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or BufferCopyOp))
                         { reason = "unproven-use"; break; }
                         if (life.Instructions[j].LastUses.Contains(name)) last = j;
                     }
