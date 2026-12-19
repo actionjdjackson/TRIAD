@@ -154,4 +154,57 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
+    [TestMethod]
+    public void AdaptivePushCompiledSourceLogicalFallback()
+    {
+        int page = ExpandedVmMemoryProfile.PageWords;
+        foreach (var (capacity, reclaimedRejects, unreclaimedRejects) in new[]
+        {
+            (180, 1, 1),
+            (200, 2, 2),
+            (250, 3, 3),
+            (300, 3, 3)
+        })
+        {
+            string values = string.Join(",", Enumerable.Repeat("1", capacity));
+            string source = $"func main() -> ti<12> {{ var a: [ti<12>] = [{values}]; a.push(7); return a[0] + a[{capacity}]; }}";
+            var p = TriadCompiler.CompileWithAdaptivePush(source).Validated;
+            Assert.AreEqual(new BigInteger(8), new TirInterpreter().Run(p).Number);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var artifact = TernaryVmBackend.Compile(p, expandedV5: true,
+                    expandedStaticReclamation: reclaim, enableAdaptivePush: true);
+                int heapStart = ((artifact.Image.Words.Count + page - 1) / page) * page;
+                var vm = new ExpandedVmMachine(artifact.Image, stackLimit: heapStart + 2 * page,
+                    enableAdaptivePush: true);
+                vm.Heap.AdaptiveMetrics = new();
+                var stop = vm.Run(1000000);
+                var m = vm.Heap.AdaptiveMetrics!;
+                int expectedRejects = reclaim
+                    ? reclaimedRejects
+                    : unreclaimedRejects;
+                Console.WriteLine(
+                    $"capacity={capacity}, reclaim={reclaim}, " +
+                    $"rejects={m.LogicalRejects}, stop={stop}, " +
+                    $"growths={m.GrowthSuccesses}, failures={m.Failures}");
+                Assert.AreEqual((long)expectedRejects, m.LogicalRejects,
+                    $"capacity={capacity}, reclaim={reclaim}");
+                Assert.AreEqual(1L, m.Attempts);
+                if (expectedRejects == 3)
+                {
+                    Assert.AreEqual(TernaryVmStopReason.Trapped, stop);
+                    Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, vm.Trap);
+                    Assert.AreEqual(1L, m.Failures);
+                }
+                else
+                {
+                    Assert.AreEqual(TernaryVmStopReason.Halted, stop);
+                    Assert.AreEqual(8L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+                    Assert.AreEqual(1L, m.GrowthSuccesses);
+                    Assert.AreEqual(0L, m.Failures);
+                }
+                vm.Heap.ValidateAllocationInvariants();
+            }
+        }
+    }
 }

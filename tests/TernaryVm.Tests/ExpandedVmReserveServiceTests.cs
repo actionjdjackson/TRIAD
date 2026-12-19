@@ -152,6 +152,37 @@ public sealed class ExpandedVmReserveServiceTests
     }
 
     [TestMethod]
+    public void AdaptivePushGuestPhysicalStagingAndPostDetachAppend()
+    {
+        int capacity = Page - 3;
+        string setup = ArraySetup(capacity, length: capacity) +
+            $"LI r2, {Page - 1}\nLI r3, 19\nSYS 13\n";
+        foreach (bool profile in new[] { false, true })
+        foreach (int budget in new[] { 1, 2 })
+        {
+            var vm = Ready(setup, 7, selector: 3653, budget: budget, enableAdaptivePush: true);
+            if (profile) vm.Heap.AdaptiveMetrics = new();
+            Assert.AreEqual(budget - 1, vm.Heap.FreeFrames);
+            if (budget == 1) Fault(vm, TernaryVmTrap.MemoryLimitExceeded);
+            else Success(vm);
+            Assert.AreEqual((long)(budget == 1 ? capacity : 3 * capacity), Read(vm, 1));
+            Assert.AreEqual((long)(capacity + budget - 1), Read(vm, 0));
+            Assert.AreEqual(-42L, Read(vm, 3));
+            for (int i = 4; i < Page - 1; i++) Assert.AreEqual(0L, Read(vm, i));
+            Assert.AreEqual(19L, Read(vm, Page - 1));
+            if (budget == 2) Assert.AreEqual(7L, Read(vm, Page));
+            Assert.AreEqual(0, vm.Heap.FreeFrames);
+            if (vm.Heap.AdaptiveMetrics is { } m)
+            {
+                Assert.AreEqual(budget == 1 ? 3L : 0L, m.StagingRejects);
+                Assert.AreEqual(budget == 1 ? 1L : 0L, m.Failures);
+                Assert.AreEqual(budget == 2 ? 1L : 0L, m.Triple);
+            }
+            vm.Heap.ValidateAllocationInvariants();
+        }
+    }
+
+    [TestMethod]
     public void GrowthMetricsDistinguishRelocationNoOpAndFailure()
     {
         var vm = Ready(ArraySetup(), 4, profileGrowth: true);
