@@ -72,4 +72,34 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
+    [TestMethod]
+    public void AdaptivePushSourceProfilingAndInstructionBudgetParity()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(3); a.push(4); a.push(5); return a[0] + a[4]; }";
+        var p = TriadCompiler.CompileWithAdaptivePush(source).Validated;
+        Assert.AreEqual(new BigInteger(6), new TirInterpreter().Run(p).Number);
+        foreach (bool reclaim in new[] { false, true })
+        {
+            var artifact = TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: reclaim, enableAdaptivePush: true);
+            var baseline = new ExpandedVmMachine(artifact.Image, enableAdaptivePush: true);
+            Assert.AreEqual(TernaryVmStopReason.Halted, baseline.Run(100000));
+            var profiled = new ExpandedVmMachine(artifact.Image, profileGrowth: true, enableAdaptivePush: true);
+            profiled.Heap.AdaptiveMetrics = new();
+            Assert.AreEqual(TernaryVmStopReason.VmInstructionLimit, profiled.Run(baseline.MachineSteps - 1));
+            Assert.AreEqual(TernaryVmStopReason.Halted, profiled.Run(1));
+            Assert.AreEqual(baseline.MachineSteps, profiled.MachineSteps);
+            Assert.AreEqual(6L, TernaryVmInteger.ToInt64(profiled.Snapshot().Registers[0]));
+            CollectionAssert.AreEqual(baseline.Snapshot().Registers.ToArray(), profiled.Snapshot().Registers.ToArray());
+            Assert.AreEqual(baseline.Heap.LiveWords, profiled.Heap.LiveWords);
+            Assert.AreEqual(baseline.Snapshot().FreeFrames, profiled.Snapshot().FreeFrames);
+            var m = profiled.Heap.AdaptiveMetrics!;
+            Assert.AreEqual(3L, m.Attempts);
+            Assert.AreEqual(0L, m.Failures);
+            Assert.AreEqual(1L, m.Triple);
+            Assert.AreEqual(2L, m.SpareSuccesses);
+            Assert.AreEqual(3L, m.AppendStores);
+            profiled.Heap.ValidateAllocationInvariants();
+        }
+    }
 }

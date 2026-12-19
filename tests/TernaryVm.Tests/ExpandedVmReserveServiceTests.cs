@@ -100,6 +100,28 @@ public sealed class ExpandedVmReserveServiceTests
     }
 
     [TestMethod]
+    public void AdaptivePushGuestServiceFixedCapacityAndOverflowAreAtomic()
+    {
+        var full = Ready(ArraySetup(tag: -27), 7, selector: 3653, enableAdaptivePush: true);
+        Fault(full, TernaryVmTrap.IndexOutOfBounds);
+        Assert.AreEqual(1L, Read(full, 0));
+        Assert.AreEqual(1L, Read(full, 1));
+        Assert.AreEqual(-42L, Read(full, 3));
+        var spare = Ready(ArraySetup(capacity: 2, tag: -27), 7, selector: 3653, enableAdaptivePush: true);
+        Success(spare);
+        Assert.AreEqual(2L, Read(spare, 0));
+        Assert.AreEqual(2L, Read(spare, 1));
+        Assert.AreEqual(7L, Read(spare, 4));
+        var overflow = Ready(ArraySetup(tag: 1), 2, tag: 1, selector: 3653, enableAdaptivePush: true);
+        Fault(overflow, TernaryVmTrap.ArithmeticOverflow);
+        Assert.AreEqual(1L, Read(overflow, 0));
+        Assert.AreEqual(-42L, Read(overflow, 3));
+        full.Heap.ValidateAllocationInvariants();
+        spare.Heap.ValidateAllocationInvariants();
+        overflow.Heap.ValidateAllocationInvariants();
+    }
+
+    [TestMethod]
     public void GrowthMetricsDistinguishRelocationNoOpAndFailure()
     {
         var vm = Ready(ArraySetup(), 4, profileGrowth: true);
