@@ -70,6 +70,44 @@ public static partial class TriadCompiler
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
+        // v5 uses an 18-trit logical address space and a three-word array header.
+        private const int ExpandedArrayMaximum = 387420489 - 3;
+        private void GrowingPush(string source, string argument, ArrayGrowthPolicy policy, ref Block current)
+        {
+            var growthCountType = TirType.Ti(27);
+            var (numerator, denominator) = policy switch
+            {
+                ArrayGrowthPolicy.ThreeHalves => (3, 2),
+                ArrayGrowthPolicy.Double => (2, 1),
+                ArrayGrowthPolicy.Triple => (3, 1),
+                _ => throw new ArgumentOutOfRangeException(nameof(policy))
+            };
+            string len=Emit(current,growthCountType,$"mem.len {source}"), cap=Emit(current,growthCountType,$"mem.capacity {source}");
+            string space=Emit(current,TirType.Trit,$"tcmp3 {len}, {cap}");
+            var grow=NewBlock();var append=NewBlock();
+            current.Terminator=$"switch3 {space}, {append.Name}, {grow.Name}, {grow.Name}";
+            string zero=Const(grow,growthCountType,0),one=Const(grow,growthCountType,1);
+            string empty=Emit(grow,TirType.Trit,$"tcmp3 {cap}, {zero}");
+            var first=NewBlock();var scale=NewBlock();var reserve=NewBlock();
+            grow.Terminator=$"switch3 {empty}, {first.Name}, {first.Name}, {scale.Name}";
+            first.Terminator=$"br {reserve.Name}({one})";
+            string num=Const(scale,growthCountType,numerator),den=Const(scale,growthCountType,denominator);
+            string product=Emit(scale,growthCountType,$"tmul.checked {cap}, {num}");
+            string adjust=Const(scale,growthCountType,denominator-1);
+            string rounded=Emit(scale,growthCountType,$"tadd.checked {product}, {adjust}");
+            string candidate=Emit(scale,growthCountType,$"tdiv.checked {rounded}, {den}");
+            string max=Const(scale,growthCountType,ExpandedArrayMaximum);
+            string limit=Emit(scale,TirType.Trit,$"tcmp3 {candidate}, {max}");
+            var normal=NewBlock();var clamp=NewBlock();
+            scale.Terminator=$"switch3 {limit}, {normal.Name}, {normal.Name}, {clamp.Name}";
+            normal.Terminator=$"br {reserve.Name}({candidate})";
+            clamp.Terminator=$"br {reserve.Name}({max})";
+            string minimum=Fresh();reserve.Parameters.Add($"{minimum}: {growthCountType}");
+            Effect(reserve,$"mem.reserve {source}, {minimum}");
+            reserve.Terminator=$"br {append.Name}";
+            Effect(append,$"mem.push.inplace {source}, {argument}");
+            current=append;
+        }
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation=="array-literal")
@@ -95,6 +133,11 @@ public static partial class TriadCompiler
             var binding=env[e.Name!];string source=binding.Value;
             if(e.Operation=="array-push")
             {
+                if(GrowthPolicy is { } policy && e.Right!.Type.Kind=="ti")
+                {
+                    GrowingPush(source,argument!,policy,ref current);
+                    return source;
+                }
                 if(e.Right!.Type.Kind!="buf")
                 {
                     string one=Const(current,CountType,1),single=Emit(current,binding.Type,$"mem.alloc {one}"),zero=Const(current,CountType,0);

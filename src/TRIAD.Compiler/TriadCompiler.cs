@@ -14,12 +14,22 @@ public sealed record Compilation(TirProgram Program, ValidatedProgram Validated,
     public TriadTarget? Target { get; init; }
 }
 
+public enum ArrayGrowthPolicy { ThreeHalves, Double, Triple }
+
 public static partial class TriadCompiler
 {
     public static Compilation Compile(string text, string source = "<input>", Func<string,string>? moduleResolver = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         return new Compiler(text, source).Compile(moduleResolver);
+    }
+
+    // Experimental expanded-VM lowering; ordinary Compile retains legacy semantics.
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source = "<input>")
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (!Enum.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(policy));
+        return new Compiler(text, source) { GrowthPolicy = policy }.Compile();
     }
 
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
@@ -42,6 +52,7 @@ public static partial class TriadCompiler
     }
     private sealed partial class Compiler
     {
+        internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
         private readonly string source;
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
