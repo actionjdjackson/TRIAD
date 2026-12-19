@@ -53,6 +53,24 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         CheckSemantics("var a: [ti<12>] = []; a.push(1); a.push(2); var b: [ti<12>] = a; a.push(3); a.push(4); a.push(5); b.push(8); return a[4] + b[2] * 10 + b[0];", 86);
     }
 
+    [TestMethod]
+    public void PushArgumentReadsReceiverBeforeMutation()
+    {
+        CheckSemantics("var a: [ti<12>] = [2,3]; a.push(a[0] + a[1]); a.push(a[2] + a[0]); return a[2] * 10 + a[3];", 57);
+    }
+
+    [TestMethod]
+    public void PushInsideLoopPreservesControlFlow()
+    {
+        CheckSemantics("var a: [ti<12>] = []; var i: ti<12> = 0; while (i < 5) { a.push(i + 1); i = i + 1; } return a[0] + a[4] * 10;", 51);
+    }
+
+    [TestMethod]
+    public void PushInsideConditionalPreservesSelectedBranch()
+    {
+        CheckSemantics("var a: [ti<12>] = [1]; var n: ti<12> = 2; if (n > 1) { a.push(7); } else { a.push(9); } a.push(4); return a[1] * 10 + a[2];", 74);
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         string source = $"func main() -> ti<12> {{ {body} }}";
