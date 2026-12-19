@@ -156,3 +156,27 @@ Report failing workloads separately. Select no default until measured.
   first-fit allocation. Validate the logical partition after each operation.
 - Compare TIR and v5 results with ample resources, with reclamation on and
   off. Verify legacy rejection, unknown selectors and machine isolation.
+
+## E3B-R1 implementation checkpoint
+
+The internal `ExpandedVmHandleAllocator.TryRelocateForGrowth` primitive
+implements the logical reservation and commit described above. Its sizes
+are total words including any headers. A caller must handle no-op reserve
+requests before invoking it. It rejects stale handles and non-growth sizes
+before staging and returns false if first-fit cannot reserve a destination.
+
+During synchronous preparation, Resolve still sees the source, LiveCount
+counts handles and LiveWords includes both extents. Nested allocation,
+release and relocation on this allocator are prohibited. A false return
+or exception discards the pending range. Exceptions propagate. Success
+redirects the original handle and releases its old logical range. Neither
+path consumes a generation or requires an unused identifier.
+
+Only logical metadata is covered. The preparation function is internal
+host code and must leave its own state unchanged on failure. R2 must
+preflight frame demand and perform all fallible checks before writing.
+Capture the source range from the plan for later page cleanup. After a
+successful return update heap size metadata and detach the saved range
+before allowing another allocation or guest instruction. Do not release
+the relocated handle. R1 has no guest-visible instruction, payload copy
+or page mapping changes.

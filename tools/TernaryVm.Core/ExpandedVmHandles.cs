@@ -40,6 +40,7 @@ public sealed class ExpandedVmHandleAllocator
     private readonly Dictionary<int, int> generations = new();
     private readonly Dictionary<int, (int Address, int Words)> live = new();
     private int next;
+    private bool preparingGrowth;
     public int LiveCount => live.Count;
     public int LiveWords => logical.LiveWords;
     public int RetiredCount { get; private set; }
@@ -54,6 +55,7 @@ public sealed class ExpandedVmHandleAllocator
     }
     public bool TryAllocate(int words, out ExpandedVmHandle handle)
     {
+        RequireIdle();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
         handle = default;
         if (reusable.Count == 0 && next == identifierCount) return false;
@@ -80,8 +82,57 @@ public sealed class ExpandedVmHandleAllocator
             throw new ArgumentOutOfRangeException(nameof(offset));
         return extent.Address + offset;
     }
+    private void RequireIdle()
+    {
+        if (preparingGrowth)
+            throw new InvalidOperationException("Cannot mutate the allocator while preparing relocation.");
+    }
+
+    internal readonly record struct GrowthPlan(int Source, int SourceWords, int Destination, int DestinationWords);
+
+    // Synchronous host-only preparation. The old extent remains resolvable until success.
+    // The caller must leave its own state unchanged on rejection. Only logical space
+    // is rolled back here. No second handle is issued, even temporarily.
+    internal bool TryRelocateForGrowth(ExpandedVmHandle handle, int words, Func<GrowthPlan, bool> prepare)
+    {
+        RequireIdle();
+        ArgumentNullException.ThrowIfNull(prepare);
+        var source = Require(handle);
+        if (words <= source.Words)
+            throw new ArgumentOutOfRangeException(nameof(words), "Relocation requires a larger extent.");
+        if (!logical.TryAllocate(words, out int destination)) return false;
+
+        bool committed = false;
+        preparingGrowth = true;
+        try
+        {
+            if (!prepare(new GrowthPlan(source.Address, source.Words, destination, words))) return false;
+            live[handle.Identifier] = (destination, words);
+            committed = true;
+            return true;
+        }
+        finally
+        {
+            preparingGrowth = false;
+            logical.Release(committed ? source.Address : destination);
+        }
+    }
+
+    internal void ValidateInvariants()
+    {
+        RequireIdle();
+        logical.ValidateInvariants();
+        if (logical.LiveExtentCount != live.Count)
+            throw new InvalidOperationException("Unexpected logical extent count.");
+        var addresses = new HashSet<int>();
+        foreach (var extent in live.Values)
+            if (!addresses.Add(extent.Address) || logical.GetSize(extent.Address) != extent.Words)
+                throw new InvalidOperationException("Handle and logical extent disagree.");
+    }
+
     public void Release(ExpandedVmHandle handle)
     {
+        RequireIdle();
         var extent = Require(handle);
         logical.Release(extent.Address);
         live.Remove(handle.Identifier);
