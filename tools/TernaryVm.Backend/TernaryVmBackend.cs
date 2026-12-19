@@ -17,12 +17,14 @@ public static class TernaryVmBackend
     private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        if (expandedStaticReclamation && !expandedV5)
+            throw new ArgumentException("Static protected reclamation requires expanded v5.");
         if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");
         if (typedEntry)
         {
@@ -200,6 +202,11 @@ public static class TernaryVmBackend
         int frame = checked(scratch + (owned ? 1 : 0));
         if (expandedV5 ? frame > ExpandedVmMemoryProfile.InstalledWords : frame >= TernaryVmMachine.RamWordCount)
             throw new NotSupportedException(expandedV5 ? "Expanded v5 spill frame exceeds default stack window." : "Ternary VM spill frame leaves no room for code.");
+        var releases = expandedStaticReclamation
+            ? ProtectedArrayLifetimeAnalysis.Analyze(validated).Values
+                .Where(a => a.ReleaseAfterInstruction.HasValue)
+                .ToLookup(a => (a.Block, a.ReleaseAfterInstruction.GetValueOrDefault()))
+            : null;
         var labels = program.Blocks.Keys.Select((n, i) => (n, label: "block" + i))
             .ToDictionary(p => p.n, p => p.label, StringComparer.Ordinal);
         var text = new StringBuilder();
@@ -859,6 +866,14 @@ public static class TernaryVmBackend
                     // The result owner has been installed before any operand
                     // owner is dropped, including forwarded or selected aliases.
                     ClearEarly(InstructionClears(point), state);
+                }
+                if (releases is not null)
+                {
+                    // Results are already stored; heap calls may clobber registers.
+                    foreach (var release in releases[(name, instructionIndex)].OrderBy(a => a.DefinitionIndex))
+                    {
+                        LoadRaw(release.Allocation, 0); CompactCall(3647);
+                    }
                 }
                 instructionIndex++;
             }

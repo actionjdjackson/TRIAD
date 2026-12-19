@@ -65,3 +65,14 @@ Floating-point roadmap: `float` aliases tf<18,9>; `floatp` aliases tf<21,6>; `fl
 ### D3 initial reclamation analysis
 
 `ProtectedArrayLifetimeAnalysis` builds on the existing SSA ownership/liveness report. It reports instruction-local release candidates for scalar `mem.alloc` and `mem.copy` results, including unused results. It conservatively retains references transferred through block arguments, live across terminators, or involved in potential alias creation. A local allocation in a loop can be eligible only if its reference does not survive the iteration. A candidate is an instruction index after successful completion, not a release instruction. No code generation or allocation-budget behavior changes in D3. D4 must separately verify handle availability, register preservation, fault behavior and opt-in policy before emitting HFREE. Reference counting, region allocation and tracing remain possible future policies; none is required by the array ABI.
+
+### Experimental static reclamation (F3C-D4)
+
+Expanded v5 defaults to retention. The backend option `expandedStaticReclamation: true`
+(or CLI `--expanded-v5 --expanded-static-reclamation`) emits HFREE after the
+instruction result has been stored, for locally proven candidates from
+`ProtectedArrayLifetimeAnalysis`. Cross-block and uncertain references remain
+retained. No array header or instruction encoding changes are required.
+Reclamation adds VM instructions but does not consume additional TIR steps.
+Allocation failures and machine-step exhaustion may differ between policies;
+terminal traps do not guarantee cleanup. This is not a general garbage collector.
