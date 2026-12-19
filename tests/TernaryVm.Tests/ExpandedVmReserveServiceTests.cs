@@ -155,6 +155,55 @@ public sealed class ExpandedVmReserveServiceTests
     }
 
     [TestMethod]
+    public void FailedPreflightCountsExaminedPayloadBeforeSecondPageRejection()
+    {
+        int length = 2 * Page - 3;
+        string setup = ArraySetup(length, length: length) +
+            $"LI r2, {Page}\nLI r3, 7\nSYS 13\n";
+        // Two resident source pages, but only one free destination frame.
+        var vm = Ready(setup, 3 * Page - 3, budget: 3, profileGrowth: true);
+        Assert.AreEqual(1, vm.Heap.FreeFrames);
+        Fault(vm, TernaryVmTrap.MemoryLimitExceeded);
+        var m = vm.GrowthMetrics!;
+        Assert.AreEqual(1L, m.Requests);
+        Assert.AreEqual(1L, m.Failures);
+        Assert.AreEqual(0L, m.NoOps);
+        Assert.AreEqual(0L, m.Relocations);
+        Assert.AreEqual(0L, m.LiveElementsRelocated);
+        Assert.AreEqual((long)Page - 2, m.PayloadWordsExamined);
+        Assert.AreEqual(0L, m.NonzeroPayloadWordsWritten);
+        Assert.AreEqual(5 * Page, m.PeakLogicalHeapWords);
+        Assert.AreEqual(ExpandedVmMemoryProfile.FrameCount - 1, m.PeakAllocatedFrames);
+        Assert.AreEqual((long)length, Read(vm, 0));
+        Assert.AreEqual((long)length, Read(vm, 1));
+        Assert.AreEqual(-42L, Read(vm, 3));
+        Assert.AreEqual(7L, Read(vm, Page));
+    }
+
+    [TestMethod]
+    public void GrowthMetricsAccumulateAcrossSuccessNoOpAndFailure()
+    {
+        var vm = Ready(ArraySetup(), 4, profileGrowth: true, tail:
+            "LI r2, 4\nSYS 13\nLI r2, 9\nSYS 13\nLI r2, -1\nSYS 13\nHALT");
+        Success(vm);
+        Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100));
+        Assert.AreEqual(TernaryVmTrap.InvalidAllocationSize, vm.Snapshot().Trap);
+        var m = vm.GrowthMetrics!;
+        Assert.AreEqual(4L, m.Requests);
+        Assert.AreEqual(1L, m.Failures);
+        Assert.AreEqual(1L, m.NoOps);
+        Assert.AreEqual(2L, m.Relocations);
+        Assert.AreEqual(2L, m.LiveElementsRelocated);
+        Assert.AreEqual(4L, m.PayloadWordsExamined);
+        Assert.AreEqual(2L, m.NonzeroPayloadWordsWritten);
+        Assert.AreEqual(19, m.PeakLogicalHeapWords);
+        Assert.AreEqual(12, vm.Heap.LiveWords);
+        Assert.AreEqual(1L, Read(vm, 0));
+        Assert.AreEqual(9L, Read(vm, 1));
+        Assert.AreEqual(-42L, Read(vm, 3));
+    }
+
+    [TestMethod]
     public void ProfilingPreservesGuestStateAndCountersAreMachineLocal()
     {
         var plain = Ready(ArraySetup(), 1500);
