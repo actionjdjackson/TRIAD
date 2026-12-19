@@ -6,6 +6,8 @@ using Triad.Language;
 using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
+const long TirInstructionBudget = 10_000_000;
+const long VmInstructionBudget = 100_000_000;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard"))
     throw new ArgumentException("Usage: pilot|standard OUTPUT_DIRECTORY GIT_REVISION");
@@ -18,10 +20,10 @@ var rows = new List<Result>();
 var options = new JsonSerializerOptions { WriteIndented = true };
 File.WriteAllText(Path.Combine(output, "manifest.json"), JsonSerializer.Serialize(new
 {
-    revision = args[2], mode = args[0], sizes, workloads, schemaVersion = 2, trials = 7,
+    revision = args[2], mode = args[0], sizes, workloads, schemaVersion = 3, trials = 7,
     runtime = RuntimeInformation.FrameworkDescription, os = RuntimeInformation.OSDescription,
     architecture = RuntimeInformation.ProcessArchitecture.ToString(), processors = Environment.ProcessorCount,
-    staticReclamation = false, instructionBudget = 10000000, timing = "Run only; fresh machine per trial; global warmup for each policy and workload; one local warmup; rotating configuration order"
+    staticReclamation = false, tirInstructionBudget = TirInstructionBudget, instructionBudget = VmInstructionBudget, timing = "Run only; fresh machine per trial; global warmup for each policy and workload; one local warmup; rotating configuration order"
 }, options));
 using var csv = new StreamWriter(Path.Combine(output, "results.csv"));
 csv.WriteLine("workload,target,policy,final_length,model_capacity,measured_capacity,checksum,steps,requests,failures,noops,relocations,live_elements,examined,written,peak_logical_words,peak_frames,final_heap_frames,trial1_ms,trial2_ms,trial3_ms,trial4_ms,trial5_ms,trial6_ms,trial7_ms,median_ms,min_ms,max_ms,median_absolute_deviation_ms");
@@ -78,7 +80,7 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
     for (int i = 0; i < reference.Count; i++) expected += (i + 1L) * reference[i];
     string source = $"func main() -> ti<27> {{ var a: [ti<27>] = []; var i: ti<27> = 0; var sum: ti<27> = 0; while (i < {n}) {{ {push} i = i + 1; }} {extra} i = 0; while (i < {n}) {{ sum = sum + (i + 1) * a[i]; i = i + 1; }} return sum; }}";
     var image = TernaryVmBackend.Compile(TriadCompiler.CompileWithGrowingPush(source, policy).Validated,
-        expandedV5: true, expandedStaticReclamation: false).Image;
+        maxInstructions: TirInstructionBudget, expandedV5: true, expandedStaticReclamation: false).Image;
     if (warmupOnly)
     {
         for (int i = 0; i < 3; i++) Check(new ExpandedVmMachine(image));
@@ -87,8 +89,9 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
     var vm = new ExpandedVmMachine(image, profileGrowth: true);
     void Check(ExpandedVmMachine machine)
     {
-        if (machine.Run(10000000) != TernaryVmStopReason.Halted || DecodeWord(machine.Snapshot().Registers[0]) != expected)
-            throw new InvalidOperationException($"Guest mismatch: {workload}/{n}/{policy}: {machine.Trap}");
+        var stop = machine.Run(VmInstructionBudget);
+        if (stop != TernaryVmStopReason.Halted || DecodeWord(machine.Snapshot().Registers[0]) != expected)
+            throw new InvalidOperationException($"Guest mismatch: {workload}/{n}/{policy}: stop={stop}, trap={machine.Trap}, steps={machine.MachineSteps}");
     }
     Check(vm);
     long VerifyHeap(ExpandedVmMachine machine)
@@ -118,10 +121,10 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
     {
         var timed = new ExpandedVmMachine(image);
         var watch = Stopwatch.StartNew();
-        var stop = timed.Run(10000000);
+        var stop = timed.Run(VmInstructionBudget);
         watch.Stop();
         if (stop != TernaryVmStopReason.Halted || timed.MachineSteps != vm.MachineSteps || DecodeWord(timed.Snapshot().Registers[0]) != expected)
-            throw new InvalidOperationException("Timing run diverged.");
+            throw new InvalidOperationException($"Timing run diverged: {workload}/{n}/{policy}/trial {t + 1}: stop={stop}, trap={timed.Trap}, steps={timed.MachineSteps}");
         times[t] = watch.Elapsed.TotalMilliseconds;
         VerifyHeap(timed);
     }
