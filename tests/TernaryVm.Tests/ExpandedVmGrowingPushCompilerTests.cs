@@ -440,6 +440,81 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         }
     }
 
+    [TestMethod]
+    public void PageAlignedStackOscillatesAcrossPayloadBoundary()
+    {
+        // The first heap allocation starts at the page-aligned heap base.
+        string body = "%n: ti<27> = const 726 %c: ti<27> = const 729 " +
+            "%a: buf<ti<27>> = mem.alloc.capacity %n,%c %v: ti<27> = const 42 ";
+        for (int i = 0; i < 8; i++)
+            body += $"mem.push.inplace %a,%v %r{i}: ti<27> = mem.pop %a ";
+        var p = TirParser.ParseAndValidate($"func @f() -> ti<27> {{ entry: {body} ret %r7 }}");
+        Assert.AreEqual(new BigInteger(42), new TirInterpreter().Run(p).Number);
+        foreach (bool reclaim in new[] { false, true })
+        {
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p,
+                expandedV5: true, expandedStaticReclamation: reclaim).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            Assert.AreEqual(reclaim ? 0 : 1, vm.Heap.LiveCount);
+            Assert.AreEqual(reclaim ? 0 : 2, vm.Heap.ResidentPages);
+            if (!reclaim)
+            {
+                var h = new ExpandedVmHandle(0, 1);
+                Assert.AreEqual(726L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+                Assert.AreEqual(729L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+                Assert.AreEqual(732, vm.Heap.LiveWords);
+            }
+        }
+    }
+
+    [TestMethod]
+    public void MultiPageStackMatchesIndependentReference()
+    {
+        const string source = "func main() -> ti<27> { var a: [ti<27>] = []; " +
+            "var i: ti<27> = 0; var sum: ti<27> = 0; " +
+            "while (i < 1500) { a.push(i + 1); i = i + 1; } " +
+            "while (i > 700) { sum = sum + a.pop; i = i - 1; } " +
+            "while (i < 760) { a.push(2 * i); sum = sum + a.pop; a.push(i + 1); i = i + 1; } " +
+            "return sum + a[0] + a[759]; }";
+        var reference = new Stack<long>();
+        for (int i = 0; i < 1500; i++) reference.Push(i + 1);
+        long expected = 0;
+        while (reference.Count > 700) expected += reference.Pop();
+        for (int i = 700; i < 760; i++)
+        {
+            reference.Push(2 * i);
+            expected += reference.Pop();
+            reference.Push(i + 1);
+        }
+        expected += reference.Last() + reference.Peek();
+        // The legacy copy-based interpreter needs a larger cumulative cell budget.
+        var ordinary = TriadCompiler.Compile(source);
+        Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(ordinary.Validated,
+            maxInstructions: 2000000, maxCells: 10000000, maxAllocations: 20000).Number);
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var p = TriadCompiler.CompileWithGrowingPush(source, policy).Validated;
+            Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(p,
+                maxInstructions: 2000000).Number);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p,
+                    expandedV5: true, expandedStaticReclamation: reclaim).Image);
+                Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(2000000));
+                Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+                if (!reclaim)
+                {
+                    var h = new ExpandedVmHandle(1, 1);
+                    Assert.AreEqual(2, vm.Heap.LiveCount);
+                    Assert.AreEqual(760L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+                    for (int i = 0; i < 760; i++)
+                        Assert.AreEqual(i + 1L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
+                }
+            }
+        }
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
