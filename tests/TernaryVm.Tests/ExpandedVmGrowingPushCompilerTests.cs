@@ -366,6 +366,80 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         }
     }
 
+    [TestMethod]
+    public void RepeatedStackMutationRetainsCapacity()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); a.push(4); var i: ti<12> = 0; var sum: ti<12> = 0; while (i < 32) { sum = sum + a.pop; a.push(4); i = i + 1; } return sum + a[3]; }";
+        CheckProgram(source, 132, verifyVm: true);
+        foreach (var (policy, capacity) in new[] { (ArrayGrowthPolicy.ThreeHalves, 5L), (ArrayGrowthPolicy.Double, 4L), (ArrayGrowthPolicy.Triple, 9L) })
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            Assert.HasCount(1, Regex.Matches(compilation.TirText, @"\bmem\.alloc\s"));
+            Assert.HasCount(1, Regex.Matches(compilation.TirText, @"\bmem\.copy\s"));
+            var p = compilation.Validated;
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: false).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            var h = new ExpandedVmHandle(1, 1);
+            // The literal and its value-copy both survive with reclamation disabled.
+            var literal = new ExpandedVmHandle(0, 1);
+            Assert.AreEqual(2, vm.Heap.LiveCount);
+            Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(literal, 0)));
+            Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(literal, 1)));
+            Assert.AreEqual(12L, TernaryVmInteger.ToInt64(vm.Heap.Read(literal, 2)));
+            Assert.AreEqual(capacity + 6L, (long)vm.Heap.LiveWords);
+            Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+            Assert.AreEqual(capacity, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+            for (int i = 0; i < 4; i++)
+                Assert.AreEqual(i + 1L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
+        }
+    }
+
+    [TestMethod]
+    public void DrainAndRefillRetainsOriginalHandle()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); a.push(4); let x: ti<12> = a.pop + a.pop + a.pop + a.pop; a.push(9); a.push(8); a.push(7); a.push(6); return x * 10 + a[3]; }";
+        CheckProgram(source, 106, verifyVm: true);
+        foreach (var (policy, capacity) in new[] { (ArrayGrowthPolicy.ThreeHalves, 5L), (ArrayGrowthPolicy.Double, 4L), (ArrayGrowthPolicy.Triple, 9L) })
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            Assert.HasCount(1, Regex.Matches(compilation.TirText, @"\bmem\.alloc\s"));
+            Assert.HasCount(1, Regex.Matches(compilation.TirText, @"\bmem\.copy\s"));
+            var p = compilation.Validated;
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: false).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            var h = new ExpandedVmHandle(1, 1);
+            // The literal and its value-copy both survive with reclamation disabled.
+            var literal = new ExpandedVmHandle(0, 1);
+            Assert.AreEqual(2, vm.Heap.LiveCount);
+            Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(literal, 0)));
+            Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(literal, 1)));
+            Assert.AreEqual(12L, TernaryVmInteger.ToInt64(vm.Heap.Read(literal, 2)));
+            Assert.AreEqual(capacity + 6L, (long)vm.Heap.LiveWords);
+            Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+            Assert.AreEqual(capacity, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+            for (int i = 0; i < 4; i++)
+                Assert.AreEqual(9L - i, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
+        }
+    }
+
+    [TestMethod]
+    public void LoopLocalStacksAreReclaimedAfterFinalPop()
+    {
+        const string source = "func main() -> ti<12> { var i: ti<12> = 0; var sum: ti<12> = 0; while (i < 8) { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); sum = sum + a.pop; i = i + 1; } return sum; }";
+        CheckProgram(source, 24, verifyVm: true);
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var p = TriadCompiler.CompileWithGrowingPush(source, policy).Validated;
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: true).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(0, vm.Heap.LiveCount);
+            Assert.AreEqual(0, vm.Heap.LiveWords);
+        }
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
