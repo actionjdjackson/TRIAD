@@ -212,3 +212,9 @@ old capacity only after success. Other allocations remain retained. Expanded
 v5 emits HRESERVE with the positive scalar tag; local last-use reclamation
 follows the successful service. Other backends reject reserve before emission.
 No source-language syntax or automatic growth is introduced here.
+
+## C4C adaptive growth proposal
+
+[Adaptive integer push](ternary-vm-v5-adaptive-push.md) proposes an opt-in
+transaction for resource-dependent growth. The executable reserve and
+bounded push contracts above remain unchanged.
