@@ -61,12 +61,12 @@ public static class TernaryVmBackend
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
                         Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
-                        AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                        AllocOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
                     };
                     bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or ConvertOp ||
                         op is ConstOp c && BigInteger.Abs(c.Value.Number) <= MaximumTirBudget);
-                    if (!Scalar(type) && !boundedWide && !(op is AllocOp && Buffer(type)))
+                    if (!Scalar(type) && !boundedWide && !((op is AllocOp or BufferCopyOp) && Buffer(type)))
                         throw new NotSupportedException($"Expanded v5 does not support {type}.");
                 }
             }
@@ -496,6 +496,39 @@ public static class TernaryVmBackend
         }
         void CopyBuffer(BufferCopyOp a)
         {
+            if (expandedV5)
+            {
+                // r6 holds the unpublished destination; r7 is the payload offset.
+                // Heap calls preserve both registers and the TIR budget in r8.
+                LoadRaw(a.Buffer, 0); Line("LI r2, 2"); CompactCall(3648);
+                var element = a.ResultType.ElementType!;
+                int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+                string validTag = Fresh();
+                Line($"LI r4, {tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
+                Line($"LI r4, {-tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
+                Line("TRAP 13"); Line(validTag + ":");
+                Line("LI r2, 0"); CompactCall(3648); Line("MOV r4, r3");
+                Line("BRN r4, buffer_size_error");
+                Line("LI r2, 1"); CompactCall(3648);
+                Line("BRN r3, buffer_size_error");
+                Line("CMP r2, r4, r3"); Line("BRP r2, buffer_size_error");
+                Line($"LI r2, {ExpandedVmMemoryProfile.LogicalWords - 3}");
+                Line("CMP r2, r3, r2"); Line("BRP r2, buffer_memory_error");
+                Line("ADDI r0, r3, 3"); CompactCall(3646); Line("MOV r6, r0");
+                for (int offset = 0; offset < 3; offset++)
+                {
+                    LoadRaw(a.Buffer, 0); Line($"LI r2, {offset}"); CompactCall(3648);
+                    Line("MOV r0, r6"); CompactCall(3649);
+                }
+                Line("ADDI r4, r4, 3"); Line("LI r7, 3");
+                string copyLoop = Fresh(), copyDone = Fresh();
+                Line(copyLoop + ":"); Line("CMP r2, r7, r4"); Line($"BRZ r2, {copyDone}");
+                LoadRaw(a.Buffer, 0); Line("MOV r2, r7"); CompactCall(3648);
+                Line("MOV r0, r6"); CompactCall(3649);
+                Line("ADDI r7, r7, 1"); Line($"BR {copyLoop}");
+                Line(copyDone + ":"); Line("MOV r0, r6");
+                return;
+            }
             if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1460); return; }
             BufferHeader(a.Buffer);
             Line(managed ? "MOV r6, r0" : "MOV r5, r0"); Line("LD r1, r0, 0");

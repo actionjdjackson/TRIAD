@@ -53,7 +53,7 @@ public sealed class ExpandedVmArrayAllocationTests
         foreach (string body in new[] {
             "%n: ti<40> = const 3812798742494 %r: ti<27> = const 0 ret %r",
             "%n: ti<40> = const 1 %x: ti<40> = tadd.checked %n,%n %r: ti<27> = const 0 ret %r",
-            "%n: ti<27> = const 1 %a: buf<ti<27>> = mem.alloc %n %b: buf<ti<27>> = mem.copy %a %r: ti<27> = const 0 ret %r" })
+            "%n: ti<27> = const 1 %a: buf<ti<27>> = mem.alloc %n %b: buf<ti<27>> = mem.concat %a, %a %r: ti<27> = const 0 ret %r" })
             Assert.ThrowsExactly<NotSupportedException>(() => Machine(body));
     }
 }
