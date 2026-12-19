@@ -19,7 +19,7 @@ internal sealed class RuntimeBuffer
 {
     internal TirType ElementType { get; }
     internal TirValue[] Cells { get; }
-    internal int Length { get; }
+    internal int Length { get; private set; }
     internal bool FixedCapacity { get; }
     internal RuntimeBuffer(TirType elementType, int length, int capacity, bool fixedCapacity)
     {
@@ -33,6 +33,23 @@ internal sealed class RuntimeBuffer
             ? TirValue.FromFloat(elementType,TernaryFloat.Finite(elementType.FloatFormat,0,elementType.FloatFormat.Emin))
             : TirValue.Create(elementType,0);
         Array.Fill(Cells,zero);
+    }
+
+    internal void PushInPlace(TirValue value)
+    {
+        if (Length == Cells.Length)
+            throw new MemoryTrapException("IndexOutOfBounds", "No spare capacity for in-place push.");
+        Cells[Length] = value;
+        Length++;
+    }
+
+    internal TirValue Pop()
+    {
+        if (Length == 0)
+            throw new MemoryTrapException("IndexOutOfBounds", "Cannot pop an empty buffer.");
+        var result = Cells[Length - 1];
+        Length--;
+        return result;
     }
 }
 

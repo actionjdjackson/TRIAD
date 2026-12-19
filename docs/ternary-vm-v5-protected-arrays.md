@@ -113,3 +113,42 @@ E1 exposes no length or capacity setter. No operation in this subset can
 resize either array. Future push and reserve operations must enforce the
 fixed limit before any growth. TRIAD declaration syntax, float arrays and
 expanded-v5 concat and slice lowering remain separate work.
+
+### E2 bounded push and pop
+
+Textual TIR now supports two in-place operations in the interpreter and
+expanded v5. This example returns 42 and leaves an empty fixed buffer
+with capacity 15.
+
+```tir
+func @f() -> ti<27> {
+entry:
+    %n: ti<27> = const 0
+    %c: ti<27> = const 15
+    %a: buf<ti<27>> = mem.alloc.fixed %n,%c
+    %v: ti<27> = const 42
+    mem.push.inplace %a,%v
+    %r: ti<27> = mem.pop %a
+    ret %r
+}
+```
+
+The value or result must match the element type exactly. Expanded v5
+accepts ti<1..27>, trit and bool. Both operations preserve allocation
+identity, capacity and signed tag. Block aliases observe each change,
+while mem.copy produces an independent buffer.
+
+- `mem.push.inplace` requires a spare slot under either capacity policy.
+  A full buffer traps with IndexOutOfBounds before any write. A successful
+  push writes the payload before increasing length. If the payload write
+  exhausts physical frames, the visible length is unchanged.
+- `mem.pop` requires a nonempty buffer or traps with IndexOutOfBounds.
+  It returns the last live element and reduces length by one. The former
+  slot remains outside indexed access until a push overwrites it. Pop
+  does not erase physical storage or decommit a page.
+
+Each operation counts as one TIR instruction. VM instructions can be
+interrupted between heap calls. Static reclamation may free an eligible
+local buffer after its final mutation, once any pop result is stored.
+Automatic growth, TRIAD method syntax and floating-point elements remain
+future work. The bounded push instruction never reallocates.

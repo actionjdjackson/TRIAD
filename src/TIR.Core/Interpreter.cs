@@ -66,6 +66,11 @@ public sealed class TirInterpreter
             {
                 CountStep();
                 if(instruction is PrintOp print){MemoryState.Print(values[print.Value],output??Console.Out);continue;}
+                if (instruction is PushInPlaceOp push)
+                {
+                    values[push.Buffer].Buffer!.PushInPlace(values[push.Value].Scalar);
+                    continue;
+                }
                 if (instruction is StoreOp store)
                 {
                     MemoryState.Store(values[store.Buffer], values[store.Index].Number, values[store.Value].Scalar);
@@ -94,6 +99,7 @@ public sealed class TirInterpreter
                         values[a.Capacity].Number, a.FixedCapacity),
                     CapacityOp a => TirValue.Create(a.ResultType, values[a.Buffer].Buffer!.Cells.Length),
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
+                    PopOp a => values[a.Buffer].Buffer!.Pop(),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),
                     LengthOp a => MemoryState.Length(values[a.Buffer], a.ResultType),
                     AddOp a => ExecuteArithmetic(TirArithmeticOperation.Add, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),

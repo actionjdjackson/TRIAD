@@ -146,7 +146,7 @@ public static class TirParser
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];
-                while (At("%") || At("mem.store") || At("print")) instructions.Add(Instruction());
+                while (At("%") || At("mem.store") || At("mem.push.inplace") || At("print")) instructions.Add(Instruction());
                 var terminator = Terminator();
                 blocks.Add(name, new(parameters, instructions, terminator));
             }
@@ -157,6 +157,11 @@ public static class TirParser
         private TirInstruction Instruction()
         {
             if (Match("print"))return new PrintOp(ValueName());
+            if (Match("mem.push.inplace"))
+            {
+                var buffer = ValueName(); Expect(",");
+                return new PushInPlaceOp(buffer, ValueName());
+            }
             if (Match("mem.store"))
             {
                 var buffer = ValueName(); Expect(","); var index = ValueName(); Expect(",");
@@ -245,6 +250,7 @@ public static class TirParser
             }
             if (op.Text == "mem.capacity") return new CapacityOp(dest, type, ValueName());
             if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());
+            if (op.Text == "mem.pop") return new PopOp(dest, type, ValueName());
             if (op.Text == "mem.load")
             {
                 var buffer = ValueName(); Expect(",");

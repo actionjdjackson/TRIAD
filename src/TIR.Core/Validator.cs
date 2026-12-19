@@ -36,7 +36,7 @@ public static class TirValidator
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is StoreOp or PrintOp)
+                if (op is StoreOp or PushInPlaceOp or PrintOp)
                 {
                     if (op.Dest is not null) Fail("InvalidDestination", "Effect instructions have no result.");
                     continue;
@@ -54,6 +54,7 @@ public static class TirValidator
                     CapacityOp a => a.ResultType,
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
+                    PopOp a => a.ResultType,
                     LoadOp a => a.ResultType,
                     AddOp a => a.ResultType,
                     SubOp a => a.ResultType,
@@ -221,6 +222,17 @@ public static class TirValidator
                     case LengthOp a:
                         if (Use(a.Buffer, i).Kind != "buf" || a.ResultType.Kind != "ti")
                             Fail("TypeMismatch", "mem.len requires a buffer and a ti<N> result.");
+                        break;
+                    case PushInPlaceOp a:
+                        var target = Use(a.Buffer, i);
+                        var valueType = Use(a.Value, i);
+                        if (target.Kind != "buf" || !valueType.IsScalar || target.ElementType != valueType)
+                            Fail("TypeMismatch", "mem.push.inplace requires a buffer and a matching scalar value.");
+                        break;
+                    case PopOp a:
+                        var source = Use(a.Buffer, i);
+                        if (source.Kind != "buf" || !a.ResultType.IsScalar || source.ElementType != a.ResultType)
+                            Fail("TypeMismatch", "mem.pop requires a buffer and a matching scalar result.");
                         break;
                     case LoadOp a:
                         var loadBuffer = Use(a.Buffer, i);

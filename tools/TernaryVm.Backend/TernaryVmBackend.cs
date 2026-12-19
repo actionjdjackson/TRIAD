@@ -56,13 +56,14 @@ public static class TernaryVmBackend
                     throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
-                    if (op is StoreOp) continue; // validated scalar buffer operands
+                    if (op is StoreOp or PushInPlaceOp) continue; // validated scalar buffer operands
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type, AddOp a => a.ResultType, SubOp a => a.ResultType,
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
                         Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
+                        PopOp a => a.ResultType,
                         CapacityAllocOp a => a.ResultType, CapacityOp a => a.ResultType,
                         AllocOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
@@ -108,10 +109,16 @@ public static class TernaryVmBackend
             foreach (var parameter in block.Parameters) Define(parameter.Name, parameter.Type);
             foreach (var instruction in block.Instructions)
             {
+                if (instruction is PushInPlaceOp)
+                {
+                    if (!expandedV5) throw new NotSupportedException("In-place push requires expanded v5.");
+                    continue;
+                }
                 if (instruction is StoreOp or PrintOp) continue;
                 TirType type = instruction switch
                 {
                     CapacityAllocOp a when expandedV5 => a.ResultType,
+                    PopOp a when expandedV5 => a.ResultType,
                     CapacityOp a when expandedV5 => a.ResultType,
                     BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                     TextConstOp a => a.Value.Type,
@@ -432,7 +439,7 @@ public static class TernaryVmBackend
             string valid = Fresh(); Line($"BRN r2, {valid}"); Line("BR buffer_index_error");
             Line(valid + ":"); Line("ADD r0, r0, r1"); Line("ADDI r0, r0, 2");
         }
-        void ExpandedBufferAddress(string buffer, string index)
+        void ExpandedBufferLength(string buffer)
         {
             LoadRaw(buffer, 0);
             Line("LI r2, 2"); CompactCall(3648);
@@ -443,6 +450,10 @@ public static class TernaryVmBackend
             Line($"LI r4, {-tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
             Line("TRAP 13"); Line(validTag + ":");
             Line("LI r2, 0"); CompactCall(3648);
+        }
+        void ExpandedBufferAddress(string buffer, string index)
+        {
+            ExpandedBufferLength(buffer);
             LoadRaw(index, 2);
             Line("BRN r2, buffer_index_error");
             Line("CMP r4, r2, r3"); Line("BRZ r4, buffer_index_error"); Line("BRP r4, buffer_index_error");
@@ -686,6 +697,24 @@ public static class TernaryVmBackend
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1461); }
                         else { BufferHeader(a.Buffer); Line("LD r0, r0, 0"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
+                    case PushInPlaceOp a:
+                        ExpandedBufferLength(a.Buffer);
+                        Line("MOV r4, r3");
+                        Line("LI r2, 1"); CompactCall(3648);
+                        Line("CMP r2, r4, r3");
+                        Line("BRZ r2, buffer_index_error"); Line("BRP r2, buffer_index_error");
+                        // A first write can exhaust physical frames. Publish length only after it succeeds.
+                        Line("ADDI r2, r4, 3"); LoadRaw(a.Value, 3); CompactCall(3649);
+                        Line("ADDI r3, r4, 1"); Line("LI r2, 0"); CompactCall(3649);
+                        break;
+                    case PopOp a:
+                        ExpandedBufferLength(a.Buffer);
+                        Line("BRZ r3, buffer_index_error");
+                        Line("ADDI r4, r3, -1"); Line("ADDI r2, r4, 3"); CompactCall(3648);
+                        // Preserve the popped scalar while updating only the length header.
+                        Line("MOV r6, r3"); Line("MOV r3, r4"); Line("LI r2, 0"); CompactCall(3649);
+                        Line("MOV r0, r6");
                         break;
                     case LoadOp a:
                         if (expandedV5) { ExpandedBufferAddress(a.Buffer, a.Index); CompactCall(3648); Line("MOV r0, r3"); }
