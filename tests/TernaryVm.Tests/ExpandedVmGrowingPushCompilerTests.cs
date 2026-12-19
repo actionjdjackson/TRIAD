@@ -53,6 +53,53 @@ public sealed class ExpandedVmGrowingPushCompilerTests
     }
 
     [TestMethod]
+    public void ScalarPopRetainsGrownCapacityAndReusesVacatedSlot()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); a.push(4); let x: ti<12> = a.pop; a.push(9); return x * 10 + a[3]; }";
+        foreach (var (policy, capacity) in new[] { (ArrayGrowthPolicy.ThreeHalves, 5L), (ArrayGrowthPolicy.Double, 4L), (ArrayGrowthPolicy.Triple, 9L) })
+        {
+            var p = TriadCompiler.CompileWithGrowingPush(source, policy).Validated;
+            Assert.AreEqual(new BigInteger(49), new TirInterpreter().Run(p).Number);
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: false).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(49L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            var h = new ExpandedVmHandle(1, 1);
+            Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+            Assert.AreEqual(capacity, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+            for (int i = 0; i < 4; i++)
+                Assert.AreEqual(i == 3 ? 9L : i + 1L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
+        }
+    }
+
+    [TestMethod]
+    public void ScalarPopUnderflowPreservesEmptyArrayCapacity()
+    {
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        foreach (bool drain in new[] { false, true })
+        {
+            string source = "func main() -> ti<12> { var a: [ti<12>] = []; " +
+                (drain ? "a.push(7); let x: ti<12> = a.pop; " : "") + "return a.pop; }";
+            var p = TriadCompiler.CompileWithGrowingPush(source, policy).Validated;
+            Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
+                () => new TirInterpreter().Run(p)).Code);
+            foreach (bool reclaim in new[] { false, true })
+            {
+                var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
+                    expandedStaticReclamation: reclaim).Image);
+                Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
+                Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, vm.Trap);
+                if (!reclaim)
+                {
+                    var h = new ExpandedVmHandle(1, 1);
+                    Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+                    Assert.AreEqual(drain ? 1L : 0L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+                }
+            }
+        }
+    }
+
+    [TestMethod]
     public void AssignmentCopiesRemainIndependent()
     {
         CheckSemantics("var a: [ti<12>] = [1,2]; var b: [ti<12>] = a; a.push(3); b.push(9); return a[2] + b[2] * 10;", 93);
