@@ -9,15 +9,16 @@ namespace TernaryVm.Tests;
 public sealed class ExpandedVmGrowingPushTests
 {
     // Prototype lowering: policy is explicit, not a language or ABI default.
-    private static ValidatedProgram Program(int numerator, int denominator, int initial, int count, bool fixedArray = false)
+    private static ValidatedProgram Program(int numerator, int denominator, int initial, int count, bool fixedArray = false, int? capacity = null)
     {
-        string alloc = fixedArray ? "mem.alloc.fixed %initial,%initial" : "mem.alloc %initial";
+        string alloc = fixedArray ? "mem.alloc.fixed %initial,%capacity" : "mem.alloc.capacity %initial,%capacity";
         return TirParser.ParseAndValidate($$"""
             func @f() -> ti<27> {
             entry:
                 %z: ti<27> = const 0
                 %one: ti<27> = const 1
                 %initial: ti<27> = const {{initial}}
+                %capacity: ti<27> = const {{capacity ?? initial}}
                 %count: ti<27> = const {{count}}
                 %num: ti<27> = const {{numerator}}
                 %den: ti<27> = const {{denominator}}
@@ -93,5 +94,66 @@ public sealed class ExpandedVmGrowingPushTests
         var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true).Image);
         Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
         Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, vm.Trap);
+    }
+    [TestMethod]
+    public void SpareCapacityAvoidsGrowthForBothArrayPolicies()
+    {
+        foreach (bool fixedArray in new[] { false, true })
+        foreach (bool reclaim in new[] { false, true })
+        {
+            var p = Program(3, 1, 0, 2, fixedArray, capacity: 2);
+            Assert.AreEqual(new BigInteger(2), new TirInterpreter().Run(p, maxCells: 2).Number);
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: reclaim).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(2L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            if (!reclaim)
+            {
+                var h = new ExpandedVmHandle(0, 1);
+                Assert.AreEqual(2L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+                Assert.AreEqual(1L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 4)));
+            }
+        }
+    }
+
+    [TestMethod]
+    public void LogicalExhaustionDuringGrowingPushPreservesArray()
+    {
+        var p = Program(3, 1, 300, 1);
+        Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(
+            () => new TirInterpreter().Run(p, maxCells: 1199)).Code);
+        foreach (bool reclaim in new[] { false, true })
+        {
+            var image = TernaryVmBackend.Compile(p, expandedV5: true,
+                expandedStaticReclamation: reclaim).Image;
+            int page = ExpandedVmMemoryProfile.PageWords;
+            int heapStart = ((image.Words.Count + page - 1) / page) * page;
+            var vm = new ExpandedVmMachine(image, stackLimit: heapStart + 2 * page);
+            Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
+            Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, vm.Trap);
+            var h = new ExpandedVmHandle(0, 1);
+            Assert.AreEqual(300L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+            Assert.AreEqual(300L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+            Assert.AreEqual(303, vm.Heap.LiveWords);
+            Assert.AreEqual(1, vm.Heap.LiveCount);
+        }
+    }
+
+    [TestMethod]
+    public void PhysicalExhaustionDuringGrowingPushPreservesArray()
+    {
+        var p = Program(2, 1, 726, 1);
+        var image = TernaryVmBackend.Compile(p, expandedV5: true).Image;
+        int words = (ExpandedVmMemoryProfile.FrameCount - 2) * ExpandedVmMemoryProfile.PageWords;
+        var halt = new TernaryVmAssembler().Assemble("HALT", 5).Words[0];
+        var vm = new ExpandedVmMachine(new TernaryVmImage(image.Words.Concat(
+            Enumerable.Repeat(halt, words - image.Words.Count)), image.EntryPoint, 5));
+        Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
+        Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, vm.Trap);
+        var h = new ExpandedVmHandle(0, 1);
+        Assert.AreEqual(726L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 0)));
+        Assert.AreEqual(726L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, 1)));
+        Assert.AreEqual(729, vm.Heap.LiveWords);
+        Assert.AreEqual(1, vm.Heap.LiveCount);
     }
 }
