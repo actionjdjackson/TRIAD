@@ -36,15 +36,19 @@ public sealed class ExpandedVmHeap
     public bool TryAllocate(int words, out ExpandedVmHandle handle)
     {
         if (!handles.TryAllocate(words, out handle)) return false;
-        int start = handles.Resolve(handle, 0);
+        AttachRange(handles.Resolve(handle, 0), words);
+        sizes.Add(handle, words);
+        return true;
+    }
+
+    private void AttachRange(int start, int words)
+    {
         int last = (start + words - 1) / Width;
         for (int page = start / Width; page <= last; page++)
         {
             if (owners.TryGetValue(page, out int count)) owners[page] = count + 1;
             else { memory.Map(page * Width); owners.Add(page, 1); }
         }
-        sizes.Add(handle, words);
-        return true;
     }
 
     public TritNumber Read(ExpandedVmHandle handle, int offset) => memory.Read(handles.Resolve(handle, offset));
@@ -84,8 +88,14 @@ public sealed class ExpandedVmHeap
 
     public void Release(ExpandedVmHandle handle)
     {
-        int start = handles.Resolve(handle, 0);
-        int end = start + sizes[handle];
+        DetachRange(handles.Resolve(handle, 0), sizes[handle]);
+        handles.Release(handle);
+        sizes.Remove(handle);
+    }
+
+    private void DetachRange(int start, int words)
+    {
+        int end = start + words;
         for (int page = start / Width; page <= (end - 1) / Width; page++)
         {
             int address = page * Width;
@@ -105,7 +115,82 @@ public sealed class ExpandedVmHeap
                 owners[page]--;
             }
         }
-        handles.Release(handle);
-        sizes.Remove(handle);
+    }
+
+    // Host-only until the reserve syscall is introduced. Null denotes success.
+    internal TernaryVmTrap? ReserveArray(ExpandedVmHandle handle, long minimum, long expectedTag)
+    {
+        if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
+        if (words < 3) return TernaryVmTrap.InvalidAllocationSize;
+        long tag = TernaryVmInteger.ToInt64(Read(handle, 2));
+        if (expectedTag is < 1 or > 29 || (tag != expectedTag && tag != -expectedTag))
+            return TernaryVmTrap.BufferTypeMismatch;
+
+        long length = TernaryVmInteger.ToInt64(Read(handle, 0));
+        long capacity = TernaryVmInteger.ToInt64(Read(handle, 1));
+        if (capacity != words - 3 || length < 0 || length > capacity || minimum < 0)
+            return TernaryVmTrap.InvalidAllocationSize;
+        if (minimum <= capacity) return null;
+        if (tag < 0) return TernaryVmTrap.IndexOutOfBounds;
+        if (minimum > ExpandedVmMemoryProfile.LogicalWords - 3)
+            return TernaryVmTrap.MemoryLimitExceeded;
+
+        int source = handles.Resolve(handle, 0);
+        int newWords = (int)minimum + 3;
+        if (!handles.TryRelocateForGrowth(handle, newWords, plan => PrepareArray(plan, (int)length)))
+            return TernaryVmTrap.MemoryLimitExceeded;
+
+        // Resolve now points to the replacement. Clean up by saved range only.
+        sizes[handle] = newWords;
+        DetachRange(source, words);
+        return null;
+    }
+
+    private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length)
+    {
+        // Destination addresses increase monotonically, so each page is charged once.
+        // Even a zero header store requires a frame. Do not borrow source frames.
+        int remaining = FreeFrames;
+        int lastPage = -1;
+        foreach (var (address, _) in ArrayWrites(plan, length))
+        {
+            int page = address / Width;
+            if (page == lastPage) continue;
+            lastPage = page;
+            if (memory.Lookup(address).State != ExpandedVmPageState.Resident && --remaining < 0)
+                return false;
+        }
+
+        // No guest code runs between passes. The disjoint ranges can share pages.
+        AttachRange(plan.Destination, plan.DestinationWords);
+        int before = memory.ResidentPages;
+        foreach (var (address, value) in ArrayWrites(plan, length))
+            memory.Write(address, value);
+        ResidentPages += memory.ResidentPages - before;
+        return true;
+    }
+
+    private IEnumerable<(int Address, TritNumber Value)> ArrayWrites(
+        ExpandedVmHandleAllocator.GrowthPlan plan, int length)
+    {
+        yield return (plan.Destination, memory.Read(plan.Source));
+        yield return (plan.Destination + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - 3));
+        yield return (plan.Destination + 2, memory.Read(plan.Source + 2));
+
+        int end = plan.Source + 3 + length;
+        for (int start = plan.Source + 3; start < end; )
+        {
+            int next = Math.Min(end, (start / Width + 1) * Width);
+            if (memory.Lookup(start).State == ExpandedVmPageState.Resident)
+            {
+                for (int word = start; word < next; word++)
+                {
+                    var value = memory.Read(word);
+                    if (!Zero.Equals(value))
+                        yield return (plan.Destination + (word - plan.Source), value);
+                }
+            }
+            start = next;
+        }
     }
 }

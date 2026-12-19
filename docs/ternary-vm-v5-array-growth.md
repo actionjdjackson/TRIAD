@@ -180,3 +180,26 @@ successful return update heap size metadata and detach the saved range
 before allowing another allocation or guest instruction. Do not release
 the relocated handle. R1 has no guest-visible instruction, payload copy
 or page mapping changes.
+
+## E3B-R2 heap relocation
+
+The internal ExpandedVmHeap.ReserveArray method accepts a decoded handle,
+a signed minimum capacity and an expected positive scalar tag. It returns
+null for success or a guest trap reason for rejection. The v5 dispatcher
+and TIR do not expose this method yet.
+
+The heap validates the original header and reserves a disjoint logical
+range through R1. ArrayWrites enumerates the three header stores followed
+by nonzero live payload stores in ascending destination order. The first
+pass counts each missing frame once, including split headers and shared
+nonresident pages. A shortage rejects the pending extent before mapping
+or writing. The second pass attaches destination page owners and performs
+the same stores. Source and destination may share a page, but their word
+ranges cannot overlap. After commit, the saved source span is detached
+without releasing the handle. Existing aliases keep their generation.
+
+The scan skips nonresident source pages and excludes spare cells even
+when they contain old payload. Auxiliary traversal storage is constant.
+Page ownership and mapping metadata still scale with reserved pages.
+The guarantee covers modeled guest failures in the single-threaded VM.
+Host allocation failures and internal invariant violations are outside it.
