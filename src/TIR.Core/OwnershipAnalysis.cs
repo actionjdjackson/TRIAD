@@ -39,7 +39,7 @@ public static class OwnershipAnalysis
         LoadOp a => Classify(a.ResultType, ReferenceOrigin.LoadedReference),
         _ => new(ReferenceOrigin.Scalar, null)
     };
-    private static IEnumerable<string> Uses(TirInstruction op) => op switch
+    internal static IEnumerable<string> Uses(TirInstruction op) => op switch
     {
         TextConstOp or FloatConstOp or FloatSpecialOp => [],
         TextConcatOp a => [a.Left, a.Right], TextCompareOp a => [a.Left, a.Right],

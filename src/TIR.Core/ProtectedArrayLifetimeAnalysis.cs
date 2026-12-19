@@ -1,0 +1,53 @@
+using System.Collections.Frozen;
+
+namespace Triad.Tir;
+
+public sealed record ProtectedArrayLifetime(string Allocation, string Block, int DefinitionIndex,
+    int? ReleaseAfterInstruction, string Reason);
+
+/// <summary>Conservative local reclamation candidates; never emits releases.</summary>
+public static class ProtectedArrayLifetimeAnalysis
+{
+    public static IReadOnlyDictionary<string, ProtectedArrayLifetime> Analyze(ValidatedProgram validated)
+    {
+        ArgumentNullException.ThrowIfNull(validated);
+        var program = validated.Program;
+        var ownership = OwnershipAnalysis.Analyze(validated);
+        var result = new Dictionary<string, ProtectedArrayLifetime>(StringComparer.Ordinal);
+        foreach (var (label, block) in program.Blocks)
+        {
+            var life = ownership.Blocks[label];
+            for (int i = 0; i < block.Instructions.Count; i++)
+            {
+                var op = block.Instructions[i];
+                if (op is not (AllocOp or BufferCopyOp)) continue;
+                string name = op.Dest!;
+                var element = ownership.Values[name].ReferenceType!.ElementType!;
+                int? release = null;
+                string reason = "local-last-use";
+                // Restrict the first proof to the expanded scalar-array subset.
+                if (!(element.Kind == "ti" && element.Width <= 27 || element == TirType.Trit || element == TirType.Bool))
+                    reason = "unsupported-element";
+                else if (life.BeforeTerminator.Contains(name) || ownership.AliasInputs.Values.Any(a => a.Contains(name)))
+                    reason = "live-transfer-or-alias";
+                else if (program.Blocks.Any(b => b.Key != label && ownership.Blocks[b.Key].Entry.Contains(name)))
+                    reason = "cross-block-use";
+                else
+                {
+                    int last = i;
+                    for (int j = i + 1; j < block.Instructions.Count; j++)
+                    {
+                        if (!OwnershipAnalysis.Uses(block.Instructions[j]).Contains(name)) continue;
+                        // Only operations known not to publish the handle are allowed.
+                        if (block.Instructions[j] is not (LengthOp or LoadOp or StoreOp or BufferCopyOp))
+                        { reason = "unproven-use"; break; }
+                        if (life.Instructions[j].LastUses.Contains(name)) last = j;
+                    }
+                    if (reason == "local-last-use") release = last;
+                }
+                result.Add(name, new(name, label, i, release, reason));
+            }
+        }
+        return result.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+}
