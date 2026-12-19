@@ -72,7 +72,7 @@ public sealed class NativeAotBackendTests
     [TestCategory("NativeAOT")]
     public void NativeCorpusMatchesInterpreterIncludingSpecialsLoopsMemoryAndTraps()
     {
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
         var cases=new List<(ValidatedProgram Program,int Steps,long Cells,long Allocations)>();
         void Add(ValidatedProgram p,int steps=1000,long cells=1000,long allocations=100)=>cases.Add((p,steps,cells,allocations));
@@ -197,7 +197,7 @@ public sealed class NativeAotBackendTests
     [TestCategory("NativeAOT")]
     public void NativeAotTypedEntryBuildsAndAcceptsRuntimeFloatArguments()
     {
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
         var p=TriadCompiler.Compile("func main(a: float, b: float) -> float { return a + b; }").Validated;
         string dir=Path.Combine(Path.GetTempPath(),"triad-native-entry-"+Guid.NewGuid().ToString("N"));
