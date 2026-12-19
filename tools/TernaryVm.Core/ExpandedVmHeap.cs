@@ -8,19 +8,28 @@ public sealed class ExpandedVmHeap
     private const int Width = ExpandedVmMemoryProfile.PageWords;
     private static readonly TritNumber Zero = TritNumber.Parse(new string('0', 27));
     private readonly ExpandedVmHandleAllocator handles;
-    private readonly ExpandedVmMemory memory = new();
+    private readonly ExpandedVmMemory memory;
     private readonly Dictionary<ExpandedVmHandle, int> sizes = new();
     private readonly Dictionary<int, int> owners = new();
     public int LiveCount => handles.LiveCount;
     public int LiveWords => handles.LiveWords;
-    public int MappedPages => memory.MappedPages;
-    public int ResidentPages => memory.ResidentPages;
+    public int MappedPages => owners.Count;
+    public int ResidentPages { get; private set; }
+    // Capacity and page-table storage belong to the whole address space.
     public int FreeFrames => memory.FreeFrames;
     public int ReservedTableEntries => memory.ReservedTableEntries;
 
     public ExpandedVmHeap(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords,
         int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration)
+        : this(new ExpandedVmMemory(), start, endExclusive, identifierCount, generationLimit) { }
+
+    internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout)
+        : this(memory, layout.HeapStart, layout.GuardStart,
+            ExpandedVmHandle.IdentifierCount, ExpandedVmHandle.MaximumGeneration) { }
+
+    private ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit)
     {
+        this.memory = memory;
         handles = new(start, endExclusive, identifierCount, generationLimit);
     }
 
@@ -39,8 +48,39 @@ public sealed class ExpandedVmHeap
     }
 
     public TritNumber Read(ExpandedVmHandle handle, int offset) => memory.Read(handles.Resolve(handle, offset));
-    public bool TryWrite(ExpandedVmHandle handle, int offset, TritNumber value) => memory.TryWrite(handles.Resolve(handle, offset), value);
-    public void Write(ExpandedVmHandle handle, int offset, TritNumber value) => memory.Write(handles.Resolve(handle, offset), value);
+    public bool TryWrite(ExpandedVmHandle handle, int offset, TritNumber value)
+    {
+        int address = handles.Resolve(handle, offset);
+        // The machine is single-threaded. Only this write can change residency here.
+        int before = memory.ResidentPages;
+        if (!memory.TryWrite(address, value)) return false;
+        ResidentPages += memory.ResidentPages - before;
+        return true;
+    }
+
+    public void Write(ExpandedVmHandle handle, int offset, TritNumber value)
+    {
+        if (!TryWrite(handle, offset, value))
+            throw new InvalidOperationException("Physical frame pool exhausted.");
+    }
+
+    internal bool TryGetLiveHandle(TritNumber packed, out ExpandedVmHandle handle, out int words)
+    {
+        handle = default;
+        words = 0;
+        try { handle = ExpandedVmHandle.Unpack(packed); }
+        catch (ArgumentOutOfRangeException) { return false; }
+
+        // Match both identifier and generation before touching any page.
+        return sizes.TryGetValue(handle, out words);
+    }
+
+    internal bool TryRelease(TritNumber packed)
+    {
+        if (!TryGetLiveHandle(packed, out var handle, out _)) return false;
+        Release(handle);
+        return true;
+    }
 
     public void Release(ExpandedVmHandle handle)
     {
@@ -51,7 +91,9 @@ public sealed class ExpandedVmHeap
             int address = page * Width;
             if (owners[page] == 1)
             {
+                int before = memory.ResidentPages;
                 memory.Unmap(address);
+                ResidentPages -= before - memory.ResidentPages;
                 owners.Remove(page);
             }
             else
