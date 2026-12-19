@@ -194,3 +194,20 @@ checks feasibility against its own resources. Lifetime analysis permits
 the same direct last-use proof as reserve and retains transferred aliases.
 Native and VM emission reject the operation in every block. The source
 compiler and guest service remain disabled at this checkpoint.
+
+## C4F–C4G implementation and evidence boundary
+
+The preceding C4C/C4E sections describe historical checkpoints. At C4G-D,
+`CompileWithAdaptivePush` (and its file entry point) opts named mutable
+integer-array scalar push into the validated effect. Expanded v5 emits
+SYS 13 selector 3653 only with `enableAdaptivePush: true`; execution
+requires the same explicit machine opt-in. The existing width/tag checks,
+fixed-capacity behavior, staged first fit and last-use rules apply.
+Ordinary source compilation, native emission, earlier VM image versions
+and disabled guest selectors remain unchanged. The fixed-factor and
+direct candidate overrides in the research harness are host-only.
+
+The [C4G results and reproducible audit](ternary-vm-v5-adaptive-results.md)
+record the measured policy trade-offs and isolate instruction fusion from
+adaptive selection. Do not infer hardware performance or typed-array
+support from those integer results.

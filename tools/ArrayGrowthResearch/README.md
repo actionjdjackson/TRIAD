@@ -82,3 +82,15 @@ thresholds.csv reports absolute values, one row per setting. Compare
 MinimumFrames (stack plus heap) and MinimumPages (logical heap only)
 separately. ImageFrames and Steps expose code costs. No timings.
 Only complete.json marks a finished experiment.
+
+# C4G adaptive integer-array pressure and timing
+
+Run the Release project with `adaptive-pilot`, `adaptive-expanded`,
+`adaptive-legacy`, or `adaptive-timing`, followed by a fresh output
+directory and source revision. The first two compare host-only candidate
+filters on the fused transaction. The latter two also compile original
+fixed-factor reserve/push paths, matching logical pages and working frames.
+Timing adds two warmups and seven measured unprofiled Run-only samples
+per successful case. See the [C4G research report](../../docs/ternary-vm-v5-adaptive-results.md)
+for the completed evidence, exact archive names, checksum audit,
+manifest caveat and replication protocol.
