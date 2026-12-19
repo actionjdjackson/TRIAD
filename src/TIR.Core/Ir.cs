@@ -110,6 +110,10 @@ public sealed record CapacityOp(string Dest, TirType ResultType, string Buffer) 
 public sealed record LengthOp(string Dest, TirType ResultType, string Buffer) : TirInstruction(Dest);
 public sealed record LoadOp(string Dest, TirType ResultType, string Buffer, string Index) : TirInstruction(Dest);
 public sealed record ReserveOp(string Buffer, string Minimum) : TirInstruction((string?)null);
+public sealed record PushAdaptiveOp(string Buffer, string Value) : TirInstruction((string?)null)
+{
+    public override string ToString() => $"mem.push.adaptive %{Buffer.TrimStart('%')},%{Value.TrimStart('%')}";
+}
 public sealed record PushInPlaceOp(string Buffer, string Value) : TirInstruction((string?)null);
 public sealed record PopOp(string Dest, TirType ResultType, string Buffer) : TirInstruction(Dest);
 public sealed record StoreOp(string Buffer, string Index, string Value) : TirInstruction((string?)null);

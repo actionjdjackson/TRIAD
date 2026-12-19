@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../TRIAD.Architecture/TRIAD.Architecture.csproj" />
     <ProjectReference Include="../TRIAD.Float/TRIAD.Float.csproj" />
   </ItemGroup>
   <ItemGroup>

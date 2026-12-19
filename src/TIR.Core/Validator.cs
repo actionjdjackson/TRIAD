@@ -4,6 +4,12 @@ namespace Triad.Tir;
 
 public static class TirValidator
 {
+    internal static void RejectAdaptivePush(ValidatedProgram validated)
+    {
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushAdaptiveOp)))
+            throw new NotSupportedException("mem.push.adaptive requires the TIR interpreter.");
+    }
+
     private sealed record Definition(TirType Type, string Block, int Position);
     private static void Fail(string code, string message) => throw new TirValidationException(code, message);
     private static void Name(string? name, string context)
@@ -36,7 +42,7 @@ public static class TirValidator
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is StoreOp or PushInPlaceOp or ReserveOp or PrintOp)
+                if (op is StoreOp or PushAdaptiveOp or PushInPlaceOp or ReserveOp or PrintOp)
                 {
                     if (op.Dest is not null) Fail("InvalidDestination", "Effect instructions have no result.");
                     continue;
@@ -227,6 +233,13 @@ public static class TirValidator
                         var reserveType = Use(a.Buffer, i);
                         if (reserveType.Kind != "buf" || reserveType.ElementType is not { IsScalar: true, Width: <= 27 } || Use(a.Minimum, i).Kind != "ti")
                             Fail("TypeMismatch", "mem.reserve requires a supported scalar buffer and integer minimum.");
+                        break;
+                    case PushAdaptiveOp a:
+                        var adaptiveTarget = Use(a.Buffer, i);
+                        var adaptiveValue = Use(a.Value, i);
+                        if (adaptiveTarget.Kind != "buf" || adaptiveValue is not { Kind: "ti", Width: >= 1 and <= 27 }
+                            || adaptiveTarget.ElementType != adaptiveValue)
+                            Fail("TypeMismatch", "mem.push.adaptive requires buf<ti<W>> and matching ti<W> for W in 1..27.");
                         break;
                     case PushInPlaceOp a:
                         var target = Use(a.Buffer, i);

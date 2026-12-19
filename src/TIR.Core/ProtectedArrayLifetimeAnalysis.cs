@@ -42,7 +42,7 @@ public static class ProtectedArrayLifetimeAnalysis
                     {
                         if (!OwnershipAnalysis.Uses(block.Instructions[j]).Contains(name)) continue;
                         // Only operations known not to publish the handle are allowed.
-                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or ReserveOp or PopOp or BufferCopyOp))
+                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PushAdaptiveOp or ReserveOp or PopOp or BufferCopyOp))
                         { reason = "unproven-use"; break; }
                         if (life.Instructions[j].LastUses.Contains(name)) last = j;
                     }
@@ -61,8 +61,8 @@ public static class ProtectedArrayLifetimeAnalysis
                     var uses = program.Blocks.SelectMany(b => b.Value.Instructions
                         .Select((instruction, index) => (Block: b.Key, Index: index, Op: instruction)))
                         .Where(u => OwnershipAnalysis.Uses(u.Op).Contains(name)).ToArray();
-                    if (uses.Any(u => u.Op is ReserveOp) && uses.All(u => u.Op is
-                        LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or ReserveOp or PopOp or BufferCopyOp))
+                    if (uses.Any(u => u.Op is ReserveOp or PushAdaptiveOp) && uses.All(u => u.Op is
+                        LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PushAdaptiveOp or ReserveOp or PopOp or BufferCopyOp))
                     {
                         var last = uses.Where(u => ownership.Blocks[u.Block].Instructions[u.Index].LastUses.Contains(name)).ToArray();
                         if (last.Length == 1)

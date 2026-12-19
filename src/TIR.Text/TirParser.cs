@@ -146,7 +146,7 @@ public static class TirParser
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];
-                while (At("%") || At("mem.store") || At("mem.push.inplace") || At("mem.reserve") || At("print")) instructions.Add(Instruction());
+                while (At("%") || At("mem.store") || At("mem.push.adaptive") || At("mem.push.inplace") || At("mem.reserve") || At("print")) instructions.Add(Instruction());
                 var terminator = Terminator();
                 blocks.Add(name, new(parameters, instructions, terminator));
             }
@@ -161,6 +161,11 @@ public static class TirParser
             {
                 var buffer = ValueName(); Expect(",");
                 return new ReserveOp(buffer, ValueName());
+            }
+            if (Match("mem.push.adaptive"))
+            {
+                var buffer = ValueName(); Expect(",");
+                return new PushAdaptiveOp(buffer, ValueName());
             }
             if (Match("mem.push.inplace"))
             {

@@ -85,3 +85,20 @@ When adding an operation, reconcile the IR record, textual parser, validation, r
 `mem.reserve %buffer,%minimum` is a destinationless mutating effect supported
 by the interpreter and expanded v5. See [array growth contract](ternary-vm-v5-array-growth.md)
 for capacity, aliasing, resource accounting and trap semantics.
+
+### Experimental adaptive integer push
+
+`mem.push.adaptive %buffer,%value` mutates a `buf<ti<W>>` with an exact
+`ti<W>` operand for W from 1 through 27. It has no result. The interpreter
+charges one step before any mutation. Spare capacity allows a single append
+even for fixed buffers. A full fixed buffer traps with `IndexOutOfBounds`.
+
+For a full growable buffer, try capacity 1 from zero, otherwise 3×, 2×,
+then 1.5× rounded up. Clamp to 387,420,486 and skip duplicates and sizes
+that do not grow. Choose the first replacement that fits Array.MaxLength
+and the remaining cell budget while the old capacity is still charged.
+If none fits, trap with `MemoryLimitExceeded` and leave storage unchanged.
+On success, release the old cell charge and append once on the same buffer.
+Aliases see the mutation. Independent copies retain their prior contents.
+Capacity depends on available resources. The interpreter models cells only.
+See the [adaptive push design](ternary-vm-v5-adaptive-push.md) for VM constraints.

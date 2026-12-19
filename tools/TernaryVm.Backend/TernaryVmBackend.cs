@@ -23,6 +23,7 @@ public static class TernaryVmBackend
     public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        TirValidator.RejectAdaptivePush(validated);
         if (expandedStaticReclamation && !expandedV5)
             throw new ArgumentException("Static protected reclamation requires expanded v5.");
         if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");

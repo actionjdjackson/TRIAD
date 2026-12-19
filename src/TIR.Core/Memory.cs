@@ -83,6 +83,9 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         return new(default, buffer);
     }
 
+    internal bool CanStageReplacement(BigInteger capacity) =>
+        capacity <= maxCells - cells && capacity <= Array.MaxLength;
+
     internal void Reserve(RuntimeValue value, BigInteger minimum)
     {
         var buffer = value.Buffer!;
@@ -92,7 +95,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         if (minimum <= oldCapacity) return;
         if (buffer.FixedCapacity)
             throw new MemoryTrapException("IndexOutOfBounds", "Cannot grow a fixed buffer.");
-        if (minimum > maxCells - cells || minimum > Array.MaxLength)
+        if (!CanStageReplacement(minimum))
             throw new MemoryTrapException("MemoryLimitExceeded", "Reserve exceeds replacement storage budget.");
         buffer.Grow((int)minimum);
         cells += (long)minimum - oldCapacity;

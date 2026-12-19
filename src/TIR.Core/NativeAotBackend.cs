@@ -33,6 +33,7 @@ public static class NativeAotBackend
     {
         ArgumentNullException.ThrowIfNull(validated);
         if(!withEntry)validated.RequireParameterlessEntry("NativeAOT");
+        TirValidator.RejectAdaptivePush(validated);
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushInPlaceOp or PopOp or ReserveOp)))
             throw new NotSupportedException("In-place push, pop and reserve require the interpreter or expanded v5.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
@@ -74,7 +75,7 @@ public static class NativeAotBackend
     {
         ArgumentNullException.ThrowIfNull(program);
         if(!withEntry)program.RequireParameterlessEntry("NativeAOT");
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             throw new NotSupportedException("NativeAOT float builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
         output=Path.GetFullPath(output);
         string parent=Path.GetDirectoryName(output)!;

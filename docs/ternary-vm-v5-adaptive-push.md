@@ -152,3 +152,45 @@ payload copies and append stores separately. Measure live elements moved,
 provisional logical peak, pre-detach and post-append physical peaks,
 VM steps, TIR instructions and host timing with diagnostics disabled.
 Diagnostics must never affect allocation decisions.
+
+## C4D heap checkpoint
+
+The internal ExpandedVmHeap.PushAdaptive(handle, value, expectedTag) accepts
+a decoded handle and signed inputs. It returns a nullable guest trap. This
+checkpoint adds no SYS dispatch, TIR syntax, frontend flag or default change.
+
+Hypothesis before VM testing: fallback can admit an append when the first
+destination needs too many pages or has no contiguous fit. Test that the
+last source owner can fund an append but never a staging write. The model
+above predicts the same decisions with diagnostics disabled.
+
+Preflight reuses ordered sparse traversal. When staging leaves no free frame
+and the append page is still cold, scan the old extent for one resident page
+with a single owner outside the destination. Traversal uses constant auxiliary
+state. Time depends on source pages, resident payload and first-fit search.
+Rejected physical candidates may repeat traversal. Only an accepted candidate
+attaches pages or writes. After redirect and detach, a failed promised write
+is an internal invariant violation.
+
+Attach ExpandedVmAdaptiveMetrics to the heap explicitly for version 1 host
+diagnostics. Counts accumulate per instance. Provisional peak words include
+the source plus pending extent on every successful logical reservation.
+Frame peaks include all users of the memory pool, sampled before detach and
+after append separately. Copy reads and preflight reads count resident
+payload cells visited, including partial failed probes. AppendStores counts
+one payload store per success, including zero. Legacy HRESERVE request and
+copy counters remain separate. To run the targeted heap tests use
+`dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmAdaptivePush`.
+
+Run `python3 -B scripts/check_adaptive_preflight.py` for 30,000 seeded
+comparisons between the C4C set model and a Python transcription of the
+ordered page scan. This checks the scan algorithm separately from C#.
+
+## C4E implementation boundary
+
+Handwritten TIR can use the adaptive effect in the interpreter. The heap
+and interpreter share candidate generation in TRIAD.Architecture. Each
+checks feasibility against its own resources. Lifetime analysis permits
+the same direct last-use proof as reserve and retains transferred aliases.
+Native and VM emission reject the operation in every block. The source
+compiler and guest service remain disabled at this checkpoint.

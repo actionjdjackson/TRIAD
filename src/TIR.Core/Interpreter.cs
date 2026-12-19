@@ -71,6 +71,11 @@ public sealed class TirInterpreter
                     memory.Reserve(values[reserve.Buffer], values[reserve.Minimum].Number);
                     continue;
                 }
+                if (instruction is PushAdaptiveOp adaptive)
+                {
+                    PushAdaptive(memory, values[adaptive.Buffer], values[adaptive.Value].Scalar);
+                    continue;
+                }
                 if (instruction is PushInPlaceOp push)
                 {
                     values[push.Buffer].Buffer!.PushInPlace(values[push.Value].Scalar);
@@ -197,5 +202,25 @@ public sealed class TirInterpreter
     {
         if (minimum.Number > maximum.Number) throw new InvalidRangeException();
         return TirValue.Create(TirType.Trit, value.Number < minimum.Number ? -1 : value.Number > maximum.Number ? 1 : 0);
+    }
+
+    internal static void PushAdaptive(MemoryState memory, RuntimeValue receiver, TirValue element)
+    {
+        var buffer = receiver.Buffer!;
+        if (buffer.Length < buffer.Cells.Length || buffer.FixedCapacity)
+        {
+            buffer.PushInPlace(element);
+            return;
+        }
+
+        foreach (var candidate in Triad.Architecture.AdaptiveArrayGrowth.Candidates(buffer.Cells.Length))
+        {
+            if (!memory.CanStageReplacement(candidate.Capacity)) continue;
+            memory.Reserve(receiver, candidate.Capacity);
+            // The validated element fits and the replacement has a spare cell.
+            buffer.PushInPlace(element);
+            return;
+        }
+        throw new MemoryTrapException("MemoryLimitExceeded", "No adaptive replacement fits.");
     }
 }

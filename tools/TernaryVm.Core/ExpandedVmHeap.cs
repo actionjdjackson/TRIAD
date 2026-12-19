@@ -3,7 +3,7 @@ using Triad.TernaryAlu;
 namespace Triad.TernaryVm;
 
 /// <summary>Single-threaded protected heap with demand-zero payload pages.</summary>
-public sealed class ExpandedVmHeap
+public sealed partial class ExpandedVmHeap
 {
     private const int Width = ExpandedVmMemoryProfile.PageWords;
     private const int ArrayHeaderWords = ExpandedVmMemoryProfile.ArrayHeaderWords;
@@ -154,28 +154,39 @@ public sealed class ExpandedVmHeap
         return null;
     }
 
-    private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length)
+    private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool adaptive = false)
     {
         // Destination addresses increase monotonically, so each page is charged once.
         // Even a zero header store requires a frame. Do not borrow source frames.
-        GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
+        if (adaptive) AdaptiveMetrics?.ObserveStaging(LiveWords);
+        else GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         int remaining = FreeFrames;
         int lastPage = -1;
-        foreach (var (address, _) in ArrayWrites(plan, length, false))
+        foreach (var (address, _) in ArrayWrites(plan, length, false, adaptive))
         {
             int page = address / Width;
             if (page == lastPage) continue;
             lastPage = page;
             if (memory.Lookup(address).State != ExpandedVmPageState.Resident && --remaining < 0)
+            {
+                if (adaptive && AdaptiveMetrics is { } rejected) rejected.StagingRejects++;
                 return false;
+            }
+        }
+
+        if (adaptive && remaining == 0 && !CanAppendAfterDetach(plan, length, lastPage))
+        {
+            if (AdaptiveMetrics is { } rejected) rejected.AppendRejects++;
+            return false;
         }
 
         // No guest code runs between passes. The disjoint ranges can share pages.
         AttachRange(plan.Destination, plan.DestinationWords);
         int before = memory.ResidentPages;
-        foreach (var (address, value) in ArrayWrites(plan, length, true))
+        foreach (var (address, value) in ArrayWrites(plan, length, true, adaptive))
             memory.Write(address, value);
-        if (GrowthMetrics is { } metrics)
+        if (adaptive) AdaptiveMetrics?.ObserveBeforeDetach(memory.AllocatedFrames);
+        else if (GrowthMetrics is { } metrics)
         {
             metrics.Relocations++;
             metrics.LiveElementsRelocated += length;
@@ -186,7 +197,7 @@ public sealed class ExpandedVmHeap
     }
 
     private IEnumerable<(int Address, TritNumber Value)> ArrayWrites(
-        ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing)
+        ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing, bool adaptive)
     {
         yield return (plan.Destination, memory.Read(plan.Source));
         yield return (plan.Destination + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - ArrayHeaderWords));
@@ -201,7 +212,19 @@ public sealed class ExpandedVmHeap
                 for (int word = start; word < next; word++)
                 {
                     var value = memory.Read(word);
-                    if (GrowthMetrics is { } metrics)
+                    if (adaptive)
+                    {
+                        if (AdaptiveMetrics is { } counters)
+                        {
+                            if (!writing) counters.PreflightReads++;
+                            else
+                            {
+                                counters.CopyReads++;
+                                if (!Zero.Equals(value)) counters.NonzeroCopies++;
+                            }
+                        }
+                    }
+                    else if (GrowthMetrics is { } metrics)
                     {
                         metrics.PayloadWordsExamined++;
                         if (writing && !Zero.Equals(value)) metrics.NonzeroPayloadWordsWritten++;

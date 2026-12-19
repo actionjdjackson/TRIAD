@@ -19,6 +19,7 @@ public static class NativeRebel6Backend
     private static string EmitCore(ValidatedProgram validated, int maxInstructions, bool registerEntry)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        TirValidator.RejectAdaptivePush(validated);
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))
             throw new NotSupportedException("mem.reserve requires the interpreter or expanded v5.");
         if (registerEntry) RegisterEntryAbi.Validate(validated, "REBEL6");
