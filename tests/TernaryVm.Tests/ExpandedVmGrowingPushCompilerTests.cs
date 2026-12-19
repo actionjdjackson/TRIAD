@@ -38,6 +38,21 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         Assert.IsFalse(compilation.TirText.Contains("mem.reserve", StringComparison.Ordinal));
     }
     [TestMethod]
+    public void ExperimentalScalarPopUsesInPlaceLowering()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; let x: ti<12> = a.pop; return x * 10 + a[1]; }";
+        var ordinary = TriadCompiler.Compile(source);
+        StringAssert.Contains(ordinary.TirText, "mem.slice");
+        foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            StringAssert.Contains(compilation.TirText, "mem.pop");
+            Assert.IsFalse(compilation.TirText.Contains("mem.slice", StringComparison.Ordinal));
+        }
+        CheckProgram(source, 32, verifyVm: true);
+    }
+
+    [TestMethod]
     public void AssignmentCopiesRemainIndependent()
     {
         CheckSemantics("var a: [ti<12>] = [1,2]; var b: [ti<12>] = a; a.push(3); b.push(9); return a[2] + b[2] * 10;", 93);
@@ -74,9 +89,9 @@ public sealed class ExpandedVmGrowingPushCompilerTests
     }
 
     [TestMethod]
-    public void NestedPopArgumentExecutesExactlyOnceInInterpreter()
+    public void NestedPopArgumentExecutesExactlyOnce()
     {
-        CheckProgram("func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; a.push(a.pop); return a[0] * 100 + a[1] * 10 + a[2]; }", 123, verifyVm: false);
+        CheckProgram("func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; a.push(a.pop); return a[0] * 100 + a[1] * 10 + a[2]; }", 123, verifyVm: true);
     }
 
     [TestMethod]

@@ -145,6 +145,8 @@ public static partial class TriadCompiler
                 string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
                 env[e.Name!]=binding with {Value=combined};return combined;
             }
+            if(GrowthPolicy is not null && e.Operation=="array-pop" && e.Type.Kind=="ti")
+                return Emit(current,e.Type,$"mem.pop {source}");
             string lengthValue=Emit(current,CountType,$"mem.len {source}");
             string count=argument is null?Const(current,CountType,1):e.Right!.Type==CountType?argument:Emit(current,CountType,$"tconvert.checked {argument}");
             string remaining=Emit(current,CountType,$"tsub.checked {lengthValue}, {count}");
