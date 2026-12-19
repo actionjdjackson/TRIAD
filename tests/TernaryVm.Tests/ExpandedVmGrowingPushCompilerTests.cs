@@ -95,6 +95,23 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         CheckProgram("func twice(x: ti<12>) -> ti<12> { return x + x; } func main() -> ti<12> { var a: [ti<12>] = [3]; a.push(twice(a[0])); return a[0] * 10 + a[1]; }", 36, verifyVm: true);
     }
 
+    [TestMethod]
+    public void CompilerGrowthRoundsOddCapacityAndReusesSpareSlots()
+    {
+        const string source = "func main() -> ti<12> { var a: [ti<12>] = []; a.push(1); a.push(2); a.push(3); a.push(4); return a[3]; }";
+        foreach (var (policy, expected) in new[] { (ArrayGrowthPolicy.ThreeHalves, 5L), (ArrayGrowthPolicy.Double, 4L), (ArrayGrowthPolicy.Triple, 9L) })
+        {
+            var compilation = TriadCompiler.CompileWithGrowingPush(source, policy);
+            var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(compilation.Validated,
+                expandedV5: true, expandedStaticReclamation: false).Image);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
+            var handle = new ExpandedVmHandle(1, 1);
+            Assert.AreEqual(4L, TernaryVmInteger.ToInt64(vm.Heap.Read(handle, 0)));
+            Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Heap.Read(handle, 1)));
+        }
+    }
+
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
