@@ -179,3 +179,11 @@ includes image, stack and heap, sampled at instruction boundaries and inside
 relocation before source release. These are host-side diagnostic counters, not
 modeled metadata traffic or hardware cycles. MachineSteps remains separate.
 Timing comparisons should use profiling disabled in a separate equivalent run.
+
+### C4H-B — protected float payloads
+
+The [C4H-B float-array extension](ternary-vm-v5-float-arrays.md) assigns
+tags 30 and 31 to the existing F27 formats and records the array-only
+zero sentinel decision. Earlier scalar and array checkpoint descriptions
+are historical. Integer payload layout and raw protected heap services
+remain unchanged.

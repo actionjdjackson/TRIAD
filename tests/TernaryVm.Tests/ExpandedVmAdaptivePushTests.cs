@@ -358,4 +358,80 @@ public sealed class ExpandedVmAdaptivePushTests
             Reconcile(m);
         }
     }
+    [TestMethod]
+    public void FloatAdaptiveLogicalFallbackUsesIdenticalGeometryAndStableHandles()
+    {
+        foreach (int tag in new[] { 30, 31 })
+        foreach (var (limit, expected, rejected) in new[] { (26, 15, 0), (21, 10, 1), (19, 8, 2), (18, 5, 3) })
+        foreach (bool profile in new[] { false, true })
+        {
+            int formatId = tag == 30 ? 1 : 0;
+            var format = TernaryVmFloatCodec.ReferenceFormat(formatId);
+            long zero = ToInt64(TernaryVmFloatCodec.EncodeReference(
+                Triad.Float.TernaryFloat.Finite(format, 0, format.Emin)));
+            long nan = ToInt64(TernaryVmFloatCodec.EncodeReference(Triad.Float.TernaryFloat.NaN(format)));
+            var heap = new ExpandedVmHeap(0, limit, 1, 1);
+            if (profile) heap.AdaptiveMetrics = new();
+            var h = Create(heap, 5, tag: tag);
+            heap.Write(h, 7, FromInt64(nan));
+            var packed = h.Pack();
+            var before = State(heap);
+            var fault = heap.PushAdaptive(h, zero, tag);
+            if (expected == 5)
+            {
+                Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, fault);
+                Assert.AreEqual(before, State(heap));
+            }
+            else
+            {
+                Assert.IsNull(fault);
+                Assert.AreEqual(0L, Read(heap, h, 8)); // canonical scalar zero converted on append
+            }
+            Assert.IsTrue(heap.TryGetLiveHandle(packed, out var alias, out int words));
+            Assert.AreEqual(h, alias);
+            Assert.AreEqual(expected + 3, words);
+            Assert.AreEqual(expected == 5 ? 5L : 6L, Read(heap, h, 0));
+            Assert.AreEqual((long)expected, Read(heap, h, 1));
+            Assert.AreEqual((long)tag, Read(heap, h, 2));
+            Assert.AreEqual(nan, Read(heap, h, 7));
+            if (heap.AdaptiveMetrics is { } m)
+            {
+                Assert.AreEqual((long)rejected, m.LogicalRejects);
+                Reconcile(m);
+            }
+            heap.ValidateAllocationInvariants();
+        }
+    }
+
+    [TestMethod]
+    public void FloatAdaptiveFramePreflightChargesZeroAppendAndPreservesSource()
+    {
+        foreach (int tag in new[] { 30, 31 })
+        {
+            var format = TernaryVmFloatCodec.ReferenceFormat(tag == 30 ? 1 : 0);
+            long zero = ToInt64(TernaryVmFloatCodec.EncodeReference(
+                Triad.Float.TernaryFloat.Finite(format, 0, format.Emin)));
+            long infinity = ToInt64(TernaryVmFloatCodec.EncodeReference(Triad.Float.TernaryFloat.PositiveInfinity(format)));
+            var heap = Limited(5, 1, out var memory);
+            var h = Create(heap, 726, tag: tag);
+            heap.Write(h, 728, FromInt64(infinity));
+            var before = State(heap);
+            Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, heap.PushAdaptive(h, zero, tag));
+            Assert.AreEqual(before, State(heap));
+            Assert.AreEqual(726L, Read(heap, h, 0));
+            Assert.AreEqual(infinity, Read(heap, h, 728));
+            Assert.AreEqual(3L, heap.AdaptiveMetrics!.StagingRejects);
+            memory.Unmap(ExpandedVmMemoryProfile.LogicalWords - Page);
+            Assert.IsNull(heap.PushAdaptive(h, zero, tag));
+            Assert.AreEqual(2178L, Read(heap, h, 1));
+            Assert.AreEqual(727L, Read(heap, h, 0));
+            Assert.AreEqual(infinity, Read(heap, h, 728));
+            Assert.AreEqual(0L, Read(heap, h, 729));
+            Assert.AreEqual(0, heap.FreeFrames);
+            Assert.AreEqual(2, heap.ResidentPages);
+            Reconcile(heap.AdaptiveMetrics!);
+            heap.ValidateAllocationInvariants();
+        }
+    }
+
 }

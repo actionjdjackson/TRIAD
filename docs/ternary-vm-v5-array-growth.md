@@ -218,3 +218,9 @@ No source-language syntax or automatic growth is introduced here.
 [Adaptive integer push](ternary-vm-v5-adaptive-push.md) proposes an opt-in
 transaction for resource-dependent growth. The executable reserve and
 bounded push contracts above remain unchanged.
+
+## C4H-C — float reserve
+
+The [float array growth extension](ternary-vm-v5-float-growth.md)
+admits expected tags 30 and 31 in HRESERVE. All relocation geometry,
+word-based copying, failure ordering and register rules are unchanged.

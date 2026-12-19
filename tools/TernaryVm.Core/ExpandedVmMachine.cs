@@ -54,6 +54,8 @@ public sealed class ExpandedVmMachine
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
+    private TernaryFloatAluMetrics floatMetrics;
+    public TernaryFloatAluMetrics FloatMetrics => floatMetrics;
     public ExpandedVmLayout Layout { get; }
     public int ProgramCounter { get; private set; }
     public int StackPointer { get; private set; }
@@ -149,6 +151,11 @@ public sealed class ExpandedVmMachine
 
         switch (op.Opcode)
         {
+            case TernaryVmOpcode.Float:
+                if (TernaryVmFloatExecution.Execute(op, registers, ref floatMetrics) is { } floatFault)
+                    Fail(floatFault);
+                else ProgramCounter++;
+                return;
             case TernaryVmOpcode.Halt:
                 State = TernaryVmState.Halted;
                 return;

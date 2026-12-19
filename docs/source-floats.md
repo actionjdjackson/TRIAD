@@ -151,3 +151,12 @@ CLI output remains an exact rational (or `nan`, `+inf`, `-inf`), not a rounded
 decimal display. Execution limits count emitted TIR instructions and terminators;
 unary negation therefore includes its zero constant and subtraction. BigInteger
 work within one instruction is not separately charged.
+
+### C4H-B source aliases
+
+`float` names `tf<18,9>` (normal), and `floatp` names `tf<21,6>`
+(precision-oriented). Both names are exact type aliases, including
+in array declarations and explicit conversions and special values.
+They do not imply an automatically inferred literal type.
+`floatr` (range-oriented) remains planned; its wider exponent format
+requires a separate format and target design checkpoint.

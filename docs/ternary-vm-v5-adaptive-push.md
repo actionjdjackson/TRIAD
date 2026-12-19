@@ -211,3 +211,10 @@ The [C4G results and reproducible audit](ternary-vm-v5-adaptive-results.md)
 record the measured policy trade-offs and isolate instruction fusion from
 adaptive selection. Do not infer hardware performance or typed-array
 support from those integer results.
+
+## C4H-C — float extension
+
+See [float array growth](ternary-vm-v5-float-growth.md). Tags 30 and 31
+extend the existing opt-in service to strict canonical float operands.
+The preceding C4C–C4G integer contract and historical evidence remain
+unchanged; no measured float performance claim is made here.

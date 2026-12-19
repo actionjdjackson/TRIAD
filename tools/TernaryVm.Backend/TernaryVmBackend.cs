@@ -49,7 +49,8 @@ public static class TernaryVmBackend
                 optimizeEdges || reuseScalarSlots || reuseReferenceSlots || compactReferences || compactStaging ||
                 compactText || compactBuffer || monitorEntry || typedEntry)
                 throw new NotSupportedException("Expanded v5 scalar target does not support legacy backend profiles.");
-            static bool Scalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
+            static bool IntegerScalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
+            static bool Scalar(TirType t) => IntegerScalar(t) || t.IsFloat && SupportedFloat(t.FloatFormat);
             static bool Buffer(TirType t) => t.Kind == "buf" && Scalar(t.ElementType!);
             if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType))
                 throw new NotSupportedException("Expanded v5 requires a scalar return type.");
@@ -62,7 +63,11 @@ public static class TernaryVmBackend
                     if (op is StoreOp or PushInPlaceOp or ReserveOp or PushAdaptiveOp) continue; // validated scalar buffer operands
                     TirType type = op switch
                     {
-                        ConstOp a => a.Value.Type, AddOp a => a.ResultType, SubOp a => a.ResultType,
+                        ConstOp a => a.Value.Type,
+                        FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
+                        FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
+                        FloatCompareOp or FloatClassOp => TirType.Bool,
+                        AddOp a => a.ResultType, SubOp a => a.ResultType,
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
                         Cmp3Op => TirType.Trit, Select3Op a => a.ResultType,
@@ -413,11 +418,11 @@ public static class TernaryVmBackend
             if (type is not null) Line($"CHK r0, {type.Width}");
         }
 
-        void FloatConstant(TernaryFloat value)
+        void FloatConstant(TernaryFloat value, int register = 0)
         {
             // Pack the already rounded reference value exactly; never round via decimal text.
             var packed = value.Exponent * BigInteger.Pow(3, value.Format.P) + value.Significand;
-            Line($"LI r0, {packed.ToString(CultureInfo.InvariantCulture)}");
+            Line($"LI r{register}, {packed.ToString(CultureInfo.InvariantCulture)}");
         }
 
         static int ElementTag(TirType type) => type.Kind switch
@@ -426,6 +431,40 @@ public static class TernaryVmBackend
             "tf" => 10000 + 256 * type.Width + type.ExponentWidth,
             _ => throw new NotSupportedException($"Unsupported buffer element {type}.")
         };
+        static int ExpandedElementTag(TirType element) => element.Kind switch
+        {
+            "bool" => 29, "trit" => 28, "ti" => element.Width,
+            "tf" when RangeFloat(element) => 30,
+            "tf" when SupportedFloat(element.FloatFormat) => 31,
+            _ => throw new NotSupportedException($"Unsupported protected array element {element}.")
+        };
+
+        // Only protected payload cells use the zero sentinel. Registers and
+        // spills always carry the strict canonical scalar encoding.
+        void DecodeExpandedFloatCell(TirType element, int register = 0)
+        {
+            string zero = Fresh(), done = Fresh();
+            Line($"BRZ r{register}, {zero}");
+            Line($"FCHK{FloatSuffix(element)} r{register}");
+            Line($"BR {done}");
+            Line(zero + ":");
+            FloatConstant(TernaryFloat.Finite(element.FloatFormat, 0, element.FloatFormat.Emin), register);
+            Line(done + ":");
+        }
+        void EncodeExpandedFloatCell(TirType element)
+        {
+            // Validate the scalar first, then replace its unique zero encoding.
+            // r0 (handle) and r2 (offset) survive both instructions.
+            Line($"FCHK{FloatSuffix(element)} r3");
+            var zero = TernaryFloat.Finite(element.FloatFormat, 0, element.FloatFormat.Emin);
+            var packed = zero.Exponent * BigInteger.Pow(3, zero.Format.P) + zero.Significand;
+            Line($"LI r4, {packed.ToString(CultureInfo.InvariantCulture)}");
+            Line("CMP r4, r3, r4");
+            string done = Fresh();
+            Line($"BRN r4, {done}"); Line($"BRP r4, {done}");
+            Line("LI r3, 0");
+            Line(done + ":");
+        }
         void BufferHeader(string name)
         {
             Load(name, 0);
@@ -447,7 +486,7 @@ public static class TernaryVmBackend
             LoadRaw(buffer, 0);
             Line("LI r2, 2"); CompactCall(3648);
             var element = types[buffer].ElementType!;
-            int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+            int tag = ExpandedElementTag(element);
             string validTag = Fresh();
             Line($"LI r4, {tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
             Line($"LI r4, {-tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
@@ -479,7 +518,7 @@ public static class TernaryVmBackend
             if (length != capacity) LoadRaw(capacity, 3);
             Line("LI r2, 1"); CompactCall(3649);
             var element = type.ElementType!;
-            int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+            int tag = ExpandedElementTag(element);
             if (fixedCapacity) tag = -tag;
             Line("LI r2, 2"); Line($"LI r3, {tag}"); CompactCall(3649);
         }
@@ -534,7 +573,7 @@ public static class TernaryVmBackend
                 // Heap calls preserve both registers and the TIR budget in r8.
                 LoadRaw(a.Buffer, 0); Line("LI r2, 2"); CompactCall(3648);
                 var element = a.ResultType.ElementType!;
-                int tag = element.Kind == "bool" ? 29 : element.Kind == "trit" ? 28 : element.Width;
+                int tag = ExpandedElementTag(element);
                 string validTag = Fresh();
                 Line($"LI r4, {tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
                 Line($"LI r4, {-tag}"); Line("CMP r4, r3, r4"); Line($"BRZ r4, {validTag}");
@@ -556,7 +595,16 @@ public static class TernaryVmBackend
                 string copyLoop = Fresh(), copyDone = Fresh();
                 Line(copyLoop + ":"); Line("CMP r2, r7, r4"); Line($"BRZ r2, {copyDone}");
                 LoadRaw(a.Buffer, 0); Line("MOV r2, r7"); CompactCall(3648);
+                string? skipZero = element.IsFloat ? Fresh() : null;
+                if (skipZero is not null)
+                {
+                    // A fresh destination already contains zero sentinels;
+                    // skipping these stores preserves nonresident payload pages.
+                    Line($"BRZ r3, {skipZero}");
+                    Line($"FCHK{FloatSuffix(element)} r3");
+                }
                 Line("MOV r0, r6"); CompactCall(3649);
+                if (skipZero is not null) Line(skipZero + ":");
                 Line("ADDI r7, r7, 1"); Line($"BR {copyLoop}");
                 Line(copyDone + ":"); Line("MOV r0, r6");
                 return;
@@ -704,12 +752,12 @@ public static class TernaryVmBackend
                     case ReserveOp a:
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Minimum, 2);
                         var reserveElement = types[a.Buffer].ElementType!;
-                        int reserveTag = reserveElement.Kind == "bool" ? 29 : reserveElement.Kind == "trit" ? 28 : reserveElement.Width;
+                        int reserveTag = ExpandedElementTag(reserveElement);
                         Line($"LI r3, {reserveTag}"); CompactCall(3651);
                         break;
                     case PushAdaptiveOp a:
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Value, 2);
-                        Line($"LI r3, {types[a.Buffer].ElementType!.Width}"); CompactCall(3653);
+                        Line($"LI r3, {ExpandedElementTag(types[a.Buffer].ElementType!)}"); CompactCall(3653);
                         break;
                     case PushInPlaceOp a:
                         ExpandedBufferLength(a.Buffer);
@@ -718,24 +766,43 @@ public static class TernaryVmBackend
                         Line("CMP r2, r4, r3");
                         Line("BRZ r2, buffer_index_error"); Line("BRP r2, buffer_index_error");
                         // A first write can exhaust physical frames. Publish length only after it succeeds.
-                        Line("ADDI r2, r4, 3"); LoadRaw(a.Value, 3); CompactCall(3649);
+                        Line("ADDI r2, r4, 3"); LoadRaw(a.Value, 3);
+                        if (types[a.Value].IsFloat)
+                        {
+                            Line("MOV r6, r4"); // Encoding uses r4 as scratch.
+                            EncodeExpandedFloatCell(types[a.Value]);
+                            Line("MOV r4, r6");
+                        }
+                        CompactCall(3649);
                         Line("ADDI r3, r4, 1"); Line("LI r2, 0"); CompactCall(3649);
                         break;
                     case PopOp a:
                         ExpandedBufferLength(a.Buffer);
                         Line("BRZ r3, buffer_index_error");
                         Line("ADDI r4, r3, -1"); Line("ADDI r2, r4, 3"); CompactCall(3648);
+                        // Decode before publishing the shorter length, so malformed
+                        // nonzero float words cannot partially pop the array.
+                        if (a.ResultType.IsFloat) DecodeExpandedFloatCell(a.ResultType, 3);
                         // Preserve the popped scalar while updating only the length header.
                         Line("MOV r6, r3"); Line("MOV r3, r4"); Line("LI r2, 0"); CompactCall(3649);
                         Line("MOV r0, r6");
                         break;
                     case LoadOp a:
-                        if (expandedV5) { ExpandedBufferAddress(a.Buffer, a.Index); CompactCall(3648); Line("MOV r0, r3"); }
+                        if (expandedV5)
+                        {
+                            ExpandedBufferAddress(a.Buffer, a.Index); CompactCall(3648); Line("MOV r0, r3");
+                            if (a.ResultType.IsFloat) DecodeExpandedFloatCell(a.ResultType);
+                        }
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); CompactCall(1462); }
                         else { BufferAddress(a.Buffer, a.Index); Line("LD r0, r0, 0"); }
                         break;
                     case StoreOp a:
-                        if (expandedV5) { ExpandedBufferAddress(a.Buffer, a.Index); LoadRaw(a.Value, 3); CompactCall(3649); }
+                        if (expandedV5)
+                        {
+                            ExpandedBufferAddress(a.Buffer, a.Index); LoadRaw(a.Value, 3);
+                            if (types[a.Value].IsFloat) EncodeExpandedFloatCell(types[a.Value]);
+                            CompactCall(3649);
+                        }
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); LoadRaw(a.Value, 1); CompactCall(1463); }
                         else { BufferAddress(a.Buffer, a.Index); Load(a.Value, 1); Line("ST r1, r0, 0"); }
                         break;

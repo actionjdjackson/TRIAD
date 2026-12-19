@@ -56,14 +56,33 @@ public sealed partial class ExpandedVmHeap
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
         if (words < ArrayHeaderWords) return TernaryVmTrap.InvalidAllocationSize;
         long tag = ToInt64(Read(handle, 2));
-        if (expectedTag is < 1 or > WordWidth || (tag != expectedTag && tag != -expectedTag))
+        if (((expectedTag is < 1 or > WordWidth) && expectedTag is not (30 or 31)) ||
+            (tag != expectedTag && tag != -expectedTag))
             return TernaryVmTrap.BufferTypeMismatch;
         long rawLength = ToInt64(Read(handle, 0));
         int capacity = words - ArrayHeaderWords;
         if (ToInt64(Read(handle, 1)) != capacity || rawLength < 0 || rawLength > capacity)
             return TernaryVmTrap.InvalidAllocationSize;
-        long max = MaximumForWidth((int)expectedTag);
-        if (value < -max || value > max) return TernaryVmTrap.ArithmeticOverflow;
+        if (expectedTag is 30 or 31)
+        {
+            // The guest register is always a canonical scalar F27 word.
+            // Validate before any candidate reservation or page attachment.
+            // Only the protected payload uses the raw zero sentinel.
+            long limit = MaximumForWidth(WordWidth);
+            if (value < -limit || value > limit) return TernaryVmTrap.InvalidFloatEncoding;
+            try
+            {
+                int format = expectedTag == 30 ? TernaryVmFloatCodec.RangeFormatId : TernaryVmFloatCodec.PrecisionFormatId;
+                var decoded = TernaryVmFloatCodec.Decode(FromInt64(value), format);
+                if (decoded.IsZero) value = 0;
+            }
+            catch (TernaryVmDecodeException exception) { return exception.Trap; }
+        }
+        else
+        {
+            long max = MaximumForWidth((int)expectedTag);
+            if (value < -max || value > max) return TernaryVmTrap.ArithmeticOverflow;
+        }
 
         int length = (int)rawLength;
         int source = handles.Resolve(handle, 0);

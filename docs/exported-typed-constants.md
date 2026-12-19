@@ -20,7 +20,8 @@ func main() -> float {
 }
 ```
 
-`float` is an alias for `tf<18,9>`. A constant's declared type is required.
+`float` is an alias for `tf<18,9>`; C4H-B adds `floatp` for `tf<21,6>`.
+A constant's declared type is required.
 The initial constant evaluator accepts signed numeric literals and references
 to other constants of the same type. Complex constant expressions are not yet
 supported. The declared float is rounded **once at definition time**, using

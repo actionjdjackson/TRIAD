@@ -5,6 +5,7 @@ namespace Triad.Language;
 
 public static partial class TriadCompiler
 {
+    private static bool ProtectedFloat(TirType t) => t == TirType.Tf(18,9) || t == TirType.Tf(21,6);
     private static readonly TirType CountType=TirType.Ti(40);
     private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
     private sealed partial class Compiler
@@ -132,17 +133,18 @@ public static partial class TriadCompiler
             var binding=env[e.Name!];string source=binding.Value;
             if(e.Operation=="array-push")
             {
-                if(AdaptivePush && e.Right!.Type is { Kind: "ti", Width: >= 1 and <= 27 })
+                var argumentType=e.Right!.Type;
+                if(AdaptivePush && (argumentType is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloat(argumentType)))
                 {
                     Effect(current,$"mem.push.adaptive {source}, {argument}");
                     return source;
                 }
-                if(GrowthPolicy is { } policy && e.Right!.Type.Kind=="ti")
+                if(GrowthPolicy is { } policy && (argumentType.Kind=="ti" || ProtectedFloat(argumentType)))
                 {
                     GrowingPush(source,argument!,policy,ref current);
                     return source;
                 }
-                if(e.Right!.Type.Kind!="buf")
+                if(argumentType.Kind!="buf")
                 {
                     string one=Const(current,CountType,1),single=Emit(current,binding.Type,$"mem.alloc {one}"),zero=Const(current,CountType,0);
                     Effect(current,$"mem.store {single}, {zero}, {argument}");argument=single;
@@ -150,8 +152,8 @@ public static partial class TriadCompiler
                 string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
                 env[e.Name!]=binding with {Value=combined};return combined;
             }
-            if(e.Operation=="array-pop" && e.Type.Kind=="ti" &&
-                (GrowthPolicy is not null || (AdaptivePush && e.Type.Width is >= 1 and <= 27)))
+            if(e.Operation=="array-pop" && ((GrowthPolicy is not null && (e.Type.Kind=="ti" || ProtectedFloat(e.Type))) ||
+                (AdaptivePush && (e.Type is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloat(e.Type)))))
                 return Emit(current,e.Type,$"mem.pop {source}");
             string lengthValue=Emit(current,CountType,$"mem.len {source}");
             string count=argument is null?Const(current,CountType,1):e.Right!.Type==CountType?argument:Emit(current,CountType,$"tconvert.checked {argument}");

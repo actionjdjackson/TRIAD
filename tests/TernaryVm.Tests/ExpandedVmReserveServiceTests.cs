@@ -424,4 +424,66 @@ public sealed class ExpandedVmReserveServiceTests
         foreach (long selector in new long[] { 3650, 3652, 4294970947 })
             Fault(Ready(ArraySetup(), 3, selector: selector), TernaryVmTrap.InvalidSystemCall);
     }
+    [TestMethod]
+    public void FloatAdaptiveGuestOperandsRemainCanonicalAndFailuresAreAtomic()
+    {
+        foreach (int tag in new[] { 30, 31 })
+        {
+            var format = TernaryVmFloatCodec.ReferenceFormat(tag == 30 ? 1 : 0);
+            long zero = TernaryVmInteger.ToInt64(TernaryVmFloatCodec.EncodeReference(
+                Triad.Float.TernaryFloat.Finite(format, 0, format.Emin)));
+            long nan = TernaryVmInteger.ToInt64(TernaryVmFloatCodec.EncodeReference(Triad.Float.TernaryFloat.NaN(format)));
+            string setup = ArraySetup(tag: tag).Replace("LI r3, -42", $"LI r3, {nan}");
+            var disabled = Ready(setup, zero, tag, selector: 3653);
+            Fault(disabled, TernaryVmTrap.InvalidSystemCall);
+            // Neither raw all-zero storage nor a malformed nonzero word is a valid register operand.
+            foreach (long malformed in new[] { 0L, 1L })
+            {
+                var bad = Ready(setup, malformed, tag, selector: 3653, enableAdaptivePush: true);
+                Fault(bad, TernaryVmTrap.InvalidFloatEncoding);
+                Assert.AreEqual(1L, Read(bad, 0));
+                Assert.AreEqual(nan, Read(bad, 3));
+            }
+            var wrong = Ready(setup, zero, tag == 30 ? 31 : 30, selector: 3653, enableAdaptivePush: true);
+            Fault(wrong, TernaryVmTrap.BufferTypeMismatch);
+            var good = Ready(setup, zero, tag, selector: 3653, enableAdaptivePush: true);
+            Success(good);
+            Assert.AreEqual(2L, Read(good, 0));
+            Assert.AreEqual(3L, Read(good, 1));
+            Assert.AreEqual(nan, Read(good, 3));
+            Assert.AreEqual(0L, Read(good, 4));
+            Assert.AreEqual(zero, TernaryVmInteger.ToInt64(good.Snapshot().Registers[2]));
+            good.Heap.ValidateAllocationInvariants();
+            var spare = Ready(ArraySetup(capacity: 2, tag: -tag).Replace("LI r3, -42", "LI r3, 0"),
+                nan, tag, selector: 3653, enableAdaptivePush: true);
+            Success(spare);
+            Assert.AreEqual(2L, Read(spare, 0));
+            Assert.AreEqual((long)-tag, Read(spare, 2));
+            Assert.AreEqual(nan, Read(spare, 4));
+        }
+    }
+
+    [TestMethod]
+    public void FloatReserveGuestServicePreservesBitsAndRejectsReservedTags()
+    {
+        foreach (int tag in new[] { 30, 31 })
+        {
+            var format = TernaryVmFloatCodec.ReferenceFormat(tag == 30 ? 1 : 0);
+            long infinity = TernaryVmInteger.ToInt64(TernaryVmFloatCodec.EncodeReference(
+                Triad.Float.TernaryFloat.NegativeInfinity(format)));
+            string setup = ArraySetup(tag: tag).Replace("LI r3, -42", $"LI r3, {infinity}");
+            var vm = Ready(setup, 4, tag, profileGrowth: true);
+            Success(vm);
+            Assert.AreEqual(1L, Read(vm, 0));
+            Assert.AreEqual(4L, Read(vm, 1));
+            Assert.AreEqual((long)tag, Read(vm, 2));
+            Assert.AreEqual(infinity, Read(vm, 3));
+            Assert.AreEqual(0L, Read(vm, 4));
+            vm.Heap.ValidateAllocationInvariants();
+        }
+        Fault(Ready(ArraySetup(tag: 32), 4, 32), TernaryVmTrap.BufferTypeMismatch);
+        Fault(Ready(ArraySetup(tag: 32), 0, 32, selector: 3653, enableAdaptivePush: true),
+            TernaryVmTrap.BufferTypeMismatch);
+    }
+
 }

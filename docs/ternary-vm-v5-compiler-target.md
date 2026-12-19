@@ -31,3 +31,22 @@ F3A: test each added opcode against legacy execution on equivalent register inpu
 F3B: compile scalar source/TIR fixtures and compare return values and corresponding semantic traps with TIR interpreter and legacy VM where supported. Include large constants, loops, three-way branches, cyclic edge copies, narrow overflow, >4096-word images and stack frames, image/frame capacity pressure and unsupported-feature rejection. Compare legacy output bytes for unchanged target options. Distinguish physical exhaustion from arithmetic equivalence. Record commit, runtime, commands, test counts, skip reasons and fixture provenance. Run full Release regression suite at each gate; no new unexplained failures/skips.
 
 F3C/F3D/F4: add end-to-end ownership, bounds, stale handle, zero-length, copy and physical pressure cases, then extended type and I/O differential fixtures. Preserve M1D stress evidence. No performance or native hardware claims follow from these correctness tests.
+
+## C4H-A — scalar floating-point extension
+
+See the [scalar floating-point checkpoint](ternary-vm-v5-scalar-floats.md).
+The F3A/F3B restrictions above are historical; C4H-A admits the two existing
+F27 formats with shared v4 float execution and result metadata. Expanded
+float buffers and monitor services remain gated. No image or compiler
+default changes.
+
+## C4H-B — protected single-word float arrays
+
+See [protected float arrays](ternary-vm-v5-float-arrays.md) for signed tags
+30 and 31, typed zero translation, sparse copies, and conservative local
+reclamation. Float growth and monitor services remain gated.
+
+## C4H-C — protected float growth
+
+See [float array growth](ternary-vm-v5-float-growth.md) for bounded
+mutation, explicit reserve, and the opt-in HPUSHADAPT ABI extension.

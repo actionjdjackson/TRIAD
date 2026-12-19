@@ -244,3 +244,6 @@ or growth feasibility. This is a hypothesis, not a measured transfer of
 the integer results. Repeat matched pressure and timing tests for each type;
 measure relocated words, not just elements, when introducing multiword
 elements. Keep typed work opt-in until its tests and contracts are verified.
+
+The next implementation checkpoint is [C4H-A scalar floating point](ternary-vm-v5-scalar-floats.md);
+it does not change these archived integer-array results.
