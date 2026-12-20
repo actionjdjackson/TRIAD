@@ -127,7 +127,8 @@ public sealed partial class ExpandedVmHeap
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
         if (words < ArrayHeaderWords) return TernaryVmTrap.InvalidAllocationSize;
         long tag = TernaryVmInteger.ToInt64(Read(handle, 2));
-        if (expectedTag is < 1 or > 31 || (tag != expectedTag && tag != -expectedTag))
+        if (((expectedTag is < 1 or > 31) && expectedTag != ExpandedVmMemoryProfile.CharArrayTag) ||
+            (tag != expectedTag && tag != -expectedTag))
             return TernaryVmTrap.BufferTypeMismatch;
 
         long length = TernaryVmInteger.ToInt64(Read(handle, 0));

@@ -50,3 +50,17 @@ reclamation. Float growth and monitor services remain gated.
 
 See [float array growth](ternary-vm-v5-float-growth.md) for bounded
 mutation, explicit reserve, and the opt-in HPUSHADAPT ABI extension.
+
+## C4I-A — Unicode scalar and character-array extension
+
+See [protected character arrays](ternary-vm-v5-char-arrays.md) for the
+recorded tag 81 decision, scalar code point representation, typed access,
+growth and reclamation scope. This does not enable v5 string, struct,
+printing or typed-entry services.
+
+## C4J-A — immutable string object foundation
+
+See [UTF-9T string objects](ternary-vm-v5-string-objects.md) for the
+one-word handle convention, protected object marker, demand-zero payload
+and staged reclamation plan. Guest string operations and string arrays
+remain gated until subsequent checkpoints.

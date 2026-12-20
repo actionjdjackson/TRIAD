@@ -1,4 +1,5 @@
 using static Triad.TernaryVm.TernaryVmInteger;
+using Triad.Text;
 
 namespace Triad.TernaryVm;
 
@@ -56,7 +57,7 @@ public sealed partial class ExpandedVmHeap
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
         if (words < ArrayHeaderWords) return TernaryVmTrap.InvalidAllocationSize;
         long tag = ToInt64(Read(handle, 2));
-        if (((expectedTag is < 1 or > WordWidth) && expectedTag is not (30 or 31)) ||
+        if (((expectedTag is < 1 or > WordWidth) && expectedTag is not (30 or 31 or ExpandedVmMemoryProfile.CharArrayTag)) ||
             (tag != expectedTag && tag != -expectedTag))
             return TernaryVmTrap.BufferTypeMismatch;
         long rawLength = ToInt64(Read(handle, 0));
@@ -77,6 +78,12 @@ public sealed partial class ExpandedVmHeap
                 if (decoded.IsZero) value = 0;
             }
             catch (TernaryVmDecodeException exception) { return exception.Trap; }
+        }
+        else if (expectedTag == ExpandedVmMemoryProfile.CharArrayTag)
+        {
+            // The raw word is exactly the Unicode scalar, including U+0000.
+            if (value < 0 || value > UnicodeScalar.Maximum || !UnicodeScalar.IsValid((int)value))
+                return TernaryVmTrap.InvalidEncoding;
         }
         else
         {

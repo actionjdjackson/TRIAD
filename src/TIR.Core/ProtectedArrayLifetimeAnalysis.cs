@@ -30,7 +30,7 @@ public static class ProtectedArrayLifetimeAnalysis
                 string reason = "local-last-use";
                 // Restrict the first proof to the expanded scalar-array subset.
                 if (!(element.Kind == "ti" && element.Width <= 27 || element == TirType.Trit || element == TirType.Bool ||
-                    element == TirType.Tf(18, 9) || element == TirType.Tf(21, 6)))
+                    element == TirType.Tf(18, 9) || element == TirType.Tf(21, 6) || element == TirType.Char))
                     reason = "unsupported-element";
                 else if (life.BeforeTerminator.Contains(name) || ownership.AliasInputs.Values.Any(a => a.Contains(name)))
                     reason = "live-transfer-or-alias";
@@ -55,7 +55,7 @@ public static class ProtectedArrayLifetimeAnalysis
                 // paths that bypass it remain conservatively unreclaimed.
                 if (release is null && (reason is "live-transfer-or-alias" or "cross-block-use") &&
                     (element.Kind == "ti" && element.Width <= 27 || element == TirType.Trit || element == TirType.Bool ||
-                        element == TirType.Tf(18, 9) || element == TirType.Tf(21, 6)) &&
+                        element == TirType.Tf(18, 9) || element == TirType.Tf(21, 6) || element == TirType.Char) &&
                     !ownership.AliasInputs.Values.Any(a => a.Contains(name)) &&
                     !ownership.Blocks.Values.Any(b => b.ReturnedReference == name ||
                         b.Edges.Any(e => e.Arguments.Contains(name))))

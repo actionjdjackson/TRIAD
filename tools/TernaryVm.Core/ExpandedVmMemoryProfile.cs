@@ -15,6 +15,11 @@ public static class ExpandedVmMemoryProfile
     public const int LogicalWords = ExpandedMemoryGeometry.LogicalWords;
 
     public const int ArrayHeaderWords = ExpandedMemoryGeometry.ArrayHeaderWords;
+    // Absolute protected-array type tag; 30–80 remain reserved for floats.
+    public const int CharArrayTag = 81;
+    public const int StringArrayTag = 82; // Reserved until typed array lowering is enabled.
+    public const int StringObjectTag = 83;
+    public const int StringHeaderWords = 3;
     public const int MaximumSingleWordArrayCapacity = ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
 
     public static (int Directory, int Page, int Offset) Decode(long address)

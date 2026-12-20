@@ -56,6 +56,18 @@ public sealed class ExpandedVmHandleAllocator
         this.identifierCount = identifierCount;
         this.generationLimit = generationLimit;
     }
+    // Probe both resources without consuming an identifier or generation.
+    // The caller is single-threaded and must not mutate the allocator between
+    // this probe and its eventual TryAllocate call.
+    internal bool TryPeekAllocation(int words, out int address)
+    {
+        RequireIdle();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
+        address = -1;
+        return (reusable.Count != 0 || next != identifierCount) &&
+            logical.TryFindFirstFit(words, out address);
+    }
+
     public bool TryAllocate(int words, out ExpandedVmHandle handle)
     {
         RequireIdle();

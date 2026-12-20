@@ -9,10 +9,10 @@ public sealed class ExpandedVmReserveServiceTests
     private const string Allocate = "LI r5, 3646\nSYS 13\n";
     private const string Free = "LI r5, 3647\nSYS 13\n";
 
-    private static string ArraySetup(int capacity = 1, int tag = 27, int length = 1) =>
+    private static string ArraySetup(int capacity = 1, int tag = 27, int length = 1, int value = -42) =>
         $"LI r0, {capacity + 3}\n" + Allocate + "LI r5, 3649\n" +
         $"LI r2, 0\nLI r3, {length}\nSYS 13\nLI r2, 1\nLI r3, {capacity}\nSYS 13\n" +
-        $"LI r2, 2\nLI r3, {tag}\nSYS 13\nLI r2, 3\nLI r3, -42\nSYS 13\n";
+        $"LI r2, 2\nLI r3, {tag}\nSYS 13\nLI r2, 3\nLI r3, {value}\nSYS 13\n";
 
     private static ExpandedVmMachine Ready(string setup, long minimum, long tag = 27,
         long selector = 3651, string tail = "HALT", int budget = 0,
@@ -484,6 +484,44 @@ public sealed class ExpandedVmReserveServiceTests
         Fault(Ready(ArraySetup(tag: 32), 4, 32), TernaryVmTrap.BufferTypeMismatch);
         Fault(Ready(ArraySetup(tag: 32), 0, 32, selector: 3653, enableAdaptivePush: true),
             TernaryVmTrap.BufferTypeMismatch);
+    }
+
+    [TestMethod]
+    public void CharAdaptiveGuestServiceValidatesBeforeRelocationAndPreservesRegisters()
+    {
+        const int tag = ExpandedVmMemoryProfile.CharArrayTag;
+        string setup = ArraySetup(tag: tag, value: 0x10FFFF);
+        Fault(Ready(setup, 0, tag, selector: 3653), TernaryVmTrap.InvalidSystemCall);
+        foreach (long bad in new long[] { -1, 0xD800, 0xDFFF, 0x110000, 4294967296 })
+        {
+            var vm = Ready(setup, bad, tag, selector: 3653, enableAdaptivePush: true);
+            vm.Heap.AdaptiveMetrics = new();
+            Fault(vm, TernaryVmTrap.InvalidEncoding);
+            Assert.AreEqual(1L, Read(vm, 0));
+            Assert.AreEqual(1L, Read(vm, 1));
+            Assert.AreEqual(0x10FFFFL, Read(vm, 3));
+            Assert.AreEqual(0L, vm.Heap.AdaptiveMetrics!.Candidates);
+            vm.Heap.ValidateAllocationInvariants();
+        }
+        foreach (int scalar in new[] { 0, 0xD7FF, 0xE000, 0x1F600, 0x10FFFF })
+        {
+            var vm = Ready(setup, scalar, tag, selector: 3653, enableAdaptivePush: true);
+            Success(vm);
+            Assert.AreEqual(2L, Read(vm, 0));
+            Assert.AreEqual(3L, Read(vm, 1));
+            Assert.AreEqual(0x10FFFFL, Read(vm, 3));
+            Assert.AreEqual((long)scalar, Read(vm, 4));
+            vm.Heap.ValidateAllocationInvariants();
+        }
+        var fixedFull = Ready(ArraySetup(tag: -tag, value: 65), 0, tag, selector: 3653, enableAdaptivePush: true);
+        Fault(fixedFull, TernaryVmTrap.IndexOutOfBounds);
+        Assert.AreEqual(65L, Read(fixedFull, 3));
+        var reserve = Ready(setup, 4, tag);
+        Success(reserve);
+        Assert.AreEqual(4L, Read(reserve, 1));
+        Assert.AreEqual(0x10FFFFL, Read(reserve, 3));
+        reserve.Heap.ValidateAllocationInvariants();
+        Fault(Ready(ArraySetup(tag: tag + 1, value: 65), 4, tag + 1), TernaryVmTrap.BufferTypeMismatch);
     }
 
 }

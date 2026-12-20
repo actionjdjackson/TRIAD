@@ -6,7 +6,7 @@ Design checkpoint only. Baseline: F3B verified, 1484 passing tests, one existing
 
 A validated `buf<T>` reference occupies one 27-trit word containing the existing packed allocation handle. T is initially ti<1..27>, trit or bool. Each element occupies one full word, with its existing scalar value encoding (bool 0 or 1). No nested buffers, text, float, packed elements, array entry arguments or array returns in this stage.
 
-One allocation contains length at offset 0, capacity at offset 1, and signed type tag at offset 2, with element i at offset i+3. Proposed tags: integer width 1..27, trit 28, bool 29; positive tags designate growable arrays and negative tags designate fixed-capacity arrays; zero is invalid. Absolute tags 30 onward are reserved for floating-point formats as specified below. Type and capacity policy are immutable; length and capacity may change only through validated array operations. The tag is a representation invariant, not a security boundary: raw guest assembly can write header words through HSTORE. No new capability or hardware type enforcement is claimed. Compiler-generated access uses only SYS 13 heap calls, never raw heap addresses.
+One allocation contains length at offset 0, capacity at offset 1, and signed type tag at offset 2, with element i at offset i+3. Proposed tags: integer width 1..27, trit 28, bool 29; positive tags designate growable arrays and negative tags designate fixed-capacity arrays; zero is invalid. Absolute tags 30–80 are reserved for floating-point formats as specified below; C4I-A later assigns 81 to char. Type and capacity policy are immutable; length and capacity may change only through validated array operations. The tag is a representation invariant, not a security boundary: raw guest assembly can write header words through HSTORE. No new capability or hardware type enforcement is claimed. Compiler-generated access uses only SYS 13 heap calls, never raw heap addresses.
 
 For initial length n and capacity c, validate 0 <= n <= c; apply the following count checks to c. validate c >= 0 and c <= LogicalWords-3 before adding 3; negative count traps InvalidAllocationSize, count exceeding architectural capacity traps MemoryLimitExceeded. Actual available contiguous space and handle slots are checked by HALLOC. Zero-length arrays allocate three words and have distinct identities. Initialize header with HSTORE; payload remains demand-zero, without a loop of zero stores. Header writes consume physical capacity. A failure after successful HALLOC is terminal, and may leave a partially initialized allocation; do not claim multi-instruction atomicity. Do not publish the destination reference before initialization succeeds.
 
@@ -187,3 +187,12 @@ tags 30 and 31 to the existing F27 formats and records the array-only
 zero sentinel decision. Earlier scalar and array checkpoint descriptions
 are historical. Integer payload layout and raw protected heap services
 remain unchanged.
+
+### C4I-A protected character arrays
+
+See [the character array contract](ternary-vm-v5-char-arrays.md). Absolute
+tag 81 denotes one full Unicode scalar word per cell, with the ordinary
+sign convention. The reserved float tags are unchanged; code point zero is
+a natural demand-zero word. Character allocation, typed access, copying,
+bounded mutation, reserve, adaptive push and conservative reclamation
+reuse the single-word array ABI.

@@ -25,6 +25,21 @@ public sealed class ExpandedVmLogicalAllocator
         if (CapacityWords != 0) free.Add(start, CapacityWords);
     }
 
+    // Read-only first-fit probe for synchronous allocation preflight.
+    // TryAllocate keeps its existing hot path; no reservation is made here.
+    internal bool TryFindFirstFit(int words, out int address)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
+        foreach (var extent in free)
+        {
+            if (extent.Value < words) continue;
+            address = extent.Key;
+            return true;
+        }
+        address = -1;
+        return false;
+    }
+
     public bool TryAllocate(int words, out int address)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);

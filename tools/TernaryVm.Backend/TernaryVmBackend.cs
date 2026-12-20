@@ -50,7 +50,7 @@ public static class TernaryVmBackend
                 compactText || compactBuffer || monitorEntry || typedEntry)
                 throw new NotSupportedException("Expanded v5 scalar target does not support legacy backend profiles.");
             static bool IntegerScalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
-            static bool Scalar(TirType t) => IntegerScalar(t) || t.IsFloat && SupportedFloat(t.FloatFormat);
+            static bool Scalar(TirType t) => IntegerScalar(t) || t.IsFloat && SupportedFloat(t.FloatFormat) || t == TirType.Char;
             static bool Buffer(TirType t) => t.Kind == "buf" && Scalar(t.ElementType!);
             if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType))
                 throw new NotSupportedException("Expanded v5 requires a scalar return type.");
@@ -64,6 +64,8 @@ public static class TernaryVmBackend
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type,
+                        TextConstOp a when a.Value.Type == TirType.Char => a.Value.Type,
+                        TextCompareOp => TirType.Trit,
                         FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                         FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
                         FloatCompareOp or FloatClassOp => TirType.Bool,
@@ -89,7 +91,7 @@ public static class TernaryVmBackend
             if (!type.IsScalar || type.Width > 27)
                 throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>/tf<18,9>, not {type}.");
         }
-        if (program.ReturnType != TirType.Void && !(typedEntry && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
+        if (program.ReturnType != TirType.Void && !((typedEntry || expandedV5) && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
         bool usesRangeFloat = RangeFloat(program.ReturnType);
         bool usesBuffers = false;
@@ -101,7 +103,8 @@ public static class TernaryVmBackend
         {
             if (type.Kind == "buf")
             {
-                if (!(typedEntry && (type.ElementType == TirType.Char || compactBuffer && type.ElementType == TirType.String)))
+                if (!((typedEntry || expandedV5) && type.ElementType == TirType.Char ||
+                    typedEntry && compactBuffer && type.ElementType == TirType.String))
                     CheckType(type.ElementType!);
                 usesBuffers = true;
             }
@@ -436,6 +439,7 @@ public static class TernaryVmBackend
             "bool" => 29, "trit" => 28, "ti" => element.Width,
             "tf" when RangeFloat(element) => 30,
             "tf" when SupportedFloat(element.FloatFormat) => 31,
+            "char" => ExpandedVmMemoryProfile.CharArrayTag,
             _ => throw new NotSupportedException($"Unsupported protected array element {element}.")
         };
 
@@ -464,6 +468,20 @@ public static class TernaryVmBackend
             Line($"BRN r4, {done}"); Line($"BRP r4, {done}");
             Line("LI r3, 0");
             Line(done + ":");
+        }
+        // Check Unicode scalar values loaded from (or written to) protected memory.
+        // r5 is scratch here: the next heap call reloads the service selector.
+        // In particular r4 (copy end or pending length), r6 and r7 survive.
+        void CheckExpandedChar(int register)
+        {
+            string invalid = Fresh(), valid = Fresh();
+            Line($"BRN r{register}, {invalid}");
+            Line($"LI r5, {UnicodeScalar.Maximum}"); Line($"CMP r5, r{register}, r5");
+            Line($"BRP r5, {invalid}");
+            Line("LI r5, 55296"); Line($"CMP r5, r{register}, r5"); Line($"BRN r5, {valid}");
+            Line("LI r5, 57343"); Line($"CMP r5, r{register}, r5"); Line($"BRP r5, {valid}");
+            Line(invalid + ":"); Line("TRAP 0"); // Existing InvalidEncoding trap in v5.
+            Line(valid + ":");
         }
         void BufferHeader(string name)
         {
@@ -595,13 +613,14 @@ public static class TernaryVmBackend
                 string copyLoop = Fresh(), copyDone = Fresh();
                 Line(copyLoop + ":"); Line("CMP r2, r7, r4"); Line($"BRZ r2, {copyDone}");
                 LoadRaw(a.Buffer, 0); Line("MOV r2, r7"); CompactCall(3648);
-                string? skipZero = element.IsFloat ? Fresh() : null;
+                string? skipZero = element.IsFloat || element == TirType.Char ? Fresh() : null;
                 if (skipZero is not null)
                 {
-                    // A fresh destination already contains zero sentinels;
+                    // A fresh destination already contains zero payload words;
                     // skipping these stores preserves nonresident payload pages.
                     Line($"BRZ r3, {skipZero}");
-                    Line($"FCHK{FloatSuffix(element)} r3");
+                    if (element.IsFloat) Line($"FCHK{FloatSuffix(element)} r3");
+                    else CheckExpandedChar(3);
                 }
                 Line("MOV r0, r6"); CompactCall(3649);
                 if (skipZero is not null) Line(skipZero + ":");
@@ -773,6 +792,7 @@ public static class TernaryVmBackend
                             EncodeExpandedFloatCell(types[a.Value]);
                             Line("MOV r4, r6");
                         }
+                        else if (types[a.Value] == TirType.Char) CheckExpandedChar(3);
                         CompactCall(3649);
                         Line("ADDI r3, r4, 1"); Line("LI r2, 0"); CompactCall(3649);
                         break;
@@ -780,9 +800,10 @@ public static class TernaryVmBackend
                         ExpandedBufferLength(a.Buffer);
                         Line("BRZ r3, buffer_index_error");
                         Line("ADDI r4, r3, -1"); Line("ADDI r2, r4, 3"); CompactCall(3648);
-                        // Decode before publishing the shorter length, so malformed
-                        // nonzero float words cannot partially pop the array.
+                        // Decode or validate before publishing the shorter length, so
+                        // malformed typed words cannot partially pop the array.
                         if (a.ResultType.IsFloat) DecodeExpandedFloatCell(a.ResultType, 3);
+                        else if (a.ResultType == TirType.Char) CheckExpandedChar(3);
                         // Preserve the popped scalar while updating only the length header.
                         Line("MOV r6, r3"); Line("MOV r3, r4"); Line("LI r2, 0"); CompactCall(3649);
                         Line("MOV r0, r6");
@@ -792,6 +813,7 @@ public static class TernaryVmBackend
                         {
                             ExpandedBufferAddress(a.Buffer, a.Index); CompactCall(3648); Line("MOV r0, r3");
                             if (a.ResultType.IsFloat) DecodeExpandedFloatCell(a.ResultType);
+                            else if (a.ResultType == TirType.Char) CheckExpandedChar(0);
                         }
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); CompactCall(1462); }
                         else { BufferAddress(a.Buffer, a.Index); Line("LD r0, r0, 0"); }
@@ -801,6 +823,7 @@ public static class TernaryVmBackend
                         {
                             ExpandedBufferAddress(a.Buffer, a.Index); LoadRaw(a.Value, 3);
                             if (types[a.Value].IsFloat) EncodeExpandedFloatCell(types[a.Value]);
+                            else if (types[a.Value] == TirType.Char) CheckExpandedChar(3);
                             CompactCall(3649);
                         }
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); LoadRaw(a.Index, 4); LoadRaw(a.Value, 1); CompactCall(1463); }
