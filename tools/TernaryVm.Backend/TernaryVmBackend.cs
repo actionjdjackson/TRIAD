@@ -17,15 +17,21 @@ public static class TernaryVmBackend
     private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         if (!expandedV5 || !enableAdaptivePush) TirValidator.RejectAdaptivePush(validated);
         if (enableAdaptivePush && !expandedV5)
             throw new ArgumentException("Adaptive push requires expanded v5.");
+        if (enableStringServices && !expandedV5)
+            throw new ArgumentException("Expanded string services require expanded v5.");
+        if (enableStringOwnership && !enableStringServices)
+            throw new ArgumentException("Expanded string ownership requires expanded string services.");
+        if (expandedStringLastUse && !enableStringOwnership)
+            throw new ArgumentException("Expanded string last-use reclamation requires string ownership.");
         if (expandedStaticReclamation && !expandedV5)
             throw new ArgumentException("Static protected reclamation requires expanded v5.");
         if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");
@@ -52,11 +58,12 @@ public static class TernaryVmBackend
             static bool IntegerScalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
             static bool Scalar(TirType t) => IntegerScalar(t) || t.IsFloat && SupportedFloat(t.FloatFormat) || t == TirType.Char;
             static bool Buffer(TirType t) => t.Kind == "buf" && Scalar(t.ElementType!);
+            bool Value(TirType t) => Scalar(t) || enableStringServices && t == TirType.String;
             if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType))
                 throw new NotSupportedException("Expanded v5 requires a scalar return type.");
             foreach (var block in program.Blocks.Values)
             {
-                if (block.Parameters.Any(p => !Scalar(p.Type) && !Buffer(p.Type)))
+                if (block.Parameters.Any(p => !Value(p.Type) && !Buffer(p.Type)))
                     throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
@@ -64,7 +71,12 @@ public static class TernaryVmBackend
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type,
-                        TextConstOp a when a.Value.Type == TirType.Char => a.Value.Type,
+                        TextConstOp a when a.Value.Type == TirType.Char ||
+                            enableStringServices && a.Value.Type == TirType.String => a.Value.Type,
+                        TextCountOp a when enableStringServices => a.ResultType,
+                        TextAtOp when enableStringServices => TirType.Char,
+                        TextConcatOp or TextSliceOp when enableStringServices => TirType.String,
+                        TextCopyOp when enableStringOwnership => TirType.String,
                         TextCompareOp => TirType.Trit,
                         FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                         FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -78,9 +90,9 @@ public static class TernaryVmBackend
                         AllocOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
                     };
-                    bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or CapacityOp or ConvertOp ||
+                    bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or CapacityOp or ConvertOp or TextCountOp ||
                         op is ConstOp c && BigInteger.Abs(c.Value.Number) <= MaximumTirBudget);
-                    if (!Scalar(type) && !boundedWide && !((op is AllocOp or CapacityAllocOp or BufferCopyOp) && Buffer(type)))
+                    if (!Value(type) && !boundedWide && !((op is AllocOp or CapacityAllocOp or BufferCopyOp) && Buffer(type)))
                         throw new NotSupportedException($"Expanded v5 does not support {type}.");
                 }
             }
@@ -137,6 +149,7 @@ public static class TernaryVmBackend
                     TextAtOp => TirType.Char,
                     TextCompareOp => TirType.Trit,
                     TextConcatOp or TextSliceOp or TextFormatOp => TirType.String,
+                    TextCopyOp when expandedV5 && enableStringOwnership => TirType.String,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
@@ -168,6 +181,8 @@ public static class TernaryVmBackend
         {
             foreach (var op in program.Blocks.Values.SelectMany(b => b.Instructions))
             {
+                if (!enableStringServices && op is TextCompareOp textCompare && types[textCompare.Left] == TirType.String)
+                    throw new NotSupportedException("Expanded v5 string comparison requires enabled string services.");
                 // Wide values are admitted only as proven word-sized counts, or
                 // checked narrowing conversions. No general wide arithmetic.
                 if (op is ConvertOp conversion && conversion.ResultType == TirType.Bool && types[conversion.Operand].Width > 27)
@@ -199,6 +214,13 @@ public static class TernaryVmBackend
         bool optimize = optimizeOwnership && owned;
         var ownership = owned || reuseScalarSlots ? OwnershipAnalysis.Analyze(validated) : null;
         bool IsReference(string name) => owned && ownership?.Values[name].IsReference == true;
+        // The expanded protected strings are independent of the legacy
+        // paired-reference ABI. Every string home owns one counted obligation,
+        // except null. Literal homes are permanent cache roots until exit.
+        bool OwnsString(string name) => enableStringOwnership && types[name] == TirType.String;
+        bool hasStringOwners = enableStringOwnership && types.Values.Contains(TirType.String);
+        var stringLifetimes = expandedStringLastUse && hasStringOwners
+            ? OwnershipAnalysis.Analyze(validated) : null;
         int homeWords = slots.Count;
         if (reuseScalarSlots)
             homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned, reuseReferenceSlots && owned, compact ? 1 : 2);
@@ -220,8 +242,16 @@ public static class TernaryVmBackend
         // and the Phase 3E.3 comparison mode keep their original stride.
         int stagingStride = owned && !(compact && compactStaging) ? 2 : 1;
         int scratch = checked(homeWords + staging * stagingStride);
-        int frame = checked(scratch + (owned ? 1 : 0));
-        if (expandedV5 ? frame > ExpandedVmMemoryProfile.InstalledWords : frame >= TernaryVmMachine.RamWordCount)
+        int frame = checked(scratch + (owned || hasStringOwners ? 1 : 0));
+        // Expanded strings reuse their permanent, unique literal SSA homes
+        // as caches. Temporary staging is separate and exists only at a miss.
+        var expandedLiterals = expandedV5 && enableStringServices
+            ? literals.ToDictionary(l => l.Dest!, l => Utf9TEncoding.Instance.Encode(l.Value.Text!), StringComparer.Ordinal)
+            : new Dictionary<string, PackedTernaryText>(StringComparer.Ordinal);
+        int maxLiteralStage = expandedLiterals.Count == 0 ? 0 :
+            expandedLiterals.Values.Max(p => p.Words.Length);
+        long peakStack = (long)frame + maxLiteralStage;
+        if (expandedV5 ? peakStack > ExpandedVmMemoryProfile.InstalledWords : frame >= TernaryVmMachine.RamWordCount)
             throw new NotSupportedException(expandedV5 ? "Expanded v5 spill frame exceeds default stack window." : "Ternary VM spill frame leaves no room for code.");
         var releases = expandedStaticReclamation
             ? ProtectedArrayLifetimeAnalysis.Analyze(validated).Values
@@ -245,6 +275,35 @@ public static class TernaryVmBackend
             if (register == 2) { Line("MOV r2, r0"); Line("MOV r0, r6"); }
         }
         void Store(string name) => Line($"STSP r0, {slots[name]}");
+        // HREF preserves r0 and r6; r6 is free in the expanded profile
+        // (the legacy heap uses it, but that profile cannot reach these paths).
+        void StringRef(int operation)
+        {
+            Line($"LI r2, {operation}"); CompactCall(3663);
+        }
+        void InstallStringOwner(string name, bool borrowed)
+        {
+            // Retain before releasing the previous occupant, even if they
+            // are the same handle. Fresh/staged owners transfer with no retain.
+            if (borrowed) StringRef(1);
+            Line("MOV r6, r0");
+            LoadRaw(name, 0); StringRef(-1);
+            Line("MOV r0, r6"); Store(name);
+        }
+        void ClearStringOwner(string name)
+        {
+            LoadRaw(name, 0); StringRef(-1);
+            Line("LI r0, 0"); Store(name);
+        }
+        void ClearLastStringUses(IEnumerable<string> names)
+        {
+            // Literal definitions are cache roots even after their last TIR
+            // use. All other homes are independent counted owners, so a
+            // proven-dead home can be cleared regardless of live aliases.
+            foreach (string name in names.Where(n => OwnsString(n) && !expandedLiterals.ContainsKey(n))
+                         .Distinct(StringComparer.Ordinal).OrderBy(n => slots[n]))
+                ClearStringOwner(name);
+        }
         void LoadReference(string name)
         {
             if (compact) { LoadRaw(name, 0); CompactCall(2201); }
@@ -340,7 +399,8 @@ public static class TernaryVmBackend
             Line(ready + ":");
             Line("ADDI r8, r8, -1");
         }
-        void Edge(BranchTarget edge, EdgeLifetime? lifetime, HashSet<string>? incomingState)
+        void Edge(BranchTarget edge, EdgeLifetime? lifetime, HashSet<string>? incomingState,
+            EdgeLifetime? stringLifetime = null)
         {
             var parameters = program.Blocks[edge.Block].Parameters;
             // A permutation of distinct reference homes preserves the complete
@@ -360,8 +420,8 @@ public static class TernaryVmBackend
             }
             bool permutation = optimizeEdges && owned && distinctSources &&
                 sourceHomes.Count != 0 && sourceHomes.SetEquals(destinationHomes);
-            bool Identity(int i) => optimizeEdges && owned && IsReference(parameters[i].Name) &&
-                edge.Arguments[i] == parameters[i].Name;
+            bool Identity(int i) => edge.Arguments[i] == parameters[i].Name &&
+                (optimizeEdges && owned && IsReference(parameters[i].Name) || OwnsString(parameters[i].Name));
             for (int i = 0; i < edge.Arguments.Count; i++)
             {
                 if (Identity(i)) continue;
@@ -375,6 +435,13 @@ public static class TernaryVmBackend
                     // Permutation staging is a borrowed snapshot, not an owner.
                     if (!permutation) CompactCall(compact ? 2197 : 2189);
                     if (!compact) Line($"STSP r2, {stage + 1}");
+                }
+                else if (OwnsString(argument))
+                {
+                    // Snapshot AND retain every non-identity string input
+                    // before any destination is replaced, including cycles
+                    // and duplicate arguments. The staging word is an owner.
+                    LoadRaw(argument, 0); StringRef(1);
                 }
                 else Load(argument, 0);
                 Line($"STSP r0, {stage}");
@@ -399,7 +466,21 @@ public static class TernaryVmBackend
                     // Clear staging after the transfer (borrowed or owning).
                     Line("LI r0, 0"); Line($"STSP r0, {stage}"); if (!compact) Line($"STSP r0, {stage + 1}");
                 }
+                else if (OwnsString(parameters[i].Name))
+                {
+                    InstallStringOwner(parameters[i].Name, borrowed: false);
+                    // Staging's obligation transferred to the new home.
+                    Line("LI r0, 0"); Line($"STSP r0, {stage}");
+                }
                 else Store(parameters[i].Name);
+            }
+            if (stringLifetime is not null)
+            {
+                // After the transfer, do not clear overwritten successor
+                // homes unless the incoming parameter is itself unused.
+                var successors = parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+                ClearLastStringUses(stringLifetime.EndingNames.Where(n => !successors.Contains(n))
+                    .Concat(stringLifetimes!.Blocks[edge.Block].UnusedParameters));
             }
             if (early)
             {
@@ -643,6 +724,9 @@ public static class TernaryVmBackend
 
         Line("; TRIAD scalar VM backend; r8 = TIR budget");
         Line($"LI r8, {maxInstructions.ToString(CultureInfo.InvariantCulture)}");
+        // Fail before any TIR allocation or stack reservation if a managed
+        // string image is accidentally run in the old service profile.
+        if (hasStringOwners) { Line("LI r0, 0"); StringRef(0); }
         if (frame != 0) Line($"ADJSP -{frame}");
         if (managed)
         {
@@ -664,11 +748,13 @@ public static class TernaryVmBackend
                 Store(name); if (!compact) Line($"STSP r0, {slots[name] + 1}");
             }
         }
-        else if (literals.Count != 0)
+        else if (literals.Count != 0 && !expandedV5)
         {
             Line("LI r0, 0");
             foreach (var literal in literals) Store(literal.Dest!);
         }
+        // Expanded v5's newly reserved stack is demand-zero. Its permanent
+        // literal homes are initially null without eager stores.
         if (monitorEntry)
         {
             // SYS 1 reads a signed decimal into r0, reports transport status in r1.
@@ -851,10 +937,14 @@ public static class TernaryVmBackend
                         break;
                     case TextCompareOp a:
                         if (types[a.Left] == TirType.Char) Binary("CMP", a.Left, a.Right, null);
+                        else if (expandedV5)
+                        { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(3659); Line("MOV r0, r3"); }
                         else if (nativeText) { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(736); }
                         else { Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 11"); }
                         break;
                     case TextSliceOp a:
+                        if (expandedV5)
+                        { LoadRaw(a.Operand, 0); LoadRaw(a.Start, 2); LoadRaw(a.Count, 3); CompactCall(3661); break; }
                         if (nativeText)
                         { LoadRaw(a.Operand, 0); Load(a.Start, 2); Load(a.Count, 4); CompactCall(738); break; }
                         Load(a.Operand, 0); Load(a.Start, 2); Load(a.Count, 4);
@@ -875,7 +965,11 @@ public static class TernaryVmBackend
                         Line("MOV r3, r7"); Line($"LI r5, {(a.Exact ? 732 : 731)}");
                         Line("SYS 13"); Line("MOV r7, r3"); break;
                     }
+                    case TextCopyOp a:
+                        LoadRaw(a.Operand, 0); CompactCall(3662); break;
                     case TextConcatOp a:
+                        if (expandedV5)
+                        { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(3660); break; }
                         if (nativeText)
                         { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(737); break; }
                         Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 12");
@@ -883,14 +977,45 @@ public static class TernaryVmBackend
                     case TextConstOp a when a.Value.Type == TirType.Char:
                         Line($"LI r0, {char.ConvertToUtf32(a.Value.Text!, 0)}"); break;
                     case TextCountOp a:
-                        if (nativeText) { LoadRaw(a.Operand, 0); CompactCall(734); }
+                        if (expandedV5) { LoadRaw(a.Operand, 0); CompactCall(3657); Line("MOV r0, r3"); }
+                        else if (nativeText) { LoadRaw(a.Operand, 0); CompactCall(734); }
                         else { Load(a.Operand, 0); Line("MOV r3, r7"); Line("SYS 8"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case TextAtOp a:
+                        if (expandedV5)
+                        { LoadRaw(a.Operand, 0); LoadRaw(a.Index, 2); CompactCall(3658); Line("MOV r0, r3"); break; }
                         if (nativeText)
                         { LoadRaw(a.Operand, 0); Load(a.Index, 2); CompactCall(735); break; }
                         Load(a.Operand, 0); Load(a.Index, 2); Line("MOV r3, r7"); Line("SYS 9"); break;
+                    case TextConstOp a when expandedV5:
+                    {
+                        var packed = expandedLiterals[a.Dest!];
+                        int payloadWords = packed.Words.Length;
+                        // Canonical empty text never allocates or needs cache staging.
+                        if (payloadWords == 0) { Line("LI r0, 0"); break; }
+                        string cached = Fresh();
+                        LoadRaw(a.Dest!, 0);
+                        // A live packed handle can have either signed polarity.
+                        Line($"BRN r0, {cached}"); Line($"BRP r0, {cached}");
+                        Line($"ADJSP -{payloadWords}");
+                        for (int i = 0; i < payloadWords; i++)
+                        {
+                            long word = packed.Words[i];
+                            // Fresh/reused active stack words are demand-zero.
+                            if (word == 0) continue;
+                            Line($"LI r4, {word.ToString(CultureInfo.InvariantCulture)}");
+                            Line($"STSP r4, {i}");
+                        }
+                        Line($"LI r0, {packed.ScalarCount}");
+                        Line($"LI r2, {packed.CodeUnitCount}");
+                        Line("LI r3, 0"); CompactCall(3655);
+                        // Restore the permanent frame before the common result
+                        // store publishes the handle to its cache/home.
+                        Line($"ADJSP {payloadWords}");
+                        Line(cached + ":");
+                        break;
+                    }
                     case TextConstOp a:
                     {
                         var packed = Utf9TEncoding.Instance.Encode(a.Value.Text!);
@@ -1008,8 +1133,20 @@ public static class TernaryVmBackend
                         else ReplaceReference(dest, origin != ReferenceOrigin.FreshAllocation, packed: packedResult);
                         state?.Add(dest);
                     }
+                    else if (OwnsString(dest) && instruction is not TextConstOp)
+                    {
+                        // Concat, slice and explicit copy produce an owner. Select3 borrows
+                        // one of the existing handles; its result gets an owner.
+                        if (instruction is not (TextConcatOp or TextSliceOp or TextCopyOp or Select3Op))
+                            throw new NotSupportedException("Unsupported expanded string ownership origin.");
+                        InstallStringOwner(dest, borrowed: instruction is Select3Op);
+                    }
+                    // A literal miss already owns the result; a cache hit
+                    // keeps that same root. Neither needs a count adjustment.
                     else Store(dest);
                 }
+                if (stringLifetimes is not null)
+                    ClearLastStringUses(InstructionClears(stringLifetimes.Blocks[name].Instructions[instructionIndex]));
                 if (early)
                 {
                     var point = ownership!.Blocks[name].Instructions[instructionIndex];
@@ -1032,17 +1169,30 @@ public static class TernaryVmBackend
             {
                 case Return a: Load(a.Value, 0); Line("BR finish"); break;
                 case ReturnVoid: Line("LI r0, 0"); Line("BR finish"); break;
-                case Branch a: Edge(a.Target, early ? ownership!.Blocks[name].Edges[0] : null, state); break;
+                case Branch a: Edge(a.Target, early ? ownership!.Blocks[name].Edges[0] : null, state,
+                    stringLifetimes?.Blocks[name].Edges[0]); break;
                 case Switch3 a:
                     string negative = Fresh(), zero = Fresh();
                     Load(a.Condition, 0);
                     Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
-                    Edge(a.Greater, early ? ownership!.Blocks[name].Edges[2] : null, state);
-                    Line(negative + ":"); Edge(a.Less, early ? ownership!.Blocks[name].Edges[0] : null, state);
-                    Line(zero + ":"); Edge(a.Equal, early ? ownership!.Blocks[name].Edges[1] : null, state); break;
+                    Edge(a.Greater, early ? ownership!.Blocks[name].Edges[2] : null, state,
+                        stringLifetimes?.Blocks[name].Edges[2]);
+                    Line(negative + ":"); Edge(a.Less, early ? ownership!.Blocks[name].Edges[0] : null, state,
+                        stringLifetimes?.Blocks[name].Edges[0]);
+                    Line(zero + ":"); Edge(a.Equal, early ? ownership!.Blocks[name].Edges[1] : null, state,
+                        stringLifetimes?.Blocks[name].Edges[1]); break;
             }
         }
         Line("finish:");
+        if (hasStringOwners)
+        {
+            // All admitted results are scalars (or void). Return bits must
+            // survive HREF calls, including floating-point and Unicode values.
+            Line($"STSP r0, {scratch}");
+            foreach (string name in slots.Keys.Where(OwnsString).OrderBy(n => slots[n]))
+                ClearStringOwner(name);
+            Line($"LDSP r0, {scratch}");
+        }
         if (owned)
         {
             // All VM return types currently supported are scalar. Preserve r0
@@ -1099,6 +1249,6 @@ public static class TernaryVmBackend
             throw new NotSupportedException("VM code and spill frame exceed 4096 RAM words.");
         if (program.ReturnType.IsFloat)
             image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version, RangeFloat(program.ReturnType) ? TernaryVmResultFormat.F27Range : TernaryVmResultFormat.F27);
-        return new(assembly, image, frame);
+        return new(assembly, image, (int)peakStack);
     }
 }

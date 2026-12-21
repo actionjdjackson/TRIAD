@@ -1,0 +1,169 @@
+# C4J-D4B — protected string-array guest services
+
+Baseline: verified C4J-D4A, including D1A-fix1 and D3A.
+The author approved the selector/register convention and opt-in
+profile. This increment exposes the D4A heap-only ownership model
+without new opcodes, image format, TIR, source syntax, assembler
+directives or compiler lowering. D4D extends that interface with
+the author's approved managed growth selectors 3670 and 3671.
+
+```csharp
+var machine = new ExpandedVmMachine(image,
+    enableStringServices: true, enableStringOwnership: true,
+    enableStringArrays: true, enableAdaptivePush: true);
+```
+
+String-array services require enableStringArrays, which requires
+enableStringOwnership (and hence enableStringServices). All flags
+default false. HSAPUSHADAPT additionally requires enableAdaptivePush;
+HSARESERVE and the D4B primitives do not. Scalar-only guest profiles
+keep their previous HREF behavior, invalid-selector gaps and raw
+representation. The host
+D4A heap API remains available in its previous ownership profile
+for independent tests. No CLI or default-profile changes yet.
+
+## SYS 13 ABI
+
+The selector is the complete signed 27-trit value in r5. Each call
+consumes one VM instruction attempt. Success sets r1 = 0, advances
+PC once, and preserves all registers except the specified outputs.
+On a VM trap, input registers, PC, SP, heap objects, extents and frame
+state remain unchanged (diagnostic attempts and scratch peak may
+advance). An instruction-budget stop cannot interrupt a service
+transaction.
+
+| Selector | Service | Inputs | Outputs other than r1 |
+| --- | --- | --- | --- |
+| 3663 | HREF (extended) | r0 reference, r2 mode (-1/0/+1) | None |
+| 3664 | HSANEW | r0 length, r2 capacity, r3 signed tag (+82/-82) | r0 owning parent |
+| 3665 | HSAINFO | r0 parent | r2 length, r3 capacity |
+| 3666 | HSALOAD | r0 parent, r2 index | r3 owning string |
+| 3667 | HSASTORE | r0 parent, r2 index, r3 string | None |
+| 3668 | HSAAPPEND | r0 parent, r2 string | None |
+| 3669 | HSAPOP | r0 parent | r3 owning string |
+| 3670 | HSARESERVE (D4D) | r0 parent, r2 signed minimum capacity | None |
+| 3671 | HSAPUSHADAPT (D4D) | r0 parent, r2 string | None |
+
+HSANEW first validates the full signed tag (wrong tag:
+BufferTypeMismatch). The D4A heap validates the full signed shape
+and preflights extent, identifier and all nonzero header writes before
+allocating. Only tag -82 is fixed; +82 permits future explicit growth.
+Initial live slots contain empty strings. Even a length/capacity-zero
+array has a nonzero parent identity and four modeled header words.
+
+INFO checks the typed header, and returns both length and capacity.
+LOAD acquires one owning obligation for a nonempty result; a compiler
+must register, transfer or release that owner. STORE and APPEND borrow
+the input reference and establish a separate counted child edge;
+the caller keeps its original ownership obligation. Identical STORE
+is a validated no-op. APPEND is explicitly the spare-capacity
+primitive, not adaptive growth: a full parent traps IndexOutOfBounds
+regardless of tag. POP transfers the removed slot's ownership to r3,
+without a retain or release. Empty strings remain zero handle with no
+ownership obligation.
+
+HSARESERVE preserves the parent identity, count, length, signed tag
+and existing child edges; reserve at or below capacity is a no-op,
+including on fixed arrays. Larger requests allocate exactly the
+requested capacity (fixed arrays reject). HSAPUSHADAPT uses the same
+ownership-aware spare append as HSAAPPEND when there is room, even
+on fixed arrays. A full growable parent uses the existing 3x, 2x,
+ceil(1.5x) policy with its logical and physical preflight; a full fixed
+array rejects. It borrows the input string and retains precisely one
+new child edge on success. Both services preserve r0, r2, r3 and all
+other registers except r1. The complete signed minimum is validated
+before narrowing. r3 is not a type argument: the trusted managed kind
+and signed header determine the operation. For both operations, no
+new identifier is issued by relocation. Failure leaves parent and
+child obligations unchanged. See [D4C](ternary-vm-v5-managed-string-array-growth.md)
+for the heap semantics.
+
+HREF checks mode before identity. With the new profile, dispatch by
+trusted allocation kind: string or managed string array. Valid zero
+references (in any of the three modes) are ownership no-ops, but zero
+is not a valid parent for any HSA operation. Parent release at count
+one validates and aggregates all live nonempty child slots before
+mutating or reclaiming the graph; other retain/release operations
+do not multiply child edges. No new host ownership mirror, scratch
+reservation, frame allocation on release, or trust boundary is added.
+
+Other scalar string services remain string-only; raw HALLOC does not
+confer managed kind, and raw HFREE/HLOAD/HSTORE/HRESERVE/adaptive
+scalar push cannot bypass the managed representation. Unknown and
+widened selector lookalikes trap InvalidSystemCall. Full-width bounds
+and tag checks precede narrowing. See the
+[D4A reference contract](ternary-vm-v5-managed-string-arrays.md) for
+the remaining detailed heap errors and atomicity rules.
+
+## Example
+
+This creates and releases an empty array with capacity three without
+constructing any string objects. It can be assembled with the existing
+assembler and wrapped in a version-5 image:
+
+```asm
+LI r0, 0
+LI r2, 3
+LI r3, 82
+LI r5, 3664
+SYS 13
+LI r5, 3665
+SYS 13
+LI r2, -1
+LI r5, 3663
+SYS 13
+HALT
+```
+
+## Acceptance and scope
+
+Eleven regression test methods exercise image serialization/reparse,
+register preservation, single-step budget/resume, real guest UTF-9T
+construction and array lifecycle, duplicate edges, alias parent
+retention, load/pop ownership, scalar operations with arrays enabled,
+empty objects, gates, full-width selector/tag/index/mode validation,
+logical exhaustion, wrong/stale kinds, overflow, raw-service denial,
+and aggregate final-release fault atomicity. The complete guest
+lifecycle is expected to halt with Unicode scalar U+1F600 and zero
+live heap words under both growth-profiling modes. Scratch peak
+should be one distinct child. These are test expectations, not
+execution evidence until the .NET tests pass.
+
+```sh
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmStringArrayServiceTests
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmManagedStringArrayTests
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVm
+dotnet test -c Release
+```
+
+[C4J-D4C](ternary-vm-v5-managed-string-array-growth.md) added heap-only
+adaptive relocation. D4D exposes that unchanged transaction to guests.
+Existing HSAAPPEND retains its spare-only meaning, selector 3672
+remains invalid, and no default flags change.
+
+Five additional test methods extend the D4B suite (now sixteen methods).
+They check independent profile gates, fixed-capacity no-op reserve and
+spare push, exact reserve with duplicate child edges and parent aliases,
+all three growth factors and terminal exhaustion, full-width operands,
+wrong/stale references, retain overflow before relocation, counter
+reconciliation and a guest-constructed UTF-9T lifecycle ending with a
+transferred pop surviving parent reclamation. With one 729-word heap
+page and an ASCII child, capacity 175/180/240/290 should select
+525/360/360/fail respectively, preserving parent identity. With ample
+resources the guest lifecycle should halt with U+1F600 and zero live heap
+words with profiling on or off. These are predicted test outcomes.
+
+When opted in, GrowthMetrics.Requests and Failures now count both raw
+HRESERVE and managed HSARESERVE guest calls. NoOps, Relocations and copy
+work use the existing explicit-reserve counters; metrics reconcile as
+requests = failures + no-ops + relocations for guest-only reserve
+workloads. Adaptive calls remain separately measured by the host-only
+ManagedStringArrayAdaptiveMetrics instance (attached independently of
+profileGrowth). No historical raw-only data or counter schema changes.
+Disabled and unknown selectors do not enter these transactions.
+
+Shallow and deep copying/slicing/concatenation, compiler ownership and
+source mutability/parameter modes remain later increments. The research toggles are deliberately not defaults here;
+a future verified target profile can select the supported features
+as a coherent set while retaining the individual controls for
+comparative experiments.

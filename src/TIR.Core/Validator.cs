@@ -54,7 +54,7 @@ public static class TirValidator
                     FloatConstOp a=>a.ResultType,FloatSpecialOp a=>a.ResultType,FloatBinaryOp a=>a.ResultType,
                     FloatConvertOp a=>a.ResultType,FloatCompareOp or FloatClassOp=>TirType.Bool,
                     BufferCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
-                    TextConcatOp or TextFormatOp or TextSliceOp=>TirType.String,TextCountOp a=>a.ResultType,
+                    TextConcatOp or TextFormatOp or TextSliceOp or TextCopyOp=>TirType.String,TextCountOp a=>a.ResultType,
                     TextAtOp=>TirType.Char,TextCompareOp=>TirType.Trit,
                     TextConstOp c=>c.Value.Type,
                     ConstOp c => c.Value.Type,
@@ -184,6 +184,9 @@ public static class TirValidator
                             FloatConversion.ToInteger=>input.IsFloat&&a.ResultType.Kind=="ti",_=>false};
                         if(!valid)Fail("TypeMismatch","Invalid float conversion operand or destination type.");
                         if(!Enum.IsDefined(a.Rounding)||a.Conversion==FloatConversion.ToInteger&&a.Rounding!=TieMode.TowardZero)Fail("InvalidRounding","Float-to-integer truncates toward zero; other conversions require a valid tie policy.");
+                        break;
+                    case TextCopyOp a:
+                        if(Use(a.Operand,i)!=TirType.String)Fail("TypeMismatch","text.copy requires a string.");
                         break;
                     case TextSliceOp a:
                         if(Use(a.Operand,i)!=TirType.String||Use(a.Start,i).Kind!="ti"||Use(a.Count,i).Kind!="ti")Fail("TypeMismatch","text.slice requires string and integer start/count.");

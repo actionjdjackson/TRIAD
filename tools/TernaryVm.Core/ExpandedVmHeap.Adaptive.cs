@@ -15,6 +15,12 @@ public sealed partial class ExpandedVmHeap
         handles.ValidateInvariants();
         if (sizes.Count != handles.LiveCount || sizes.Values.Sum() != handles.LiveWords)
             throw new InvalidOperationException("Heap and handle sizes disagree.");
+        if (managedStrings is not null && managedStrings.Any(h =>
+            !sizes.TryGetValue(h, out int words) || words < StringHeader + 2))
+            throw new InvalidOperationException("Managed string kind metadata disagrees with live extents.");
+        if (managedStringArrays is not null && managedStringArrays.Any(h =>
+            !sizes.TryGetValue(h, out int words) || words < ManagedStringArrayHeaderWords || IsManagedString(h)))
+            throw new InvalidOperationException("Managed string-array kind metadata disagrees with live extents.");
         var expected = new Dictionary<int, int>();
         foreach (var (handle, words) in sizes)
         {
@@ -55,6 +61,7 @@ public sealed partial class ExpandedVmHeap
     private TernaryVmTrap? PushAdaptiveCore(ExpandedVmHandle handle, long value, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
+        if (IsManagedObject(handle)) return TernaryVmTrap.BufferTypeMismatch;
         if (words < ArrayHeaderWords) return TernaryVmTrap.InvalidAllocationSize;
         long tag = ToInt64(Read(handle, 2));
         if (((expectedTag is < 1 or > WordWidth) && expectedTag is not (30 or 31 or ExpandedVmMemoryProfile.CharArrayTag)) ||
@@ -118,9 +125,11 @@ public sealed partial class ExpandedVmHeap
     internal static IEnumerable<(int Capacity, int Factor)> AdaptiveCandidates(int capacity) =>
         Triad.Architecture.AdaptiveArrayGrowth.Candidates(capacity);
 
-    private bool TryGrowForAppend(ExpandedVmHandle handle, int source, int capacity)
+    private bool TryGrowForAppend(ExpandedVmHandle handle, int source, int capacity,
+        int headerWords = ArrayHeaderWords, bool appendRequiresFrame = true)
     {
-        var counters = AdaptiveMetrics;
+        bool managed = headerWords == ManagedStringArrayHeaderWords;
+        var counters = managed ? ManagedStringArrayAdaptiveMetrics : AdaptiveMetrics;
         if (counters is { CaptureLayout: true })
         {
             counters.BeforeGrowthLargestFreeExtent = handles.LargestFreeExtent;
@@ -135,15 +144,17 @@ public sealed partial class ExpandedVmHeap
                 ", heapPages=" + string.Join(";", owners.Keys.OrderBy(p => p).Select(p =>
                     $"{p}:{memory.Lookup(p * Width).State}"));
         }
-        foreach (var (next, factor) in (ResearchCandidates?.Invoke(capacity) ?? AdaptiveCandidates(capacity)))
+        var candidates = managed ? ManagedStringArrayAdaptiveCandidates(capacity)
+            : ResearchCandidates?.Invoke(capacity) ?? AdaptiveCandidates(capacity);
+        foreach (var (next, factor) in candidates)
         {
             if (counters != null) counters.Candidates++;
             bool staged = false;
-            int words = ArrayHeaderWords + next;
+            int words = headerWords + next;
             if (!handles.TryRelocateForGrowth(handle, words, plan =>
             {
                 staged = true;
-                return PrepareArray(plan, capacity, adaptive: true);
+                return PrepareArray(plan, capacity, adaptive: true, headerWords: headerWords, appendRequiresFrame: appendRequiresFrame);
             }))
             {
                 if (!staged && counters != null) counters.LogicalRejects++;
@@ -151,7 +162,7 @@ public sealed partial class ExpandedVmHeap
             }
 
             sizes[handle] = words;
-            DetachRange(source, ArrayHeaderWords + capacity);
+            DetachRange(source, headerWords + capacity);
             counters?.Selected(factor, capacity);
             return true;
         }
@@ -160,9 +171,9 @@ public sealed partial class ExpandedVmHeap
 
     // Staging consumes the last free frame. Ordered writes end before the append
     // slot, so only the last staged page can already cover a cold append page.
-    private bool CanAppendAfterDetach(ExpandedVmHandleAllocator.GrowthPlan plan, int length, int lastPage)
+    private bool CanAppendAfterDetach(ExpandedVmHandleAllocator.GrowthPlan plan, int length, int lastPage, int headerWords)
     {
-        int append = plan.Destination + ArrayHeaderWords + length;
+        int append = plan.Destination + headerWords + length;
         if (append / Width == lastPage || memory.Lookup(append).State == ExpandedVmPageState.Resident)
             return true;
 

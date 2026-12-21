@@ -39,12 +39,17 @@ public static partial class TriadCompiler
                 return new(e.At,type,"array-literal",Choices:e.Arguments!.Select(a=>Bind(a,env,type.ElementType,nesting)).ToArray());
             }
             var receiver=Bind(e.Left!,env,null,nesting);
+            if(e.At.Text is ".copy" or ".deepCopy")
+            {
+                if(e.Arguments is not {Length:0})throw Error(e.At,"Explicit copy methods require parentheses and no arguments.");
+                return ExplicitScalarCopy(receiver,e.At);
+            }
             if(receiver.Type==TirType.String)
             {
                 if(e.At.Text=="#index")return new(e.At,TirType.Char,"text-at",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
                 if(e.At.Text==".count"&&e.Arguments is null)return new(e.At,CountType,"text-count",Left:receiver);
                 if(e.At.Text==".slice"&&e.Arguments is {Length:2})return new(e.At,TirType.String,"text-slice",Left:receiver,Choices:e.Arguments.Select(a=>BindIndex(a,env,nesting)).ToArray());
-                throw Error(e.At,"Strings are immutable; supported access is string.count, string[index], and string.slice(start, count).");
+                throw Error(e.At,"Strings are immutable; supported access is string.count, string[index], string.slice(start, count), string.copy(), and string.deepCopy().");
             }
             if(receiver.Type.Kind!="buf")throw Error(e.At,"Array operations require an array receiver.");
             if(e.At.Text=="#index")return new(e.At,receiver.Type.ElementType!,"array-index",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
@@ -67,6 +72,15 @@ public static partial class TriadCompiler
             bool many=e.Arguments is {Length:1};
             return new(e.At,many?receiver.Type:receiver.Type.ElementType!,many?"array-pop-many":"array-pop",Name:receiver.Name,Left:receiver,
                 Right:many?BindIndex(e.Arguments![0],env,nesting):null);
+        }
+        // Strings are leaves, so shallow and deep copies have the same
+        // allocation effect. Primitive value scalars already copy by value.
+        // Array assignment/mutability and graph copies are separate contracts.
+        private Bound ExplicitScalarCopy(Bound value,Token at)
+        {
+            if(value.Type==TirType.String)return new(at,TirType.String,"text-copy",Left:value);
+            if(value.Type.IsScalar||value.Type.IsFloat||value.Type==TirType.Char)return value;
+            throw Error(at,"Explicit copy currently supports scalar values and strings; arrays and aggregates are deferred.");
         }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)

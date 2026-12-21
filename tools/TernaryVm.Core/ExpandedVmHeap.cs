@@ -11,6 +11,9 @@ public sealed partial class ExpandedVmHeap
     private readonly ExpandedVmHandleAllocator handles;
     private readonly ExpandedVmMemory memory;
     private readonly Dictionary<ExpandedVmHandle, int> sizes = new();
+    // Trusted allocation kind only, never a mirrored ownership count. The
+    // modeled count word is authoritative; the raw profile has no kind set.
+    private readonly HashSet<ExpandedVmHandle>? managedStrings;
     private readonly Dictionary<int, int> owners = new();
     internal ExpandedVmGrowthMetrics? GrowthMetrics { get; set; }
     public int LiveCount => handles.LiveCount;
@@ -22,16 +25,19 @@ public sealed partial class ExpandedVmHeap
     public int ReservedTableEntries => memory.ReservedTableEntries;
 
     public ExpandedVmHeap(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords,
-        int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration)
-        : this(new ExpandedVmMemory(), start, endExclusive, identifierCount, generationLimit) { }
+        int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration,
+        bool enableStringOwnership = false)
+        : this(new ExpandedVmMemory(), start, endExclusive, identifierCount, generationLimit, enableStringOwnership) { }
 
-    internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout)
+    internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout, bool enableStringOwnership = false)
         : this(memory, layout.HeapStart, layout.GuardStart,
-            ExpandedVmHandle.IdentifierCount, ExpandedVmHandle.MaximumGeneration) { }
+            ExpandedVmHandle.IdentifierCount, ExpandedVmHandle.MaximumGeneration, enableStringOwnership) { }
 
-    private ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit)
+    private ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit,
+        bool enableStringOwnership)
     {
         this.memory = memory;
+        if (enableStringOwnership) managedStrings = new();
         handles = new(start, endExclusive, identifierCount, generationLimit);
     }
 
@@ -85,17 +91,29 @@ public sealed partial class ExpandedVmHeap
 
     internal bool TryRelease(TritNumber packed)
     {
-        if (!TryGetLiveHandle(packed, out var handle, out _)) return false;
+        if (!TryGetLiveHandle(packed, out var handle, out _) || IsManagedObject(handle)) return false;
         Release(handle);
         return true;
     }
 
     public void Release(ExpandedVmHandle handle)
     {
+        if (IsManagedObject(handle))
+            throw new InvalidOperationException("Managed objects require typed ownership release.");
+        ReleaseExtent(handle);
+    }
+
+    private void ReleaseExtent(ExpandedVmHandle handle)
+    {
         DetachRange(handles.Resolve(handle, 0), sizes[handle]);
         handles.Release(handle);
         sizes.Remove(handle);
+        managedStrings?.Remove(handle);
+        managedStringArrays?.Remove(handle);
     }
+
+    internal bool IsManagedString(ExpandedVmHandle handle) => managedStrings?.Contains(handle) == true;
+    internal bool IsManagedObject(ExpandedVmHandle handle) => IsManagedString(handle) || IsManagedStringArray(handle);
 
     private void DetachRange(int start, int words)
     {
@@ -125,6 +143,7 @@ public sealed partial class ExpandedVmHeap
     internal TernaryVmTrap? ReserveArray(ExpandedVmHandle handle, long minimum, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
+        if (IsManagedObject(handle)) return TernaryVmTrap.BufferTypeMismatch;
         if (words < ArrayHeaderWords) return TernaryVmTrap.InvalidAllocationSize;
         long tag = TernaryVmInteger.ToInt64(Read(handle, 2));
         if (((expectedTag is < 1 or > 31) && expectedTag != ExpandedVmMemoryProfile.CharArrayTag) ||
@@ -155,38 +174,40 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
-    private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool adaptive = false)
+    private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool adaptive = false,
+        int headerWords = ArrayHeaderWords, bool appendRequiresFrame = true)
     {
         // Destination addresses increase monotonically, so each page is charged once.
         // Even a zero header store requires a frame. Do not borrow source frames.
-        if (adaptive) AdaptiveMetrics?.ObserveStaging(LiveWords);
+        var adaptiveCounters = headerWords == ArrayHeaderWords ? AdaptiveMetrics : ManagedStringArrayAdaptiveMetrics;
+        if (adaptive) adaptiveCounters?.ObserveStaging(LiveWords);
         else GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         int remaining = FreeFrames;
         int lastPage = -1;
-        foreach (var (address, _) in ArrayWrites(plan, length, false, adaptive))
+        foreach (var (address, _) in ArrayWrites(plan, length, false, adaptive, headerWords))
         {
             int page = address / Width;
             if (page == lastPage) continue;
             lastPage = page;
             if (memory.Lookup(address).State != ExpandedVmPageState.Resident && --remaining < 0)
             {
-                if (adaptive && AdaptiveMetrics is { } rejected) rejected.StagingRejects++;
+                if (adaptive && adaptiveCounters is { } rejected) rejected.StagingRejects++;
                 return false;
             }
         }
 
-        if (adaptive && remaining == 0 && !CanAppendAfterDetach(plan, length, lastPage))
+        if (adaptive && appendRequiresFrame && remaining == 0 && !CanAppendAfterDetach(plan, length, lastPage, headerWords))
         {
-            if (AdaptiveMetrics is { } rejected) rejected.AppendRejects++;
+            if (adaptiveCounters is { } rejected) rejected.AppendRejects++;
             return false;
         }
 
         // No guest code runs between passes. The disjoint ranges can share pages.
         AttachRange(plan.Destination, plan.DestinationWords);
         int before = memory.ResidentPages;
-        foreach (var (address, value) in ArrayWrites(plan, length, true, adaptive))
+        foreach (var (address, value) in ArrayWrites(plan, length, true, adaptive, headerWords))
             memory.Write(address, value);
-        if (adaptive) AdaptiveMetrics?.ObserveBeforeDetach(memory.AllocatedFrames);
+        if (adaptive) adaptiveCounters?.ObserveBeforeDetach(memory.AllocatedFrames);
         else if (GrowthMetrics is { } metrics)
         {
             metrics.Relocations++;
@@ -198,14 +219,19 @@ public sealed partial class ExpandedVmHeap
     }
 
     private IEnumerable<(int Address, TritNumber Value)> ArrayWrites(
-        ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing, bool adaptive)
+        ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing, bool adaptive, int headerWords)
     {
-        yield return (plan.Destination, memory.Read(plan.Source));
-        yield return (plan.Destination + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - ArrayHeaderWords));
-        yield return (plan.Destination + 2, memory.Read(plan.Source + 2));
+        int prefix = headerWords - ArrayHeaderWords;
+        var adaptiveCounters = prefix == 0 ? AdaptiveMetrics : ManagedStringArrayAdaptiveMetrics;
+        // Managed arrays move the count word unchanged. They move (rather
+        // than copy/retire) each live child obligation with its raw handle.
+        if (prefix != 0) yield return (plan.Destination, memory.Read(plan.Source));
+        yield return (plan.Destination + prefix, memory.Read(plan.Source + prefix));
+        yield return (plan.Destination + prefix + 1, TernaryVmInteger.FromInt64(plan.DestinationWords - headerWords));
+        yield return (plan.Destination + prefix + 2, memory.Read(plan.Source + prefix + 2));
 
-        int end = plan.Source + ArrayHeaderWords + length;
-        for (int start = plan.Source + ArrayHeaderWords; start < end; )
+        int end = plan.Source + headerWords + length;
+        for (int start = plan.Source + headerWords; start < end; )
         {
             int next = Math.Min(end, (start / Width + 1) * Width);
             if (memory.Lookup(start).State == ExpandedVmPageState.Resident)
@@ -215,7 +241,7 @@ public sealed partial class ExpandedVmHeap
                     var value = memory.Read(word);
                     if (adaptive)
                     {
-                        if (AdaptiveMetrics is { } counters)
+                        if (adaptiveCounters is { } counters)
                         {
                             if (!writing) counters.PreflightReads++;
                             else

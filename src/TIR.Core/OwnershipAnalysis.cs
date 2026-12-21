@@ -30,7 +30,7 @@ public static class OwnershipAnalysis
     private static OwnershipValue Definition(TirInstruction op) => op switch
     {
         TextConstOp a => Classify(a.Value.Type, ReferenceOrigin.PinnedLiteral),
-        TextConcatOp or TextSliceOp or TextFormatOp => Classify(TirType.String, ReferenceOrigin.FreshAllocation),
+        TextConcatOp or TextSliceOp or TextFormatOp or TextCopyOp => Classify(TirType.String, ReferenceOrigin.FreshAllocation),
         CapacityAllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         AllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
@@ -44,6 +44,7 @@ public static class OwnershipAnalysis
     {
         TextConstOp or FloatConstOp or FloatSpecialOp => [],
         TextConcatOp a => [a.Left, a.Right], TextCompareOp a => [a.Left, a.Right],
+        TextCopyOp a => [a.Operand],
         TextSliceOp a => [a.Operand, a.Start, a.Count], TextFormatOp a => [a.Operand],
         TextCountOp a => [a.Operand], TextAtOp a => [a.Operand, a.Index],
         FloatBinaryOp a => [a.Left, a.Right], FloatCompareOp a => [a.Left, a.Right],

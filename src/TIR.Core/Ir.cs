@@ -207,6 +207,7 @@ public sealed record TextConstOp(string Dest,TirValue Value) : TirInstruction(De
 
 public sealed record TextSliceOp(string Dest,string Operand,string Start,string Count) : TirInstruction(Dest);
 public sealed record TextConcatOp(string Dest,string Left,string Right) : TirInstruction(Dest);
+public sealed record TextCopyOp(string Dest,string Operand) : TirInstruction(Dest);
 public sealed record TextFormatOp(string Dest,string Operand,bool Exact=false) : TirInstruction(Dest);
 public sealed record TextCountOp(string Dest,TirType ResultType,string Operand) : TirInstruction(Dest);
 public sealed record TextAtOp(string Dest,string Operand,string Index) : TirInstruction(Dest);

@@ -216,7 +216,9 @@ be printed, passed through block parameters, and selected using `tselect3`.
 
 `text.format`, `text.concat`, `text.count`, `text.at`, and `text.cmp3` implement
 value formatting, string concatenation, Unicode-scalar count/indexing, and text
-comparison. See [signatures and semantics](docs/string-operations.md#tir-and-native-execution).
+comparison. `%copy: string = text.copy %source` requires a string operand
+and requests an independent immutable string (or the canonical empty value).
+See [signatures and semantics](docs/string-operations.md#tir-and-native-execution).
 TIR `text.const` remains literal: brace interpolation exists only in TRIAD source.
 
 ## Void completion

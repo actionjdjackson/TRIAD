@@ -8,9 +8,10 @@ public sealed partial class ExpandedVmHeap
     private const int StringHeader = ExpandedVmMemoryProfile.StringHeaderWords;
     private const int StringObjectTag = ExpandedVmMemoryProfile.StringObjectTag;
 
-    private readonly record struct StringDescriptor(ExpandedVmHandle Handle, int Scalars, int Units, int Words);
+    private int StringPrefixWords => managedStrings is null ? 0 : 1;
+    private int StringPhysicalHeader => StringHeader + StringPrefixWords;
+    private readonly record struct StringDescriptor(ExpandedVmHandle Handle, int Scalars, int Units, int Words, int HeaderWords);
 
-    // Host-side primitive only in C4J-A. No guest syscall or compiler lowering yet.
     // The validated source descriptor is immutable; the modeled payload is the
     // authoritative heap copy. Zero represents the unique empty string.
     internal TernaryVmTrap? CreateString(PackedTernaryText text, out TritNumber reference)
@@ -18,10 +19,33 @@ public sealed partial class ExpandedVmHeap
         reference = Zero;
         try { Utf9TEncoding.Instance.Validate(text); }
         catch (FormatException) { return TernaryVmTrap.InvalidEncoding; }
-        if (text.ScalarCount == 0) return null;
-        if (text.Words.Length > ExpandedVmMemoryProfile.LogicalWords - StringHeader)
+        return CreateValidatedString(text.ScalarCount, text.CodeUnitCount, text.Words.Length,
+            i => text.Words[i], out reference);
+    }
+
+    // Read a stable packed source without allocating a host array sized by the
+    // guest. The caller must validate the entire source span before providing
+    // the reader and keep it stable during this synchronous operation. The
+    // later guest entry point will provide a read-only active stack span.
+    internal TernaryVmTrap? CreateStringFromStagedWords(int scalars, int units, int payloadWords,
+        Func<int, long> readWord, out TritNumber reference)
+    {
+        reference = Zero;
+        ArgumentNullException.ThrowIfNull(readWord);
+        if (ScanString(scalars, units, payloadWords, readWord, -1, out _) is { } invalid)
+            return invalid;
+        return CreateValidatedString(scalars, units, payloadWords, readWord, out reference);
+    }
+
+    private TernaryVmTrap? CreateValidatedString(int scalars, int units, int payloadWords,
+        Func<int, long> readWord, out TritNumber reference)
+    {
+        reference = Zero;
+        if (scalars == 0) return null;
+        int prefix = StringPrefixWords, header = StringPhysicalHeader;
+        if (payloadWords > ExpandedVmMemoryProfile.LogicalWords - header)
             return TernaryVmTrap.MemoryLimitExceeded;
-        int words = StringHeader + text.Words.Length;
+        int words = header + payloadWords;
         if (!handles.TryPeekAllocation(words, out int start))
             return TernaryVmTrap.MemoryLimitExceeded;
 
@@ -31,7 +55,7 @@ public sealed partial class ExpandedVmHeap
         int remaining = FreeFrames, lastPage = -1;
         for (int offset = 0; offset < words; offset++)
         {
-            if (offset >= StringHeader && text.Words[offset - StringHeader] == 0) continue;
+            if (offset >= header && readWord(offset - header) == 0) continue;
             int address = start + offset;
             int page = address / Width;
             if (page == lastPage) continue;
@@ -44,12 +68,19 @@ public sealed partial class ExpandedVmHeap
         // Resource failure above has not consumed an extent, frame or generation.
         if (!TryAllocate(words, out var handle) || handles.Resolve(handle, 0) != start)
             throw new InvalidOperationException("String allocation diverged from first-fit preflight.");
-        Write(handle, 0, FromInt64(text.ScalarCount));
-        Write(handle, 1, FromInt64(text.CodeUnitCount));
+        if (prefix != 0) Write(handle, 0, ExpandedVmOwnershipWord.Initial);
+        Write(handle, prefix, FromInt64(scalars));
+        Write(handle, prefix + 1, FromInt64(units));
         // Publish the marker last; compiler-managed strings are not raw-mutated.
-        for (int i = 0; i < text.Words.Length; i++)
-            if (text.Words[i] != 0) Write(handle, StringHeader + i, FromInt64(text.Words[i]));
-        Write(handle, 2, FromInt64(StringObjectTag));
+        for (int i = 0; i < payloadWords; i++)
+        {
+            long value = readWord(i);
+            if (value != 0) Write(handle, header + i, FromInt64(value));
+        }
+        Write(handle, prefix + 2, FromInt64(StringObjectTag));
+        // Kind becomes authoritative only after the complete typed object
+        // and positive initial count have been written.
+        managedStrings?.Add(handle);
         reference = handle.Pack();
         return null;
     }
@@ -60,17 +91,21 @@ public sealed partial class ExpandedVmHeap
         if (Zero.Equals(reference)) return null;
         if (!TryGetLiveHandle(reference, out var handle, out int words))
             return TernaryVmTrap.MemoryBounds;
-        if (words < StringHeader) return TernaryVmTrap.InvalidEncoding;
-        if (ToInt64(Read(handle, 2)) != StringObjectTag)
-            return TernaryVmTrap.BufferTypeMismatch;
-        long scalars = ToInt64(Read(handle, 0)), units = ToInt64(Read(handle, 1));
+        int prefix = StringPrefixWords, header = StringPhysicalHeader;
+        if (prefix != 0 && !IsManagedString(handle)) return TernaryVmTrap.BufferTypeMismatch;
+        if (words < header) return TernaryVmTrap.InvalidEncoding;
+        if (prefix != 0 && !ExpandedVmOwnershipWord.IsLiveCount(Read(handle, 0)))
+            return TernaryVmTrap.InvalidEncoding;
+        if (ToInt64(Read(handle, prefix + 2)) != StringObjectTag)
+            return prefix != 0 ? TernaryVmTrap.InvalidEncoding : TernaryVmTrap.BufferTypeMismatch;
+        long scalars = ToInt64(Read(handle, prefix)), units = ToInt64(Read(handle, prefix + 1));
         // Check full word values and actual extent before narrowing. A nonzero
         // handle cannot denote the empty string. A forged large extent never
         // results in a host-side array sized from the guest descriptor.
         if (scalars <= 0 || units < scalars || units > int.MaxValue ||
-            units > 2L * scalars || (units + 2) / 3 != words - StringHeader)
+            units > 2L * scalars || (units + 2) / 3 != words - header)
             return TernaryVmTrap.InvalidEncoding;
-        descriptor = new(handle, (int)scalars, (int)units, words - StringHeader);
+        descriptor = new(handle, (int)scalars, (int)units, words - header, header);
         return null;
     }
 
@@ -78,19 +113,32 @@ public sealed partial class ExpandedVmHeap
     // state. The existing reference codec defines validity, including canonical
     // padding and supplementary scalars split between two consecutive words.
     // Validate the complete object even when the requested index was earlier.
-    private TernaryVmTrap? ScanString(StringDescriptor descriptor, long desired, out int scalar)
+    private TernaryVmTrap? ScanString(StringDescriptor descriptor, long desired, out int scalar) =>
+        ScanString(descriptor.Scalars, descriptor.Units, descriptor.Words,
+            w => ToInt64(Read(descriptor.Handle, descriptor.HeaderWords + w)), desired, out scalar);
+
+    private static TernaryVmTrap? ScanString(int scalars, int units, int words,
+        Func<int, long> readWord, long desired, out int scalar)
     {
         scalar = 0;
-        if (descriptor.Words == 0) return null;
+        // Validate all counts before reading a source word. Widen before
+        // multiplying/adding even for malformed host-provided descriptors.
+        if (scalars < 0 || units < scalars || units > 2L * scalars ||
+            ((long)units + 2) / 3 != words)
+            return TernaryVmTrap.InvalidEncoding;
+        if (words == 0) return null;
         int count = 0, pending = 0;
         int selected = 0;
         Span<Utf9TCodeUnit> pair = stackalloc Utf9TCodeUnit[2];
         try
         {
-            for (int w = 0; w < descriptor.Words; w++)
+            for (int w = 0; w < words; w++)
             {
-                var word = new Utf9TWord(ToInt64(Read(descriptor.Handle, StringHeader + w)));
-                int occupied = Math.Min(3, descriptor.Units - 3 * w);
+                long valueWord = readWord(w);
+                if (valueWord is < -Utf9TWord.Maximum or > Utf9TWord.Maximum)
+                    return TernaryVmTrap.InvalidEncoding;
+                var word = new Utf9TWord(valueWord);
+                int occupied = Math.Min(3, units - 3 * w);
                 for (int lane = 0; lane < occupied; lane++)
                 {
                     var unit = word.GetUnit(lane);
@@ -110,7 +158,7 @@ public sealed partial class ExpandedVmHeap
             }
         }
         catch (FormatException) { return TernaryVmTrap.InvalidEncoding; }
-        if (pending != 0 || count != descriptor.Scalars) return TernaryVmTrap.InvalidEncoding;
+        if (pending != 0 || count != scalars) return TernaryVmTrap.InvalidEncoding;
         scalar = selected;
         return null;
     }

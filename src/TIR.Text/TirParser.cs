@@ -191,6 +191,11 @@ public static class TirParser
                 return new TextFormatOp(dest,ValueName(),op.Text=="text.format.exact");
             }
             if(op.Text=="text.count")return new TextCountOp(dest,type,ValueName());
+            if(op.Text=="text.copy")
+            {
+                if(type!=TirType.String)throw Error("text.copy must return string.");
+                return new TextCopyOp(dest,ValueName());
+            }
             if(op.Text=="text.slice")
             {
                 if(type!=TirType.String)throw Error("text.slice must return string.");

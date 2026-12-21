@@ -123,7 +123,9 @@ Unicode literals, escapes, functions, returns, control-flow values, and typed
 arrays. A char is exactly one Unicode scalar; strings preserve scalar sequences
 and embedded zero characters without normalization. Existing print supports both.
 See [text types and literal rules](text.md). [Interpolation and string operations](string-operations.md) now include `+`, `+=`,
-comparisons, Unicode-scalar count/indexing, and iteration. Explicit text conversions
+comparisons, Unicode-scalar count/indexing, and iteration. C4J-D3A adds
+[scalar copy operators and methods](string-operations.md#explicit-scalar-copies-c4j-d3a)
+without changing the existing array assignment contract. Explicit text conversions
 and advanced string APIs remain future work.
 
 ## Verification

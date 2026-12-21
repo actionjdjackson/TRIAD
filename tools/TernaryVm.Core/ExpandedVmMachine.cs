@@ -51,6 +51,9 @@ public sealed class ExpandedVmMachine
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private readonly ExpandedVmMemory memory = new();
     private readonly bool enableAdaptivePush;
+    private readonly bool enableStringServices;
+    private readonly bool enableStringOwnership;
+    private readonly bool enableStringArrays;
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
@@ -69,10 +72,18 @@ public sealed class ExpandedVmMachine
     public ExpandedVmMachine(TernaryVmImage image,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit,
         int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false,
-        bool enableAdaptivePush = false)
+        bool enableAdaptivePush = false, bool enableStringServices = false,
+        bool enableStringOwnership = false, bool enableStringArrays = false)
     {
         ArgumentNullException.ThrowIfNull(image);
         this.enableAdaptivePush = enableAdaptivePush;
+        this.enableStringServices = enableStringServices;
+        if (enableStringOwnership && !enableStringServices)
+            throw new ArgumentException("String ownership requires expanded string services.", nameof(enableStringOwnership));
+        this.enableStringOwnership = enableStringOwnership;
+        if (enableStringArrays && !enableStringOwnership)
+            throw new ArgumentException("String arrays require expanded string ownership.", nameof(enableStringArrays));
+        this.enableStringArrays = enableStringArrays;
         if (image.Version != 5)
             throw new ArgumentException("Expected a TRIADVM 5 image.", nameof(image));
 
@@ -85,7 +96,7 @@ public sealed class ExpandedVmMachine
             if (i % Page == 0) memory.Map(i);
             memory.Write(i, image.Words[i]);
         }
-        Heap = new(memory, Layout);
+        Heap = new(memory, Layout, enableStringOwnership);
         if (profileGrowth)
         {
             Heap.GrowthMetrics = new();
@@ -319,6 +330,12 @@ public sealed class ExpandedVmMachine
                 registers[0] = handle.Pack();
                 break;
             case free:
+                if (enableStringOwnership && Heap.TryGetLiveHandle(registers[0], out var freeHandle, out _) &&
+                    Heap.IsManagedObject(freeHandle))
+                {
+                    Fail(TernaryVmTrap.BufferTypeMismatch);
+                    return;
+                }
                 if (!Heap.TryRelease(registers[0]))
                 {
                     Fail(TernaryVmTrap.MemoryBounds);
@@ -355,11 +372,166 @@ public sealed class ExpandedVmMachine
                     return;
                 }
                 break;
+            case 3655 when enableStringServices:
+                if (CreateStackString(out var stringReference) is { } createFault)
+                {
+                    Fail(createFault);
+                    return;
+                }
+                registers[0] = stringReference;
+                break;
+            case 3656 when enableStringServices:
+                if (Heap.ValidateStringReference(registers[0]) is { } checkFault)
+                {
+                    Fail(checkFault);
+                    return;
+                }
+                break;
+            case 3657 when enableStringServices:
+                if (Heap.StringCount(registers[0], out int scalarCount) is { } countFault)
+                {
+                    Fail(countFault);
+                    return;
+                }
+                registers[3] = TernaryVmInteger.FromInt64(scalarCount);
+                break;
+            case 3658 when enableStringServices:
+                if (Heap.StringAt(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    out int character) is { } indexFault)
+                {
+                    Fail(indexFault);
+                    return;
+                }
+                registers[3] = TernaryVmInteger.FromInt64(character);
+                break;
+            case 3659 when enableStringServices:
+                if (Heap.StringCompare(registers[0], registers[2], out int comparison) is { } compareFault)
+                {
+                    Fail(compareFault);
+                    return;
+                }
+                registers[3] = TernaryVmInteger.FromInt64(comparison);
+                break;
+            case 3660 when enableStringServices:
+                if (Heap.StringConcat(registers[0], registers[2], out var concatenation) is { } concatFault)
+                {
+                    Fail(concatFault);
+                    return;
+                }
+                registers[0] = concatenation;
+                break;
+            case 3661 when enableStringServices:
+                if (Heap.StringSlice(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    TernaryVmInteger.ToInt64(registers[3]), out var substring) is { } sliceFault)
+                {
+                    Fail(sliceFault);
+                    return;
+                }
+                registers[0] = substring;
+                break;
+            case 3662 when enableStringOwnership:
+                if (Heap.CopyManagedString(registers[0], out var copy) is { } copyFault)
+                {
+                    Fail(copyFault);
+                    return;
+                }
+                registers[0] = copy;
+                break;
+            case 3663 when enableStringOwnership:
+                long operation = TernaryVmInteger.ToInt64(registers[2]);
+                if ((enableStringArrays
+                    ? Heap.ManagedObjectReference(registers[0], operation)
+                    : Heap.StringReference(registers[0], operation)) is { } refFault)
+                {
+                    Fail(refFault);
+                    return;
+                }
+                break;
+            case 3664 when enableStringArrays: // HSANEW
+                long signedTag = TernaryVmInteger.ToInt64(registers[3]);
+                if (signedTag != ExpandedVmMemoryProfile.StringArrayTag &&
+                    signedTag != -ExpandedVmMemoryProfile.StringArrayTag)
+                {
+                    Fail(TernaryVmTrap.BufferTypeMismatch);
+                    return;
+                }
+                if (Heap.CreateManagedStringArray(TernaryVmInteger.ToInt64(registers[0]),
+                    TernaryVmInteger.ToInt64(registers[2]), signedTag < 0, out var newStringArray) is { } arrayCreateFault)
+                {
+                    Fail(arrayCreateFault);
+                    return;
+                }
+                registers[0] = newStringArray;
+                break;
+            case 3665 when enableStringArrays: // HSAINFO
+                if (Heap.ManagedStringArraySize(registers[0], out int stringArrayLength,
+                    out int stringArrayCapacity) is { } arrayInfoFault)
+                {
+                    Fail(arrayInfoFault);
+                    return;
+                }
+                registers[2] = TernaryVmInteger.FromInt64(stringArrayLength);
+                registers[3] = TernaryVmInteger.FromInt64(stringArrayCapacity);
+                break;
+            case 3666 when enableStringArrays: // HSALOAD (owning result)
+                if (Heap.LoadManagedStringElement(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    out var loadedString) is { } arrayLoadFault)
+                {
+                    Fail(arrayLoadFault);
+                    return;
+                }
+                registers[3] = loadedString;
+                break;
+            case 3667 when enableStringArrays: // HSASTORE (retain, then replace)
+                if (Heap.StoreManagedStringElement(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    registers[3]) is { } arrayStoreFault)
+                {
+                    Fail(arrayStoreFault);
+                    return;
+                }
+                break;
+            case 3668 when enableStringArrays: // HSAAPPEND (spare capacity only)
+                if (Heap.AppendManagedStringWithinCapacity(registers[0], registers[2]) is { } arrayAppendFault)
+                {
+                    Fail(arrayAppendFault);
+                    return;
+                }
+                break;
+            case 3669 when enableStringArrays: // HSAPOP (transfer removed owner)
+                if (Heap.PopManagedStringElement(registers[0], out var poppedString) is { } arrayPopFault)
+                {
+                    Fail(arrayPopFault);
+                    return;
+                }
+                registers[3] = poppedString;
+                break;
+            case 3670 when enableStringArrays: // HSARESERVE
+                if (GrowthMetrics is { } managedGrowth) managedGrowth.Requests++;
+                if (Heap.ReserveManagedStringArray(registers[0],
+                    TernaryVmInteger.ToInt64(registers[2])) is { } arrayReserveFault)
+                {
+                    if (GrowthMetrics is { } failedManagedGrowth) failedManagedGrowth.Failures++;
+                    Fail(arrayReserveFault);
+                    return;
+                }
+                break;
+            case 3671 when enableStringArrays && enableAdaptivePush: // HSAPUSHADAPT
+                if (Heap.PushManagedStringAdaptive(registers[0], registers[2]) is { } arrayAdaptiveFault)
+                {
+                    Fail(arrayAdaptiveFault);
+                    return;
+                }
+                break;
             case load:
             case store:
                 if (!Heap.TryGetLiveHandle(registers[0], out var block, out int length))
                 {
                     Fail(TernaryVmTrap.MemoryBounds);
+                    return;
+                }
+                if (enableStringOwnership && Heap.IsManagedObject(block))
+                {
+                    Fail(TernaryVmTrap.BufferTypeMismatch);
                     return;
                 }
                 // Compare all 27 trits before converting to a host index.
@@ -384,6 +556,31 @@ public sealed class ExpandedVmMachine
 
         registers[1] = TernaryVmInteger.FromInt64(0);
         ProgramCounter++;
+    }
+
+    // HSTRNEW: r0 scalar count, r2 code-unit count, r3 active
+    // SP-relative packed-word start. Read-only streaming source, no guest
+    // execution or stack mutation between validation and heap publication.
+    private TernaryVmTrap? CreateStackString(out TritNumber reference)
+    {
+        reference = TernaryVmInteger.FromInt64(0);
+        long scalars = TernaryVmInteger.ToInt64(registers[0]);
+        long units = TernaryVmInteger.ToInt64(registers[2]);
+        long offset = TernaryVmInteger.ToInt64(registers[3]);
+        // Full signed register values, before narrowing or reading memory.
+        if (scalars < 0 || units < scalars || units > int.MaxValue || units > 2L * scalars)
+            return TernaryVmTrap.InvalidEncoding;
+
+        long payloadWords = (units + 2) / 3;
+        long activeWords = Layout.StackBase - StackPointer;
+        // The zero-length span may be one-past the active stack; nonempty
+        // spans must lie wholly within it. Subtraction avoids span overflow.
+        if (offset < 0 || offset > activeWords || payloadWords > activeWords - offset)
+            return TernaryVmTrap.StackBounds;
+
+        int start = StackPointer + (int)offset;
+        return Heap.CreateStringFromStagedWords((int)scalars, (int)units, (int)payloadWords,
+            i => TernaryVmInteger.ToInt64(memory.Read(start + i)), out reference);
     }
 
     private void AdjustStack(long adjustment)

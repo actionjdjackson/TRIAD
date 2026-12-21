@@ -101,6 +101,32 @@ order. Reassigning the source variable in the body does not change the iteration
 The loop variable is immutable `char`. String values remain immutable: indexed
 writes, push, and pop apply to mutable arrays, not strings.
 
+## Explicit scalar copies (C4J-D3A)
+
+Ordinary string assignment shares the immutable string. Explicit copy
+requests can be written as either an assignment operator or a method:
+
+```triad
+let original: string = "A😀B";
+let shared: string = original;
+let duplicate: string := original;
+let deep: string ::= original;
+var edited: string = original.copy();
+edited ::= edited;
+```
+
+Both `:=` and `::=` are statement/declaration operators, not expressions.
+`.copy()` and `.deepCopy()` can be used as expressions, including at a call
+site. Since strings have no child references, shallow and deep string copies
+both request an independent nonempty string; empty strings remain canonical.
+Primitive value scalars retain value-copy semantics. A `let` binding cannot
+be reassigned with any assignment operator. Copy requests evaluate the source
+exactly once. Explicit array and aggregate copying, indexed/member copy
+assignment, and new parameter-mode syntax remain deferred. Existing array
+assignment behavior is unchanged.
+
+See [the expanded VM copy contract](ternary-vm-v5-string-copy.md).
+
 ## TIR and native execution
 
 The compiler lowers interpolation and operations to validated instructions:
@@ -109,6 +135,7 @@ The compiler lowers interpolation and operations to validated instructions:
 |---|---|
 | `text.format %value` | Any value or buffer → string using value display |
 | `text.concat %left, %right` | string, string → string |
+| `text.copy %string` | string → independent nonempty string (canonical empty) |
 | `text.count %string` | string → checked `ti<N>` scalar count |
 | `text.at %string, %index` | string, `ti<N>` → char |
 | `text.slice %string, %start, %count` | string, two integer arguments → string |

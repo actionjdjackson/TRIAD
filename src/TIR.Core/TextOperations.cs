@@ -7,6 +7,11 @@ namespace Triad.Tir;
 // ordinal by scalar value, never culture-sensitive or based on UTF-16 halves.
 internal static class TextOperations
 {
+    internal static TirValue Copy(TirValue value)
+    {
+        string text=value.Text!;
+        return TirValue.FromText(TirType.String,text.Length==0?string.Empty:new string(text.AsSpan()));
+    }
     internal static TirValue Concat(TirValue left,TirValue right)=>TirValue.FromText(TirType.String,string.Concat(left.Text!,right.Text!));
     internal static TirValue Slice(TirValue value,BigInteger start,BigInteger count)
     {

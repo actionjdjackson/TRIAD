@@ -51,7 +51,7 @@ Explicit conversions preserve the documented type and range checks. There is no 
 | Tritwise operations, shifts and digit access | [Digit operations](../DIGIT-OPERATIONS.md) |
 | Float arithmetic, predicates, classification and conversion | [TIR floats](tir-floats.md), [float reference](floating-point.md) |
 | Buffer allocation, length, load, store, copy, concat, slice and print | [Memory](../MEMORY.md) |
-| Unicode literals, concatenation, comparisons, indexing, counting, slicing and formatting | [Text](text.md), [string operations](string-operations.md) |
+| Unicode literals, concatenation, comparisons, indexing, counting, slicing, explicit scalar copying and formatting | [Text](text.md), [string operations](string-operations.md) |
 | Enum membership | [Runtime enum checks](TRIAD-v0.6.3-RUNTIME-ENUM-CHECKS.md) |
 | Operand-free return | [Void functions](void-functions.md) |
 
