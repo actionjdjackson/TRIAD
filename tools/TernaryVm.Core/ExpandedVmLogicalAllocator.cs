@@ -40,6 +40,29 @@ public sealed class ExpandedVmLogicalAllocator
         return false;
     }
 
+    // Simulate the ordered first-fit allocations against a private copy
+    // of free extents. No live extent, page mapping or allocator counter
+    // is touched. Retain exhausted entries at size zero to preserve order.
+    internal bool TryPlanAllocations(IReadOnlyList<int> wordCounts, out int[] starts)
+    {
+        starts = System.Array.Empty<int>();
+        var shadow = free.Select(e => (Address: e.Key, Words: e.Value)).ToArray();
+        var plan = new int[wordCounts.Count];
+        for (int i = 0; i < wordCounts.Count; i++)
+        {
+            int words = wordCounts[i];
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
+            int j = 0;
+            while (j < shadow.Length && shadow[j].Words < words) j++;
+            if (j == shadow.Length) return false;
+            var extent = shadow[j];
+            plan[i] = extent.Address;
+            shadow[j] = (extent.Address + words, extent.Words - words);
+        }
+        starts = plan;
+        return true;
+    }
+
     public bool TryAllocate(int words, out int address)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);

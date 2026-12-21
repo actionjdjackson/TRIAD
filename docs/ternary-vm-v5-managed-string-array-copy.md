@@ -137,8 +137,9 @@ dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~Expande
 dotnet test -c Release
 ```
 
-Next: review and expose shallow construction selectors, then
-implement deep copy with independent nonempty child allocations
-and separately reviewed atomic multi-object resource preflight.
-Compiler integration and general object-graph traversal remain
-later increments.
+D5B exposes shallow construction through the
+[guest string-array services](ternary-vm-v5-string-array-services.md).
+The subsequent [D6A deep-copy checkpoint](ternary-vm-v5-managed-string-array-deep-copy.md)
+adds independent string allocations with preserved internal sharing
+and a multi-object resource preflight. Compiler integration and general
+object-graph traversal remain later increments.

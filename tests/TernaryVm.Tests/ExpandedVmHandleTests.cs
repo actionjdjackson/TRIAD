@@ -39,6 +39,31 @@ public sealed class ExpandedVmHandleTests
         Assert.ThrowsExactly<InvalidOperationException>(() => allocator.Resolve(default, 0));
     }
     [TestMethod]
+    public void BatchPlanExcludesRetiredIdentifiersAndDoesNotConsumeReusableGeneration()
+    {
+        var allocator = new ExpandedVmHandleAllocator(0, 100, 3, 2);
+        Assert.IsTrue(allocator.TryAllocate(5, out var first));
+        allocator.Release(first);
+        Assert.IsTrue(allocator.TryAllocate(5, out var last));
+        allocator.Release(last); // identifier zero retired
+        Assert.AreEqual(1, allocator.RetiredCount);
+        Assert.IsTrue(allocator.TryAllocate(5, out var reusable));
+        allocator.Release(reusable);
+        Assert.IsFalse(allocator.TryPlanAllocations(new[] {1, 1, 1}, out var failed));
+        Assert.IsEmpty(failed);
+        Assert.IsTrue(allocator.TryPlanAllocations(new[] {5, 5}, out var plan));
+        CollectionAssert.AreEqual(new[] {0, 5}, plan);
+        Assert.AreEqual(0, allocator.LiveCount);
+        Assert.IsTrue(allocator.TryAllocate(5, out var next));
+        Assert.AreEqual(new ExpandedVmHandle(reusable.Identifier, reusable.Generation + 1), next);
+        Assert.IsTrue(allocator.TryAllocate(5, out var fresh));
+        Assert.AreEqual(new ExpandedVmHandle(2, 1), fresh);
+        Assert.AreEqual(plan[0], allocator.Resolve(next, 0));
+        Assert.AreEqual(plan[1], allocator.Resolve(fresh, 0));
+        allocator.ValidateInvariants();
+    }
+
+    [TestMethod]
     public void RetirementAndFailureAtomicity()
     {
         var allocator = new ExpandedVmHandleAllocator(0, 10, 1, 2);

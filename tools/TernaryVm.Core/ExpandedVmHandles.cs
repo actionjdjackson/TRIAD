@@ -68,6 +68,16 @@ public sealed class ExpandedVmHandleAllocator
             logical.TryFindFirstFit(words, out address);
     }
 
+    // Each allocation requires one unissued or reusable identifier.
+    // Retired identifiers are in neither set. No generations are consumed.
+    internal bool TryPlanAllocations(IReadOnlyList<int> wordCounts, out int[] starts)
+    {
+        RequireIdle();
+        starts = System.Array.Empty<int>();
+        if (wordCounts.Count > reusable.Count + identifierCount - next) return false;
+        return logical.TryPlanAllocations(wordCounts, out starts);
+    }
+
     public bool TryAllocate(int words, out ExpandedVmHandle handle)
     {
         RequireIdle();

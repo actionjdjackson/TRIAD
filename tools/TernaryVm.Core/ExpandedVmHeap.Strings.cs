@@ -42,7 +42,7 @@ public sealed partial class ExpandedVmHeap
     {
         reference = Zero;
         if (scalars == 0) return null;
-        int prefix = StringPrefixWords, header = StringPhysicalHeader;
+        int header = StringPhysicalHeader;
         if (payloadWords > ExpandedVmMemoryProfile.LogicalWords - header)
             return TernaryVmTrap.MemoryLimitExceeded;
         int words = header + payloadWords;
@@ -66,9 +66,20 @@ public sealed partial class ExpandedVmHeap
 
         // No guest code or allocator mutation intervenes after the probe.
         // Resource failure above has not consumed an extent, frame or generation.
-        if (!TryAllocate(words, out var handle) || handles.Resolve(handle, 0) != start)
+        reference = AllocatePreflightedString(start, scalars, units, payloadWords, readWord, 1).Pack();
+        return null;
+    }
+
+    // Shared commit path for a fully validated immutable packed source.
+    // The caller has preflighted every nonzero destination word, extent,
+    // and identifier. Deep copy supplies the aggregate new edge count.
+    private ExpandedVmHandle AllocatePreflightedString(int start, int scalars, int units,
+        int payloadWords, Func<int, long> readWord, long initialCount)
+    {
+        int prefix = StringPrefixWords, header = StringPhysicalHeader;
+        if (!TryAllocate(header + payloadWords, out var handle) || handles.Resolve(handle, 0) != start)
             throw new InvalidOperationException("String allocation diverged from first-fit preflight.");
-        if (prefix != 0) Write(handle, 0, ExpandedVmOwnershipWord.Initial);
+        if (prefix != 0) Write(handle, 0, initialCount == 1 ? ExpandedVmOwnershipWord.Initial : FromInt64(initialCount));
         Write(handle, prefix, FromInt64(scalars));
         Write(handle, prefix + 1, FromInt64(units));
         // Publish the marker last; compiler-managed strings are not raw-mutated.
@@ -81,8 +92,7 @@ public sealed partial class ExpandedVmHeap
         // Kind becomes authoritative only after the complete typed object
         // and positive initial count have been written.
         managedStrings?.Add(handle);
-        reference = handle.Pack();
-        return null;
+        return handle;
     }
 
     private TernaryVmTrap? DescribeString(TritNumber reference, out StringDescriptor descriptor)

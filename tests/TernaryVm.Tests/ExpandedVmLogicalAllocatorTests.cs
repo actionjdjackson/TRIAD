@@ -100,6 +100,69 @@ public sealed class ExpandedVmLogicalAllocatorTests
     }
 
     [TestMethod]
+    public void BatchFirstFitMatchesIndependentBitmapAndDoesNotMutateOnProbe()
+    {
+        const int start = 728, capacity = 90;
+        var rng = new Random(62041);
+        for (int trial = 0; trial < 500; trial++)
+        {
+            var allocator = new ExpandedVmLogicalAllocator(start, start + capacity);
+            var occupied = new bool[capacity];
+            var existing = new List<(int Address, int Words)>();
+            for (int i = 0; i < 12; i++)
+            {
+                int words = rng.Next(1, 12);
+                if (!allocator.TryAllocate(words, out int address)) break;
+                Array.Fill(occupied, true, address - start, words);
+                existing.Add((address, words));
+            }
+            foreach (var item in existing)
+            {
+                if (rng.Next(2) == 0) continue;
+                allocator.Release(item.Address);
+                Array.Fill(occupied, false, item.Address - start, item.Words);
+            }
+
+            var requests = Enumerable.Range(0, rng.Next(1, 9)).Select(_ => rng.Next(1, 14)).ToArray();
+            var expected = new List<int>();
+            var shadow = (bool[])occupied.Clone();
+            foreach (int words in requests)
+            {
+                int run = 0, address = -1;
+                for (int i = 0; i < shadow.Length; i++)
+                {
+                    run = shadow[i] ? 0 : run + 1;
+                    if (run != words) continue;
+                    address = i - words + 1;
+                    break;
+                }
+                if (address < 0) break;
+                expected.Add(start + address);
+                Array.Fill(shadow, true, address, words);
+            }
+            int before = allocator.LiveWords;
+            int beforeExtents = allocator.LiveExtentCount;
+            bool fits = expected.Count == requests.Length;
+            Assert.AreEqual(fits, allocator.TryPlanAllocations(requests, out var plan));
+            Assert.AreEqual(before, allocator.LiveWords);
+            Assert.AreEqual(beforeExtents, allocator.LiveExtentCount);
+            allocator.ValidateInvariants();
+            if (fits)
+            {
+                CollectionAssert.AreEqual(expected.ToArray(), plan);
+                for (int i = 0; i < plan.Length; i++)
+                {
+                    Assert.IsTrue(allocator.TryAllocate(requests[i], out int actual));
+                    Assert.AreEqual(plan[i], actual);
+                }
+            }
+            else
+                Assert.IsEmpty(plan);
+            allocator.ValidateInvariants();
+        }
+    }
+
+    [TestMethod]
     public void EmptyRangeAndInvalidRequests()
     {
         var allocator = new ExpandedVmLogicalAllocator(729, 729);

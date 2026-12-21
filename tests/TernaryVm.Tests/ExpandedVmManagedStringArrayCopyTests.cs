@@ -6,7 +6,7 @@ using static Triad.TernaryVm.TernaryVmInteger;
 namespace TernaryVm.Tests;
 
 [TestClass]
-public sealed class ExpandedVmManagedStringArrayCopyTests
+public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static TritNumber Zero => FromInt64(0);
