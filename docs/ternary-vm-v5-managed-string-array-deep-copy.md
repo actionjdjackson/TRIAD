@@ -119,6 +119,14 @@ dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~Expande
 dotnet test -c Release
 ```
 
-These are test expectations pending execution. D6B (a guest selector)
-requires a separate ABI review; compiler ownership and modeled scratch
-remain deferred.
+Author-reported D6A verification on ARM64 macOS: all 20,000 independent
+model cases matched, all 12 targeted tests passed, all 404 expanded VM
+tests passed, and the full Release run reported 1,809 tests (1,808
+passed, zero failures, one skipped). Two MSTest analyzer corrections
+changed empty-collection assertions to Assert.IsEmpty before the passing
+run. This is execution evidence for the heap checkpoint, not physical
+hardware validation.
+
+The subsequent author-approved [D6B guest service](ternary-vm-v5-string-array-services.md)
+exposes the same transaction through selector 3675. That increment is
+tested separately; compiler ownership and modeled scratch remain deferred.

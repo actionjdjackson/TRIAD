@@ -285,14 +285,14 @@ public sealed class ExpandedVmStringArrayServiceTests
     [TestMethod]
     public void DisabledProfilesAndUnassignedOrWidenedSelectorsFailClosed()
     {
-        for (int selector = 3664; selector <= 3674; selector++)
+        for (int selector = 3664; selector <= 3675; selector++)
         {
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall, arrays: false);
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall, arrays: false, owned: false);
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall, arrays: false, owned: false, strings: false);
             FaultCall(4294967296L + selector, TernaryVmTrap.InvalidSystemCall);
         }
-        foreach (int selector in new[] {3650, 3652, 3654, 3675})
+        foreach (int selector in new[] {3650, 3652, 3654, 3676})
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall);
         Assert.ThrowsExactly<ArgumentException>(() => Machine("HALT", arrays: true, owned: false));
         // An array seeded by a trusted host still cannot be HREF'd from a
@@ -386,6 +386,242 @@ public sealed class ExpandedVmStringArrayServiceTests
     }
 
     [TestMethod]
+    public void GuestDeepCopyPreservesTopologyAndRegisterContract()
+    {
+        foreach (bool fixedCapacity in new[] {false, true})
+        foreach (bool profile in new[] {false, true})
+        {
+            string setup = CallSetup(3675, ToInt64(Parent), 4294967296L, -4294967296L);
+            var vm = Machine(setup + "SYS 13\nHALT", profile: profile, adaptive: false);
+            var heap = vm.Heap;
+            Assert.IsNull(heap.CreateManagedStringArray(4, 6, fixedCapacity, out var a));
+            Assert.AreEqual(Parent, a);
+            var x = NewString(heap, "A😀");
+            var y = NewString(heap, "A😀"); // equal text, different identity
+            Assert.AreEqual(Child, x);
+            Assert.IsNull(heap.StoreManagedStringElement(a, 0, x));
+            Assert.IsNull(heap.StoreManagedStringElement(a, 1, y));
+            Assert.IsNull(heap.StoreManagedStringElement(a, 3, x));
+            Assert.IsNull(heap.ManagedStringArrayReference(a, 1));
+
+            var b = Success(vm, Pause(vm, setup), 0).Registers[0];
+            Assert.AreNotEqual(a, b);
+            Assert.AreNotEqual(Zero, b);
+            Assert.IsNull(heap.ManagedStringArraySize(b, out int length, out int capacity));
+            Assert.AreEqual(4, length);
+            Assert.AreEqual(6, capacity);
+            Assert.AreEqual(fixedCapacity ? -82L : 82L, ToInt64(heap.Read(H(b), 3)));
+            var xx = heap.Read(H(b), 4);
+            var yy = heap.Read(H(b), 5);
+            foreach (var original in new[] {Zero, x, y})
+            {
+                Assert.AreNotEqual(original, xx);
+                Assert.AreNotEqual(original, yy);
+            }
+            Assert.AreNotEqual(xx, yy);
+            Assert.AreEqual(Zero, heap.Read(H(b), 6));
+            Assert.AreEqual(xx, heap.Read(H(b), 7));
+            Assert.AreEqual(Zero, heap.Read(H(b), 8));
+            Assert.AreEqual(Zero, heap.Read(H(b), 9));
+            Assert.AreEqual(2L, Count(heap, a));
+            Assert.AreEqual(1L, Count(heap, b));
+            Assert.AreEqual(3L, Count(heap, x));
+            Assert.AreEqual(2L, Count(heap, y));
+            Assert.AreEqual(2L, Count(heap, xx));
+            Assert.AreEqual(1L, Count(heap, yy));
+            Assert.AreEqual(6, heap.LiveCount);
+            Assert.IsNull(heap.StringCompare(x, xx, out int comparison));
+            Assert.AreEqual(0, comparison);
+            Assert.IsNull(heap.StringCompare(y, yy, out comparison));
+            Assert.AreEqual(0, comparison);
+            Assert.IsNull(heap.ManagedStringArrayReference(a, -1));
+            Assert.IsNull(heap.ManagedStringArrayReference(a, -1));
+            Assert.IsNull(heap.StringReference(x, -1));
+            Assert.IsNull(heap.StringReference(y, -1));
+            Assert.AreEqual(TernaryVmTrap.MemoryBounds, heap.ValidateStringReference(x));
+            Assert.AreEqual(TernaryVmTrap.MemoryBounds, heap.ValidateStringReference(y));
+            Assert.IsNull(heap.StringAt(xx, 1, out int scalar));
+            Assert.AreEqual(0x1F600, scalar);
+            Assert.IsNull(heap.ManagedStringArrayReference(b, -1));
+            Reclaimed(vm);
+            if (vm.GrowthMetrics is { } metrics)
+            {
+                Assert.AreEqual(0L, metrics.Requests);
+                Assert.AreEqual(0L, metrics.Relocations);
+            }
+        }
+    }
+
+    [TestMethod]
+    public void GuestDeepCopyEmptyParentStillReturnsAnIndependentOwner()
+    {
+        string setup = CallSetup(3675, ToInt64(Parent), -22, 33);
+        var vm = Machine(setup + "SYS 13\nHALT", adaptive: false);
+        Assert.IsNull(vm.Heap.CreateManagedStringArray(0, 0, true, out var a));
+        Assert.AreEqual(Parent, a);
+        var b = Success(vm, Pause(vm, setup), 0).Registers[0];
+        Assert.AreEqual(new ExpandedVmHandle(1, 1), H(b));
+        Assert.IsNull(vm.Heap.ManagedStringArraySize(b, out int length, out int capacity));
+        Assert.AreEqual(0, length);
+        Assert.AreEqual(0, capacity);
+        Assert.AreEqual(-82L, ToInt64(vm.Heap.Read(H(b), 3)));
+        Assert.AreEqual(1L, Count(vm.Heap, a));
+        Assert.AreEqual(1L, Count(vm.Heap, b));
+        Assert.IsNull(vm.Heap.ManagedStringArrayReference(b, -1));
+        Assert.IsNull(vm.Heap.ManagedStringArrayReference(a, -1));
+        Reclaimed(vm);
+    }
+
+    [TestMethod]
+    public void GuestDeepCopyInvalidLaterChildLeavesRegistersAndGraphUnchanged()
+    {
+        foreach (bool malformed in new[] {false, true})
+        {
+            string setup = CallSetup(3675, ToInt64(Parent), 81, -82);
+            var vm = Machine(setup + "SYS 13\nHALT");
+            var heap = vm.Heap;
+            Seed(heap, length: 2);
+            var y = NewString(heap, "Y");
+            Assert.IsNull(heap.StoreManagedStringElement(Parent, 1, y));
+            var payload = heap.Read(H(y), 4);
+            var stale = new ExpandedVmHandle(H(y).Identifier, H(y).Generation + 1).Pack();
+            if (malformed)
+                // A nonzero padding lane leaves the descriptor valid but its UTF-9T invalid.
+                heap.Write(H(y), 4, FromInt64(ToInt64(payload) + 19683));
+            else
+                heap.Write(H(Parent), 5, stale);
+            Fault(vm, Pause(vm, setup), malformed ? TernaryVmTrap.InvalidEncoding : TernaryVmTrap.MemoryBounds);
+            Assert.AreEqual(1L, Count(heap, Parent));
+            Assert.AreEqual(2L, Count(heap, Child));
+            Assert.AreEqual(2L, Count(heap, y));
+            Assert.AreEqual(Child, heap.Read(H(Parent), 4));
+            Assert.AreEqual(malformed ? y : stale, heap.Read(H(Parent), 5));
+            // Repair the trusted diagnostic mutation before exercising normal release.
+            heap.Write(H(y), 4, payload);
+            heap.Write(H(Parent), 5, y);
+            Assert.IsNull(heap.CopyManagedStringArray(Parent, out var copy));
+            Assert.AreEqual(new ExpandedVmHandle(3, 1), H(copy));
+            Assert.IsNull(heap.ManagedStringArrayReference(copy, -1));
+            Assert.IsNull(heap.ManagedStringArrayReference(Parent, -1));
+            Assert.IsNull(heap.StringReference(Child, -1));
+            Assert.IsNull(heap.StringReference(y, -1));
+            Reclaimed(vm);
+        }
+    }
+
+    [TestMethod]
+    public void GuestDeepCopyRejectsWhenOnlyParentExtentFits()
+    {
+        string setup = CallSetup(3675, ToInt64(Parent));
+        var vm = Machine(setup + "SYS 13\nHALT", stackLimit: 3 * Page);
+        var heap = vm.Heap;
+        Seed(heap, capacity: 1);
+        // One heap page: leave exactly five words for the new parent, none for its child.
+        Assert.IsTrue(heap.TryAllocate(Page - heap.LiveWords - 5, out var filler));
+        Fault(vm, Pause(vm, setup), TernaryVmTrap.MemoryLimitExceeded);
+        Assert.AreEqual(1L, Count(heap, Parent));
+        Assert.AreEqual(2L, Count(heap, Child));
+        Assert.AreEqual(Child, heap.Read(H(Parent), 4));
+        // A shallow copy fits, proving the rejected batch did not consume the first identifier.
+        Assert.IsNull(heap.CopyManagedStringArray(Parent, out var copy));
+        Assert.AreEqual(new ExpandedVmHandle(3, 1), H(copy));
+        Assert.IsNull(heap.ManagedStringArrayReference(copy, -1));
+        heap.Release(filler);
+        Assert.IsNull(heap.ManagedStringArrayReference(Parent, -1));
+        Assert.IsNull(heap.StringReference(Child, -1));
+        Reclaimed(vm);
+    }
+
+    [TestMethod]
+    public void GuestDeepCopyRejectsColdChildWhenSharedParentPageAlreadyResident()
+    {
+        string setup = CallSetup(3675, ToInt64(Parent));
+        var vm = Machine(setup + "SYS 13\nHALT");
+        var heap = vm.Heap;
+        Seed(heap, capacity: 1);
+        // Keep a five-word hole at the end of the resident source page.
+        Assert.IsTrue(heap.TryAllocate(Page - heap.LiveWords - 5, out var padding));
+        Assert.IsTrue(heap.TryAllocate(5, out var hole));
+        int physicalWords = heap.FreeFrames * Page;
+        Assert.IsTrue(heap.TryAllocate(physicalWords, out var filler));
+        for (int offset = 0; offset < physicalWords; offset += Page)
+            heap.Write(filler, offset, FromInt64(1));
+        heap.Release(hole);
+        Assert.AreEqual(0, heap.FreeFrames);
+
+        // The clone parent fits the resident hole. The clone child would
+        // require a new cold page beyond filler; no frame is available.
+        Fault(vm, Pause(vm, setup), TernaryVmTrap.MemoryLimitExceeded);
+        Assert.AreEqual(1L, Count(heap, Parent));
+        Assert.AreEqual(2L, Count(heap, Child));
+        Assert.AreEqual(Child, heap.Read(H(Parent), 4));
+        Assert.IsNull(heap.CopyManagedStringArray(Parent, out var copy));
+        Assert.AreEqual(new ExpandedVmHandle(hole.Identifier, hole.Generation + 1), H(copy));
+        Assert.IsNull(heap.ManagedStringArrayReference(copy, -1));
+        heap.Release(filler);
+        heap.Release(padding);
+        Assert.IsNull(heap.ManagedStringArrayReference(Parent, -1));
+        Assert.IsNull(heap.StringReference(Child, -1));
+        Reclaimed(vm);
+    }
+
+    [TestMethod]
+    public void GuestDeepCopyLifecycleCanReadCloneAfterOriginalAndCopyParentsDie()
+    {
+        string source = ConstructString("A😀") + """
+            MOV r6, r0
+            LI r0, 3
+            LI r2, 4
+            LI r3, -82
+            LI r5, 3664
+            SYS 13
+            MOV r7, r0
+            LI r2, 0
+            MOV r3, r6
+            LI r5, 3667
+            SYS 13
+            LI r2, 2
+            SYS 13
+            LI r5, 3675
+            SYS 13
+            MOV r8, r0
+            MOV r0, r6
+            LI r2, -1
+            LI r5, 3663
+            SYS 13
+            MOV r0, r7
+            SYS 13
+            MOV r0, r8
+            LI r2, 2
+            LI r5, 3666
+            SYS 13
+            MOV r6, r3
+            LI r2, -1
+            LI r5, 3663
+            SYS 13
+            MOV r0, r6
+            LI r2, 1
+            LI r5, 3658
+            SYS 13
+            MOV r4, r3
+            LI r2, -1
+            LI r5, 3663
+            SYS 13
+            MOV r0, r4
+            HALT
+            """;
+        foreach (bool profile in new[] {false, true})
+        {
+            var vm = Machine(source, profile: profile, adaptive: false);
+            while (vm.State is not (TernaryVmState.Halted or TernaryVmState.Trapped) && vm.MachineSteps < 10000)
+                vm.Run(1);
+            Assert.AreEqual(TernaryVmState.Halted, vm.State);
+            Assert.AreEqual(0x1F600L, ToInt64(vm.Snapshot().Registers[0]));
+            Reclaimed(vm);
+        }
+    }
+
+    [TestMethod]
     public void NewChecksSignedTagAndFullCapacityBeforePublishing()
     {
         FaultCall(3664, TernaryVmTrap.BufferTypeMismatch, 0, 0, 0);
@@ -413,7 +649,7 @@ public sealed class ExpandedVmStringArrayServiceTests
             heap.Write(handle, 2, FromInt64(1));
             heap.Write(handle, 3, FromInt64(82));
         };
-        for (int selector = 3665; selector <= 3674; selector++)
+        for (int selector = 3665; selector <= 3675; selector++)
         {
             FaultCall(selector, TernaryVmTrap.MemoryBounds);
             FaultCall(selector, TernaryVmTrap.MemoryBounds, ToInt64(Parent));

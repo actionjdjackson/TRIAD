@@ -7,6 +7,8 @@ without new opcodes, image format, TIR, source syntax, assembler
 directives or compiler lowering. D4D extends that interface with
 the author's approved managed growth selectors 3670 and 3671.
 D5B exposes the verified D5A shallow construction transactions.
+D6B exposes verified D6A topology-preserving deep copying with the
+author-approved selector 3675.
 
 ```csharp
 var machine = new ExpandedVmMachine(image,
@@ -47,6 +49,7 @@ transaction.
 | 3672 | HSACOPY (D5B) | r0 source | r0 owning parent |
 | 3673 | HSASLICE (D5B) | r0 source, r2 signed start, r3 signed count | r0 owning parent |
 | 3674 | HSACAT (D5B) | r0 left, r2 right | r0 owning parent |
+| 3675 | HSADEEPCOPY (D6B) | r0 source | r0 owning parent |
 
 HSANEW first validates the full signed tag (wrong tag:
 BufferTypeMismatch). The D4A heap validates the full signed shape
@@ -91,6 +94,21 @@ have independent nonzero identities. Nonempty immutable children are
 shared with aggregate retains. The verified [D5A heap contract](ternary-vm-v5-managed-string-array-copy.md)
 provides all validation and resource preflight; the guest wrapper does
 not duplicate it. Failure leaves registers and modeled heap unchanged.
+
+HSADEEPCOPY requires enableStringArrays, independently of
+enableAdaptivePush. It borrows r0 and replaces it with a new count-one
+parent, preserving length, capacity and signed policy. The caller must
+preserve or otherwise account for any original owner before overwriting
+r0. Each distinct nonempty source string is copied once by full handle
+identity (not text equality); duplicate slots point to the same new
+child with exactly their aggregate edge count. Empty strings stay zero.
+The new parent is independent even when empty. All source objects and
+counts remain unchanged. The full encoding, ordered multi-object extent,
+identifier and frame preflight comes directly from the verified
+[D6A heap contract](ternary-vm-v5-managed-string-array-deep-copy.md).
+There is no additional retain, release, allocation plan or frame
+reservation in the guest wrapper. Failure leaves registers and modeled
+heap unchanged. No source compiler integration or new flags.
 
 HREF checks mode before identity. With the new profile, dispatch by
 trusted allocation kind: string or managed string array. Valid zero
@@ -152,8 +170,8 @@ dotnet test -c Release
 
 [C4J-D4C](ternary-vm-v5-managed-string-array-growth.md) added heap-only
 adaptive relocation. D4D exposes that unchanged transaction to guests.
-Existing HSAAPPEND retains its spare-only meaning, selector 3672
-remains invalid, and no default flags change.
+Existing HSAAPPEND retains its spare-only meaning, and no default flags
+change. Selector 3672 was invalid at D4D, then assigned in D5B.
 
 Five additional test methods extend the D4B suite (now sixteen methods).
 They check independent profile gates, fixed-capacity no-op reserve and
@@ -176,8 +194,22 @@ ManagedStringArrayAdaptiveMetrics instance (attached independently of
 profileGrowth). No historical raw-only data or counter schema changes.
 Disabled and unknown selectors do not enter these transactions.
 
-Shallow and deep copying/slicing/concatenation, compiler ownership and
-source mutability/parameter modes remain later increments. The research toggles are deliberately not defaults here;
+D5B added shallow construction. D6B adds deep-copy dispatch without
+changes to heap algorithms or profiling schemas. Six new guest test
+methods check independent identities and duplicate edge counts, fixed
+and growable policy, empty results, full-width ignored operands,
+profile-independent execution, bad later child encoding or stale
+identity, partial logical exhaustion and physical exhaustion after the
+parent would fit, and a guest-built Unicode string surviving release
+of both original and copied parents through an owning load. Existing
+gate/selector and parent-validation tests now include selector 3675;
+3676 remains invalid. The lifecycle should halt at U+1F600 with zero
+live heap words, including under single-step budget/resume. The D6B
+test expectations require .NET execution before this increment can be
+called verified.
+
+Compiler ownership and source mutability/parameter modes remain later
+increments. The research toggles are deliberately not defaults here;
 a future verified target profile can select the supported features
 as a coherent set while retaining the individual controls for
 comparative experiments.

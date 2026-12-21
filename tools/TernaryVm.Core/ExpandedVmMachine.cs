@@ -550,6 +550,15 @@ public sealed class ExpandedVmMachine
                 }
                 registers[0] = arrayConcat;
                 break;
+            case 3675 when enableStringArrays: // HSADEEPCOPY (owning result)
+                if (Heap.DeepCopyManagedStringArray(registers[0],
+                    out var deepArrayCopy) is { } deepArrayCopyFault)
+                {
+                    Fail(deepArrayCopyFault);
+                    return;
+                }
+                registers[0] = deepArrayCopy;
+                break;
             case load:
             case store:
                 if (!Heap.TryGetLiveHandle(registers[0], out var block, out int length))
