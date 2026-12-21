@@ -522,6 +522,34 @@ public sealed class ExpandedVmMachine
                     return;
                 }
                 break;
+            case 3672 when enableStringArrays: // HSACOPY (owning result)
+                if (Heap.CopyManagedStringArray(registers[0],
+                    out var arrayCopy) is { } arrayCopyFault)
+                {
+                    Fail(arrayCopyFault);
+                    return;
+                }
+                registers[0] = arrayCopy;
+                break;
+            case 3673 when enableStringArrays: // HSASLICE (owning result)
+                if (Heap.SliceManagedStringArray(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    TernaryVmInteger.ToInt64(registers[3]),
+                    out var arraySlice) is { } arraySliceFault)
+                {
+                    Fail(arraySliceFault);
+                    return;
+                }
+                registers[0] = arraySlice;
+                break;
+            case 3674 when enableStringArrays: // HSACAT (owning result)
+                if (Heap.ConcatManagedStringArrays(registers[0], registers[2],
+                    out var arrayConcat) is { } arrayConcatFault)
+                {
+                    Fail(arrayConcatFault);
+                    return;
+                }
+                registers[0] = arrayConcat;
+                break;
             case load:
             case store:
                 if (!Heap.TryGetLiveHandle(registers[0], out var block, out int length))

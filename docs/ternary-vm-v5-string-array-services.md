@@ -6,6 +6,7 @@ profile. This increment exposes the D4A heap-only ownership model
 without new opcodes, image format, TIR, source syntax, assembler
 directives or compiler lowering. D4D extends that interface with
 the author's approved managed growth selectors 3670 and 3671.
+D5B exposes the verified D5A shallow construction transactions.
 
 ```csharp
 var machine = new ExpandedVmMachine(image,
@@ -43,6 +44,9 @@ transaction.
 | 3669 | HSAPOP | r0 parent | r3 owning string |
 | 3670 | HSARESERVE (D4D) | r0 parent, r2 signed minimum capacity | None |
 | 3671 | HSAPUSHADAPT (D4D) | r0 parent, r2 string | None |
+| 3672 | HSACOPY (D5B) | r0 source | r0 owning parent |
+| 3673 | HSASLICE (D5B) | r0 source, r2 signed start, r3 signed count | r0 owning parent |
+| 3674 | HSACAT (D5B) | r0 left, r2 right | r0 owning parent |
 
 HSANEW first validates the full signed tag (wrong tag:
 BufferTypeMismatch). The D4A heap validates the full signed shape
@@ -77,6 +81,16 @@ and signed header determine the operation. For both operations, no
 new identifier is issued by relocation. Failure leaves parent and
 child obligations unchanged. See [D4C](ternary-vm-v5-managed-string-array-growth.md)
 for the heap semantics.
+
+HSACOPY, HSASLICE and HSACAT require enableStringArrays, not
+enableAdaptivePush. They borrow their inputs and return a new count-one
+parent in r0; the caller must preserve any original ownership obligation
+before overwriting r0. Copy preserves capacity and fixed policy; slice
+and concat are growable with capacity equal to length. Empty results
+have independent nonzero identities. Nonempty immutable children are
+shared with aggregate retains. The verified [D5A heap contract](ternary-vm-v5-managed-string-array-copy.md)
+provides all validation and resource preflight; the guest wrapper does
+not duplicate it. Failure leaves registers and modeled heap unchanged.
 
 HREF checks mode before identity. With the new profile, dispatch by
 trusted allocation kind: string or managed string array. Valid zero

@@ -285,20 +285,104 @@ public sealed class ExpandedVmStringArrayServiceTests
     [TestMethod]
     public void DisabledProfilesAndUnassignedOrWidenedSelectorsFailClosed()
     {
-        for (int selector = 3664; selector <= 3671; selector++)
+        for (int selector = 3664; selector <= 3674; selector++)
         {
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall, arrays: false);
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall, arrays: false, owned: false);
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall, arrays: false, owned: false, strings: false);
             FaultCall(4294967296L + selector, TernaryVmTrap.InvalidSystemCall);
         }
-        foreach (int selector in new[] {3650, 3652, 3654, 3672})
+        foreach (int selector in new[] {3650, 3652, 3654, 3675})
             FaultCall(selector, TernaryVmTrap.InvalidSystemCall);
         Assert.ThrowsExactly<ArgumentException>(() => Machine("HALT", arrays: true, owned: false));
         // An array seeded by a trusted host still cannot be HREF'd from a
         // scalar-only guest profile. The same kind stays raw-protected.
         FaultCall(3663, TernaryVmTrap.BufferTypeMismatch, ToInt64(Parent), -1,
             seed: heap => Seed(heap), arrays: false);
+    }
+
+    [TestMethod]
+    public void ShallowConstructionReturnsIndependentOwnerAndPreservesRegisters()
+    {
+        foreach (int selector in new[] {3672, 3673, 3674})
+        {
+            string setup = CallSetup(selector, ToInt64(Parent),
+                selector == 3674 ? ToInt64(Parent) : 0, 1);
+            var vm = Machine(setup + "SYS 13\nHALT", adaptive: false);
+            Assert.IsNull(vm.Heap.CreateManagedStringArray(2, 3, true, out var source));
+            Assert.AreEqual(Parent, source);
+            Assert.AreEqual(Child, NewString(vm.Heap, "X"));
+            Assert.IsNull(vm.Heap.StoreManagedStringElement(source, 0, Child));
+            Assert.IsNull(vm.Heap.StoreManagedStringElement(source, 1, Child));
+            var result = Success(vm, Pause(vm, setup), 0).Registers[0];
+            Assert.AreNotEqual(source, result);
+            Assert.AreNotEqual(Zero, result);
+            int length = selector == 3672 ? 2 : selector == 3673 ? 1 : 4;
+            int capacity = selector == 3672 ? 3 : length;
+            Assert.IsNull(vm.Heap.ManagedStringArraySize(result, out int actualLength, out int actualCapacity));
+            Assert.AreEqual(length, actualLength);
+            Assert.AreEqual(capacity, actualCapacity);
+            Assert.AreEqual(selector == 3672 ? -82L : 82L, ToInt64(vm.Heap.Read(H(result), 3)));
+            Assert.AreEqual(1L, Count(vm.Heap, source));
+            Assert.AreEqual(1L, Count(vm.Heap, result));
+            Assert.AreEqual(3L + length, Count(vm.Heap, Child));
+            for (int i = 0; i < length; i++)
+                Assert.AreEqual(Child, vm.Heap.Read(H(result), 4 + i));
+            Assert.IsNull(vm.Heap.ManagedStringArrayReference(source, -1));
+            Assert.AreEqual(1L + length, Count(vm.Heap, Child));
+            Assert.IsNull(vm.Heap.ManagedStringArrayReference(result, -1));
+            Assert.AreEqual(1L, Count(vm.Heap, Child));
+            Assert.IsNull(vm.Heap.StringReference(Child, -1));
+            Reclaimed(vm);
+        }
+    }
+
+    [TestMethod]
+    public void ShallowConstructionRejectsWideBoundsAndInvalidRightOperand()
+    {
+        foreach (var (start, count) in new[] {(-1L, 0L), (0L, -1L), (4294967296L, 0L), (0L, 4294967296L), (1L, 1L)})
+            FaultCall(3673, TernaryVmTrap.IndexOutOfBounds, ToInt64(Parent), start, count, heap => Seed(heap));
+        FaultCall(3674, TernaryVmTrap.MemoryBounds, ToInt64(Parent), 0, seed: heap => Seed(heap));
+        FaultCall(3674, TernaryVmTrap.BufferTypeMismatch, ToInt64(Parent), ToInt64(Child), seed: heap => Seed(heap));
+    }
+
+    [TestMethod]
+    public void ShallowConstructionOverflowLeavesChildAndSourceUnchanged()
+    {
+        foreach (int selector in new[] {3672, 3673, 3674})
+        {
+            string setup = CallSetup(selector, ToInt64(Parent), selector == 3674 ? ToInt64(Parent) : 0, 2);
+            var vm = Machine(setup + "SYS 13\nHALT");
+            Seed(vm.Heap, length: 2);
+            Assert.IsNull(vm.Heap.StoreManagedStringElement(Parent, 1, Child));
+            long count = ExpandedVmOwnershipWord.MaximumCount - 1;
+            vm.Heap.Write(H(Child), 0, FromInt64(count));
+            Fault(vm, Pause(vm, setup), TernaryVmTrap.ArithmeticOverflow);
+            Assert.AreEqual(count, Count(vm.Heap, Child));
+            Assert.AreEqual(1L, Count(vm.Heap, Parent));
+            Assert.AreEqual(Child, vm.Heap.Read(H(Parent), 4));
+            Assert.AreEqual(Child, vm.Heap.Read(H(Parent), 5));
+        }
+    }
+
+    [TestMethod]
+    public void ShallowConstructionRejectsExhaustedLogicalExtent()
+    {
+        foreach (int selector in new[] {3672, 3673, 3674})
+        {
+            string setup = CallSetup(selector, ToInt64(Parent), selector == 3674 ? ToInt64(Parent) : 0, 1);
+            var vm = Machine(setup + "SYS 13\nHALT", stackLimit: 3 * Page);
+            Seed(vm.Heap, capacity: 1);
+            int remaining = Page - vm.Heap.LiveWords;
+            Assert.IsTrue(vm.Heap.TryAllocate(remaining, out var filler));
+            Fault(vm, Pause(vm, setup), TernaryVmTrap.MemoryLimitExceeded);
+            Assert.AreEqual(2L, Count(vm.Heap, Child));
+            Assert.AreEqual(Child, vm.Heap.Read(H(Parent), 4));
+            vm.Heap.Release(filler);
+            Assert.IsNull(vm.Heap.ManagedStringArrayReference(Parent, -1));
+            Assert.IsNull(vm.Heap.StringReference(Child, -1));
+            Reclaimed(vm);
+        }
     }
 
     [TestMethod]
@@ -329,7 +413,7 @@ public sealed class ExpandedVmStringArrayServiceTests
             heap.Write(handle, 2, FromInt64(1));
             heap.Write(handle, 3, FromInt64(82));
         };
-        for (int selector = 3665; selector <= 3671; selector++)
+        for (int selector = 3665; selector <= 3674; selector++)
         {
             FaultCall(selector, TernaryVmTrap.MemoryBounds);
             FaultCall(selector, TernaryVmTrap.MemoryBounds, ToInt64(Parent));
