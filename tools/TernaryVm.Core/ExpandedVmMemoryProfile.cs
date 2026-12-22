@@ -17,7 +17,7 @@ public static class ExpandedVmMemoryProfile
     public const int ArrayHeaderWords = ExpandedMemoryGeometry.ArrayHeaderWords;
     // Absolute protected-array type tag; 30–80 remain reserved for floats.
     public const int CharArrayTag = 81;
-    public const int StringArrayTag = 82; // Managed string-array kind; guest lowering is deferred.
+    public const int StringArrayTag = 82; // Managed string-array kind (not a raw protected-array tag).
     public const int StringObjectTag = 83;
     public const int StringHeaderWords = 3;
     public const int MaximumSingleWordArrayCapacity = ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;

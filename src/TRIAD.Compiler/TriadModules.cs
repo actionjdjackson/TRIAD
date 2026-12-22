@@ -11,17 +11,23 @@ public static partial class TriadCompiler
     }
 
     /// <summary>Compile an entry file and sibling modules with experimental growing push.</summary>
-    public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy)
+    public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy) =>
+        CompileFileWithGrowingPush(path, policy, false);
+
+    public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy, bool enableStringArrayBulkMutation)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
-        return CompileWithGrowingPush(File.ReadAllText(fullPath),policy,fullPath,
+        return CompileWithGrowingPush(File.ReadAllText(fullPath),policy,enableStringArrayBulkMutation,fullPath,
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 
-    public static Compilation CompileFileWithAdaptivePush(string path)
+    public static Compilation CompileFileWithAdaptivePush(string path) =>
+        CompileFileWithAdaptivePush(path, false);
+
+    public static Compilation CompileFileWithAdaptivePush(string path, bool enableStringArrayBulkMutation)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
-        return CompileWithAdaptivePush(File.ReadAllText(fullPath),fullPath,
+        return CompileWithAdaptivePush(File.ReadAllText(fullPath),enableStringArrayBulkMutation,fullPath,
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 

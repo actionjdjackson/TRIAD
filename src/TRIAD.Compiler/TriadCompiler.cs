@@ -28,18 +28,27 @@ public static partial class TriadCompiler
     public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source = "<input>") =>
         CompileWithGrowingPush(text, policy, source, null);
 
-    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source, Func<string,string>? moduleResolver)
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source, Func<string,string>? moduleResolver) =>
+        CompileWithGrowingPush(text, policy, false, source, moduleResolver);
+
+    // Keep the previous copy-based bulk path available as a research control.
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, bool enableStringArrayBulkMutation,
+        string source = "<input>", Func<string,string>? moduleResolver = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (!Enum.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(policy));
-        return new Compiler(text, source) { GrowthPolicy = policy }.Compile(moduleResolver);
+        return new Compiler(text, source) { GrowthPolicy = policy, StringArrayBulkMutation = enableStringArrayBulkMutation }.Compile(moduleResolver);
     }
 
     // Experimental adaptive policy; keep fixed-factor research policies unchanged.
-    public static Compilation CompileWithAdaptivePush(string text, string source = "<input>", Func<string,string>? moduleResolver = null)
+    public static Compilation CompileWithAdaptivePush(string text, string source = "<input>", Func<string,string>? moduleResolver = null) =>
+        CompileWithAdaptivePush(text, false, source, moduleResolver);
+
+    public static Compilation CompileWithAdaptivePush(string text, bool enableStringArrayBulkMutation,
+        string source = "<input>", Func<string,string>? moduleResolver = null)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return new Compiler(text, source) { AdaptivePush = true }.Compile(moduleResolver);
+        return new Compiler(text, source) { AdaptivePush = true, StringArrayBulkMutation = enableStringArrayBulkMutation }.Compile(moduleResolver);
     }
 
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
@@ -64,6 +73,7 @@ public static partial class TriadCompiler
     {
         internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
         internal bool AdaptivePush { get; init; }
+        internal bool StringArrayBulkMutation { get; init; }
         private readonly string source;
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
@@ -89,7 +99,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=startLine,column=startColumn;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|::=|:=|->|<=|>=|==|!=|&&|\|\||\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|::=|:=|->|<=|>=|==|!=|&&|\|\||\.\.\.|\.\.<|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 if(text[i] is '\'' or '"')
@@ -274,7 +284,17 @@ public static partial class TriadCompiler
                     }
                     Expect(")");result=new(at with {Text="#for-count"},Value:condition,Body:Body(),Initializer:initializer,Step:step);
                 }
-                else {var name=Name();Expect("in");var iterable=Expression();result=new(at,name.Text,Value:iterable,Body:Body());}
+                else
+                {
+                    var name=Name();Expect("in");var iterable=Expression();
+                    // Ranges are loop-header syntax, not first-class expressions.
+                    if(Current.Text is "..." or "..<")
+                    {
+                        var range=Take();
+                        iterable=new(range,Left:iterable,Right:Expression());
+                    }
+                    result=new(at,name.Text,Value:iterable,Body:Body());
+                }
             }
             else if(Match("print"))
             {
@@ -921,8 +941,10 @@ public static partial class TriadCompiler
                             throw Error(s.At,"Indexed assignment requires a named array.");
                         if(!array.Mutable)throw Error(s.At,"Cannot modify an immutable array.");
                         var bound=Bind(destination,env);
-                        string buffer=Value(bound.Left!,env,ref active),index=Value(bound.Right!,env,ref active);
-                        string value=Value(Bind(s.Value!,env,array.Type.ElementType!),env,ref active);
+                        string buffer=Value(bound.Left!,env,ref active);
+                        bool captured=array.Type.ElementType==TirType.String;
+                        string index=ValueWithCapturedStringArray(bound.Right!,env,ref active,captured);
+                        string value=ValueWithCapturedStringArray(Bind(s.Value!,env,array.Type.ElementType!),env,ref active,captured);
                         Effect(active,$"mem.store {buffer}, {index}, {value}");current=active;break;
                     }
                     case "for":current=LowerFor(s,env,active);break;

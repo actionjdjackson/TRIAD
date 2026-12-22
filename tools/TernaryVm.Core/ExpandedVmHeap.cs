@@ -109,7 +109,8 @@ public sealed partial class ExpandedVmHeap
         handles.Release(handle);
         sizes.Remove(handle);
         managedStrings?.Remove(handle);
-        managedStringArrays?.Remove(handle);
+        if (managedStringArrays?.Remove(handle) == true && GrowthMetrics is { } metrics)
+            metrics.ManagedStringArrayParentReleases++;
     }
 
     internal bool IsManagedString(ExpandedVmHandle handle) => managedStrings?.Contains(handle) == true;

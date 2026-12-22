@@ -43,6 +43,7 @@ public sealed class ExpandedVmHandleAllocator
     private bool preparingGrowth;
     public int LiveCount => live.Count;
     public int LiveWords => logical.LiveWords;
+    internal int AvailableIdentifiers => reusable.Count + identifierCount - next;
     internal int LogicalFreeWords => logical.FreeWords;
     internal int LargestFreeExtent => logical.LargestFreeExtent;
     internal int LogicalStart => logical.Start;

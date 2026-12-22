@@ -115,6 +115,11 @@ public sealed record PushAdaptiveOp(string Buffer, string Value) : TirInstructio
     public override string ToString() => $"mem.push.adaptive %{Buffer.TrimStart('%')},%{Value.TrimStart('%')}";
 }
 public sealed record PushInPlaceOp(string Buffer, string Value) : TirInstruction((string?)null);
+public sealed record PushManyOp(string Buffer, string Source, int Policy) : TirInstruction((string?)null)
+{
+    public override string ToString() => $"mem.push.many %{Buffer.TrimStart('%')},%{Source.TrimStart('%')},{Policy}";
+}
+public sealed record PopManyOp(string Dest, TirType ResultType, string Buffer, string Count) : TirInstruction(Dest);
 public sealed record PopOp(string Dest, TirType ResultType, string Buffer) : TirInstruction(Dest);
 public sealed record StoreOp(string Buffer, string Index, string Value) : TirInstruction((string?)null);
 public sealed record ConstOp(string Dest, TirValue Value) : TirInstruction(Dest);

@@ -40,7 +40,7 @@ SSA names have unique definition sites; all uses must be defined and dominated b
 | `ti<N>` | N=1..256; symmetric range ±(3^N−1)/2; checked arithmetic |
 | `tf<P,E>` | P=2..256, E=2..9; exact reference rounding and special-value rules |
 | `char`, `string` | Unicode scalar and immutable scalar sequence |
-| `buf<T>` | Mutable fixed-length typed allocation; T is a supported non-buffer value type |
+| `buf<T>` | Mutable typed allocation with length and capacity; T is a supported non-buffer value type |
 | `void` | Return-only completion type; no SSA definitions or parameters |
 
 Explicit conversions preserve the documented type and range checks. There is no implicit widening or reinterpretation of buffer handles. The operation-specific contracts below give exact rules; a target may reject valid TIR outside its supported subset.
@@ -80,21 +80,22 @@ dotnet test TRIAD.slnx -c Release
 
 When adding an operation, reconcile the IR record, textual parser, validation, reference semantics, compiler emission, each supported backend and regression tests. Unsupported targets must reject rather than approximate the operation. Preserve historical evidence and distinguish new validation runs from existing results. See [research methodology and results](research-results.md) for the Phase 4E architectural baseline; it does not establish full language conformance or native hardware performance.
 
-### Expanded scalar buffer reserve
+### Expanded typed buffer reserve
 
 `mem.reserve %buffer,%minimum` is a destinationless mutating effect supported
 by the interpreter and expanded v5. See [array growth contract](ternary-vm-v5-array-growth.md)
 for capacity, aliasing, resource accounting and trap semantics.
 
-### Experimental adaptive integer push
+### Experimental adaptive push
 
-`mem.push.adaptive %buffer,%value` mutates a `buf<ti<W>>` with an exact
-`ti<W>` operand for W from 1 through 27. It has no result. The interpreter
+`mem.push.adaptive %buffer,%value` mutates a buffer with an exactly matching
+`ti<1..27>`, `tf<18,9>`, `tf<21,6>`, `char`, or (C4J-D7C-1) `string`
+element operand. It has no result. The interpreter
 charges one step before any mutation. Spare capacity allows a single append
 even for fixed buffers. A full fixed buffer traps with `IndexOutOfBounds`.
 
 For a full growable buffer, try capacity 1 from zero, otherwise 3×, 2×,
-then 1.5× rounded up. Clamp to 387,420,486 and skip duplicates and sizes
+then 1.5× rounded up. Clamp to 387,420,486 (387,420,485 for strings) and skip duplicates and sizes
 that do not grow. Choose the first replacement that fits Array.MaxLength
 and the remaining cell budget while the old capacity is still charged.
 If none fits, trap with `MemoryLimitExceeded` and leave storage unchanged.
@@ -102,3 +103,27 @@ On success, release the old cell charge and append once on the same buffer.
 Aliases see the mutation. Independent copies retain their prior contents.
 Capacity depends on available resources. The interpreter models cells only.
 See the [adaptive push design](ternary-vm-v5-adaptive-push.md) for VM constraints.
+
+### Managed string-array effects (C4J-D7C-1)
+
+`mem.reserve`, `mem.push.inplace`, `mem.push.adaptive` and `mem.pop`
+now admit matching `buf<string>` operands in validated TIR, in addition
+to their existing supported types. Reserve expects an integer minimum;
+push requires an exact string operand; pop produces a string result
+and removes the final element. Reserve and push mutate the existing
+parent, so TIR aliases observe the change. Fixed arrays allow reserve
+no-ops and spare append, but never growth. Empty pop traps.
+`mem.slice` and `mem.concat` already validate and create independent
+growable exact-length buffers. The expanded v5 managed profile now
+lowers them through its typed construction services.
+See [C4J-D7C-1](ternary-vm-v5-managed-string-array-growth-compiler.md)
+for the ownership/target boundary; no source growth-policy change.
+
+### Experimental typed string-array bulk mutation
+
+C4J-D7C-2B-2C1 adds `mem.push.many %destination,%incoming,policy`
+(an effect borrowing two string buffers) and
+`%suffix: buf<string> = mem.pop.many %source,%count` (a fresh
+suffix parent). See the [bulk TIR contract](ternary-vm-v5-managed-string-array-bulk-tir.md)
+for checked policies, host budgets, target flags and ownership.
+Neither changes default source lowering.

@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 namespace Triad.Tir;
 
 // A definition's origin, not a proof of unique ownership or runtime identity.
-public enum ReferenceOrigin { Scalar, PinnedLiteral, FreshAllocation, ForwardedReference, Selection, BlockParameter, LoadedReference }
+public enum ReferenceOrigin { Scalar, PinnedLiteral, FreshAllocation, ForwardedReference, Selection, BlockParameter, LoadedReference, TransferredReference }
 public sealed record OwnershipValue(ReferenceOrigin Origin, TirType? ReferenceType)
 {
     public bool IsReference => ReferenceType is not null;
@@ -36,8 +36,10 @@ public static class OwnershipAnalysis
         BufferCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferConcatOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferSliceOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
+        PopManyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         Select3Op a => Classify(a.ResultType, ReferenceOrigin.Selection),
         LoadOp a => Classify(a.ResultType, ReferenceOrigin.LoadedReference),
+        PopOp a => Classify(a.ResultType, ReferenceOrigin.TransferredReference),
         _ => new(ReferenceOrigin.Scalar, null)
     };
     internal static IEnumerable<string> Uses(TirInstruction op) => op switch

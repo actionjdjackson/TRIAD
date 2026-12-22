@@ -21,6 +21,7 @@ internal static class Rv32Emitter
         if(maxInstructions is <1 or >1_000_000)throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program=validated.Program;
         TirValidator.RejectAdaptivePush(validated);
+        TirValidator.RejectBulkMutation(validated);
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))
             throw new NotSupportedException("mem.reserve requires the interpreter or expanded v5.");
         bool hasMemory=program.Blocks.Values.SelectMany(block=>block.Instructions)

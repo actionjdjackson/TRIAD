@@ -9,6 +9,19 @@ namespace TernaryVm.Tests;
 [TestClass]
 public sealed class ExpandedVmCompilerTests
 {
+    [TestMethod]
+    [DataRow("var s: ti<12> = 0; for n in 1...24 { s += n; } return s;",300)]
+    [DataRow("var s: ti<12> = 0; for n in 1..<24 { s += n; } return s;",276)]
+    [DataRow("var s: ti<12> = 0; let hi: ti<1> = 1; for n in -1...hi { s++; continue; } return s;",3)]
+    [DataRow("var s: ti<12> = 0; for n in 3...1 { s++; } for n in 3..<3 { s++; } return s;",0)]
+    [DataRow("var s: ti<12> = 0; for n in 1...4 { if n == 2 { continue } s += n; if n == 3 { break } } return s;",4)]
+    public void RangeLoopsAgreeWithInterpreter(string source,int expected)
+    {
+        var p=TriadCompiler.Compile(source).Validated;
+        Assert.AreEqual(new BigInteger(expected),new TirInterpreter().Run(p).Number);
+        Compare(p);
+    }
+
     private static void Compare(ValidatedProgram program, long budget = 1000, bool legacy = true)
     {
         TirValue? expected = null;

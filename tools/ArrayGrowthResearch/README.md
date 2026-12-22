@@ -102,3 +102,25 @@ with a fresh directory and clean Git revision. The [float-growth research
 protocol](../../docs/ternary-vm-v5-float-growth-research.md) defines the 512
 matched profiles, exact fractional/sentinel workloads, audit and
 interleaved unprofiled timing. The C4G modes and evidence are unchanged.
+
+# C4J-D7C-2B-2D paired managed string-array bulk mutation
+
+See the [bulk source research protocol](../../docs/ternary-vm-v5-managed-string-array-bulk-research.md).
+Run the private wrapper with `--mode pilot` first. It pairs the old
+copy-based bulk lowering with the atomic bulk option under the same
+fixed/adaptive policy. It preserves the previous research modes and
+reports new parent creations, releases, cumulative initial/replacement
+extent words, machine steps and observed peaks separately. Optional
+standard and timing modes require independent fresh output directories.
+
+# C4J-D7C-2B-2E managed string-array bulk pressure
+
+See the [pressure protocol](../../docs/ternary-vm-v5-managed-string-array-bulk-pressure.md).
+The same private wrapper accepts `--mode pressure-pilot` (size 64,
+accumulation, both patterns) or `--mode pressure-standard` (sizes 64 and
+243, both workloads and patterns). All policies and both source modes
+share each group-derived budget. Probes separately constrain logical
+pages and working frames using established unreachable HALT padding,
+and include a combined probe and roomy control. The audit retains traps,
+fallback counters, sampled-budget comparisons and possible nonmonotonic
+holes. No global minimum, timing or hardware performance is inferred.

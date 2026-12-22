@@ -34,6 +34,7 @@ public static class NativeAotBackend
         ArgumentNullException.ThrowIfNull(validated);
         if(!withEntry)validated.RequireParameterlessEntry("NativeAOT");
         TirValidator.RejectAdaptivePush(validated);
+        TirValidator.RejectBulkMutation(validated);
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushInPlaceOp or PopOp or ReserveOp)))
             throw new NotSupportedException("In-place push, pop and reserve require the interpreter or expanded v5.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);

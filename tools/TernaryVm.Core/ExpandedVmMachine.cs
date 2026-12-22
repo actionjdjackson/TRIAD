@@ -54,6 +54,7 @@ public sealed class ExpandedVmMachine
     private readonly bool enableStringServices;
     private readonly bool enableStringOwnership;
     private readonly bool enableStringArrays;
+    private readonly bool enableStringArrayBulkMutation;
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
@@ -73,7 +74,8 @@ public sealed class ExpandedVmMachine
         int stackLimit = ExpandedVmLayout.DefaultStackLimit,
         int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false,
         bool enableAdaptivePush = false, bool enableStringServices = false,
-        bool enableStringOwnership = false, bool enableStringArrays = false)
+        bool enableStringOwnership = false, bool enableStringArrays = false,
+        bool enableStringArrayBulkMutation = false)
     {
         ArgumentNullException.ThrowIfNull(image);
         this.enableAdaptivePush = enableAdaptivePush;
@@ -84,6 +86,9 @@ public sealed class ExpandedVmMachine
         if (enableStringArrays && !enableStringOwnership)
             throw new ArgumentException("String arrays require expanded string ownership.", nameof(enableStringArrays));
         this.enableStringArrays = enableStringArrays;
+        if (enableStringArrayBulkMutation && !enableStringArrays)
+            throw new ArgumentException("String-array bulk mutation requires expanded string arrays.", nameof(enableStringArrayBulkMutation));
+        this.enableStringArrayBulkMutation = enableStringArrayBulkMutation;
         if (image.Version != 5)
             throw new ArgumentException("Expected a TRIADVM 5 image.", nameof(image));
 
@@ -558,6 +563,30 @@ public sealed class ExpandedVmMachine
                     return;
                 }
                 registers[0] = deepArrayCopy;
+                break;
+            case 3676 when enableStringArrayBulkMutation: // HSAPUSHMANY
+                long bulkPolicy = TernaryVmInteger.ToInt64(registers[3]);
+                // Adaptive is an independent capability, even when this
+                // particular invocation would fit without relocation.
+                if (bulkPolicy == -1 && !enableAdaptivePush)
+                {
+                    Fail(TernaryVmTrap.InvalidSystemCall);
+                    return;
+                }
+                if (Heap.PushManyManagedStrings(registers[0], registers[2], bulkPolicy) is { } bulkPushFault)
+                {
+                    Fail(bulkPushFault);
+                    return;
+                }
+                break;
+            case 3677 when enableStringArrayBulkMutation: // HSAPOPMANY (owning suffix)
+                if (Heap.PopManyManagedStrings(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    out var bulkSuffix) is { } bulkPopFault)
+                {
+                    Fail(bulkPopFault);
+                    return;
+                }
+                registers[3] = bulkSuffix;
                 break;
             case load:
             case store:

@@ -4,6 +4,22 @@ namespace Triad.TernaryVm;
 
 public sealed partial class ExpandedVmHeap
 {
+    // Record the failing resource after any tentative relocation was rolled back.
+    // Relocation reuses the existing identifier. In-place append needs no extent.
+    private TernaryVmTrap ArrayPressure(string phase, int words, int? cold = null, int reclaimed = 0)
+    {
+        if (GrowthMetrics is { } metrics)
+        {
+            int free = handles.LogicalFreeWords, ids = handles.AvailableIdentifiers;
+            string cause = cold.HasValue ? "frames" :
+                phase != "relocate" && ids == 0 ? "identifiers" :
+                free < words ? "words" : "fragmentation";
+            metrics.TerminalArrayFailure = new(phase, cause, words, free,
+                handles.LargestFreeExtent, ids, FreeFrames, cold, reclaimed);
+        }
+        return TernaryVmTrap.MemoryLimitExceeded;
+    }
+
     private const int ManagedStringArrayHeaderWords = ArrayHeaderWords + 1;
     private const int StringArrayTag = ExpandedVmMemoryProfile.StringArrayTag;
     // Sparse, trusted kind information only. No ownership count mirror.
@@ -20,7 +36,7 @@ public sealed partial class ExpandedVmHeap
 
     // C4J-D4A heap operations, exposed to opt-in guests by D4B.
     // All nonzero child slots own one reference. D4C/D4D add growth;
-    // D5A adds heap-only shallow copying. Source lowering is deferred.
+    // D5A adds heap-only shallow copying; D7B adds basic compiler lowering.
     internal TernaryVmTrap? CreateManagedStringArray(long length, long capacity, bool fixedCapacity,
         out TritNumber reference)
     {
@@ -31,7 +47,7 @@ public sealed partial class ExpandedVmHeap
             return TernaryVmTrap.MemoryLimitExceeded;
         int words = ManagedStringArrayHeaderWords + (int)capacity;
         if (!handles.TryPeekAllocation(words, out int start))
-            return TernaryVmTrap.MemoryLimitExceeded;
+            return ArrayPressure("new", words);
 
         // Nonzero header words only. Initial live and inactive slots are
         // canonical empty strings; no need to materialize a zero page.
@@ -44,7 +60,7 @@ public sealed partial class ExpandedVmHeap
             lastPage = page;
             if (memory.Lookup(address).State != ExpandedVmPageState.Resident) frames++;
         }
-        if (frames > FreeFrames) return TernaryVmTrap.MemoryLimitExceeded;
+        if (frames > FreeFrames) return ArrayPressure("new", words, frames);
         var handle = AllocatePreflightedStringArray(start, (int)length, (int)capacity, fixedCapacity);
         (managedStringArrays ??= new()).Add(handle);
         reference = handle.Pack();
@@ -62,6 +78,11 @@ public sealed partial class ExpandedVmHeap
         if (length != 0) Write(handle, 1, FromInt64(length));
         if (capacity != 0) Write(handle, 2, FromInt64(capacity));
         Write(handle, 3, FromInt64(fixedCapacity ? -StringArrayTag : StringArrayTag));
+        if (GrowthMetrics is { } metrics)
+        {
+            metrics.ManagedStringArrayParentAllocations++;
+            metrics.ManagedStringArrayParentInitialWords += ManagedStringArrayHeaderWords + capacity;
+        }
         return handle;
     }
 

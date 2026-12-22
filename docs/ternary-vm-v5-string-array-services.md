@@ -9,6 +9,12 @@ the author's approved managed growth selectors 3670 and 3671.
 D5B exposes the verified D5A shallow construction transactions.
 D6B exposes verified D6A topology-preserving deep copying with the
 author-approved selector 3675.
+[C4J-D7B](ternary-vm-v5-managed-string-array-compiler.md) adds the
+opt-in compiler lowering for creation, access, shallow copy and
+conservative counted homes without extending this guest ABI.
+[C4J-D7C-1](ternary-vm-v5-managed-string-array-growth-compiler.md)
+adds typed compiler routing for reserve, append, adaptive push, pop,
+slice and concat with the same guest transactions and flags.
 
 ```csharp
 var machine = new ExpandedVmMachine(image,
@@ -19,7 +25,9 @@ var machine = new ExpandedVmMachine(image,
 String-array services require enableStringArrays, which requires
 enableStringOwnership (and hence enableStringServices). All flags
 default false. HSAPUSHADAPT additionally requires enableAdaptivePush;
-HSARESERVE and the D4B primitives do not. Scalar-only guest profiles
+HSARESERVE and the D4B primitives do not. HSAPUSHMANY and HSAPOPMANY
+require the additional default-off enableStringArrayBulkMutation flag;
+HSAPUSHMANY with policy -1 also requires enableAdaptivePush. Scalar-only guest profiles
 keep their previous HREF behavior, invalid-selector gaps and raw
 representation. The host
 D4A heap API remains available in its previous ownership profile
@@ -50,6 +58,8 @@ transaction.
 | 3673 | HSASLICE (D5B) | r0 source, r2 signed start, r3 signed count | r0 owning parent |
 | 3674 | HSACAT (D5B) | r0 left, r2 right | r0 owning parent |
 | 3675 | HSADEEPCOPY (D6B) | r0 source | r0 owning parent |
+| 3676 | HSAPUSHMANY (D7C-2B-2B) | r0 destination, r2 incoming array, r3 signed policy | None |
+| 3677 | HSAPOPMANY (D7C-2B-2B) | r0 source, r2 signed count | r3 owning suffix parent |
 
 HSANEW first validates the full signed tag (wrong tag:
 BufferTypeMismatch). The D4A heap validates the full signed shape
@@ -203,7 +213,8 @@ identity, partial logical exhaustion and physical exhaustion after the
 parent would fit, and a guest-built Unicode string surviving release
 of both original and copied parents through an owning load. Existing
 gate/selector and parent-validation tests now include selector 3675;
-3676 remains invalid. The lifecycle should halt at U+1F600 with zero
+3676 remained invalid in that increment (now gated separately by
+D7C-2B-2B). The lifecycle should halt at U+1F600 with zero
 live heap words, including under single-step budget/resume. The D6B
 test expectations require .NET execution before this increment can be
 called verified.
@@ -213,3 +224,27 @@ increments. The research toggles are deliberately not defaults here;
 a future verified target profile can select the supported features
 as a coherent set while retaining the individual controls for
 comparative experiments.
+
+
+## Atomic bulk mutation extension (D7C-2B-2B)
+
+The approved and heap-tested [bulk transaction contract](ternary-vm-v5-managed-string-array-bulk-mutation.md)
+is exposed with a separate opt-in runtime capability:
+
+```csharp
+var machine = new ExpandedVmMachine(image,
+    enableStringServices: true, enableStringOwnership: true,
+    enableStringArrays: true, enableStringArrayBulkMutation: true,
+    enableAdaptivePush: true);
+```
+
+HSAPUSHMANY borrows both inputs and preserves all registers except r1.
+The full signed policy is -1 adaptive, 0 spare-only, +1 ceil(1.5x),
++2 double, +3 triple. Adaptive requires its flag even for spare or
+empty appends. HSAPOPMANY borrows its source and returns a new owning
+suffix in r3, preserving every other register except r1.
+A zero-count pop produces a distinct empty parent; release it with
+HREF like any other owning result. All mode/count validations use full
+words. Trap and resume follow the existing SYS 13 transaction convention.
+Selectors 3676 and 3677 are still invalid without the bulk flag; 3678
+is unassigned. No compiler lowering or image change in this increment.

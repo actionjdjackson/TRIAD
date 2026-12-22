@@ -146,7 +146,7 @@ public static class TirParser
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];
-                while (At("%") || At("mem.store") || At("mem.push.adaptive") || At("mem.push.inplace") || At("mem.reserve") || At("print")) instructions.Add(Instruction());
+                while (At("%") || At("mem.store") || At("mem.push.adaptive") || At("mem.push.inplace") || At("mem.push.many") || At("mem.reserve") || At("print")) instructions.Add(Instruction());
                 var terminator = Terminator();
                 blocks.Add(name, new(parameters, instructions, terminator));
             }
@@ -166,6 +166,14 @@ public static class TirParser
             {
                 var buffer = ValueName(); Expect(",");
                 return new PushAdaptiveOp(buffer, ValueName());
+            }
+            if (Match("mem.push.many"))
+            {
+                var buffer = ValueName(); Expect(","); var source = ValueName(); Expect(",");
+                if (!int.TryParse(Current.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int policy))
+                    throw Error("Expected a signed integer bulk growth policy.");
+                Take();
+                return new PushManyOp(buffer, source, policy);
             }
             if (Match("mem.push.inplace"))
             {
@@ -266,6 +274,11 @@ public static class TirParser
             if (op.Text == "mem.capacity") return new CapacityOp(dest, type, ValueName());
             if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());
             if (op.Text == "mem.pop") return new PopOp(dest, type, ValueName());
+            if (op.Text == "mem.pop.many")
+            {
+                var buffer = ValueName(); Expect(",");
+                return new PopManyOp(dest, type, buffer, ValueName());
+            }
             if (op.Text == "mem.load")
             {
                 var buffer = ValueName(); Expect(",");

@@ -10,7 +10,14 @@ public static class TirValidator
             throw new NotSupportedException("mem.push.adaptive requires the TIR interpreter.");
     }
 
-    private static bool ProtectedFloatOrChar(TirType? t) => t == TirType.Tf(18, 9) || t == TirType.Tf(21, 6) || t == TirType.Char;
+    internal static void RejectBulkMutation(ValidatedProgram validated)
+    {
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushManyOp or PopManyOp)))
+            throw new NotSupportedException("mem.push.many and mem.pop.many require the TIR interpreter or expanded string-array bulk mutation.");
+    }
+
+    private static bool ProtectedFloatCharOrString(TirType? t) =>
+        t == TirType.Tf(18, 9) || t == TirType.Tf(21, 6) || t == TirType.Char || t == TirType.String;
 
     private sealed record Definition(TirType Type, string Block, int Position);
     private static void Fail(string code, string message) => throw new TirValidationException(code, message);
@@ -44,7 +51,7 @@ public static class TirValidator
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is StoreOp or PushAdaptiveOp or PushInPlaceOp or ReserveOp or PrintOp)
+                if (op is StoreOp or PushAdaptiveOp or PushInPlaceOp or PushManyOp or ReserveOp or PrintOp)
                 {
                     if (op.Dest is not null) Fail("InvalidDestination", "Effect instructions have no result.");
                     continue;
@@ -63,6 +70,7 @@ public static class TirValidator
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
                     PopOp a => a.ResultType,
+                    PopManyOp a => a.ResultType,
                     LoadOp a => a.ResultType,
                     AddOp a => a.ResultType,
                     SubOp a => a.ResultType,
@@ -236,26 +244,38 @@ public static class TirValidator
                         break;
                     case ReserveOp a:
                         var reserveType = Use(a.Buffer, i);
-                        if (reserveType.Kind != "buf" || (reserveType.ElementType is not { IsScalar: true, Width: <= 27 } && !ProtectedFloatOrChar(reserveType.ElementType)) || Use(a.Minimum, i).Kind != "ti")
-                            Fail("TypeMismatch", "mem.reserve requires a supported scalar buffer and integer minimum.");
+                        if (reserveType.Kind != "buf" || (reserveType.ElementType is not { IsScalar: true, Width: <= 27 } && !ProtectedFloatCharOrString(reserveType.ElementType)) || Use(a.Minimum, i).Kind != "ti")
+                            Fail("TypeMismatch", "mem.reserve requires a supported scalar or string buffer and integer minimum.");
                         break;
                     case PushAdaptiveOp a:
                         var adaptiveTarget = Use(a.Buffer, i);
                         var adaptiveValue = Use(a.Value, i);
-                        if (adaptiveTarget.Kind != "buf" || (adaptiveValue is not { Kind: "ti", Width: >= 1 and <= 27 } && !ProtectedFloatOrChar(adaptiveValue))
+                        if (adaptiveTarget.Kind != "buf" || (adaptiveValue is not { Kind: "ti", Width: >= 1 and <= 27 } && !ProtectedFloatCharOrString(adaptiveValue))
                             || adaptiveTarget.ElementType != adaptiveValue)
-                            Fail("TypeMismatch", "mem.push.adaptive requires matching ti<1..27>, tf<18,9>, tf<21,6> or char buffer elements.");
+                            Fail("TypeMismatch", "mem.push.adaptive requires matching ti<1..27>, tf<18,9>, tf<21,6>, char or string buffer elements.");
                         break;
                     case PushInPlaceOp a:
                         var target = Use(a.Buffer, i);
                         var valueType = Use(a.Value, i);
-                        if (target.Kind != "buf" || (!valueType.IsScalar && !ProtectedFloatOrChar(valueType)) || target.ElementType != valueType)
-                            Fail("TypeMismatch", "mem.push.inplace requires a buffer and a matching scalar value.");
+                        if (target.Kind != "buf" || (!valueType.IsScalar && !ProtectedFloatCharOrString(valueType)) || target.ElementType != valueType)
+                            Fail("TypeMismatch", "mem.push.inplace requires a buffer and a matching supported scalar or string value.");
+                        break;
+                    case PushManyOp a:
+                        if (Use(a.Buffer, i) != TirType.Buffer(TirType.String) ||
+                            Use(a.Source, i) != TirType.Buffer(TirType.String))
+                            Fail("TypeMismatch", "mem.push.many requires two string buffers.");
+                        if (a.Policy is < -1 or > 3)
+                            Fail("InvalidPolicy", "mem.push.many policy must be -1, 0, 1, 2 or 3.");
+                        break;
+                    case PopManyOp a:
+                        if (a.ResultType != TirType.Buffer(TirType.String) ||
+                            Use(a.Buffer, i) != a.ResultType || Use(a.Count, i).Kind != "ti")
+                            Fail("TypeMismatch", "mem.pop.many requires a string buffer, integer count and string-buffer result.");
                         break;
                     case PopOp a:
                         var source = Use(a.Buffer, i);
-                        if (source.Kind != "buf" || (!a.ResultType.IsScalar && !ProtectedFloatOrChar(a.ResultType)) || source.ElementType != a.ResultType)
-                            Fail("TypeMismatch", "mem.pop requires a buffer and a matching scalar result.");
+                        if (source.Kind != "buf" || (!a.ResultType.IsScalar && !ProtectedFloatCharOrString(a.ResultType)) || source.ElementType != a.ResultType)
+                            Fail("TypeMismatch", "mem.pop requires a buffer and a matching supported scalar or string result.");
                         break;
                     case LoadOp a:
                         var loadBuffer = Use(a.Buffer, i);

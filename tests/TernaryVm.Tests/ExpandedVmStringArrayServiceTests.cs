@@ -7,7 +7,7 @@ using static Triad.TernaryVm.TernaryVmInteger;
 namespace TernaryVm.Tests;
 
 [TestClass]
-public sealed class ExpandedVmStringArrayServiceTests
+public sealed partial class ExpandedVmStringArrayServiceTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static TritNumber Zero => FromInt64(0);
@@ -26,9 +26,10 @@ public sealed class ExpandedVmStringArrayServiceTests
 
     private static ExpandedVmMachine Machine(string source, bool arrays = true, bool owned = true,
         bool strings = true, int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool profile = false,
-        bool adaptive = true) =>
+        bool adaptive = true, bool bulk = false) =>
         new(Image(source), stackLimit: stackLimit, profileGrowth: profile, enableAdaptivePush: adaptive,
-            enableStringServices: strings, enableStringOwnership: owned, enableStringArrays: arrays);
+            enableStringServices: strings, enableStringOwnership: owned, enableStringArrays: arrays,
+            enableStringArrayBulkMutation: bulk);
 
     private static TritNumber NewArray(ExpandedVmHeap heap, int length, int capacity)
     {
@@ -97,10 +98,10 @@ public sealed class ExpandedVmStringArrayServiceTests
 
     private static void FaultCall(long selector, TernaryVmTrap expected, long r0 = 0,
         long r2 = 0, long r3 = 0, Action<ExpandedVmHeap>? seed = null,
-        bool arrays = true, bool owned = true, bool strings = true, bool adaptive = true)
+        bool arrays = true, bool owned = true, bool strings = true, bool adaptive = true, bool bulk = false)
     {
         string setup = CallSetup(selector, r0, r2, r3);
-        var vm = Machine(setup + "SYS 13\nHALT", arrays, owned, strings, adaptive: adaptive);
+        var vm = Machine(setup + "SYS 13\nHALT", arrays, owned, strings, adaptive: adaptive, bulk: bulk);
         seed?.Invoke(vm.Heap);
         Fault(vm, Pause(vm, setup), expected);
     }

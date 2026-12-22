@@ -21,6 +21,7 @@ This returns 13: 1 + 3 + 4 + 5.
 | `while condition` | Reevaluates the condition | Exits without reevaluating the condition |
 | `for (init; condition; update)` | Executes update once, then reevaluates condition | Skips update and exits |
 | `for item in arrayOrString` | Advances to the next element of the iteration snapshot | Ends iteration |
+| `for n in start...end` or `start..<end` | Advances by one or exits on the final value | Ends iteration without advancing |
 
 Assignments and effects performed before either statement are retained. Array/string iteration keeps its existing snapshot semantics. Loop-local variables stay local. Nested loops target only the innermost loop; labeled or numbered transfers are not supported.
 

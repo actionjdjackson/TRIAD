@@ -20,6 +20,7 @@ public static class NativeRebel6Backend
     {
         ArgumentNullException.ThrowIfNull(validated);
         TirValidator.RejectAdaptivePush(validated);
+        TirValidator.RejectBulkMutation(validated);
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))
             throw new NotSupportedException("mem.reserve requires the interpreter or expanded v5.");
         if (registerEntry) RegisterEntryAbi.Validate(validated, "REBEL6");

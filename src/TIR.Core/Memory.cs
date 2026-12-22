@@ -50,12 +50,34 @@ internal sealed class RuntimeBuffer
         Length++;
     }
 
+    internal void PushMany(RuntimeBuffer incoming)
+    {
+        int count = incoming.Length; // self-append captures pre-mutation length
+        if (count > Cells.Length - Length)
+            throw new MemoryTrapException("IndexOutOfBounds", "No spare capacity for bulk push.");
+        Array.Copy(incoming.Cells, 0, Cells, Length, count);
+        Length += count;
+    }
+
+    internal void MoveSuffix(RuntimeBuffer target)
+    {
+        int count = target.Length;
+        int start = Length - count;
+        Array.Copy(Cells, start, target.Cells, 0, count);
+        Array.Fill(Cells, TirValue.FromText(TirType.String, ""), start, count);
+        Length = start;
+    }
+
     internal TirValue Pop()
     {
         if (Length == 0)
             throw new MemoryTrapException("IndexOutOfBounds", "Cannot pop an empty buffer.");
         var result = Cells[Length - 1];
         Length--;
+        // The popped immutable string is returned, not kept alive by an
+        // inactive host slot. Scalar buffer behavior remains unchanged.
+        if (ElementType == TirType.String)
+            Cells[Length] = TirValue.FromText(TirType.String, "");
         return result;
     }
 }
@@ -99,6 +121,49 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
             throw new MemoryTrapException("MemoryLimitExceeded", "Reserve exceeds replacement storage budget.");
         buffer.Grow((int)minimum);
         cells += (long)minimum - oldCapacity;
+    }
+
+    internal void PushMany(RuntimeValue receiver, RuntimeValue source, int policy, int maximum)
+    {
+        var destination = receiver.Buffer!;
+        var incoming = source.Buffer!;
+        if (incoming.Length == 0) return;
+        long required = (long)destination.Length + incoming.Length;
+        int oldCapacity = destination.Cells.Length;
+        if (required > oldCapacity && (destination.FixedCapacity || policy == 0))
+            throw new MemoryTrapException("IndexOutOfBounds", "Bulk push exceeds fixed or spare capacity.");
+        if (required > maximum)
+            throw new MemoryTrapException("MemoryLimitExceeded", "Managed bulk length exceeds target geometry.");
+        if (required > oldCapacity)
+        {
+            // Independently express the approved policy; the interpreter
+            // stages against host-cell budgets, not guest extents or frames.
+            int previous = -1;
+            bool grown = false;
+            foreach (int factor in policy == -1 ? new[] { 3, 2, 1 } : new[] { policy })
+            {
+                long geometric = factor == 1 ? (3L * oldCapacity + 1) / 2 : (long)factor * oldCapacity;
+                int candidate = (int)Math.Min(maximum, Math.Max(required, geometric));
+                if (candidate == previous) continue;
+                previous = candidate;
+                if (!CanStageReplacement(candidate)) continue;
+                Reserve(receiver, candidate);
+                grown = true;
+                break;
+            }
+            if (!grown) throw new MemoryTrapException("MemoryLimitExceeded", "No bulk replacement fits.");
+        }
+        destination.PushMany(incoming);
+    }
+
+    internal RuntimeValue PopMany(RuntimeValue value, BigInteger count)
+    {
+        var source = value.Buffer!;
+        if (count.Sign < 0 || count > source.Length)
+            throw new MemoryTrapException("IndexOutOfBounds", "Bulk pop count exceeds source length.");
+        var target = Allocate(TirType.Buffer(TirType.String), count);
+        source.MoveSuffix(target.Buffer!);
+        return target;
     }
 
     internal RuntimeValue Copy(RuntimeValue value)

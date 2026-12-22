@@ -76,6 +76,12 @@ public sealed class TirInterpreter
                     PushAdaptive(memory, values[adaptive.Buffer], values[adaptive.Value].Scalar);
                     continue;
                 }
+                if (instruction is PushManyOp many)
+                {
+                    memory.PushMany(values[many.Buffer], values[many.Source], many.Policy,
+                        Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity - 1);
+                    continue;
+                }
                 if (instruction is PushInPlaceOp push)
                 {
                     values[push.Buffer].Buffer!.PushInPlace(values[push.Value].Scalar);
@@ -111,6 +117,7 @@ public sealed class TirInterpreter
                     CapacityOp a => TirValue.Create(a.ResultType, values[a.Buffer].Buffer!.Cells.Length),
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
                     PopOp a => values[a.Buffer].Buffer!.Pop(),
+                    PopManyOp a => memory.PopMany(values[a.Buffer], values[a.Count].Number),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),
                     LengthOp a => MemoryState.Length(values[a.Buffer], a.ResultType),
                     AddOp a => ExecuteArithmetic(TirArithmeticOperation.Add, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
@@ -214,10 +221,19 @@ public sealed class TirInterpreter
             return;
         }
 
+        // The string-array target has a four-word rather than three-word
+        // header. Match its candidate ceiling while retaining the interpreter's
+        // separate host-cell budget (no modeled pages or reference counts).
+        int maximum = Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
+        if (buffer.ElementType == TirType.String) maximum--;
+        int previous = -1;
         foreach (var candidate in Triad.Architecture.AdaptiveArrayGrowth.Candidates(buffer.Cells.Length))
         {
-            if (!memory.CanStageReplacement(candidate.Capacity)) continue;
-            memory.Reserve(receiver, candidate.Capacity);
+            int capacity = Math.Min(candidate.Capacity, maximum);
+            if (capacity <= buffer.Cells.Length || capacity == previous) continue;
+            previous = capacity;
+            if (!memory.CanStageReplacement(capacity)) continue;
+            memory.Reserve(receiver, capacity);
             // The validated element fits and the replacement has a spare cell.
             buffer.PushInPlace(element);
             return;

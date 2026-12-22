@@ -9,11 +9,21 @@ using Triad.TernaryVm;
 const long TirInstructionBudget = 10_000_000;
 const long VmInstructionBudget = 100_000_000;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard" && args[0] != "pressure" && args[0] != "interleaved" && args[0] != "logical" && args[0] != "reclamation" && args[0] != "adaptive-pilot" && args[0] != "adaptive-expanded" && args[0] != "adaptive-legacy" && args[0] != "adaptive-timing" && args[0] != "float-adaptive-pilot" && args[0] != "float-adaptive-timing"))
-    throw new ArgumentException("Usage: pilot|standard|pressure|interleaved|logical|reclamation|adaptive-pilot|adaptive-expanded|adaptive-legacy|adaptive-timing|float-adaptive-pilot|float-adaptive-timing OUTPUT_DIRECTORY GIT_REVISION");
+if (args.Length != 3 || (args[0] != "pilot" && args[0] != "standard" && args[0] != "pressure" && args[0] != "interleaved" && args[0] != "logical" && args[0] != "reclamation" && args[0] != "adaptive-pilot" && args[0] != "adaptive-expanded" && args[0] != "adaptive-legacy" && args[0] != "adaptive-timing" && args[0] != "float-adaptive-pilot" && args[0] != "float-adaptive-timing" && args[0] != "string-bulk-pilot" && args[0] != "string-bulk-standard" && args[0] != "string-bulk-timing" && args[0] != "string-bulk-pressure-pilot" && args[0] != "string-bulk-pressure-standard" && args[0] != "string-bulk-pressure-h1"))
+    throw new ArgumentException("Usage: pilot|standard|pressure|interleaved|logical|reclamation|adaptive-pilot|adaptive-expanded|adaptive-legacy|adaptive-timing|float-adaptive-pilot|float-adaptive-timing|string-bulk-pilot|string-bulk-standard|string-bulk-timing|string-bulk-pressure-pilot|string-bulk-pressure-standard|string-bulk-pressure-h1 OUTPUT_DIRECTORY GIT_REVISION");
 string output = Path.GetFullPath(args[1]);
 if (Directory.Exists(output)) throw new IOException("Output directory already exists.");
 Directory.CreateDirectory(output);
+if (args[0] is "string-bulk-pressure-pilot" or "string-bulk-pressure-standard" or "string-bulk-pressure-h1")
+{
+    StringBulkResearch.RunPressure(output, args[2], args[0], TirInstructionBudget, VmInstructionBudget);
+    return;
+}
+if (args[0] is "string-bulk-pilot" or "string-bulk-standard" or "string-bulk-timing")
+{
+    StringBulkResearch.Run(output, args[2], args[0], TirInstructionBudget, VmInstructionBudget);
+    return;
+}
 if (args[0] is "float-adaptive-pilot" or "float-adaptive-timing")
 {
     FloatAdaptivePressure.Run(output, args[2], TirInstructionBudget, VmInstructionBudget, args[0] == "float-adaptive-timing");

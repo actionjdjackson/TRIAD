@@ -130,6 +130,7 @@ public sealed class NativeAotBackendTests
         cases.AddRange(FloatMemoryTests.NativeCases());
         foreach(int raw in new[]{-1,0,5,3})Add(VoidEnumIntegrationTests.CompileImported(raw).Validated);
         foreach(string source in LoopControlTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
+        foreach(var (source,_) in RangeLoopTests.Cases())Add(TriadCompiler.Compile(RangeLoopTests.Wrap(source)).Validated);
         foreach(string source in VoidFunctionTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TriadSyntaxModuleTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         Add(TriadSyntaxModuleTests.ModuleProgram().Validated);

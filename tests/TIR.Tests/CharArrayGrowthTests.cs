@@ -22,17 +22,12 @@ public sealed class CharArrayGrowthTests
     }
 
     [TestMethod]
-    public void ProtectedCharMutationsRequireExactTypesAndRejectReferenceElements()
+    public void ProtectedCharMutationsRequireExactTypes()
     {
         const string setup = "%n: ti<27> = const 1 %a: buf<char> = mem.alloc %n %v: char = text.const 'A' ";
         foreach (string effect in new[] { "mem.push.adaptive %a,%n ret %v",
             "mem.push.inplace %a,%n ret %v", "%r: ti<27> = mem.pop %a ret %v", "mem.reserve %a,%v ret %v" })
             Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
                 () => Parse("char", setup + effect)).Code);
-        const string strings = "%n: ti<27> = const 1 %a: buf<string> = mem.alloc %n %v: string = text.const \"A\" ";
-        foreach (string effect in new[] { "mem.push.adaptive %a,%v ret %v", "mem.push.inplace %a,%v ret %v",
-            "%r: string = mem.pop %a ret %v", "mem.reserve %a,%n ret %v" })
-            Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
-                () => Parse("string", strings + effect)).Code);
     }
 }

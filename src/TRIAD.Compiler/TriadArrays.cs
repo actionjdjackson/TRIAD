@@ -86,7 +86,31 @@ public static partial class TriadCompiler
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
-        private void GrowingPush(string source, string argument, ArrayGrowthPolicy policy, ref Block current)
+        // Indexed reads/writes capture their parent before evaluating later
+        // operands. A push/pop mutation during that evaluation must replace
+        // the receiver rather than changing the captured parent in place.
+        // Track the scope (not an SSA name, which may change at a merge);
+        // conservatively detach string receivers while it is active.
+        private int capturedStringArrayDepth;
+        private string ValueWithCapturedStringArray(Bound e,Dictionary<string,Binding> env,
+            ref Block current,bool captured)
+        {
+            if(!captured)return Value(e,env,ref current);
+            capturedStringArrayDepth++;
+            try{return Value(e,env,ref current);}
+            finally{capturedStringArrayDepth--;}
+        }
+        private string DetachCapturedStringReceiver(string name,Binding binding,
+            Dictionary<string,Binding> env,Block current)
+        {
+            if(capturedStringArrayDepth==0||binding.Type.ElementType!=TirType.String)return binding.Value;
+            // Preserve capacity/fixed policy as well as live contents; the
+            // protected shallow copy retains each child edge independently.
+            string copy=Emit(current,binding.Type,$"mem.copy {binding.Value}");
+            env[name]=binding with {Value=copy};
+            return copy;
+        }
+        private void GrowingPush(string source, string argument, TirType elementType, ArrayGrowthPolicy policy, ref Block current)
         {
             var growthCountType = TirType.Ti(ExpandedMemoryGeometry.WordTrits);
             var (numerator, denominator) = policy switch
@@ -110,7 +134,9 @@ public static partial class TriadCompiler
             string adjust=Const(scale,growthCountType,denominator-1);
             string rounded=Emit(scale,growthCountType,$"tadd.checked {product}, {adjust}");
             string candidate=Emit(scale,growthCountType,$"tdiv.checked {rounded}, {den}");
-            string max=Const(scale,growthCountType,ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity);
+            // Managed parents have one extra ownership header word.
+            int maximum=ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity-(elementType==TirType.String?1:0);
+            string max=Const(scale,growthCountType,maximum);
             string limit=Emit(scale,TirType.Trit,$"tcmp3 {candidate}, {max}");
             var normal=NewBlock();var clamp=NewBlock();
             scale.Terminator=$"switch3 {limit}, {normal.Name}, {normal.Name}, {clamp.Name}";
@@ -138,7 +164,8 @@ public static partial class TriadCompiler
             {
                 string buffer=Value(e.Left!,env,ref current);
                 if(e.Operation=="array-count")return Emit(current,CountType,$"mem.len {buffer}");
-                string index=Value(e.Right!,env,ref current);
+                string index=ValueWithCapturedStringArray(e.Right!,env,ref current,
+                    e.Left!.Type.ElementType==TirType.String);
                 return Emit(current,e.Type,$"mem.load {buffer}, {index}");
             }
             // Arguments execute first. A nested pop/push updates the receiver before
@@ -148,14 +175,29 @@ public static partial class TriadCompiler
             if(e.Operation=="array-push")
             {
                 var argumentType=e.Right!.Type;
-                if(AdaptivePush && (argumentType is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(argumentType)))
+                if(StringArrayBulkMutation && binding.Type.ElementType==TirType.String && argumentType==binding.Type)
                 {
+                    int bulkPolicy=AdaptivePush?-1:GrowthPolicy switch
+                    {
+                        ArrayGrowthPolicy.ThreeHalves=>1,
+                        ArrayGrowthPolicy.Double=>2,
+                        ArrayGrowthPolicy.Triple=>3,
+                        _=>throw new InvalidOperationException("Bulk mutation requires an experimental growth policy.")
+                    };
+                    source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                    Effect(current,$"mem.push.many {source}, {argument}, {bulkPolicy}");
+                    return source;
+                }
+                if(AdaptivePush && (argumentType is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String))
+                {
+                    source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
                     Effect(current,$"mem.push.adaptive {source}, {argument}");
                     return source;
                 }
-                if(GrowthPolicy is { } policy && (argumentType.Kind=="ti" || ProtectedFloatOrChar(argumentType)))
+                if(GrowthPolicy is { } policy && (argumentType.Kind=="ti" || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String))
                 {
-                    GrowingPush(source,argument!,policy,ref current);
+                    source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                    GrowingPush(source,argument!,argumentType,policy,ref current);
                     return source;
                 }
                 if(argumentType.Kind!="buf")
@@ -166,9 +208,18 @@ public static partial class TriadCompiler
                 string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
                 env[e.Name!]=binding with {Value=combined};return combined;
             }
-            if(e.Operation=="array-pop" && ((GrowthPolicy is not null && (e.Type.Kind=="ti" || ProtectedFloatOrChar(e.Type))) ||
-                (AdaptivePush && (e.Type is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(e.Type)))))
+            if(e.Operation=="array-pop" && ((GrowthPolicy is not null && (e.Type.Kind=="ti" || ProtectedFloatOrChar(e.Type) || e.Type==TirType.String)) ||
+                (AdaptivePush && (e.Type is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(e.Type) || e.Type==TirType.String))))
+            {
+                source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
                 return Emit(current,e.Type,$"mem.pop {source}");
+            }
+            if(StringArrayBulkMutation && e.Operation=="array-pop-many" && binding.Type.ElementType==TirType.String)
+            {
+                string bulkCount=e.Right!.Type==CountType?argument!:Emit(current,CountType,$"tconvert.checked {argument}");
+                source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                return Emit(current,binding.Type,$"mem.pop.many {source}, {bulkCount}");
+            }
             string lengthValue=Emit(current,CountType,$"mem.len {source}");
             string count=argument is null?Const(current,CountType,1):e.Right!.Type==CountType?argument:Emit(current,CountType,$"tconvert.checked {argument}");
             string remaining=Emit(current,CountType,$"tsub.checked {lengthValue}, {count}");
@@ -181,6 +232,7 @@ public static partial class TriadCompiler
         private Block? LowerFor(Statement statement,Dictionary<string,Binding> env,Block current)
         {
             if(env.ContainsKey(statement.Name!))throw Error(statement.At,"Loop variable cannot shadow an existing name.");
+            if(statement.Value!.At.Text is "..." or "..<")return LowerRangeFor(statement,env,current);
             var iterable=Bind(statement.Value!,env);
             if(iterable.Type.Kind!="buf"&&iterable.Type!=TirType.String)throw Error(statement.At,"for-in requires an array or string.");
             string value=Value(iterable,env,ref current),snapshot=CopyIfArray(iterable.Type,value,current);

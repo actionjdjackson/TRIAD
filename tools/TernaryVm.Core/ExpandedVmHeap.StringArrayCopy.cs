@@ -99,25 +99,31 @@ public sealed partial class ExpandedVmHeap
         // Pass 2: read-only first-fit probe and exact destination residency
         // check. No source is freed by copying, so its frames cannot fund
         // this transaction. Initial zero words need no physical backing.
-        if (!handles.TryPeekAllocation(ManagedStringArrayHeaderWords + capacity, out int start))
-            return TernaryVmTrap.MemoryLimitExceeded;
-        int remaining = FreeFrames, lastPage = -1;
-        bool CanWrite(int offset)
+        int words = ManagedStringArrayHeaderWords + capacity;
+        if (!handles.TryPeekAllocation(words, out int start))
+            return ArrayPressure("copySpan", words);
+        int frames = 0, lastPage = -1;
+        void CountPage(int offset)
         {
             int address = start + offset;
             int page = address / Width;
-            if (page == lastPage) return true;
+            if (page == lastPage) return;
             lastPage = page;
-            return memory.Lookup(address).State == ExpandedVmPageState.Resident || --remaining >= 0;
+            if (memory.Lookup(address).State != ExpandedVmPageState.Resident) frames++;
         }
         for (int offset = 0; offset < ManagedStringArrayHeaderWords; offset++)
         {
             if ((offset == 1 && length == 0) || (offset == 2 && capacity == 0)) continue;
-            if (!CanWrite(offset)) return TernaryVmTrap.MemoryLimitExceeded;
+            CountPage(offset);
+            if (frames > FreeFrames && GrowthMetrics is null) return TernaryVmTrap.MemoryLimitExceeded;
         }
         foreach (var (index, _) in NonzeroCopySlots(first, second))
-            if (!CanWrite(ManagedStringArrayHeaderWords + index))
-                return TernaryVmTrap.MemoryLimitExceeded;
+        {
+            CountPage(ManagedStringArrayHeaderWords + index);
+            if (frames > FreeFrames && GrowthMetrics is null) return TernaryVmTrap.MemoryLimitExceeded;
+        }
+        // Profiling continues the read-only scan to obtain exact cold-page demand.
+        if (frames > FreeFrames) return ArrayPressure("copySpan", words, frames);
 
         // All modeled failure points have been checked; committing cannot
         // require another frame for any positive child count. No source
