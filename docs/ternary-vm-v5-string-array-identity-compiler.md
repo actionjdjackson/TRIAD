@@ -99,7 +99,7 @@ selector, TIR operation or heap representation is required.
 
 ## Deferred issues
 
-HIA slice/concat remains deferred. The VM's existing
+The VM's existing
 wide arithmetic/array iteration restrictions are unchanged. Physical
 resource traps may differ from the eager oracle because their budgets
 model different storage and reclamation; no resource equivalence is claimed.
@@ -125,3 +125,32 @@ dotnet test -c Release
 
 The Python model remains a separate test, not execution evidence for the
 new instruction or backend. Record actual C# outcomes before tagging B2.
+
+## D7E-4B3c identity slice and concatenation
+
+The approved dedicated selectors require the existing identity capability.
+Both borrow inputs and return a new owning identity in r0. Success clears
+r1 and preserves other registers. A fault leaves input registers intact.
+
+| SYS 13 | TIR | Inputs |
+| --- | --- | --- |
+| 3693 HIASLICE | `mem.slice %a,%start,%count` | r0 identity, r2 start, r3 count |
+| 3694 HIACAT | `mem.concat %a,%b` | r0 left identity, r2 right identity |
+
+Results have fresh growable backing with capacity equal to length, even
+for fixed inputs, full slices, and empty results. Slice permits start at
+length only for zero count. Range checks precede narrowing. Concatenation
+validates left then right and accepts self-concatenation. The existing
+sparse projection planner checks child multiplicities, both allocations
+and required frames before committing any retain. Each nonempty slot
+retains the original immutable child once. Canonical empty stays zero.
+Legacy array handles and private backing handles are invalid inputs.
+
+The eager control retains selectors 3673 and 3674. The two profiles
+should agree on values and range traps given adequate resources. The
+identity path needs an additional two-word identity and handle per result.
+This extends existing TIR lowering. Source syntax and the identity
+profile's adaptive and bulk mutation paths stay unchanged.
+
+Run the tests filtered by `FullyQualifiedName~IdentitySliceConcat` for
+the heap, capability checks and compiled VM comparison.

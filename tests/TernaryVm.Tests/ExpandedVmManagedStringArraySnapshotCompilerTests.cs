@@ -269,4 +269,66 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
+
+    [TestMethod]
+    public void IdentitySliceConcatCompilerMatchesEagerControlAndReclaims()
+    {
+        var p = TirParser.ParseAndValidate("""
+            func @f() -> ti<12> {
+            entry:
+                %z: ti<12> = const 0
+                %one: ti<12> = const 1
+                %two: ti<12> = const 2
+                %a: buf<string> = mem.alloc %two
+                %x: string = text.const "x"
+                %y: string = text.const "yz"
+                mem.store %a,%z,%x
+                mem.store %a,%one,%y
+                %joined: buf<string> = mem.concat %a,%a
+                %part: buf<string> = mem.slice %joined,%one,%two
+                mem.store %joined,%two,%y
+                %last: string = mem.load %part,%one
+                %n: ti<12> = text.count %last
+                ret %n
+            }
+            """);
+        foreach (bool identities in new[] { false, true })
+        {
+            string assembly = Compile(p, identities).Assembly;
+            foreach (int selector in new[] { 3673, 3674, 3693, 3694 })
+                Assert.AreEqual(identities == (selector >= 3693),
+                    assembly.Contains($"LI r5, {selector}", StringComparison.Ordinal));
+            foreach (bool lastUse in new[] { false, true })
+            foreach (bool profile in new[] { false, true })
+                Match(p, identities, lastUse, profile);
+        }
+    }
+
+    [TestMethod]
+    public void IdentitySliceConcatGuestPreservesSourceOnInvalidRange()
+    {
+        var p = TirParser.ParseAndValidate("""
+            func @f() -> void {
+            entry:
+                %one: ti<12> = const 1
+                %a: buf<string> = mem.alloc %one
+                %bad: buf<string> = mem.slice %a,%one,%one
+                ret
+            }
+            """);
+        Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
+            () => new TirInterpreter().Run(p)).Code);
+        var vm = Machine(Compile(p, true), true);
+        Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
+        Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, vm.Trap);
+        var r = vm.Snapshot().Registers;
+        Assert.AreEqual(3693L, ToInt64(r[5]));
+        Assert.AreEqual(1L, ToInt64(r[2]));
+        Assert.AreEqual(1L, ToInt64(r[3]));
+        Assert.IsNull(vm.Heap.ArrayIdentitySize(r[0], out int length, out int capacity));
+        Assert.AreEqual(1, length);
+        Assert.AreEqual(1, capacity);
+        Assert.AreEqual(2, vm.Heap.LiveCount);
+        vm.Heap.ValidateAllocationInvariants();
+    }
 }

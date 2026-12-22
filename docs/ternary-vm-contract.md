@@ -1029,6 +1029,6 @@ The [v5 execution contract](ternary-vm-v5-execution-proposal.md) describes the s
 ### M1D D7E-4 experimental identity services
 
 See the [D7E-3 heap design](string-array-storage-decision.md) and
-[D7E-4B2 compiler profile](ternary-vm-v5-string-array-identity-compiler.md).
-This profile uses SYS 13 selectors 3680–3692 and HREF 3663 for string-array
+[D7E-4 identity compiler profile](ternary-vm-v5-string-array-identity-compiler.md).
+This profile uses SYS 13 selectors 3680–3694 and HREF 3663 for string-array
 identities, retaining the existing SA profile as an eager control.

@@ -29,4 +29,4 @@ Last-use reclamation stays at its default. No capability is encoded into
 the image. Running without the flag can trap at the first protected service.
 The option requires v5 and cannot be repeated. Benchmark mode is unchanged.
 See the [B3b receiver rules](ternary-vm-v5-string-array-identity-compiler.md#d7e-4b3b-captured-receivers)
-for nested mutation. HIA slice and concatenation remain deferred.
+for nested mutation. The identity profile also accepts string-array TIR `mem.slice` and `mem.concat` through selectors 3693 and 3694.

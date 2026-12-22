@@ -94,10 +94,6 @@ public static class TernaryVmBackend
             throw new NotSupportedException("mem.snapshot requires managed expanded v5.");
         if (enableStringArrayIdentities && !enableStringArrays)
             throw new ArgumentException("Array identities require expanded string arrays.");
-        // B1 deliberately excludes operations whose identity ABI is not yet wired.
-        if (enableStringArrayIdentities && validated.Program.Blocks.Values.SelectMany(b => b.Instructions)
-            .Any(op => op is BufferSliceOp or BufferConcatOp))
-            throw new NotSupportedException("Array identity profile does not yet support buffer slice or concat.");
         if (!expandedV5 || !enableAdaptivePush) TirValidator.RejectAdaptivePush(validated);
         if (!expandedV5 || !enableStringArrayBulkMutation) TirValidator.RejectBulkMutation(validated);
         if (enableStringArrayBulkMutation && !enableStringArrays)
@@ -982,11 +978,11 @@ public static class TernaryVmBackend
                         break;
                     case BufferSliceOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Start, 2); LoadRaw(a.Count, 3);
-                        CompactCall(3673); // Fresh parent; guest retains child edges.
+                        CompactCall(enableStringArrayIdentities ? 3693 : 3673); // Fresh parent; guest retains child edges.
                         break;
                     case BufferConcatOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
                         LoadRaw(a.Left, 0); LoadRaw(a.Right, 2);
-                        CompactCall(3674); // Fresh parent, including self-concat.
+                        CompactCall(enableStringArrayIdentities ? 3694 : 3674); // Fresh parent, including self-concat.
                         break;
                     case LengthOp a:
                         if (expandedV5 && IsStringArray(types[a.Buffer]))

@@ -185,4 +185,30 @@ public sealed partial class ExpandedVmHeap
         return deep ? DeepCopyManagedStringArray(id.Storage, out result, identity: true) :
             BuildStorage(Project(id.Storage, id.Storage.Length), out _, out result, newIdentity: true);
     }
+
+    internal TernaryVmTrap? SliceArrayIdentity(TritNumber reference, long start, long count, out TritNumber result)
+    {
+        result = Zero;
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (start < 0 || count < 0 || start > a.Length || count > a.Length - start)
+            return TernaryVmTrap.IndexOutOfBounds;
+        var span = CopySpan(a, (int)start, (int)count);
+        return BuildStorage(new(span.Length, span.Length, false, NonzeroCopySpan(span, 0)),
+            out _, out result, newIdentity: true);
+    }
+
+    internal TernaryVmTrap? ConcatArrayIdentities(TritNumber left, TritNumber right, out TritNumber result)
+    {
+        result = Zero;
+        if (DescribeIdentity(left, out var first) is { } leftFault) return leftFault;
+        if (DescribeIdentity(right, out var second) is { } rightFault) return rightFault;
+        var a = first.Storage;
+        var b = second.Storage;
+        long total = (long)a.Length + b.Length;
+        if (total > MaximumManagedStringArrayCapacity) return TernaryVmTrap.MemoryLimitExceeded;
+        // Both spans contribute edges, even for self-concat or a shared backing.
+        var slots = NonzeroCopySlots(CopySpan(a, 0, a.Length), CopySpan(b, 0, b.Length));
+        return BuildStorage(new((int)total, (int)total, false, slots), out _, out result, newIdentity: true);
+    }
 }

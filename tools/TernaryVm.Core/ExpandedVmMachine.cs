@@ -741,6 +741,24 @@ public sealed class ExpandedVmMachine
                 }
                 registers[0] = identitySnapshot;
                 break;
+            case 3693 when enableStringArrayIdentities: // HIASLICE
+                if (Heap.SliceArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    TernaryVmInteger.ToInt64(registers[3]), out var slicedIdentity) is { } identitySliceFault)
+                {
+                    Fail(identitySliceFault);
+                    return;
+                }
+                registers[0] = slicedIdentity;
+                break;
+            case 3694 when enableStringArrayIdentities: // HIACAT
+                if (Heap.ConcatArrayIdentities(registers[0], registers[2],
+                    out var joinedIdentity) is { } identityConcatFault)
+                {
+                    Fail(identityConcatFault);
+                    return;
+                }
+                registers[0] = joinedIdentity;
+                break;
             case load:
             case store:
                 if (!Heap.TryGetLiveHandle(registers[0], out var block, out int length))
