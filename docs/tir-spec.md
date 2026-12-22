@@ -134,6 +134,15 @@ Host string identities are private and have no source-level comparison.
 The expanded VM uses its existing protected heap limits and transactional
 deep-copy service. See [target support](targets.md#string-array-copies).
 
+### Experimental managed string-array snapshots (D7E-4B2)
+
+`%b: buf<string> = mem.snapshot %a` requires a matching `buf<string>`.
+The result is independent, with the same length, capacity and policy.
+The operation borrows the source and consumes one TIR step. It is an
+eager shallow copy in the interpreter, NativeAOT and legacy expanded
+string-array profile; the identity-enabled expanded VM initially shares
+backing through a separate identity. See the [compiler contract](ternary-vm-v5-string-array-identity-compiler.md).
+
 ### Experimental typed string-array bulk mutation
 
 C4J-D7C-2B-2C1 adds `mem.push.many %destination,%incoming,policy`

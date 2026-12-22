@@ -121,7 +121,7 @@ public static class NativeAotBackend
                     if (parameter.Type.Kind != "buf") inlineValues.Add(parameter.Name);
                 foreach (var op in block.Instructions)
                 {
-                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp)
+                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp)
                         continue;
                     if (op is Select3Op selection && selection.ResultType.Kind == "buf") continue;
                     inlineValues.Add(op.Dest);
@@ -147,7 +147,7 @@ public static class NativeAotBackend
                 }
                 foreach(var op in block.Instructions)
                 {
-                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) continue;
+                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) continue;
                     if(op is Select3Op sel && sel.ResultType.Kind=="buf") continue;
                     TirType? t=op switch {
                         ConstOp a=>a.Value.Type, AddOp a=>a.ResultType, SubOp a=>a.ResultType,
@@ -206,6 +206,7 @@ public static class NativeAotBackend
         private string Instruction(TirInstruction op)=>op switch
         {
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
+            BufferSnapshotOp a=>$"memory.Copy({V(a.Buffer)})",
             BufferDeepCopyOp a=>$"memory.DeepCopy({V(a.Buffer)})",
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",

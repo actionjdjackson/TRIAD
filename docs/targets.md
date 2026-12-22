@@ -160,6 +160,10 @@ The interpreter and NativeAOT C# emitter support `mem.deepcopy` on
 string arrays. It uses HSACOPY (3672) for shallow copies and HSADEEPCOPY
 (3675) for deep copies. Neither operation needs the bulk mutation option.
 Legacy VM, RV32I, R2R and native REBEL-6 reject managed deep copies.
+The [D7E-4B2 identity profile](ternary-vm-v5-string-array-identity-compiler.md)
+adds `mem.snapshot` (HIASNAPSHOT 3690, with an eager HSACOPY fallback).
+The interpreter and NativeAOT also implement this operation eagerly;
+pre-expanded VM, RV32I/R2R and native REBEL6 reject it.
 
 ### RV32I array storage
 

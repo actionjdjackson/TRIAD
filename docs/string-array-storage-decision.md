@@ -1,5 +1,7 @@
 # D7E-3 storage decision
 
+For subsequent guest and source compilation integration, see [D7E-4B2](ternary-vm-v5-string-array-identity-compiler.md). This document records the D7E-3 heap-only checkpoint.
+
 The [D7E-2 model](string-array-ownership-model.md) distinguishes an alias
 from a snapshot. The existing heap has one count per parent. Retaining a
 second name for the same parent keeps it alive but does not allocate another

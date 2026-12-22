@@ -51,6 +51,15 @@ public static partial class TriadCompiler
         return new Compiler(text, source) { AdaptivePush = true, StringArrayBulkMutation = enableStringArrayBulkMutation }.Compile(moduleResolver);
     }
 
+    // Opt-in source semantics for named string-array bindings only.
+    // Other array types and interprocedural boundaries retain value copies.
+    public static Compilation CompileWithStringArrayIdentities(string text, string source = "<input>",
+        Func<string,string>? moduleResolver = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new Compiler(text, source) { StringArrayIdentities = true }.Compile(moduleResolver);
+    }
+
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
     private static bool IsTextLiteral(Token token)=>token.Text.Length>0&&token.Text[0] is '\'' or '"';
     private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
@@ -74,6 +83,7 @@ public static partial class TriadCompiler
         internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
         internal bool AdaptivePush { get; init; }
         internal bool StringArrayBulkMutation { get; init; }
+        internal bool StringArrayIdentities { get; init; }
         private readonly string source;
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
@@ -99,7 +109,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=startLine,column=startColumn;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|::=|:=|->|<=|>=|==|!=|&&|\|\||\.\.\.|\.\.<|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|::=|:=|~=|->|<=|>=|==|!=|&&|\|\||\.\.\.|\.\.<|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 if(text[i] is '\'' or '"')
@@ -235,7 +245,7 @@ public static partial class TriadCompiler
             else if(Match("let")||Match("var"))
             {
                 bool mutable=at.Text=="var";string name=Name().Text;Expect(":");var type=Type(out var nominal);
-                var update=Current.Text is ":=" or "::="?Take():Expect("=");var value=Expression();EndStatement(header);
+                var update=Current.Text is ":=" or "::=" or "~="?Take():Expect("=");var value=Expression();EndStatement(header);
                 result=new(at,name,type,mutable,value,Update:update.Text=="="?null:update.Text,Nominal:nominal);
             }
             else if(Match("if")||Match("while"))
@@ -269,7 +279,7 @@ public static partial class TriadCompiler
                     Statement? initializer=null,step=null;
                     if(!Match(";"))
                     {
-                        if(Current.Text is not ("let" or "var") && tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("=" or ":=" or "::=" or "."))
+                        if(Current.Text is not ("let" or "var") && tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("=" or ":=" or "::=" or "~=" or "."))
                             throw Error(Current,"Counted for initializer requires a declaration or assignment.");
                         initializer=ParseStatement(header:true);
                         if(initializer.Destination is not null&&initializer.Update!="=")throw Error(initializer.At,"Counted for initializer requires assignment.");
@@ -277,7 +287,7 @@ public static partial class TriadCompiler
                     Expr condition=Current.Text==";"?new(at with {Text="true"}):Expression();Expect(";");
                     if(Current.Text!=")")
                     {
-                        if(tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("." or "=" or ":=" or "::=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--"))
+                        if(tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("." or "=" or ":=" or "::=" or "~=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--"))
                             throw Error(Current,"Counted for update requires assignment or increment/decrement.");
                         step=ParseStatement(header:true,updateClause:true);
                         if(step.Update is null)throw Error(step.At,"Counted for update requires assignment or increment/decrement.");
@@ -303,8 +313,8 @@ public static partial class TriadCompiler
             else if(Current.Text is not ("<eof>" or "return") && tokens[Math.Min(position+1,tokens.Count-1)].Text is "." or "[" or "(")
             {
                 var destination=Expression();
-                if(Current.Text is ":=" or "::=")
-                    throw Error(Current,"Explicit copy assignment currently requires a named binding; indexed and member destinations are deferred.");
+                if(Current.Text is ":=" or "::=" or "~=")
+                    throw Error(Current,"Explicit copy/snapshot assignment currently requires a named binding; indexed and member destinations are deferred.");
                 if(Current.Text is "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--")
                 {
                     var update=Take();
@@ -331,13 +341,15 @@ public static partial class TriadCompiler
                     value=new(new(update.Text=="++"?"+":"-",update.Line,update.Column),new(name),new(new("1",update.Line,update.Column)));
                 else
                 {
-                    if(update.Text is not ("=" or ":=" or "::=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^="))
+                    if(update.Text is not ("=" or ":=" or "::=" or "~=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^="))
                         throw Error(update,"Expected assignment, compound assignment, or statement increment/decrement.");
                     value=Expression();
-                    if(update.Text is not ("=" or ":=" or "::="))value=new(new(update.Text[..^1],update.Line,update.Column),new(name),value);
+                    if(update.Text is not ("=" or ":=" or "::=" or "~="))value=new(new(update.Text[..^1],update.Line,update.Column),new(name),value);
                 }
                 if(!updateClause)EndStatement(header);result=new(at,name.Text,Value:value,Update:update.Text);
             }
+            if(result.Update=="~=" && !StringArrayIdentities)
+                throw Error(at,"Snapshot assignment requires the experimental string-array identity source profile.");
             depth--;return result;
         }
         private static int Precedence(string op)=>op switch
@@ -893,6 +905,8 @@ public static partial class TriadCompiler
             if(!binding.Mutable)throw Error(statement.At,$"Variable '{statement.Name}' is immutable; declare it with 'var'.");
             if(statement.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(statement.At,"Statement increment/decrement requires a mutable ti<N> variable.");
             var value=Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
+            if(statement.Update=="~=" && (!StringArrayIdentities || binding.Type!=TirType.Buffer(TirType.String)))
+                throw Error(statement.At,"Snapshot assignment requires the experimental string-array identity source profile.");
             return statement.Update is ":=" or "::="?ExplicitCopy(value,statement.At,statement.Update=="::="):value;
         }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
@@ -966,7 +980,7 @@ public static partial class TriadCompiler
                         var initialBound=Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal,expectedConstraint:s.Constraint);
                         if(s.Update is ":=" or "::=")initialBound=ExplicitCopy(initialBound,s.At,s.Update=="::=");
                         string initial=Value(initialBound,env,ref active);
-                        initial=CopyAtBoundary(initialBound,initial,active);
+                        initial=BindArrayLocal(initialBound,initial,active,env,s.Mutable,s.Update);
                         env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal,s.Constraint??initialBound.Constraint));current=active;break;
                     case "break":case "continue":
                         if(loopContext is null)throw Error(s.At,$"{s.At.Text} requires an enclosing loop in this function.");
@@ -1070,7 +1084,7 @@ public static partial class TriadCompiler
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];
                         string assigned=Value(assignment,env,ref active);
-                        assigned=CopyAtBoundary(assignment,assigned,active);
+                        assigned=BindArrayLocal(assignment,assigned,active,env,binding.Mutable,s.Update);
                         env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }
             }

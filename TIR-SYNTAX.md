@@ -199,6 +199,9 @@ native emission are not yet supported.
 `mem.copy %buffer`, `mem.concat %left, %right`, and
 `mem.slice %buffer, %start, %count` produce a new typed `buf<T>` result. The
 buffer element types must match exactly; slice start/count must be integers.
+The experimental `%b: buf<string> = mem.snapshot %a` creates an independent
+string-array value, with eager fallback or lazy backing sharing depending on
+the [target profile](docs/ternary-vm-v5-string-array-identity-compiler.md).
 `print %value` has no result and accepts a scalar or buffer. See
 [copying and output contracts](MEMORY.md#copy-concatenate-slice-and-print).
 

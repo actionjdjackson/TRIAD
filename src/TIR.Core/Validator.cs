@@ -60,7 +60,7 @@ public static class TirValidator
                 {
                     FloatConstOp a=>a.ResultType,FloatSpecialOp a=>a.ResultType,FloatBinaryOp a=>a.ResultType,
                     FloatConvertOp a=>a.ResultType,FloatCompareOp or FloatClassOp=>TirType.Bool,
-                    BufferCopyOp a=>a.ResultType,BufferDeepCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
+                    BufferCopyOp a=>a.ResultType,BufferSnapshotOp a=>a.ResultType,BufferDeepCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
                     TextConcatOp or TextFormatOp or TextSliceOp or TextCopyOp=>TirType.String,TextCountOp a=>a.ResultType,
                     TextAtOp=>TirType.Char,TextCompareOp=>TirType.Trit,
                     TextConstOp c=>c.Value.Type,
@@ -219,6 +219,10 @@ public static class TirValidator
                     case PrintOp a:Use(a.Value,i);break;
                     case BufferCopyOp a:
                         if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType)Fail("TypeMismatch","mem.copy requires a matching buffer type.");
+                        break;
+                    case BufferSnapshotOp a:
+                        if(a.ResultType!=TirType.Buffer(TirType.String)||Use(a.Buffer,i)!=a.ResultType)
+                            Fail("TypeMismatch","mem.snapshot requires a buf<string> operand and result.");
                         break;
                     case BufferDeepCopyOp a:
                         if(a.ResultType!=TirType.Buffer(TirType.String)||Use(a.Buffer,i)!=a.ResultType)

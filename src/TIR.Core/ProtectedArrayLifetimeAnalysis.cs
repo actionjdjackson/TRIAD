@@ -23,7 +23,7 @@ public static class ProtectedArrayLifetimeAnalysis
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is not (AllocOp or CapacityAllocOp or BufferCopyOp or BufferDeepCopyOp)) continue;
+                if (op is not (AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp)) continue;
                 string name = op.Dest!;
                 var element = ownership.Values[name].ReferenceType!.ElementType!;
                 int? release = null;
@@ -43,7 +43,7 @@ public static class ProtectedArrayLifetimeAnalysis
                     {
                         if (!OwnershipAnalysis.Uses(block.Instructions[j]).Contains(name)) continue;
                         // Only operations known not to publish the handle are allowed.
-                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PushAdaptiveOp or ReserveOp or PopOp or BufferCopyOp))
+                        if (block.Instructions[j] is not (LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PushAdaptiveOp or ReserveOp or PopOp or BufferCopyOp or BufferSnapshotOp))
                         { reason = "unproven-use"; break; }
                         if (life.Instructions[j].LastUses.Contains(name)) last = j;
                     }
@@ -64,7 +64,7 @@ public static class ProtectedArrayLifetimeAnalysis
                         .Select((instruction, index) => (Block: b.Key, Index: index, Op: instruction)))
                         .Where(u => OwnershipAnalysis.Uses(u.Op).Contains(name)).ToArray();
                     if (uses.Any(u => u.Op is ReserveOp or PushAdaptiveOp) && uses.All(u => u.Op is
-                        LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PushAdaptiveOp or ReserveOp or PopOp or BufferCopyOp))
+                        LengthOp or CapacityOp or LoadOp or StoreOp or PushInPlaceOp or PushAdaptiveOp or ReserveOp or PopOp or BufferCopyOp or BufferSnapshotOp))
                     {
                         var last = uses.Where(u => ownership.Blocks[u.Block].Instructions[u.Index].LastUses.Contains(name)).ToArray();
                         if (last.Length == 1)

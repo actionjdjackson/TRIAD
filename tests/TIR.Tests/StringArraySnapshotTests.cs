@@ -1,0 +1,91 @@
+using System.Numerics;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Triad.Language;
+using Triad.Tir;
+using Triad.Tir.Text;
+
+namespace Tir.Tests;
+
+[TestClass]
+public sealed class StringArraySnapshotTests
+{
+    [TestMethod]
+    public void SnapshotTirIsFreshAndEagerOracleKeepsItsValue()
+    {
+        var p = TirParser.ParseAndValidate("""
+            func @f() -> ti<12> {
+            entry:
+                %one: ti<12> = const 1
+                %zero: ti<12> = const 0
+                %a: buf<string> = mem.alloc %one
+                %s: string = text.const "ABC"
+                mem.store %a,%zero,%s
+                %b: buf<string> = mem.snapshot %a
+                %empty: string = text.const ""
+                mem.store %a,%zero,%empty
+                %x: string = mem.load %b,%zero
+                %n: ti<12> = text.count %x
+                ret %n
+            }
+            """);
+        var op = p.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<BufferSnapshotOp>().Single();
+        var report = OwnershipAnalysis.Analyze(p);
+        Assert.AreEqual(ReferenceOrigin.FreshAllocation, report.Values[op.Dest!].Origin);
+        Assert.AreEqual(new BigInteger(3), new TirInterpreter().Run(p).Number);
+        StringAssert.Contains(NativeAotBackend.EmitCSharp(p), "memory.Copy(");
+        Assert.ThrowsExactly<NotSupportedException>(() => NativeRebel6Backend.Emit(p));
+    }
+
+    [TestMethod]
+    public void SnapshotRejectsPrimitiveAndMismatchedOperands()
+    {
+        foreach (string type in new[] { "buf<ti<12>>", "buf<string>" })
+        {
+            string tir = $"func @f() -> void {{entry: %n: ti<12> = const 1 %a: buf<ti<12>> = mem.alloc %n %b: {type} = mem.snapshot %a ret}}";
+            Assert.ThrowsExactly<TirValidationException>(() => TirParser.ParseAndValidate(tir));
+        }
+    }
+
+    [TestMethod]
+    public void IterationStillCapturesAnIndependentValue()
+    {
+        var p = TriadCompiler.CompileWithStringArrayIdentities("""
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                var b: [string] = a;
+                var seen: bool = true;
+                for item in a {
+                    b[1] = "D";
+                    seen = seen && item != "D";
+                }
+                return seen && a[1] == "D";
+            }
+            """).Validated;
+        Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p).Number);
+    }
+
+    [TestMethod]
+    public void SourceProfileIsOptInAndRestrictedToNamedStringArrayDestinations()
+    {
+        Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile("""
+            var a: [string] = ["A"];
+            var b: [string] ~= a;
+            return b[0] == "A";
+            """));
+        foreach (string program in new[] {
+            "var a: [ti<12>] = [1]; var b: [ti<12>] ~= a; return b[0];",
+            "var a: [string] = [\"A\"]; let b: [string] = a; b ~= a; return true;",
+            "var a: [string] = [\"A\"]; a[0] ~= \"B\"; return true;",
+            "var a: [string] = [\"A\"]; var b: [string] = a; a[0] = b.pop(); return true;"
+        })
+            Assert.ThrowsExactly<TriadException>(() => TriadCompiler.CompileWithStringArrayIdentities(program));
+        var plain = TriadCompiler.Compile("""
+            var a: [string] = ["A"];
+            var b: [string] = a;
+            b[0] = "B";
+            return a[0] == "A";
+            """);
+        Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(plain.Validated).Number);
+        Assert.IsFalse(plain.TirText.Contains("mem.snapshot", StringComparison.Ordinal));
+    }
+}

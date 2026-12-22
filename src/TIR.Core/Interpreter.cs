@@ -101,6 +101,7 @@ public sealed class TirInterpreter
                     FloatClassOp a=>FloatExecution.Classify(a.Class,values[a.Operand].Scalar.Float!),
                     FloatConvertOp a=>FloatExecution.Convert(a,values[a.Operand].Scalar),
                     BufferCopyOp a=>memory.Copy(values[a.Buffer]),
+                    BufferSnapshotOp a=>memory.Copy(values[a.Buffer]), // eager reference semantics
                     BufferDeepCopyOp a=>memory.DeepCopy(values[a.Buffer]),
                     BufferConcatOp a=>memory.Concat(values[a.Left],values[a.Right]),
                     BufferSliceOp a=>memory.Slice(values[a.Buffer],values[a.Start].Number,values[a.Count].Number),

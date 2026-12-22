@@ -90,6 +90,26 @@ public static partial class TriadCompiler
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
         private string CopyAtBoundary(Bound expression,string value,Block current)=>
             expression.Operation is "array-copy" or "array-deep-copy"?value:CopyIfArray(expression.Type,value,current);
+        // Same-SSA mutable aliases need no additional VM home. If control flow
+        // forwards an alias into a distinct home, normal HREF ownership handles it.
+        // Do not treat temporary expression results or interprocedural boundaries
+        // as named source bindings.
+        private string BindArrayLocal(Bound expression,string value,Block current,
+            Dictionary<string,Binding> env,bool mutable,string? update)
+        {
+            bool identity=StringArrayIdentities && expression.Type==TirType.Buffer(TirType.String);
+            if(update=="~=")
+            {
+                if(!identity)throw Error(expression.At,"Snapshot assignment requires the experimental string-array identity source profile.");
+                return Emit(current,expression.Type,$"mem.snapshot {value}");
+            }
+            if(identity && (update is null or "=") && expression.Operation=="name")
+            {
+                if(mutable && env[expression.Name!].Mutable)return value;
+                return Emit(current,expression.Type,$"mem.snapshot {value}");
+            }
+            return CopyAtBoundary(expression,value,current);
+        }
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
@@ -111,6 +131,10 @@ public static partial class TriadCompiler
             Dictionary<string,Binding> env,Block current)
         {
             if(capturedStringArrayDepth==0||binding.Type.ElementType!=TirType.String)return binding.Value;
+            // The old capture rule rebinds just one name. That would split an
+            // intentional alias. Defer this evaluation-order corner to B3.
+            if(StringArrayIdentities)
+                throw Error(Current,"Nested string-array mutation during index evaluation is deferred in the identity profile.");
             // Preserve capacity/fixed policy as well as live contents; the
             // protected shallow copy retains each child edge independently.
             string copy=Emit(current,binding.Type,$"mem.copy {binding.Value}");
@@ -184,12 +208,13 @@ public static partial class TriadCompiler
             // this mutation, so a.push(a.pop) removes and then re-appends its last item.
             string? argument=e.Right is null?null:Value(e.Right,env,ref current);
             var binding=env[e.Name!];string source=binding.Value;
+            bool identity=StringArrayIdentities && binding.Type.ElementType==TirType.String;
             if(e.Operation=="array-push")
             {
                 var argumentType=e.Right!.Type;
-                if(StringArrayBulkMutation && binding.Type.ElementType==TirType.String && argumentType==binding.Type)
+                if((StringArrayBulkMutation || identity) && binding.Type.ElementType==TirType.String && argumentType==binding.Type)
                 {
-                    int bulkPolicy=AdaptivePush?-1:GrowthPolicy switch
+                    int bulkPolicy=AdaptivePush || identity?-1:GrowthPolicy switch
                     {
                         ArrayGrowthPolicy.ThreeHalves=>1,
                         ArrayGrowthPolicy.Double=>2,
@@ -200,7 +225,7 @@ public static partial class TriadCompiler
                     Effect(current,$"mem.push.many {source}, {argument}, {bulkPolicy}");
                     return source;
                 }
-                if(AdaptivePush && (argumentType is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String))
+                if((AdaptivePush || identity) && (argumentType is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String))
                 {
                     source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
                     Effect(current,$"mem.push.adaptive {source}, {argument}");
@@ -221,12 +246,12 @@ public static partial class TriadCompiler
                 env[e.Name!]=binding with {Value=combined};return combined;
             }
             if(e.Operation=="array-pop" && ((GrowthPolicy is not null && (e.Type.Kind=="ti" || ProtectedFloatOrChar(e.Type) || e.Type==TirType.String)) ||
-                (AdaptivePush && (e.Type is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(e.Type) || e.Type==TirType.String))))
+                ((AdaptivePush || identity) && (e.Type is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(e.Type) || e.Type==TirType.String))))
             {
                 source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
                 return Emit(current,e.Type,$"mem.pop {source}");
             }
-            if(StringArrayBulkMutation && e.Operation=="array-pop-many" && binding.Type.ElementType==TirType.String)
+            if((StringArrayBulkMutation || identity) && e.Operation=="array-pop-many" && binding.Type.ElementType==TirType.String)
             {
                 string bulkCount=e.Right!.Type==CountType?argument!:Emit(current,CountType,$"tconvert.checked {argument}");
                 source=DetachCapturedStringReceiver(e.Name!,binding,env,current);

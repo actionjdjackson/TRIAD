@@ -204,6 +204,7 @@ public sealed record FloatConvertOp(string Dest,TirType ResultType,FloatConversi
 
 // Copying operations allocate fresh buffers; none mutates an input buffer.
 public sealed record BufferCopyOp(string Dest,TirType ResultType,string Buffer) : TirInstruction(Dest);
+public sealed record BufferSnapshotOp(string Dest,TirType ResultType,string Buffer) : TirInstruction(Dest);
 public sealed record BufferDeepCopyOp(string Dest,TirType ResultType,string Buffer) : TirInstruction(Dest);
 public sealed record BufferConcatOp(string Dest,TirType ResultType,string Left,string Right) : TirInstruction(Dest);
 public sealed record BufferSliceOp(string Dest,TirType ResultType,string Buffer,string Start,string Count) : TirInstruction(Dest);

@@ -1025,3 +1025,10 @@ cap is a conservative staging constraint, not a permanent loader policy.
 ### M1D-E3 opt-in execution subset
 
 The [v5 execution contract](ternary-vm-v5-execution-proposal.md) describes the separate ExpandedVmMachine API, unified frame budget and configurable stack bounds. It supports instruction fetch, load-immediate, direct branches, halt and checked raw LD/ST. Guest loads may read installed image words. ADJSP grows or shrinks the demand-zero stack. LDSP/STSP and raw LD/ST share active stack words. The protected heap shares the machine frame pool internally. SYS 13 selectors 3646 and 3647 allocate and release protected blocks. Selectors 3648 and 3649 read and write a word through a live handle. Selector 3651 reserves capacity for a protected scalar array while preserving the handle. Selector 3650 remains invalid. Raw heap access remains denied. Legacy execution still rejects v5.
+
+### M1D D7E-4 experimental identity services
+
+See the [D7E-3 heap design](string-array-storage-decision.md) and
+[D7E-4B2 compiler profile](ternary-vm-v5-string-array-identity-compiler.md).
+This profile uses SYS 13 selectors 3680–3692 and HREF 3663 for string-array
+identities, retaining the existing SA profile as an eager control.

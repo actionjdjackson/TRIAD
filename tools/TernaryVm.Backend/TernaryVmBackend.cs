@@ -90,6 +90,8 @@ public static class TernaryVmBackend
     public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        if ((!expandedV5 || !enableStringArrays) && validated.Program.Blocks.Values.SelectMany(b => b.Instructions).Any(op => op is BufferSnapshotOp))
+            throw new NotSupportedException("mem.snapshot requires managed expanded v5.");
         if (enableStringArrayIdentities && !enableStringArrays)
             throw new ArgumentException("Array identities require expanded string arrays.");
         // B1 deliberately excludes operations whose identity ABI is not yet wired.
@@ -171,7 +173,7 @@ public static class TernaryVmBackend
                         PopOp a => a.ResultType,
                         PopManyOp a when enableStringArrayBulkMutation => a.ResultType,
                         CapacityAllocOp a => a.ResultType, CapacityOp a => a.ResultType,
-                        AllocOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                        AllocOp a => a.ResultType, BufferSnapshotOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                         BufferDeepCopyOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                         BufferConcatOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                         BufferSliceOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
@@ -182,7 +184,7 @@ public static class TernaryVmBackend
                     bool boundedWide = type == TirType.Ti(40) && (op is LengthOp or CapacityOp or ConvertOp or TextCountOp ||
                         enableStringArrays && op is SubOp ||
                         op is ConstOp c && BigInteger.Abs(c.Value.Number) <= MaximumTirBudget);
-                    bool bufferResult = (op is AllocOp or CapacityAllocOp or BufferCopyOp) && Buffer(type) ||
+                    bool bufferResult = (op is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp) && Buffer(type) ||
                         op is (Select3Op or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PopManyOp) && enableStringArrays && IsStringArray(type);
                     if (!Value(type) && !boundedWide && !bufferResult)
                         throw new NotSupportedException($"Expanded v5 does not support {type}.");
@@ -237,7 +239,7 @@ public static class TernaryVmBackend
                     PopOp a when expandedV5 => a.ResultType,
                     PopManyOp a when expandedV5 && enableStringArrayBulkMutation => a.ResultType,
                     CapacityOp a when expandedV5 => a.ResultType,
-                    BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                    BufferSnapshotOp a => a.ResultType, BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
                     BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                     BufferConcatOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                     BufferSliceOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
@@ -972,6 +974,9 @@ public static class TernaryVmBackend
                         break;
                     case AllocOp a: Allocate(a); break;
                     case BufferCopyOp a: CopyBuffer(a); break;
+                    case BufferSnapshotOp a:
+                        LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3690 : 3672);
+                        break;
                     case BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
                         LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3689 : 3675);
                         break;
@@ -1320,7 +1325,7 @@ public static class TernaryVmBackend
                         // Construction, managed load and transferred pop return
                         // an owner. Select3 borrows, so retain before replacement.
                         bool supportedOrigin = IsStringArray(types[dest])
-                            ? instruction is AllocOp or CapacityAllocOp or BufferCopyOp or BufferDeepCopyOp or BufferSliceOp or BufferConcatOp or PopManyOp or Select3Op
+                            ? instruction is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferSliceOp or BufferConcatOp or PopManyOp or Select3Op
                             : instruction is TextConcatOp or TextSliceOp or TextCopyOp or Select3Op or LoadOp or PopOp;
                         if (!supportedOrigin)
                             throw new NotSupportedException("Unsupported expanded managed ownership origin.");

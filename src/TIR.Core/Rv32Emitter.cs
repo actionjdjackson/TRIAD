@@ -22,6 +22,8 @@ internal static class Rv32Emitter
         var program=validated.Program;
         TirValidator.RejectAdaptivePush(validated);
         TirValidator.RejectBulkMutation(validated);
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is BufferSnapshotOp)))
+            throw new NotSupportedException("mem.snapshot requires the interpreter, NativeAOT or managed expanded v5.");
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is BufferDeepCopyOp)))
             throw new NotSupportedException("mem.deepcopy requires the interpreter, NativeAOT or managed expanded v5.");
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))

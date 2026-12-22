@@ -1,5 +1,8 @@
 # D7E-2 — Proposed ownership rules for named string arrays
 
+For the opt-in source implementation of these rules, see [D7E-4B2](ternary-vm-v5-string-array-identity-compiler.md).
+The following describes the original standalone experiment.
+
 This standalone experiment follows [D7E-1](ternary-vm-v5-managed-string-array-last-use.md).
 The [current compiler](arrays.md) still copies ordinary array assignments.
 The CLI rejects `~` today. This proposal uses `~=` for a snapshot and

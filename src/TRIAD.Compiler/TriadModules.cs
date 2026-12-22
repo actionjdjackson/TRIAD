@@ -96,7 +96,7 @@ public static partial class TriadCompiler
                         {throw module.Error(declaration,$"Cannot load module '{imported}': {error.Message}");}
                         if(text is null)throw module.Error(declaration,$"Cannot load module '{imported}'.");
                         string moduleSource=Path.Combine(Path.GetDirectoryName(source)??"",imported+".triad");
-                        dependency=new Compiler(text,moduleSource);loaded.Add(imported,dependency);
+                        dependency=new Compiler(text,moduleSource) { StringArrayIdentities = StringArrayIdentities };loaded.Add(imported,dependency);
                         Visit(imported,dependency,depth+1);
                     }
                     if(module.imports.ContainsKey(imported))
