@@ -5,7 +5,7 @@ namespace Triad.TernaryVm;
 public sealed partial class ExpandedVmHeap
 {
     private bool Exclusive(ArrayIdentity id) =>
-        Read(id.Storage.Handle, 0).Equals(ExpandedVmOwnershipWord.Initial);
+        IsExclusiveIdentityBacking(id.Storage.Handle);
 
     // All aliases observe one publication. The old backing retains at least
     // one other identity, so dropping this link cannot release any children.
@@ -19,8 +19,7 @@ public sealed partial class ExpandedVmHeap
             throw new InvalidOperationException("Cannot detach exclusive storage.");
         if (BuildStorage(replacement, out var next, out result, newIdentity: suffix is not null,
             suffix: suffix, popped: popped) is { } failure) return failure;
-        Write(id.Handle, 1, next.Pack());
-        Write(old, 0, drop.Word!);
+        PublishDetachedBacking(id.Handle, old, next, drop.Word!);
         return null;
     }
 

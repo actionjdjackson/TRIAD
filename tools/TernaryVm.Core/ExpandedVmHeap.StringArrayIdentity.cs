@@ -6,19 +6,14 @@ public sealed partial class ExpandedVmHeap
 {
     // D7E-3, heap only. These sets certify allocation kinds, never counts
     // or links. Neither kind is accepted by the legacy array services.
-    private const int IdentityWords = 2;
-    private HashSet<ExpandedVmHandle>? arrayIdentities, identityStorage;
     private readonly record struct ArrayIdentity(ExpandedVmHandle Handle, StringArrayDescriptor Storage);
 
     private TernaryVmTrap? DescribeIdentity(TritNumber reference, out ArrayIdentity identity)
     {
         identity = default;
         if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
-        if (!TryGetLiveHandle(reference, out var handle, out int words)) return TernaryVmTrap.MemoryBounds;
-        if (arrayIdentities?.Contains(handle) != true) return TernaryVmTrap.BufferTypeMismatch;
-        if (words != IdentityWords || !ExpandedVmOwnershipWord.IsLiveCount(Read(handle, 0)))
-            return TernaryVmTrap.InvalidEncoding;
-        if (DescribeManagedStringArray(Read(handle, 1), out var storage, backing: true) is { } bad) return bad;
+        if (DescribeIdentityLink(reference, out var handle, out var backing) is { } fault) return fault;
+        if (DescribeManagedStringArray(backing, out var storage, backing: true) is { } bad) return bad;
         identity = new(handle, storage);
         return null;
     }
@@ -29,10 +24,9 @@ public sealed partial class ExpandedVmHeap
         var counts = new Dictionary<ExpandedVmHandle, int>();
         foreach (var id in arrayIdentities ?? [])
         {
-            if (IsManagedString(id) || IsManagedStringArray(id) || identityStorage?.Contains(id) == true ||
-                DescribeIdentity(id.Pack(), out var owner) is not null)
+            if (IsManagedString(id) || IsManagedStringArray(id) || identityStorage?.ContainsKey(id) == true ||
+                DescribeAnyIdentity(id.Pack(), out _, out var storage) is not null)
                 throw new InvalidOperationException("Invalid protected array identity.");
-            var storage = owner.Storage.Handle;
             counts[storage] = counts.GetValueOrDefault(storage) + 1;
         }
         if (counts.Count != (identityStorage?.Count ?? 0) || counts.Any(pair =>
@@ -40,28 +34,26 @@ public sealed partial class ExpandedVmHeap
             throw new InvalidOperationException("Backing counts disagree with live array identities.");
     }
 
-    private TritNumber PublishIdentity(int start, ExpandedVmHandle storage)
-    {
-        if (!TryAllocate(IdentityWords, out var handle) || handles.Resolve(handle, 0) != start)
-            throw new InvalidOperationException("Identity allocation diverged from preflight.");
-        Write(handle, 0, ExpandedVmOwnershipWord.Initial);
-        Write(handle, 1, storage.Pack());
-        (arrayIdentities ??= new()).Add(handle);
-        return handle.Pack();
-    }
-
     // Aliases retain this identity only. Final release must first validate
     // and discharge the backing obligation, including any last child edges.
     internal TernaryVmTrap? ArrayIdentityReference(TritNumber reference, long operation)
     {
         if (operation is < -1 or > 1) return TernaryVmTrap.InvalidSystemCall;
-        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
-        if (ExpandedVmOwnershipWord.Plan(Read(id.Handle, 0), operation, out var plan) is { } fault) return fault;
-        if (plan.Action == ExpandedVmOwnershipAction.Write) Write(id.Handle, 0, plan.Word!);
+        if (DescribeAnyIdentity(reference, out var id, out var storage) is { } bad) return bad;
+        if (ExpandedVmOwnershipWord.Plan(Read(id, 0), operation, out var plan) is { } fault) return fault;
+        if (plan.Action == ExpandedVmOwnershipAction.Write) Write(id, 0, plan.Word!);
         if (plan.Action == ExpandedVmOwnershipAction.Reclaim)
         {
-            if (ManagedStringArrayReference(id.Storage, -1) is { } failure) return failure;
-            ReleaseExtent(id.Handle);
+            if (IsIdentityBacking(storage, IdentityBackingKind.Primitive))
+            {
+                if (ReleasePrimitiveBacking(storage) is { } failure) return failure;
+            }
+            else
+            {
+                if (DescribeManagedStringArray(storage.Pack(), out var descriptor, backing: true) is { } invalid) return invalid;
+                if (ManagedStringArrayReference(descriptor, -1) is { } failure) return failure;
+            }
+            ReleaseExtent(id);
         }
         return null;
     }
@@ -70,16 +62,7 @@ public sealed partial class ExpandedVmHeap
     {
         result = Zero;
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
-        var storage = id.Storage.Handle;
-        if (ExpandedVmOwnershipWord.Plan(Read(storage, 0), 1, out var retain) is { } fault) return fault;
-        if (!handles.TryPeekAllocation(IdentityWords, out int start)) return TernaryVmTrap.MemoryLimitExceeded;
-        int frames = memory.Lookup(start).State == ExpandedVmPageState.Resident ? 0 : 1;
-        if (start / Width != (start + 1) / Width &&
-            memory.Lookup(start + 1).State != ExpandedVmPageState.Resident) frames++;
-        if (frames > FreeFrames) return TernaryVmTrap.MemoryLimitExceeded;
-        Write(storage, 0, retain.Word!);
-        result = PublishIdentity(start, storage);
-        return null;
+        return SnapshotIdentityBacking(id.Storage.Handle, out result);
     }
 
     internal TernaryVmTrap? ArrayIdentitySize(TritNumber reference, out int length, out int capacity)
@@ -161,8 +144,11 @@ public sealed partial class ExpandedVmHeap
             var image = images[i];
             last = AllocatePreflightedStringArray(starts[i], image.Length, image.Capacity, image.FixedCapacity);
             foreach (var (index, value) in image.Slots)
+            {
                 Write(last, ManagedStringArrayHeaderWords + index, value);
-            (identityStorage ??= new()).Add(last);
+                if (SnapshotWork is { } work) work.ConstructedSlots++;
+            }
+            RegisterIdentityBacking(last, IdentityBackingKind.String);
             if (i == 0) target = last;
         }
         if (newIdentity) result = PublishIdentity(starts[^1], last);

@@ -93,7 +93,7 @@ for character in word { print(character); }
 `.count` counts Unicode scalars and returns `ti<40>`. Indexing is zero-based by
 scalar and returns `char`; any `ti<N>` may be an index. Negative indices, indices
 at/above count, and indexing an empty string raise an `IndexOutOfBounds` memory
-trap. Explicit `word.slice(start, count)` returns a new string by Unicode scalar range. Zero-length slices at the end are valid; negative or out-of-range arguments trap `IndexOutOfBounds`. There is no UTF-16 indexing. For example, `"e\u{301}"`
+trap. Bracket ranges such as `word[1...2]`, `word[1..<3]`, `word[1...]`, `word[...2]` and `word[..<3]` use Unicode scalar positions. Explicit `word.slice(start, count)` returns a new string by Unicode scalar range. Zero-length slices at the end are valid; negative or out-of-range arguments trap `IndexOutOfBounds`. There is no UTF-16 indexing. For example, `"e\u{301}"`
 has count 2, despite often displaying as one character.
 
 `for` evaluates its string expression once and visits the immutable snapshot in

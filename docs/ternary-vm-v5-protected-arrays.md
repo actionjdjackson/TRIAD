@@ -196,3 +196,25 @@ sign convention. The reserved float tags are unchanged; code point zero is
 a natural demand-zero word. Character allocation, typed access, copying,
 bounded mutation, reserve, adaptive push and conservative reclamation
 reuse the single-word array ABI.
+
+### D7E-4E2A2 primitive-array identity tags
+
+The heap-only primitive identity checkpoint adopts the existing absolute
+element tags: `ti<1..27>` use 1..27, `trit` uses 28, `bool` uses 29, and
+`char` uses 81. Positive and negative tags retain the existing growable and
+fixed-capacity policy convention; zero and unsupported tags are invalid.
+Tags 30..80 remain reserved for float formats, while 82 and 83 identify
+managed string kinds rather than primitive elements.
+
+The identity remains two words (reference count and backing link); the
+primitive backing remains four header words (backing-owner count, length,
+capacity, and signed tag), followed by demand-zero element words. Protected
+memory remains authoritative for both reference counts. Primitive elements
+are values, so allocation and reclamation do not retain child objects.
+
+Scalar semantics are unchanged: `trit` is -1/0/+1 and is not `ti<1>`;
+`bool` is encoded as 0/1. Demand-zero therefore represents `Trit.Unknown`
+for `trit` and `false` for `bool`. This checkpoint changes only identity
+allocation and typed descriptor validation; it adds no identity-backed
+element access ABI, snapshots, copy-on-write, growth operations, or guest
+selector.

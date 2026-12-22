@@ -92,7 +92,7 @@ public sealed partial class ExpandedVmHeap
         if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
         if (!TryGetLiveHandle(reference, out var handle, out int words))
             return TernaryVmTrap.MemoryBounds;
-        if (backing ? identityStorage?.Contains(handle) != true : !IsManagedStringArray(handle)) return TernaryVmTrap.BufferTypeMismatch;
+        if (backing ? !IsIdentityBacking(handle, IdentityBackingKind.String) : !IsManagedStringArray(handle)) return TernaryVmTrap.BufferTypeMismatch;
         if (words < ManagedStringArrayHeaderWords ||
             !ExpandedVmOwnershipWord.IsLiveCount(Read(handle, 0)))
             return TernaryVmTrap.InvalidEncoding;
@@ -285,6 +285,7 @@ public sealed partial class ExpandedVmHeap
                 for (int word = address; word < next; word++)
                 {
                     var value = memory.Read(word);
+                    if (SnapshotWork is { } work) work.ReleaseScanReads++;
                     if (Zero.Equals(value)) continue;
                     if (DescribeString(value, out var child) is { } fault) return fault;
                     multiplicities[child.Handle] = checked(multiplicities.GetValueOrDefault(child.Handle) + 1);

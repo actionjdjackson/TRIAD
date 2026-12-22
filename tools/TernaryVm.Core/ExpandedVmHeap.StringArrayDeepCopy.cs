@@ -105,7 +105,7 @@ public sealed partial class ExpandedVmHeap
             Write(target, ManagedStringArrayHeaderWords + index, clones[indices[ExpandedVmHandle.Unpack(value)]]);
         if (identity)
         {
-            (identityStorage ??= new()).Add(target);
+            RegisterIdentityBacking(target, IdentityBackingKind.String);
             result = PublishIdentity(starts[^1], target);
         }
         else

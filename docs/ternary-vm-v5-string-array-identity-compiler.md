@@ -154,3 +154,83 @@ profile's adaptive and bulk mutation paths stay unchanged.
 
 Run the tests filtered by `FullyQualifiedName~IdentitySliceConcat` for
 the heap, capability checks and compiled VM comparison.
+
+## D7E-4B3d source syntax verification
+
+The new range and concatenation syntax lowers to existing TIR operations.
+Direct slice and concat results own independent parent storage.
+Array `+=` uses the existing bulk push semantics. In the experimental
+identity profile it mutates through the shared identity. See
+[arrays and output](arrays.md) for the ten forms and endpoint rules.
+
+The author's macOS Release run, following clean indexed patch application
+and the Python ownership check, reported these overlapping suites:
+
+| Suite | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| TIR SliceConcat | 26 | 0 | 0 |
+| VM IdentitySliceConcat | 7 | 0 | 0 |
+| Managed string arrays | 134 | 0 | 0 |
+| Expanded VM | 516 | 0 | 0 |
+| Full solution | 1985 | 0 | 1 |
+
+The Python model matched its previous 100,000-case run. The source
+changes add no selectors and do not extend VM support to other array
+element types.
+
+## D7E-4C independent differential verification
+
+Hypothesis: given adequate execution and memory budgets, the reference
+interpreter, eager managed string-array VM and identity-backed VM produce
+the same observable array contents, exact lengths and bounds traps as an
+independent eager model of source bindings. Last-use reclamation must
+preserve those observations and all successful runs must reclaim managed
+heap objects and stack frames.
+
+The model in `ExpandedVmManagedStringArrayDifferentialTests` uses ordinary
+lists. Mutable aliases share one list, independent bindings receive a copy,
+and the saved immutable binding receives its own initial copy. It does
+not model VM handles, capacities, backing ownership, heap layout, growth
+or reclamation. Comparisons are generated from its expected state, not from
+the interpreter or either VM. Each trace uses the experimental source
+profile and an identical validated TIR program across execution targets.
+
+Eight seeds (71202 through 71209) permute 21 operation families once each,
+for 168 scheduled operations plus any bounded setup operations. Each
+trace covers binding, copying, branch rebinding, element replacement,
+push, bulk append, scalar and bulk pop, all six slice forms and
+concatenation. After the initial state and each scheduled operation,
+source checks compare the exact length and every live element of all four
+bindings. A unique character lookup indexed by the count verifies length
+without requiring general VM ti<40> comparisons. The model includes
+empty strings, repeated values, supplementary Unicode, combining
+characters and embedded zero. Maximum modeled array length is 12.
+
+For every generated trace, verify the interpreter and both VM
+representations with last-use off and on. Half the seeds enable growth
+profiling, half disable it. Machine execution uses serialized and
+reparsed images. The successful VM runs must return zero and restore
+heap and stack occupancy, with allocation invariants checked afterward.
+The source and seed are included in mismatch diagnostics. A separate
+12-case bounds matrix checks negative, reversed, excessive and post-pop
+access traps, including both VM representations and both reclamation
+settings. On a terminal trap check allocation invariants without
+requiring successful-exit cleanup.
+
+This is a bounded correctness experiment. It does not compare all
+possible workloads, deep-copy handle topology (covered by the existing
+heap tests), physical storage exhaustion or host timings. It introduces
+no compiler, ABI, allocator, default profile or counter change. Performance
+comparisons and array-type generalization remain separate D7E-4D work.
+
+Verification commands:
+
+```sh
+python3 -B scripts/check_string_array_ownership.py
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmManagedStringArrayDifferential
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmManagedStringArray
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVm
+dotnet test -c Release
+```
+
+After the MSTEST0037 assertion fix, the author reported all D7E-4C Release gates passing. See [D7E-4D1](ternary-vm-v5-snapshot-cost.md) for the follow-up comparison.

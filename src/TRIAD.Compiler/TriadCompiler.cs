@@ -402,7 +402,21 @@ public static partial class TriadCompiler
             while(Continues && Current.Text is "[" or ".")
             {
                 var at=Take();
-                if(at.Text=="["){var index=Expression();Expect("]");left=new(at with {Text="#index"},Left:left,Right:index);}
+                if(at.Text=="[")
+                {
+                    Expr? lower=Current.Text is "..." or "..<"?null:Expression();
+                    if(Current.Text is "..." or "..<")
+                    {
+                        var range=Take();
+                        Expr? upper=Current.Text=="]"?null:Expression();
+                        if(upper is null && (lower is null || range.Text=="..<"))
+                            throw Error(range,"Expected a range endpoint.");
+                        left=new(at with {Text="#range"},Left:left,Right:lower,
+                            Choices:upper is null?[]:[upper],Text:range.Text);
+                    }
+                    else left=new(at with {Text="#index"},Left:left,Right:lower);
+                    Expect("]");
+                }
                 else
                 {
                     var member=Name();Expr[]? args=null;string[]? names=null;
@@ -683,8 +697,11 @@ public static partial class TriadCompiler
             }
             else
             {
-                var type=Context();
-                if(type==TirType.String&&e.At.Text=="+")
+                var type=e.At.Text=="+" && expected is null && HasArrayLiteralReceiver(e)
+                    ? Natural(e,env)??TirType.Buffer(TirType.Ti(12)) : Context();
+                if(type.Kind=="buf" && e.At.Text=="+")
+                    result=new(e.At,type,"array-concat",Left:Child(e.Left,type),Right:Child(e.Right!,type));
+                else if(type==TirType.String&&e.At.Text=="+")
                     result=new(e.At,type,"text-concat",Left:Child(e.Left,type),Right:Child(e.Right!,type));
                 else
                 {
@@ -905,6 +922,8 @@ public static partial class TriadCompiler
             if(!binding.Mutable)throw Error(statement.At,$"Variable '{statement.Name}' is immutable; declare it with 'var'.");
             if(statement.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(statement.At,"Statement increment/decrement requires a mutable ti<N> variable.");
             var value=Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
+            if(statement.Update=="+=" && binding.Type.Kind=="buf")
+                return value with {Operation="array-push",Name=statement.Name};
             if(statement.Update=="~=" && (!StringArrayIdentities || binding.Type!=TirType.Buffer(TirType.String)))
                 throw Error(statement.At,"Snapshot assignment requires the experimental string-array identity source profile.");
             return statement.Update is ":=" or "::="?ExplicitCopy(value,statement.At,statement.Update=="::="):value;
@@ -1084,6 +1103,8 @@ public static partial class TriadCompiler
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];
                         string assigned=Value(assignment,env,ref active);
+                        // Bulk push already updated the receiver, including any mutable aliases.
+                        if(s.Update=="+=" && binding.Type.Kind=="buf"){current=active;break;}
                         assigned=BindArrayLocal(assignment,assigned,active,env,binding.Mutable,s.Update);
                         env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }

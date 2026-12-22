@@ -172,4 +172,83 @@ public sealed class TriadArrayTests
     [DataRow("for x in 2 { print(x); }")]
     [DataRow("let a: [ti<12>] = [1]; print(a == a);")]
     public void InvalidArrayProgramsFailStatically(string body)=>Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(Source(body)));
+
+    [TestMethod]
+    public void SliceConcatRangesUseStartCountAndBothEndpointConventions() =>
+        Output("[20, 30]\n[20, 30]\n[20, 30]\n[30, 40]\n[10, 20]\n[10]\n[]\n[]\n[]\n", """
+            let a: [ti<12>] = [10, 20, 30, 40];
+            let i: ti<3> = 1;
+            let j: ti<8> = 2;
+            print(a.slice(i, j)); print(a[i...j]); print(a[i..<j+1]);
+            print(a[j...]); print(a[...i]); print(a[..<i]);
+            print(a[4...]); print(a[j..<j]); print(a.slice(4, 0));
+            """);
+
+    [TestMethod]
+    public void SliceConcatResultsAreIndependentAndBulkAppendCanTargetSelf() =>
+        Output("[1, 2, 1, 2]\n[9, 2]\n[1, 8, 3]\n[1, 2]\n", """
+            var a: [ti<12>] = [1, 2];
+            var b: [ti<12>] = a[0...1];
+            var c: [ti<12>] = a + [3];
+            b[0] = 9; c[1] = 8; a += a;
+            print(a); print(b); print(c); print(a.pop(2));
+            """);
+
+    [TestMethod]
+    public void SliceConcatEndpointsExecuteOnceLeftToRight() =>
+        Output("[20, 30]\n[]\n[20, 30]\n[]\n", """
+            let a: [ti<12>] = [10, 20, 30, 40];
+            var bounds: [ti<12>] = [3, 1];
+            print(a[bounds.pop()..<bounds.pop()]); print(bounds);
+            bounds = [2, 1];
+            print(a.slice(bounds.pop(), bounds.pop())); print(bounds);
+            """);
+
+    [TestMethod]
+    public void SliceConcatLiteralsAndNestedPushInferArrayType() =>
+        Output("[1, 2]\n[3, 4]\n", """
+            print([1] + [2]);
+            var a: [ti<8>] = [];
+            a.push([3,4,5][..<2]); print(a);
+            """);
+
+    [TestMethod]
+    public void SliceConcatTextUsesUnicodeScalars() =>
+        Output("😀B\n😀B\n😀B\n", """
+            let s: string = "A😀BC";
+            print(s[1...2]); print(s[1..<3]); print(s[1...][..<2]);
+            """);
+
+    [TestMethod]
+    [DataRow("bool", "true")]
+    [DataRow("trit", "-1")]
+    [DataRow("char", "'x'")]
+    [DataRow("string", "\"x\"")]
+    [DataRow("tf<18,9>", "1.0")]
+    [DataRow("ti<12>", "7")]
+    public void SliceConcatSupportsScalarElements(string type,string item) =>
+        Output("3\n", $"var a: [{type}] = [{item}]; a += a.slice(0,1) + a[...0]; print(a.count);");
+
+    [TestMethod]
+    [DataRow("a[2...1]")]
+    [DataRow("a[2..<1]")]
+    [DataRow("a[-1...]")]
+    [DataRow("a[...2]")]
+    [DataRow("a[..<3]")]
+    [DataRow("a.slice(1,2)")]
+    [DataRow("a.slice(0,-1)")]
+    public void SliceConcatInvalidBoundsTrap(string expression) =>
+        Assert.ThrowsExactly<MemoryTrapException>(()=>Run($"let a: [ti<12>] = [1,2]; print({expression});"));
+
+    [TestMethod]
+    [DataRow("a += 1;")]
+    [DataRow("let b: [ti<12>] = []; b += a;")]
+    [DataRow("let b: [ti<8>] = []; print(a + b);")]
+    [DataRow("print(a[true...1]);")]
+    [DataRow("print(a[...]);")]
+    [DataRow("print(a[1..<]);")]
+    [DataRow("print(a.slice(1));")]
+    [DataRow("a[0...1] = [1,2];")]
+    public void SliceConcatRejectsInvalidForms(string statement) =>
+        Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(Source("var a: [ti<12>] = [1,2]; "+statement)));
 }

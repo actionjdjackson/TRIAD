@@ -331,4 +331,30 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         Assert.AreEqual(2, vm.Heap.LiveCount);
         vm.Heap.ValidateAllocationInvariants();
     }
+
+    [TestMethod]
+    public void IdentitySliceConcatSourceRangesAppendAndRebinding()
+    {
+        var p = TriadCompiler.CompileWithStringArrayIdentities("""
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                var alias: [string] = a;
+                let saved: [string] = a;
+                var joined: [string] = a + a[1...];
+                var part: [string] = joined[0...1];
+                alias += joined.slice(1, 2);
+                alias[0] = "C";
+                joined[1] = "D";
+                part[0] = "E";
+                alias = alias[..<1] + part[1..<2];
+                alias[0] = "F";
+                return a[0] == "C" && a[2] == "B" && a[3] == "B" &&
+                    saved[0] == "A" && joined[0] == "A" && joined[1] == "D" &&
+                    part[0] == "E" && part[1] == "B" && alias[0] == "F" && alias[1] == "B";
+            }
+            """).Validated;
+        foreach (bool identities in new[] { false, true })
+        foreach (bool lastUse in new[] { false, true })
+            Match(p, identities, lastUse);
+    }
 }

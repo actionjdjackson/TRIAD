@@ -15,7 +15,9 @@ public static class ExpandedVmMemoryProfile
     public const int LogicalWords = ExpandedMemoryGeometry.LogicalWords;
 
     public const int ArrayHeaderWords = ExpandedMemoryGeometry.ArrayHeaderWords;
-    // Absolute protected-array type tag; 30–80 remain reserved for floats.
+    // Absolute protected-array element tags; 30–80 are reserved for float formats.
+    public const int TritArrayTag = 28;
+    public const int BoolArrayTag = 29;
     public const int CharArrayTag = 81;
     public const int StringArrayTag = 82; // Managed string-array kind (not a raw protected-array tag).
     public const int StringObjectTag = 83;

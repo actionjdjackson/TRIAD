@@ -68,10 +68,33 @@ aliasing behavior; source array copying is compiler-enforced.
 | `items.count` | Current element count as `ti<40>`; no parentheses |
 | `items[index]` | Read one element; index may be any `ti<N>` |
 | `items[index] = value;` | Replace one element of a named mutable array |
+| `a + b` | New array containing both arrays in order |
+| `a += b` | Append a matching array to a named mutable array, like `a.push(b)` |
+| `a.slice(i, n)` | Take n elements starting at i |
+| `a[i...j]` or `a[i..<j]` | Include j with `...` or exclude it with `..<` |
+| `a[i...]` | From i to the end |
+| `a[...j]` or `a[..<j]` | From zero through j or up to j, respectively |
 | `items.push(value)` | Append one matching scalar; array result is the updated contents |
 | `items.push(otherArray)` | Append all elements in order; argument is unchanged |
 | `items.pop` or `items.pop()` | Remove and return the last scalar element |
 | `items.pop(n)` | Remove the final n elements and return them as an array in their original order |
+
+For `a = [10, 20, 30, 40]`, each of `a.slice(1, 2)`, `a[1...2]` and
+`a[1..<3]` yields `[20, 30]`. Slices and concatenations produce independent
+arrays of the same element type. Immutable string children may be shared.
+In the identity profile, mutable aliases see `a += b`, while `a = a + b`
+rebinds only a. Use `a.push(x)` for a single element.
+
+The receiver and endpoints evaluate once, left to right. Bounds start at zero.
+An exclusive end may equal the length. Equal half-open bounds, a suffix at
+the length and a zero count at a valid boundary yield empty results.
+Negative, reversed and out-of-bounds ranges trap. Bracket ranges use checked
+27-trit arithmetic, so extreme endpoints can trap during conversion or arithmetic.
+Strings use the same ranges and count Unicode scalars. Range assignment is unsupported.
+
+Source support covers every existing scalar array element type in the interpreter.
+Backend restrictions still apply. Expanded v5 supports `mem.slice` and
+`mem.concat` for managed string arrays with the required services enabled.
 
 Assigning a push result creates an independent copy. A standalone push/pop performs
 the mutation and discards its result; it does not print automatically. Bulk pop

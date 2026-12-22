@@ -7,9 +7,16 @@ public static partial class TriadCompiler
 {
     private static bool ProtectedFloatOrChar(TirType t) => t == TirType.Tf(18,9) || t == TirType.Tf(21,6) || t == TirType.Char;
     private static readonly TirType CountType=TirType.Ti(40);
-    private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
+    private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index" or "#range"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
     private sealed partial class Compiler
     {
+        // Preserve contextual element widths for unconstrained integer literals.
+        private static bool HasArrayLiteralReceiver(Expr expression)
+        {
+            while(expression.Left is { } left && expression.At.Text is "+" or "#range" or ".slice" or ".copy" or ".deepCopy")
+                expression=left;
+            return expression.At.Text=="#array";
+        }
         private TirType? ArrayNatural(Expr e,Dictionary<string,Binding> env,int nesting)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
@@ -39,11 +46,19 @@ public static partial class TriadCompiler
                 return new(e.At,type,"array-literal",Choices:e.Arguments!.Select(a=>Bind(a,env,type.ElementType,nesting)).ToArray());
             }
             bool copying=e.At.Text is ".copy" or ".deepCopy";
-            var receiver=Bind(e.Left!,env,copying && expected?.Kind=="buf"?expected:null,nesting);
+            var receiver=Bind(e.Left!,env,(copying || e.At.Text is "#range" or ".slice") && expected?.Kind=="buf"?expected:null,nesting);
             if(copying)
             {
                 if(e.Arguments is not {Length:0})throw Error(e.At,"Explicit copy methods require parentheses and no arguments.");
                 return ExplicitCopy(receiver,e.At,e.At.Text==".deepCopy");
+            }
+            if(e.At.Text=="#range")
+            {
+                if(receiver.Type.Kind!="buf" && receiver.Type!=TirType.String)
+                    throw Error(e.At,"A range requires an array or string.");
+                return new(e.At,receiver.Type,"array-range",Left:receiver,
+                    Right:e.Right is null?null:BindIndex(e.Right,env,nesting),
+                    Choices:e.Choices!.Select(a=>BindIndex(a,env,nesting)).ToArray(),Text:e.Text);
             }
             if(receiver.Type==TirType.String)
             {
@@ -59,13 +74,19 @@ public static partial class TriadCompiler
                 if(e.Arguments is not null)throw Error(e.At,"Use array.count without parentheses.");
                 return new(e.At,CountType,"array-count",Left:receiver);
             }
-            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, push, or pop.");
+            if(e.At.Text==".slice")
+            {
+                if(e.Arguments is not {Length:2})throw Error(e.At,"Expected array.slice(start, count).");
+                return new(e.At,receiver.Type,"array-slice",Left:receiver,
+                    Choices:e.Arguments.Select(a=>BindIndex(a,env,nesting)).ToArray());
+            }
+            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, slice, push, or pop.");
             if(receiver.Operation!="name"||!env[receiver.Name!].Mutable)throw Error(e.At,"push/pop require a named mutable array declared with var.");
             if(e.At.Text==".push")
             {
                 if(e.Arguments is not {Length:1})throw Error(e.At,"push expects one element or matching array.");
                 var argument=e.Arguments[0];var type=Natural(argument,env,nesting);
-                bool array=argument.At.Text=="#array"||type?.Kind=="buf";
+                bool array=type?.Kind=="buf" || (type is null && HasArrayLiteralReceiver(argument));
                 var value=Bind(argument,env,array?receiver.Type:receiver.Type.ElementType,nesting);
                 return new(e.At,receiver.Type,"array-push",Name:receiver.Name,Left:receiver,Right:value);
             }
@@ -89,7 +110,7 @@ public static partial class TriadCompiler
         }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
         private string CopyAtBoundary(Bound expression,string value,Block current)=>
-            expression.Operation is "array-copy" or "array-deep-copy"?value:CopyIfArray(expression.Type,value,current);
+            expression.Operation is "array-copy" or "array-deep-copy" or "array-range" or "array-slice" or "array-concat"?value:CopyIfArray(expression.Type,value,current);
         // Same-SSA mutable aliases need no additional VM home. If control flow
         // forwards an alias into a distinct home, normal HREF ownership handles it.
         // Do not treat temporary expression results or interprocedural boundaries
@@ -175,8 +196,50 @@ public static partial class TriadCompiler
             Effect(append,$"mem.push.inplace {source}, {argument}");
             current=append;
         }
+        private string SliceOrConcat(Bound e,Dictionary<string,Binding> env,ref Block current)
+        {
+            string source=Value(e.Left!,env,ref current);
+            bool captured=e.Type==TirType.Buffer(TirType.String);
+            if(e.Operation=="array-concat")
+            {
+                string other=ValueWithCapturedStringArray(e.Right!,env,ref current,captured);
+                return Emit(current,e.Type,$"mem.concat {source}, {other}");
+            }
+            if(e.Operation=="array-slice")
+            {
+                string first=ValueWithCapturedStringArray(e.Choices![0],env,ref current,captured);
+                string size=ValueWithCapturedStringArray(e.Choices![1],env,ref current,captured);
+                return Emit(current,e.Type,$"mem.slice {source}, {first}, {size}");
+            }
+
+            // Endpoints execute once in source order. Use checked word arithmetic
+            // so the expanded target needs no general ti<40> arithmetic.
+            var word=TirType.Ti(ExpandedMemoryGeometry.WordTrits);
+            string Endpoint(Bound bound,ref Block block)
+            {
+                string value=ValueWithCapturedStringArray(bound,env,ref block,captured);
+                return bound.Type==word?value:Emit(block,word,$"tconvert.checked {value}");
+            }
+            bool text=e.Type==TirType.String;
+            string start=e.Right is null?Const(current,word,0):Endpoint(e.Right,ref current);
+            bool suffix=e.Choices!.Length==0;
+            string end=suffix?Emit(current,word,$"{(text?"text.count":"mem.len")} {source}")
+                :Endpoint(e.Choices![0],ref current);
+            string count=Emit(current,word,$"tsub.checked {end}, {start}");
+            if(!suffix && e.Text=="...")
+            {
+                // A reversed closed range (even 2...1) must trap, never become empty.
+                string zero=Const(current,word,0),one=Const(current,word,1);
+                string sign=Emit(current,TirType.Trit,$"tcmp3 {count}, {zero}");
+                string inclusive=Emit(current,word,$"tadd.checked {count}, {one}");
+                count=Emit(current,word,$"tselect3 {sign}, {count}, {inclusive}, {inclusive}");
+            }
+            return Emit(current,e.Type,$"{(text?"text.slice":"mem.slice")} {source}, {start}, {count}");
+        }
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation is "array-concat" or "array-slice" or "array-range")
+                return SliceOrConcat(e,env,ref current);
             if(e.Operation=="array-copy")
             {
                 string copySource=Value(e.Left!,env,ref current);

@@ -21,8 +21,10 @@ public sealed partial class ExpandedVmHeap
     {
         result = Zero;
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
-        return CopyStringArraySpans(CopySpan(array, 0, array.Length), default,
+        var copyFault = CopyStringArraySpans(CopySpan(array, 0, array.Length), default,
             array.Capacity, array.FixedCapacity, out result);
+        if (copyFault is null && SnapshotWork is { } work) work.EagerCopies++;
+        return copyFault;
     }
 
     // Start/count match mem.slice and HSTRSLICE. Source start/end syntax
@@ -58,6 +60,7 @@ public sealed partial class ExpandedVmHeap
                 for (int word = address; word < next; word++)
                 {
                     var value = memory.Read(word);
+                    if (SnapshotWork is { } work) work.CopyScanReads++;
                     if (!Zero.Equals(value))
                         yield return (resultOffset + word - span.Start, value);
                 }
@@ -141,7 +144,10 @@ public sealed partial class ExpandedVmHeap
         // Pass 3: copy only nonzero live handles. Initial spare slots or
         // empty source words remain zero; never read unused source cells.
         foreach (var (index, value) in NonzeroCopySlots(first, second))
+        {
             Write(target, ManagedStringArrayHeaderWords + index, value);
+            if (SnapshotWork is { } work) work.ConstructedSlots++;
+        }
         (managedStringArrays ??= new()).Add(target);
         result = target.Pack();
         return null;

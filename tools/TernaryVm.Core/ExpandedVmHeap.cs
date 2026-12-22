@@ -46,6 +46,7 @@ public sealed partial class ExpandedVmHeap
         if (!handles.TryAllocate(words, out handle)) return false;
         AttachRange(handles.Resolve(handle, 0), words);
         sizes.Add(handle, words);
+        SnapshotWork?.Allocate(words);
         GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         return true;
     }
@@ -60,13 +61,19 @@ public sealed partial class ExpandedVmHeap
         }
     }
 
-    public TritNumber Read(ExpandedVmHandle handle, int offset) => memory.Read(handles.Resolve(handle, offset));
+    public TritNumber Read(ExpandedVmHandle handle, int offset)
+    {
+        var value = memory.Read(handles.Resolve(handle, offset));
+        SnapshotWork?.Read(offset);
+        return value;
+    }
     public bool TryWrite(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         int address = handles.Resolve(handle, offset);
         // The machine is single-threaded. Only this write can change residency here.
         int before = memory.ResidentPages;
         if (!memory.TryWrite(address, value)) return false;
+        SnapshotWork?.Write(offset);
         ResidentPages += memory.ResidentPages - before;
         GrowthMetrics?.Observe(LiveWords, memory.AllocatedFrames);
         return true;
@@ -107,6 +114,7 @@ public sealed partial class ExpandedVmHeap
     {
         DetachRange(handles.Resolve(handle, 0), sizes[handle]);
         handles.Release(handle);
+        SnapshotWork?.Release(sizes[handle]);
         sizes.Remove(handle);
         managedStrings?.Remove(handle);
         arrayIdentities?.Remove(handle);
@@ -117,7 +125,7 @@ public sealed partial class ExpandedVmHeap
 
     internal bool IsManagedString(ExpandedVmHandle handle) => managedStrings?.Contains(handle) == true;
     internal bool IsManagedObject(ExpandedVmHandle handle) => IsManagedString(handle) || IsManagedStringArray(handle) ||
-        arrayIdentities?.Contains(handle) == true || identityStorage?.Contains(handle) == true;
+        arrayIdentities?.Contains(handle) == true || identityStorage?.ContainsKey(handle) == true;
 
     private void DetachRange(int start, int words)
     {
@@ -137,7 +145,10 @@ public sealed partial class ExpandedVmHeap
                 // Never allocate a frame just to clear an already-zero range.
                 if (memory.Lookup(address).State == ExpandedVmPageState.Resident)
                     for (int word = Math.Max(start, address); word < Math.Min(end, address + Width); word++)
+                    {
                         memory.Write(word, Zero);
+                        if (SnapshotWork is { } work) work.ClearWrites++;
+                    }
                 owners[page]--;
             }
         }

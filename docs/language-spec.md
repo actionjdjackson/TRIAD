@@ -149,6 +149,12 @@ The selected spelling is `@algebra(Name)`, including lexical blocks, function an
 
 ## Arrays, iteration, and print
 
+Matching arrays concatenate with `a + b`. A named mutable array accepts
+`a += b` as a bulk append. Strings and arrays support `.slice(start, count)`
+and the ranges `[i...j]`, `[i..<j]`, `[i...]`, `[...j]` and `[..<j]`.
+Closed ranges include the upper endpoint. Half-open ranges exclude it.
+See [array operations and bounds](arrays.md).
+
 `[T]` declares a homogeneous array of any supported scalar type. Literals,
 zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
 `push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,
