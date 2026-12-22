@@ -173,4 +173,100 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         foreach (bool lastUse in new[] { false, true })
             Match(p, true, lastUse);
     }
+
+    [TestMethod]
+    public void NestedMutationFollowsTheCapturedIdentity()
+    {
+        foreach (string source in new[] {
+            """
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                var b: [string] = a;
+                let saved: [string] ~= a;
+                a[0] = b.pop();
+                return a[0] == "B" && b[0] == "B" && saved[0] == "A" && saved[1] == "B";
+            }
+            """,
+            """
+            func index(items: [string]) -> ti<12> { return 1; }
+            func main() -> bool {
+                var a: [string] = ["A"];
+                var b: [string] = a;
+                let saved: [string] = a;
+                let read: string = a[index(b.push("B"))];
+                return read == "B" && b[1] == "B" && saved[0] == "A";
+            }
+            """,
+            """
+            func index(items: [string]) -> ti<12> { return 0; }
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                var b: [string] = a;
+                a[index(b.push("C"))] = b.pop();
+                return a[0] == "C" && b[1] == "B";
+            }
+            """,
+            """
+            func main() -> bool {
+                var a: [string] = ["A", "B", "C"];
+                var b: [string] = a;
+                let saved: [string] = b;
+                let sign: trit = 0;
+                a[0] = sign : "X" : b.pop(1)[0] : "Y";
+                return a[0] == "C" && b[1] == "B" && saved[0] == "A" && saved[2] == "C";
+            }
+            """,
+            """
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                var b: [string] ~= a;
+                a[0] = b.pop();
+                return a[0] == "B" && a[1] == "B" && b[0] == "A";
+            }
+            """
+        })
+        {
+            var p = TriadCompiler.CompileWithStringArrayIdentities(source).Validated;
+            foreach (bool identities in new[] { false, true })
+            foreach (bool lastUse in new[] { false, true })
+            foreach (bool profile in new[] { false, true })
+                Match(p, identities, lastUse, profile);
+        }
+    }
+
+    [TestMethod]
+    public void NestedMutationTrapPreservesCompletedPop()
+    {
+        var p = TriadCompiler.CompileWithStringArrayIdentities("""
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                var b: [string] = a;
+                let saved: [string] = a;
+                a[1] = b.pop();
+                return saved[1] == "B";
+            }
+            """).Validated;
+        Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
+            () => new TirInterpreter().Run(p)).Code);
+        foreach (bool lastUse in new[] { false, true })
+        foreach (bool profile in new[] { false, true })
+        {
+            var vm = Machine(Compile(p, true, lastUse), true, profile);
+            Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
+            Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, vm.Trap);
+            // Inspect the failed HIASTORE inputs before any cleanup.
+            var r = vm.Snapshot().Registers;
+            Assert.AreEqual(3683L, ToInt64(r[5]));
+            Assert.AreEqual(1L, ToInt64(r[2]));
+            Assert.IsNull(vm.Heap.ArrayIdentitySize(r[0], out int length, out _));
+            Assert.AreEqual(1, length);
+            Assert.IsNull(vm.Heap.StringAt(r[3], 0, out int popped));
+            Assert.AreEqual((int)'B', popped);
+            Assert.IsNull(vm.Heap.LoadArrayIdentity(r[0], 0, out var remaining));
+            Assert.IsNull(vm.Heap.StringAt(remaining, 0, out int first));
+            Assert.AreEqual((int)'A', first);
+            Assert.IsNull(vm.Heap.StringReference(remaining, -1));
+            vm.Heap.ValidateAllocationInvariants();
+        }
+    }
 }

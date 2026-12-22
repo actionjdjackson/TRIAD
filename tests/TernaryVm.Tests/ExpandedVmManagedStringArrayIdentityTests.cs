@@ -355,4 +355,44 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         foreach (var value in values) ReleaseString(heap, value);
         Reclaimed(heap);
     }
+
+    [TestMethod]
+    public void IdentityAliasStoreCanRetryAfterSnapshotReleaseUnderPressure()
+    {
+        foreach (bool profile in new[] { false, true })
+        {
+            var heap = new ExpandedVmHeap(endExclusive: Page, enableStringOwnership: true);
+            if (profile) heap.GrowthMetrics = new();
+            var x = String(heap, "x");
+            var y = String(heap, "y");
+            var a = Identity(heap, 1, Page - heap.LiveWords - 8);
+            Assert.IsNull(heap.StoreArrayIdentity(a, 0, x));
+            var alias = a;
+            Assert.IsNull(heap.ManagedObjectReference(alias, 1, true));
+            var saved = Snapshot(heap, a);
+            var storage = Backing(heap, a);
+            var before = State(heap);
+            Assert.AreEqual(Page, heap.LiveWords);
+            Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, heap.StoreArrayIdentity(alias, 0, y));
+            Assert.AreEqual(before, State(heap));
+            Assert.AreEqual(storage, Backing(heap, a));
+            Assert.AreEqual(storage, Backing(heap, saved));
+            Assert.AreEqual(2L, Count(heap, storage));
+            Assert.AreEqual(2L, Count(heap, a));
+            Assert.AreEqual(2L, Count(heap, x));
+            Assert.AreEqual(1L, Count(heap, y));
+            Slots(heap, storage, x);
+            heap.ValidateAllocationInvariants();
+            Drop(heap, saved);
+            Assert.IsNull(heap.StoreArrayIdentity(alias, 0, y));
+            Assert.AreEqual(storage, Backing(heap, a));
+            Slots(heap, storage, y);
+            Assert.AreEqual(1L, Count(heap, x));
+            Assert.AreEqual(2L, Count(heap, y));
+            Drop(heap, alias, a);
+            ReleaseString(heap, x);
+            ReleaseString(heap, y);
+            Reclaimed(heap);
+        }
+    }
 }

@@ -60,11 +60,13 @@ public static class TernaryVmCli
     {
         if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
+        bool identities = false;
         long budget = 100_000;
         bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, reuseReferences = false, compact = false, compactStaging = false, compactText = false, compactBuffer = false, budgetSet = false, monitorEntry = false, typedEntry = false, expandedV5 = false, expandedStaticReclamation = false;
         for (int i = 4; i < arguments.Length; i++)
         {
             if (arguments[i] == "--expanded-v5" && !expandedV5) expandedV5 = true;
+            else if (arguments[i] == "--string-array-identities" && !identities) identities = true;
             else if (arguments[i] == "--expanded-static-reclamation" && !expandedStaticReclamation) expandedStaticReclamation = true;
             else if (arguments[i] == "--monitor-entry" && !monitorEntry) monitorEntry = true;
             else if (arguments[i] == "--typed-entry" && !typedEntry) typedEntry = true;
@@ -88,17 +90,25 @@ public static class TernaryVmCli
         string input = Path.GetFullPath(arguments[1]), output = Path.GetFullPath(arguments[3]);
         if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Input and output must differ.");
+        if (identities && !expandedV5)
+            throw new ArgumentException("--string-array-identities requires --expanded-v5.");
         ValidatedProgram program;
         if (string.Equals(Path.GetExtension(input), ".tir", StringComparison.OrdinalIgnoreCase))
             program = TirParser.ParseAndValidate(File.ReadAllText(input), input);
         else
         {
-            var compilation = TriadCompiler.CompileFile(input);
+            var compilation = identities
+                ? TriadCompiler.CompileWithStringArrayIdentities(File.ReadAllText(input), input,
+                    name => File.ReadAllText(Path.Combine(Path.GetDirectoryName(input)!, name + ".triad")))
+                : TriadCompiler.CompileFile(input);
             if (compilation.Target is not null)
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
         }
-        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation);
+        var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation,
+            enableAdaptivePush: identities, enableStringServices: identities,
+            enableStringOwnership: identities, enableStringArrays: identities,
+            enableStringArrayBulkMutation: identities, enableStringArrayIdentities: identities);
         File.WriteAllText(output, TernaryVmImageCodec.Serialize(artifact.Image));
         Console.Error.WriteLine($"Compiled {artifact.Image.Words.Count} words; {artifact.StackWords} stack words.");
         return 0;
@@ -110,7 +120,7 @@ public static class TernaryVmCli
             return InvalidCommand();
 
         long maxSteps = 100_000;
-        bool profiling = false, maxStepsSet = false, packedAllocator = false;
+        bool profiling = false, maxStepsSet = false, packedAllocator = false, identities = false;
         string[]? entryTokens = null;
         for (int i = 2; i < arguments.Length; i++)
         {
@@ -121,7 +131,8 @@ public static class TernaryVmCli
                     throw new ArgumentException("Line-based VM argument tokens cannot contain newlines.");
                 break;
             }
-            if (arguments[i] == "--profile" && !profiling) profiling = true;
+            if (arguments[i] == "--string-array-identities" && !identities) identities = true;
+            else if (arguments[i] == "--profile" && !profiling) profiling = true;
             else if (arguments[i] == "--packed-allocator" && !packedAllocator) packedAllocator = true;
             else if (arguments[i] == "--max-steps" && !maxStepsSet && i + 1 < arguments.Length &&
                 long.TryParse(arguments[++i], NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) &&
@@ -130,11 +141,16 @@ public static class TernaryVmCli
         }
 
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
+        if (identities && image.Version != 5)
+            throw new NotSupportedException("--string-array-identities requires a v5 image.");
         if (image.Version == 5)
         {
             if (profiling || packedAllocator || entryTokens is not null)
                 throw new NotSupportedException("Expanded v5 does not support legacy run profiles or entry arguments.");
-            var expanded = new ExpandedVmMachine(image);
+            var expanded = new ExpandedVmMachine(image,
+                enableAdaptivePush: identities, enableStringServices: identities,
+                enableStringOwnership: identities, enableStringArrays: identities,
+                enableStringArrayBulkMutation: identities, enableStringArrayIdentities: identities);
             var stop = expanded.Run(maxSteps);
             var snapshot = expanded.Snapshot();
             if (stop == TernaryVmStopReason.Halted)
@@ -300,8 +316,8 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3|4|5]");
-        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--expanded-v5] [--expanded-static-reclamation] [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
-        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--expanded-v5 [--string-array-identities]] [--expanded-static-reclamation] [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
+        Console.Error.WriteLine("  ternaryvm run <program.tvm> [--string-array-identities] [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
         Console.Error.WriteLine("    Typed text arguments use one JSON string token each (escape CR/LF/NUL). Numeric tokens are unchanged.");
         Console.Error.WriteLine("  ternaryvm benchmark <program.tvm> [--max-steps N] [--warmup N] [--trials N] [--profile | --compare-profile] [--input file] [--packed-allocator]");
     }

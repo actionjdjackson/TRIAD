@@ -85,7 +85,9 @@ the receiver update, left to right. Consequently `items.push(items.pop)` removes
 then re-appends the last item, and `items.push(items)` doubles the contents once.
 Assignment targets evaluate their array handle and index before evaluating the
 right-hand side. If the right-hand side replaces that array, the write still applies to the
-captured handle. Indexed compound assignment and element `++` are not yet
+captured handle. In the [experimental identity profile](ternary-vm-v5-string-array-identity-compiler.md#d7e-4b3b-captured-receivers),
+the captured string-array identity follows backing changes. The final access
+checks the current length after nested effects. Indexed compound assignment and element `++` are not yet
 supported. Use a scalar temporary and ordinary indexed assignment.
 
 ## Iteration and output

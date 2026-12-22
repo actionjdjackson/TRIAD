@@ -113,16 +113,16 @@ public static partial class TriadCompiler
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
-        // Indexed reads/writes capture their parent before evaluating later
-        // operands. A push/pop mutation during that evaluation must replace
-        // the receiver rather than changing the captured parent in place.
-        // Track the scope (not an SSA name, which may change at a merge);
-        // conservatively detach string receivers while it is active.
+        // Legacy growth profiles preserve the old parent across evaluation
+        // of the index and RHS. Track lexical scope across SSA merges.
+        // The identity profile already captures the receiver SSA value before
+        // those operands. Nested mutations must follow that same identity,
+        // including when the heap replaces its backing during a detach.
         private int capturedStringArrayDepth;
         private string ValueWithCapturedStringArray(Bound e,Dictionary<string,Binding> env,
             ref Block current,bool captured)
         {
-            if(!captured)return Value(e,env,ref current);
+            if(StringArrayIdentities || !captured)return Value(e,env,ref current);
             capturedStringArrayDepth++;
             try{return Value(e,env,ref current);}
             finally{capturedStringArrayDepth--;}
@@ -131,10 +131,6 @@ public static partial class TriadCompiler
             Dictionary<string,Binding> env,Block current)
         {
             if(capturedStringArrayDepth==0||binding.Type.ElementType!=TirType.String)return binding.Value;
-            // The old capture rule rebinds just one name. That would split an
-            // intentional alias. Defer this evaluation-order corner to B3.
-            if(StringArrayIdentities)
-                throw Error(Current,"Nested string-array mutation during index evaluation is deferred in the identity profile.");
             // Preserve capacity/fixed policy as well as live contents; the
             // protected shallow copy retains each child edge independently.
             string copy=Emit(current,binding.Type,$"mem.copy {binding.Value}");

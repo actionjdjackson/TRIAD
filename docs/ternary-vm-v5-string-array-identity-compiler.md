@@ -62,8 +62,7 @@ when used; they are necessary to avoid the legacy resize-by-rebinding
 path splitting aliases. The same TIR can be compiled in the eager SA
 control profile (omit both identity flags); that is a semantic control,
 not the same memory representation. Existing ordinary Compile still
-uses eager array assignments and rejects the snapshot operator. The CLI
-does not opt into this profile.
+uses eager array assignments and rejects the snapshot operator. The [B3a CLI](ternary-vm-v5-string-array-cli.md) exposes this profile by explicit request.
 
 `%b: buf<string> = mem.snapshot %a` is a typed SSA instruction taking a
 matching string-array operand, creating a fresh independent value and
@@ -77,13 +76,30 @@ fresh allocation; it is not an alias input. Explicit copies remain
 3688/3689 in the identity profile. No selector, image-format, protected
 layout or counter change is introduced by B2.
 
+## D7E-4B3b captured receivers
+
+The author approved identity capture for the experimental source profile.
+The receiver expression evaluates once, before the index. A store then
+evaluates its right-hand side once. The final load or store checks bounds
+against the captured identity's current length and follows its current
+backing. This also applies when a nested mutation reallocates storage or
+detaches from a snapshot. Existing SSA liveness keeps the receiver alive.
+
+Given mutable aliases a and b initially holding ["A", "B"], the statement
+`a[0] = b.pop()` leaves both holding ["B"]. An earlier snapshot keeps both
+original elements. Starting again, `a[1] = b.pop()` pops "B" then traps
+with IndexOutOfBounds on the store. Both aliases still hold ["A"].
+Each individual service remains failure-atomic. A later trap does not
+roll back earlier effects. The default and legacy growth profiles keep
+their historical captured-parent behavior.
+
+The NestedMutation tests compare eager and identity execution on successful
+paths and inspect the failed HIASTORE inputs on the trap path. No new
+selector, TIR operation or heap representation is required.
+
 ## Deferred issues
 
-Nested string-array mutation while evaluating indexed read/write operands
-is rejected in the source identity profile. The legacy capture workaround
-rebinds one name, so it cannot be reused for intentional aliases. A later
-checkpoint must settle and test captured receiver/evaluation semantics.
-HIA slice/concat and CLI propagation remain deferred. The VM's existing
+HIA slice/concat remains deferred. The VM's existing
 wide arithmetic/array iteration restrictions are unchanged. Physical
 resource traps may differ from the eager oracle because their budgets
 model different storage and reclamation; no resource equivalence is claimed.

@@ -76,7 +76,6 @@ public sealed class StringArraySnapshotTests
             "var a: [ti<12>] = [1]; var b: [ti<12>] ~= a; return b[0];",
             "var a: [string] = [\"A\"]; let b: [string] = a; b ~= a; return true;",
             "var a: [string] = [\"A\"]; a[0] ~= \"B\"; return true;",
-            "var a: [string] = [\"A\"]; var b: [string] = a; a[0] = b.pop(); return true;"
         })
             Assert.ThrowsExactly<TriadException>(() => TriadCompiler.CompileWithStringArrayIdentities(program));
         var plain = TriadCompiler.Compile("""
@@ -87,5 +86,21 @@ public sealed class StringArraySnapshotTests
             """);
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(plain.Validated).Number);
         Assert.IsFalse(plain.TirText.Contains("mem.snapshot", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void NestedStoreUsesCurrentIdentityOnlyInOptInSourceProfile()
+    {
+        const string source = """
+            func main() -> bool {
+                var a: [string] = ["A", "B"];
+                a[0] = a.pop();
+                return a[0] == "B";
+            }
+            """;
+        var interpreter = new TirInterpreter();
+        Assert.AreEqual(BigInteger.Zero, interpreter.Run(TriadCompiler.Compile(source).Validated).Number);
+        Assert.AreEqual(BigInteger.Zero, interpreter.Run(TriadCompiler.CompileWithAdaptivePush(source).Validated).Number);
+        Assert.AreEqual(BigInteger.One, interpreter.Run(TriadCompiler.CompileWithStringArrayIdentities(source).Validated).Number);
     }
 }

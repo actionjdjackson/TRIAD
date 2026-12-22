@@ -93,4 +93,52 @@ public sealed class ExpandedVmCliTests
         Expect(0, "--expanded-v5", "--help");
         Expect(0, "--image-version 1|2|3|4|5", "--help");
     });
+    [TestMethod]
+    public void IdentityProfileIsExplicitAtCompileAndRun() => InDirectory(dir =>
+    {
+        const string flag = "--string-array-identities";
+        string source = Path.Combine(dir, "main.triad"), image = Path.Combine(dir, "main.tvm");
+        File.WriteAllText(source, """
+            func main() -> bool {
+                var a: [string] = ["A"];
+                var b: [string] = a;
+                let saved: [string] ~= a;
+                b.push("B");
+                a.push(b);
+                var suffix: [string] = b.pop(2);
+                b[0] = "C";
+                return a[0] == "C" && a[1] == "B" && suffix[0] == "A" && saved[0] == "A";
+            }
+            """);
+        Expect(0, "Compiled", "compile", source, "-o", image, flag, "--expanded-v5");
+        Expect(0, "HALT result=1 steps=", "run", image, flag);
+        Expect(1, "InvalidSystemCall", "run", image);
+        Expect(2, "Usage:", "run", image, flag, flag);
+        string original = File.ReadAllText(image);
+        Expect(2, "requires --expanded-v5", "compile", source, "-o", image, flag);
+        Expect(2, "Usage:", "compile", source, "-o", image, "--expanded-v5", flag, flag);
+        Assert.AreEqual(2, Invoke("compile", source, "-o", image, "--expanded-v5").Code);
+        Assert.AreEqual(original, File.ReadAllText(image));
+        File.WriteAllText(source, "func main() -> ti<12> { return 7; }");
+        Expect(0, "Compiled", "compile", source, "-o", image);
+        Expect(2, "requires a v5 image", "run", image, flag);
+        Expect(0, "HALT result=7 steps=", "run", image);
+    });
+
+    [TestMethod]
+    public void IdentityProfileAcceptsSnapshotTir() => InDirectory(dir =>
+    {
+        string tir = Path.Combine(dir, "main.tir"), image = Path.Combine(dir, "main.tvm");
+        File.WriteAllText(tir, """
+            func @f() -> ti<12> { entry:
+                %n: ti<12> = const 3
+                %a: buf<string> = mem.alloc %n
+                %b: buf<string> = mem.snapshot %a
+                %length: ti<12> = mem.len %b
+                ret %length
+            }
+            """);
+        Expect(0, "Compiled", "compile", tir, "-o", image, "--expanded-v5", "--string-array-identities");
+        Expect(0, "HALT result=3 steps=", "run", image, "--string-array-identities");
+    });
 }
