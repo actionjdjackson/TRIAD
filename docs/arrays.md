@@ -46,6 +46,12 @@ var copy: [ti<12>] = original;
 copy[0] = 9; // original remains [1, 2]
 ```
 
+Explicit `:=`, `::=`, `.copy()` and `.deepCopy()` are supported for primitive
+arrays (including char and float arrays). Both forms create independent storage
+using `mem.copy`; a direct local initializer or reassignment does not add a
+second implicit copy. Managed string-array explicit copies remain deferred.
+Ordinary `=` retains its existing value-copy semantics.
+
 Function array arguments are copies and parameters are immutable, like existing
 scalar parameters. A function can create a mutable local copy. Array-valued
 function returns are supported and copied; `main` still returns a scalar. There
@@ -140,3 +146,17 @@ dotnet run --project src/TRIAD.Cli -c Release -- emit-asm examples/triad/rv32-ar
 
 Strings also support `for character in text` over Unicode scalars; see
 [string interpolation and operations](string-operations.md).
+
+## Explicit copy example (D7D-B1)
+
+```triad
+var a: [ti<12>] = [1, 2, 3];
+var b: [ti<12>] := a;
+var c: [ti<12>] ::= a;
+b[0] = 99;
+print(a[0]);
+print(b[0]);
+print(c[0]);
+```
+
+Expected printed values: 1, 99, 1. The equivalent method forms are `a.copy()` and `a.deepCopy()`. Primitive elements contain no managed child handles, so both operations have the same observable copy semantics. D7D-B1 and its compilation correction passed the author's targeted and full regression suites. Managed explicit copies (D7D-B2) and automatic reference sharing (D7E) are not part of this verified checkpoint.

@@ -168,3 +168,9 @@ The study cannot establish physical ternary speed, energy, density or chip area 
 - Publish the reviewed methodology with the website metrics, source downloads and a change log. Separate historical three-language measurements from the first complete six-language run.
 
 **First implementation milestone.** Reproduce the original 141 source measurements, then validate one representative Rust, Swift and Julia implementation each for polarity, checked overflow, thirds, Unicode and quicksort. Resolve adapter and contract issues before extending to the remaining presets.
+
+## Supplemental comparison: uncounted loops (December 21, 2026)
+
+The website adds a fifteenth illustrative lesson, separate from the frozen 14-lesson, 47-preset study. All six standalone examples visit the list `[3, 1, 4]` in order and are expected to print `3`, `1`, and `4` on separate lines. No explicit iteration counter is required. Counted-loop examples retain an explicit iteration variable.
+
+The supplemental display counts nonblank physical source lines, Unicode code points excluding LF, and Unicode code points excluding whitespace (JavaScript `\s`). Its dependency-adjusted view removes standalone C++ `#include` lines; the other examples have no imports. Lexical token counts are unavailable, not zero. These are descriptive source-size measurements, not execution-time measurements. Execution of all six examples has not been independently verified. Do not include this lesson in the original aggregate statistics or change the original case manifest.

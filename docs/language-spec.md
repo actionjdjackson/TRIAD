@@ -153,7 +153,7 @@ The selected spelling is `@algebra(Name)`, including lexical blocks, function an
 zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
 `push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,
 arguments, and array-valued function returns copy storage; `let` prevents content
-mutation. `for item in array` visits an immutable snapshot in order. `print(value);`
+mutation. Explicit primitive-array copies use `:=`, `::=`, `.copy()` or `.deepCopy()`; both copy modes produce independent storage. Explicit managed string-array copies remain deferred. `for item in array` visits an immutable snapshot in order. `print(value);`
 writes scalars or bracketed array contents (struct formatting is documented separately). `main` returns a supported non-aggregate value or void.
 The CLI prints a value result after explicit output; void completion has no final result line. See [arrays and output](arrays.md)
 for the full contract, argument evaluation, budget costs, and native support.

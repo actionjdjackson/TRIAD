@@ -106,6 +106,30 @@ public sealed class ScalarCopyTests
     }
 
     [TestMethod]
+    public void PrimitiveArrayExplicitCopiesAreIndependentAndNotCopiedTwice()
+    {
+        var c = TriadCompiler.Compile("""
+            func main() -> ti<12> {
+                var a: [ti<12>] = [1, 2];
+                var b: [ti<12>] := a;
+                var d: [ti<12>] ::= a;
+                var e: [ti<12>] = a.copy();
+                var f: [ti<12>] = a.deepCopy();
+                b[0] = 9;
+                d[0] = 8;
+                e[0] = 7;
+                f[0] = 6;
+                b := a;
+                d ::= a;
+                return a[0] + b[0] + d[0] + e[0] + f[0];
+            }
+            """);
+        var p = TirParser.ParseAndValidate(c.TirText);
+        Assert.AreEqual(7, p.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<BufferCopyOp>().Count());
+        Assert.AreEqual(new BigInteger(16), new TirInterpreter().Run(p).Number);
+    }
+
+    [TestMethod]
     public void UnsupportedCopyFormsFailWithoutSilentlyChangingArrayOrImmutableSemantics()
     {
         foreach (string source in new[]
@@ -114,8 +138,8 @@ public sealed class ScalarCopyTests
             """func main() -> string { let s: string = "A"; return s.copy(1); }""",
             """func main() -> string { let s: string = "A"; return s.deepCopy; }""",
             """func main() -> string { let s: string = "A"; return s := s; }""",
-            """func main() -> ti<12> { var a: [ti<12>] = [1]; let b: [ti<12>] := a; return b[0]; }""",
-            """func main() -> ti<12> { var a: [ti<12>] = [1]; let b: [ti<12>] = a.copy(); return b[0]; }""",
+            """func main() -> ti<40> { var a: [string] = ["A"]; let b: [string] := a; return b.count; }""",
+            """func main() -> ti<40> { var a: [string] = ["A"]; let b: [string] = a.copy(); return b.count; }""",
             """func main() -> string { var a: [string] = ["A"]; a[0] ::= "B"; return a[0]; }"""
         })
             Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile(source));

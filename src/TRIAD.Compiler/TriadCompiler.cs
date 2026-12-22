@@ -961,7 +961,7 @@ public static partial class TriadCompiler
                         var initialBound=Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal,expectedConstraint:s.Constraint);
                         if(s.Update is ":=" or "::=")initialBound=ExplicitScalarCopy(initialBound,s.At);
                         string initial=Value(initialBound,env,ref active);
-                        initial=CopyIfArray(s.Type!,initial,active);
+                        if(initialBound.Operation!="array-copy")initial=CopyIfArray(s.Type!,initial,active);
                         env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal,s.Constraint??initialBound.Constraint));current=active;break;
                     case "break":case "continue":
                         if(loopContext is null)throw Error(s.At,$"{s.At.Text} requires an enclosing loop in this function.");
@@ -1065,7 +1065,7 @@ public static partial class TriadCompiler
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];
                         string assigned=Value(assignment,env,ref active);
-                        assigned=CopyIfArray(binding.Type,assigned,active);
+                        if(assignment.Operation!="array-copy")assigned=CopyIfArray(binding.Type,assigned,active);
                         env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }
             }

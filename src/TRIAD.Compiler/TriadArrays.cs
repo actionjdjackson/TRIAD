@@ -79,8 +79,10 @@ public static partial class TriadCompiler
         private Bound ExplicitScalarCopy(Bound value,Token at)
         {
             if(value.Type==TirType.String)return new(at,TirType.String,"text-copy",Left:value);
+            if(value.Type.Kind=="buf" && value.Type.ElementType!=TirType.String)
+                return new(at,value.Type,"array-copy",Left:value);
             if(value.Type.IsScalar||value.Type.IsFloat||value.Type==TirType.Char)return value;
-            throw Error(at,"Explicit copy currently supports scalar values and strings; arrays and aggregates are deferred.");
+            throw Error(at,"Explicit copy currently supports scalar values, strings and primitive arrays; managed string arrays and aggregates are deferred.");
         }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
@@ -150,6 +152,11 @@ public static partial class TriadCompiler
         }
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if(e.Operation=="array-copy")
+            {
+                string copySource=Value(e.Left!,env,ref current);
+                return Emit(current,e.Type,$"mem.copy {copySource}");
+            }
             if(e.Operation=="array-literal")
             {
                 string length=Const(current,CountType,e.Choices!.Length),buffer=Emit(current,e.Type,$"mem.alloc {length}");

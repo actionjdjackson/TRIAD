@@ -121,7 +121,7 @@ site. Since strings have no child references, shallow and deep string copies
 both request an independent nonempty string; empty strings remain canonical.
 Primitive value scalars retain value-copy semantics. A `let` binding cannot
 be reassigned with any assignment operator. Copy requests evaluate the source
-exactly once. Explicit array and aggregate copying, indexed/member copy
+exactly once. Explicit managed string-array and aggregate copying, indexed/member copy
 assignment, and new parameter-mode syntax remain deferred. Existing array
 assignment behavior is unchanged.
 
