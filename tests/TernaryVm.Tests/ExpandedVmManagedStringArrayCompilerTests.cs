@@ -58,6 +58,45 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
 
     [TestMethod]
+    public void IdentityCompilerFoundationUsesProtectedServicesAndReclaimsRoots()
+    {
+        var p = Parse("ti<12>", """
+            %zero: ti<12> = const 0
+            %one: ti<12> = const 1
+            %a: buf<string> = mem.alloc %one
+            %s: string = text.const "ABC"
+            mem.store %a,%zero,%s
+            %b: buf<string> = mem.copy %a
+            %x: string = mem.load %b,%zero
+            %n: ti<12> = text.count %x
+            ret %n
+            """);
+        foreach (bool lastUse in new[] { false, true })
+        {
+            var artifact = TernaryVmBackend.Compile(p, expandedV5: true,
+                enableStringServices: true, enableStringOwnership: true,
+                enableStringArrays: true, enableStringArrayIdentities: true,
+                expandedStringLastUse: lastUse);
+            foreach (int selector in new[] { 3680, 3682, 3683, 3688, 3663 })
+                StringAssert.Contains(artifact.Assembly, $"LI r5, {selector}");
+            var vm = new ExpandedVmMachine(artifact.Image, enableStringServices: true,
+                enableStringOwnership: true, enableStringArrays: true,
+                enableStringArrayIdentities: true);
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Assert.AreEqual(3L, ToInt64(vm.Snapshot().Registers[0]));
+            Reclaimed(vm);
+        }
+    }
+
+    [TestMethod]
+    public void IdentityCompilerRequiresStringArrayCapability()
+    {
+        var p = Parse("void", "ret");
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            TernaryVmBackend.Compile(p, expandedV5: true, enableStringArrayIdentities: true));
+    }
+
+    [TestMethod]
     public void ExplicitCopiesSurviveSelfAssignmentMutationAndReclamation()
     {
         var p = TriadCompiler.Compile("""

@@ -84,12 +84,18 @@ public static class TernaryVmBackend
         }
     }
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        if (enableStringArrayIdentities && !enableStringArrays)
+            throw new ArgumentException("Array identities require expanded string arrays.");
+        // B1 deliberately excludes operations whose identity ABI is not yet wired.
+        if (enableStringArrayIdentities && validated.Program.Blocks.Values.SelectMany(b => b.Instructions)
+            .Any(op => op is BufferSliceOp or BufferConcatOp))
+            throw new NotSupportedException("Array identity profile does not yet support buffer slice or concat.");
         if (!expandedV5 || !enableAdaptivePush) TirValidator.RejectAdaptivePush(validated);
         if (!expandedV5 || !enableStringArrayBulkMutation) TirValidator.RejectBulkMutation(validated);
         if (enableStringArrayBulkMutation && !enableStringArrays)
@@ -707,7 +713,7 @@ public static class TernaryVmBackend
                 // manufactured using the raw protected-array allocation path.
                 LoadRaw(length, 0); LoadRaw(capacity, 2);
                 int stringTag = ExpandedVmMemoryProfile.StringArrayTag;
-                Line($"LI r3, {(fixedCapacity ? -stringTag : stringTag)}"); CompactCall(3664);
+                Line($"LI r3, {(fixedCapacity ? -stringTag : stringTag)}"); CompactCall(enableStringArrayIdentities ? 3680 : 3664);
                 return;
             }
             LoadRaw(capacity, 0);
@@ -780,7 +786,7 @@ public static class TernaryVmBackend
                 {
                     // Shallow construction returns a fresh parent and retains
                     // each occupied child edge inside a single guest service.
-                    LoadRaw(a.Buffer, 0); CompactCall(3672);
+                    LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3688 : 3672);
                     return;
                 }
                 // r6 holds the unpublished destination; r7 is the payload offset.
@@ -960,14 +966,14 @@ public static class TernaryVmBackend
                         break;
                     case CapacityOp a:
                         if (IsStringArray(types[a.Buffer]))
-                        { LoadRaw(a.Buffer, 0); CompactCall(3665); Line("MOV r0, r3"); }
+                        { LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3681 : 3665); Line("MOV r0, r3"); }
                         else { LoadRaw(a.Buffer, 0); Line("LI r2, 1"); CompactCall(3648); Line("MOV r0, r3"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case AllocOp a: Allocate(a); break;
                     case BufferCopyOp a: CopyBuffer(a); break;
                     case BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
-                        LoadRaw(a.Buffer, 0); CompactCall(3675);
+                        LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3689 : 3675);
                         break;
                     case BufferSliceOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Start, 2); LoadRaw(a.Count, 3);
@@ -979,7 +985,7 @@ public static class TernaryVmBackend
                         break;
                     case LengthOp a:
                         if (expandedV5 && IsStringArray(types[a.Buffer]))
-                        { LoadRaw(a.Buffer, 0); CompactCall(3665); Line("MOV r0, r2"); }
+                        { LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3681 : 3665); Line("MOV r0, r2"); }
                         else if (expandedV5) { LoadRaw(a.Buffer, 0); Line("LI r2, 0"); CompactCall(3648); Line("MOV r0, r3"); }
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1461); }
                         else { BufferHeader(a.Buffer); Line("LD r0, r0, 0"); }
@@ -989,7 +995,7 @@ public static class TernaryVmBackend
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Minimum, 2);
                         if (IsStringArray(types[a.Buffer]))
                         {
-                            CompactCall(3670); // Preserve the existing parent identity.
+                            CompactCall(enableStringArrayIdentities ? 3686 : 3670); // Preserve the existing parent identity.
                             break;
                         }
                         var reserveElement = types[a.Buffer].ElementType!;
@@ -998,22 +1004,22 @@ public static class TernaryVmBackend
                         break;
                     case PushManyOp a:
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Source, 2);
-                        Line($"LI r3, {a.Policy}"); CompactCall(3676);
+                        Line($"LI r3, {a.Policy}"); CompactCall(enableStringArrayIdentities ? 3691 : 3676);
                         break;
                     case PopManyOp a:
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Count, 2);
-                        CompactCall(3677); Line("MOV r0, r3");
+                        CompactCall(enableStringArrayIdentities ? 3692 : 3677); Line("MOV r0, r3");
                         break;
                     case PushAdaptiveOp a:
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Value, 2);
-                        if (IsStringArray(types[a.Buffer])) CompactCall(3671);
+                        if (IsStringArray(types[a.Buffer])) CompactCall(enableStringArrayIdentities ? 3687 : 3671);
                         else { Line($"LI r3, {ExpandedElementTag(types[a.Buffer].ElementType!)}"); CompactCall(3653); }
                         break;
                     case PushInPlaceOp a:
                         if (IsStringArray(types[a.Buffer]))
                         {
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Value, 2);
-                            CompactCall(3668); // Borrow child; guest retains the new edge.
+                            CompactCall(enableStringArrayIdentities ? 3684 : 3668); // Borrow child; guest retains the new edge.
                             break;
                         }
                         ExpandedBufferLength(a.Buffer);
@@ -1038,7 +1044,7 @@ public static class TernaryVmBackend
                         {
                             // The removed slot transfers its existing owner to r3.
                             // Do not retain again when installing the result home.
-                            LoadRaw(a.Buffer, 0); CompactCall(3669); Line("MOV r0, r3");
+                            LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3685 : 3669); Line("MOV r0, r3");
                             break;
                         }
                         ExpandedBufferLength(a.Buffer);
@@ -1057,7 +1063,7 @@ public static class TernaryVmBackend
                         {
                             // HSALOAD already retains the child for this result.
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Index, 2);
-                            CompactCall(3666); Line("MOV r0, r3");
+                            CompactCall(enableStringArrayIdentities ? 3682 : 3666); Line("MOV r0, r3");
                         }
                         else if (expandedV5)
                         {
@@ -1074,7 +1080,7 @@ public static class TernaryVmBackend
                             // Borrow both existing homes; HSASTORE establishes
                             // the separate child edge, including self-store.
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Index, 2); LoadRaw(a.Value, 3);
-                            CompactCall(3667);
+                            CompactCall(enableStringArrayIdentities ? 3683 : 3667);
                         }
                         else if (expandedV5)
                         {
