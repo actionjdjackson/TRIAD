@@ -39,13 +39,15 @@ public sealed partial class ExpandedVmHeap
     // The new guest array profile extends HREF to either trusted kind.
     // Validate the whole signed mode before inspecting the reference.
     // Zero remains a generic ownership no-op, not an array dereference.
-    internal TernaryVmTrap? ManagedObjectReference(TritNumber reference, long operation)
+    internal TernaryVmTrap? ManagedObjectReference(TritNumber reference, long operation, bool enableArrayIdentities = false)
     {
         if (managedStrings is null || operation is < -1 or > 1)
             return TernaryVmTrap.InvalidSystemCall;
         if (Zero.Equals(reference)) return null;
         if (!TryGetLiveHandle(reference, out var handle, out _))
             return TernaryVmTrap.MemoryBounds;
+        if (enableArrayIdentities && arrayIdentities?.Contains(handle) == true)
+            return ArrayIdentityReference(reference, operation);
         return IsManagedStringArray(handle)
             ? ManagedStringArrayReference(reference, operation)
             : StringReference(reference, operation);

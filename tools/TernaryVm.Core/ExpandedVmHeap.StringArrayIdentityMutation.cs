@@ -54,6 +54,18 @@ public sealed partial class ExpandedVmHeap
         return Detach(id, Project(a, a.Length) with { Capacity = (int)minimum }, out _);
     }
 
+    internal TernaryVmTrap? AppendArrayIdentity(TritNumber reference, TritNumber value)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (a.Length == a.Capacity) return TernaryVmTrap.IndexOutOfBounds;
+        if (Exclusive(id)) return AppendManagedStringWithinCapacity(a, value);
+        if (PlanStringEdge(value, 0, out _, out _) is { } fault) return fault;
+        var slots = Project(a, a.Length).Slots;
+        if (!Zero.Equals(value)) slots = slots.Append((a.Length, value));
+        return AppendDetached(id, a.Length + 1L, slots, 0);
+    }
+
     internal TernaryVmTrap? PushArrayIdentity(TritNumber reference, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;

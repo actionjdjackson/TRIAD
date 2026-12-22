@@ -55,6 +55,7 @@ public sealed class ExpandedVmMachine
     private readonly bool enableStringOwnership;
     private readonly bool enableStringArrays;
     private readonly bool enableStringArrayBulkMutation;
+    private readonly bool enableStringArrayIdentities;
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
@@ -75,7 +76,7 @@ public sealed class ExpandedVmMachine
         int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false,
         bool enableAdaptivePush = false, bool enableStringServices = false,
         bool enableStringOwnership = false, bool enableStringArrays = false,
-        bool enableStringArrayBulkMutation = false)
+        bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false)
     {
         ArgumentNullException.ThrowIfNull(image);
         this.enableAdaptivePush = enableAdaptivePush;
@@ -89,6 +90,9 @@ public sealed class ExpandedVmMachine
         if (enableStringArrayBulkMutation && !enableStringArrays)
             throw new ArgumentException("String-array bulk mutation requires expanded string arrays.", nameof(enableStringArrayBulkMutation));
         this.enableStringArrayBulkMutation = enableStringArrayBulkMutation;
+        if (enableStringArrayIdentities && !enableStringArrays)
+            throw new ArgumentException("Array identities require expanded string arrays.", nameof(enableStringArrayIdentities));
+        this.enableStringArrayIdentities = enableStringArrayIdentities;
         if (image.Version != 5)
             throw new ArgumentException("Expected a TRIADVM 5 image.", nameof(image));
 
@@ -445,7 +449,7 @@ public sealed class ExpandedVmMachine
             case 3663 when enableStringOwnership:
                 long operation = TernaryVmInteger.ToInt64(registers[2]);
                 if ((enableStringArrays
-                    ? Heap.ManagedObjectReference(registers[0], operation)
+                    ? Heap.ManagedObjectReference(registers[0], operation, enableStringArrayIdentities)
                     : Heap.StringReference(registers[0], operation)) is { } refFault)
                 {
                     Fail(refFault);
@@ -587,6 +591,155 @@ public sealed class ExpandedVmMachine
                     return;
                 }
                 registers[3] = bulkSuffix;
+                break;
+            case 3680 when enableStringArrayIdentities: // HIANEW
+            {
+                long signedTagIdentity = TernaryVmInteger.ToInt64(registers[3]);
+                if (signedTagIdentity != ExpandedVmMemoryProfile.StringArrayTag &&
+                    signedTagIdentity != -ExpandedVmMemoryProfile.StringArrayTag)
+                {
+                    Fail(TernaryVmTrap.BufferTypeMismatch);
+                    return;
+                }
+                if (Heap.CreateArrayIdentity(TernaryVmInteger.ToInt64(registers[0]),
+                    TernaryVmInteger.ToInt64(registers[2]), signedTagIdentity < 0, out var newStringArrayIdentity) is { } arrayCreateFaultIdentity)
+                {
+                    Fail(arrayCreateFaultIdentity);
+                    return;
+                }
+                registers[0] = newStringArrayIdentity;
+                break;
+            }
+            case 3681 when enableStringArrayIdentities: // HIAINFO
+            {
+                if (Heap.ArrayIdentitySize(registers[0], out int stringArrayLengthIdentity,
+                    out int stringArrayCapacityIdentity) is { } arrayInfoFaultIdentity)
+                {
+                    Fail(arrayInfoFaultIdentity);
+                    return;
+                }
+                registers[2] = TernaryVmInteger.FromInt64(stringArrayLengthIdentity);
+                registers[3] = TernaryVmInteger.FromInt64(stringArrayCapacityIdentity);
+                break;
+            }
+            case 3682 when enableStringArrayIdentities: // HIALOAD (owning result)
+            {
+                if (Heap.LoadArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    out var loadedStringIdentity) is { } arrayLoadFaultIdentity)
+                {
+                    Fail(arrayLoadFaultIdentity);
+                    return;
+                }
+                registers[3] = loadedStringIdentity;
+                break;
+            }
+            case 3683 when enableStringArrayIdentities: // HIASTORE (retain, then replace)
+            {
+                if (Heap.StoreArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    registers[3]) is { } arrayStoreFaultIdentity)
+                {
+                    Fail(arrayStoreFaultIdentity);
+                    return;
+                }
+                break;
+            }
+            case 3684 when enableStringArrayIdentities: // HIAAPPEND (spare capacity only)
+            {
+                if (Heap.AppendArrayIdentity(registers[0], registers[2]) is { } arrayAppendFaultIdentity)
+                {
+                    Fail(arrayAppendFaultIdentity);
+                    return;
+                }
+                break;
+            }
+            case 3685 when enableStringArrayIdentities: // HIAPOP (transfer removed owner)
+            {
+                if (Heap.PopArrayIdentity(registers[0], out var poppedStringIdentity) is { } arrayPopFaultIdentity)
+                {
+                    Fail(arrayPopFaultIdentity);
+                    return;
+                }
+                registers[3] = poppedStringIdentity;
+                break;
+            }
+            case 3686 when enableStringArrayIdentities: // HIARESERVE
+            {
+                if (GrowthMetrics is { } managedGrowthIdentity) managedGrowthIdentity.Requests++;
+                if (Heap.ReserveArrayIdentity(registers[0],
+                    TernaryVmInteger.ToInt64(registers[2])) is { } arrayReserveFaultIdentity)
+                {
+                    if (GrowthMetrics is { } failedManagedGrowthIdentity) failedManagedGrowthIdentity.Failures++;
+                    Fail(arrayReserveFaultIdentity);
+                    return;
+                }
+                break;
+            }
+            case 3687 when enableStringArrayIdentities && enableAdaptivePush: // HIAPUSHADAPT
+            {
+                if (Heap.PushArrayIdentity(registers[0], registers[2]) is { } arrayAdaptiveFaultIdentity)
+                {
+                    Fail(arrayAdaptiveFaultIdentity);
+                    return;
+                }
+                break;
+            }
+            case 3688 when enableStringArrayIdentities: // HIACOPY (owning result)
+            {
+                if (Heap.CopyArrayIdentity(registers[0], false,
+                    out var arrayCopyIdentity) is { } arrayCopyFaultIdentity)
+                {
+                    Fail(arrayCopyFaultIdentity);
+                    return;
+                }
+                registers[0] = arrayCopyIdentity;
+                break;
+            }
+            case 3689 when enableStringArrayIdentities: // HIADEEPCOPY (owning result)
+            {
+                if (Heap.CopyArrayIdentity(registers[0], true,
+                    out var deepArrayCopyIdentity) is { } deepArrayCopyFaultIdentity)
+                {
+                    Fail(deepArrayCopyFaultIdentity);
+                    return;
+                }
+                registers[0] = deepArrayCopyIdentity;
+                break;
+            }
+            case 3691 when enableStringArrayIdentities && enableStringArrayBulkMutation: // HIAPUSHMANY
+            {
+                long bulkPolicyIdentity = TernaryVmInteger.ToInt64(registers[3]);
+                // Adaptive is an independent capability, even when this
+                // particular invocation would fit without relocation.
+                if (bulkPolicyIdentity == -1 && !enableAdaptivePush)
+                {
+                    Fail(TernaryVmTrap.InvalidSystemCall);
+                    return;
+                }
+                if (Heap.PushManyArrayIdentity(registers[0], registers[2], bulkPolicyIdentity) is { } bulkPushFaultIdentity)
+                {
+                    Fail(bulkPushFaultIdentity);
+                    return;
+                }
+                break;
+            }
+            case 3692 when enableStringArrayIdentities && enableStringArrayBulkMutation: // HIAPOPMANY (owning suffix)
+            {
+                if (Heap.PopManyArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                    out var bulkSuffixIdentity) is { } bulkPopFaultIdentity)
+                {
+                    Fail(bulkPopFaultIdentity);
+                    return;
+                }
+                registers[3] = bulkSuffixIdentity;
+                break;
+            }
+            case 3690 when enableStringArrayIdentities: // HIASNAPSHOT
+                if (Heap.SnapshotArrayIdentity(registers[0], out var identitySnapshot) is { } snapshotFault)
+                {
+                    Fail(snapshotFault);
+                    return;
+                }
+                registers[0] = identitySnapshot;
                 break;
             case load:
             case store:

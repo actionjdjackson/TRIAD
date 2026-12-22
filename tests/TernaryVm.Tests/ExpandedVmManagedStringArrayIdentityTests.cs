@@ -34,6 +34,44 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
     }
 
     [TestMethod]
+    public void IdentityGuestServicesAreOptInAndAppendDoesNotGrow()
+    {
+        const string program = "LI r0, 0\nLI r2, 1\nLI r3, 82\nLI r5, 3680\nSYS 13\n" +
+            "LI r2, 0\nLI r5, 3684\nSYS 13\nSYS 13\nHALT";
+        foreach (bool enabled in new[] { false, true })
+        {
+            var image = new TernaryVmImage(new TernaryVmAssembler().Assemble(program).Words, version: 5);
+            var vm = new ExpandedVmMachine(image, enableStringServices: true,
+                enableStringOwnership: true, enableStringArrays: true, enableStringArrayIdentities: enabled);
+            Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(1000));
+            Assert.AreEqual(enabled ? TernaryVmTrap.IndexOutOfBounds : TernaryVmTrap.InvalidSystemCall, vm.Trap);
+            Assert.AreEqual(enabled ? 2 : 0, vm.Heap.LiveCount);
+            vm.Heap.ValidateAllocationInvariants();
+        }
+    }
+
+    [TestMethod]
+    public void IdentityAppendDetachesWithoutGrowingAndHrefReclaims()
+    {
+        var heap = new ExpandedVmHeap(enableStringOwnership: true);
+        var a = Identity(heap, 0, 1);
+        var b = Snapshot(heap, a);
+        Assert.IsNull(heap.AppendArrayIdentity(a, Zero));
+        Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, heap.AppendArrayIdentity(a, Zero));
+        Assert.IsNull(heap.ArrayIdentitySize(a, out int length, out int capacity));
+        Assert.AreEqual(1, length);
+        Assert.AreEqual(1, capacity);
+        Assert.IsNull(heap.ArrayIdentitySize(b, out length, out capacity));
+        Assert.AreEqual(0, length);
+        Assert.AreEqual(1, capacity);
+        Assert.IsNull(heap.ManagedObjectReference(a, 1, true));
+        Assert.IsNull(heap.ManagedObjectReference(a, -1, true));
+        Assert.IsNull(heap.ManagedObjectReference(a, -1, true));
+        Assert.IsNull(heap.ManagedObjectReference(b, -1, true));
+        Reclaimed(heap);
+    }
+
+    [TestMethod]
     public void IdentityAliasesAndSnapshotsHaveSeparateCountsAndExactWordCosts()
     {
         foreach (bool profile in new[] { false, true })
