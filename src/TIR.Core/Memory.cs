@@ -166,6 +166,26 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         return target;
     }
 
+    internal RuntimeValue DeepCopy(RuntimeValue value)
+    {
+        var source = value.Buffer!;
+        var result = Allocate(TirType.Buffer(TirType.String), source.Length, source.Cells.Length, source.FixedCapacity);
+        // Preserve repeated edges without merging equal but independently allocated strings.
+        var clones = new Dictionary<string, TirValue>(ReferenceEqualityComparer.Instance);
+        for (int i = 0; i < source.Length; i++)
+        {
+            string text = source.Cells[i].Text!;
+            if (text.Length == 0) continue; // Already initialized to canonical empty.
+            if (!clones.TryGetValue(text, out var clone))
+            {
+                clone = TextOperations.Copy(source.Cells[i]);
+                clones.Add(text, clone);
+            }
+            result.Buffer!.Cells[i] = clone;
+        }
+        return result;
+    }
+
     internal RuntimeValue Copy(RuntimeValue value)
     {
         var source = value.Buffer!;

@@ -304,7 +304,7 @@ public static partial class TriadCompiler
             {
                 var destination=Expression();
                 if(Current.Text is ":=" or "::=")
-                    throw Error(Current,"Explicit copy assignment currently requires a named scalar binding; indexed and member destinations are deferred.");
+                    throw Error(Current,"Explicit copy assignment currently requires a named binding; indexed and member destinations are deferred.");
                 if(Current.Text is "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--")
                 {
                     var update=Take();
@@ -730,6 +730,11 @@ public static partial class TriadCompiler
                 return StructStringValue(receiver,e.Left!.Type,ref current);
             }
             if(e.Operation=="text-const")return Emit(current,e.Type,$"text.const {TextLiterals.Quote(e.Text!,e.Type==TirType.Char)}");
+            if(e.Operation=="array-deep-copy")
+            {
+                string operand=Value(e.Left!,env,ref current);
+                return Emit(current,e.Type,$"mem.deepcopy {operand}");
+            }
             if(e.Operation.StartsWith("array-",StringComparison.Ordinal))return ArrayValue(e,env,ref current);
             if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
             if(e.Operation is "fconvert" or "itof" or "ftoi.checked" or "classify")
@@ -760,7 +765,7 @@ public static partial class TriadCompiler
             if(e.Operation=="call")
             {
                 var values=new List<string>();
-                foreach(var arg in e.Choices!){string value=Value(arg,env,ref current);values.Add(CopyIfArray(arg.Type,value,current));}
+                foreach(var arg in e.Choices!){string value=Value(arg,env,ref current);values.Add(CopyAtBoundary(arg,value,current));}
                 return Inline(e.Function!,values.ToArray(),ref current);
             }
             if(e.Operation is "&&" or "||")
@@ -888,7 +893,7 @@ public static partial class TriadCompiler
             if(!binding.Mutable)throw Error(statement.At,$"Variable '{statement.Name}' is immutable; declare it with 'var'.");
             if(statement.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(statement.At,"Statement increment/decrement requires a mutable ti<N> variable.");
             var value=Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
-            return statement.Update is ":=" or "::="?ExplicitScalarCopy(value,statement.At):value;
+            return statement.Update is ":=" or "::="?ExplicitCopy(value,statement.At,statement.Update=="::="):value;
         }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
         {
@@ -959,9 +964,9 @@ public static partial class TriadCompiler
                     case "let":case "var":
                         if(env.ContainsKey(s.Name!))throw Error(s.At,$"Variable '{s.Name}' is already declared; shadowing is not supported.");
                         var initialBound=Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal,expectedConstraint:s.Constraint);
-                        if(s.Update is ":=" or "::=")initialBound=ExplicitScalarCopy(initialBound,s.At);
+                        if(s.Update is ":=" or "::=")initialBound=ExplicitCopy(initialBound,s.At,s.Update=="::=");
                         string initial=Value(initialBound,env,ref active);
-                        if(initialBound.Operation!="array-copy")initial=CopyIfArray(s.Type!,initial,active);
+                        initial=CopyAtBoundary(initialBound,initial,active);
                         env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal,s.Constraint??initialBound.Constraint));current=active;break;
                     case "break":case "continue":
                         if(loopContext is null)throw Error(s.At,$"{s.At.Text} requires an enclosing loop in this function.");
@@ -1002,8 +1007,8 @@ public static partial class TriadCompiler
                             active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,ReturnValues(null,env));current=null;break;
                         }
                         if(s.Value is null)throw Error(s.At,"A value-returning function requires a return value on the same line as return.");
-                        string returned=Value(Bind(s.Value!,env,returnType,expectedNominal:returnNominal,expectedConstraint:returnConstraint),env,ref active);
-                        returned=CopyIfArray(returnType,returned,active);
+                        var returnExpression=Bind(s.Value!,env,returnType,expectedNominal:returnNominal,expectedConstraint:returnConstraint);
+                        string returned=CopyAtBoundary(returnExpression,Value(returnExpression,env,ref active),active);
                         active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,ReturnValues(returned,env));current=null;break;
                     case "if":
                     {
@@ -1065,7 +1070,7 @@ public static partial class TriadCompiler
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];
                         string assigned=Value(assignment,env,ref active);
-                        if(assignment.Operation!="array-copy")assigned=CopyIfArray(binding.Type,assigned,active);
+                        assigned=CopyAtBoundary(assignment,assigned,active);
                         env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }
             }

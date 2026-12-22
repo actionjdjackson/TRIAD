@@ -18,9 +18,9 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
         yield return (TriadCompiler.CompileWithAdaptivePush(source, bulk, file, resolver), true, -1);
     }
 
-    private static TernaryVmArtifact Compile(ValidatedProgram p, bool adaptive, bool bulk = true) =>
+    private static TernaryVmArtifact Compile(ValidatedProgram p, bool adaptive, bool bulk = true, bool lastUse = false) =>
         TernaryVmBackend.Compile(p, expandedV5: true, enableStringServices: true, enableStringOwnership: true,
-            enableStringArrays: true, enableAdaptivePush: adaptive, enableStringArrayBulkMutation: bulk);
+            enableStringArrays: true, expandedStringLastUse: lastUse, enableAdaptivePush: adaptive, enableStringArrayBulkMutation: bulk);
 
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool adaptive, bool bulk = true,
         bool profile = false, bool onePage = false)
@@ -33,10 +33,10 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
     }
 
     private static ExpandedVmMachine Match(ValidatedProgram p, long expected, bool adaptive,
-        bool bulk = true, bool profile = false, bool onePage = false)
+        bool bulk = true, bool profile = false, bool onePage = false, bool lastUse = false)
     {
         Assert.AreEqual(expected, (long)new TirInterpreter().Run(p).Number);
-        var vm = Machine(Compile(p, adaptive, bulk), adaptive, bulk, profile, onePage);
+        var vm = Machine(Compile(p, adaptive, bulk, lastUse), adaptive, bulk, profile, onePage);
         Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(1_000_000));
         Assert.AreEqual(expected, ToInt64(vm.Snapshot().Registers[0]));
         Assert.IsNull(vm.Trap);
@@ -56,7 +56,10 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
         foreach (var (p, adaptive, _) in Modes(source, bulk: false))
             Match(p.Validated, expected, adaptive, bulk: false);
         foreach (var (p, adaptive, _) in Modes(source))
+        {
             Match(p.Validated, expected, adaptive);
+            Match(p.Validated, expected, adaptive, lastUse: true);
+        }
     }
 
     [TestMethod]

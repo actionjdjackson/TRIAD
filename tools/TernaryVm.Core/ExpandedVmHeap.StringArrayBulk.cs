@@ -153,6 +153,12 @@ public sealed partial class ExpandedVmHeap
         if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
         if (DescribeManagedStringArray(reference, out var destination) is { } fault) return fault;
         if (DescribeManagedStringArray(source, out var incoming) is { } bad) return bad;
+        return PushManyManagedStrings(destination, incoming, policy);
+    }
+
+    private TernaryVmTrap? PushManyManagedStrings(StringArrayDescriptor destination,
+        StringArrayDescriptor incoming, long policy)
+    {
         if (incoming.Length == 0)
         {
             if (GrowthMetrics is { } emptyMetrics) emptyMetrics.ManagedStringArrayBulkPushSuccesses++;

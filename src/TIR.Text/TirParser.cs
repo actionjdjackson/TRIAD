@@ -262,6 +262,7 @@ public static class TirParser
                 return new FloatClassOp(dest,classification,ValueName());
             }
             if(op.Text=="mem.copy")return new BufferCopyOp(dest,type,ValueName());
+            if(op.Text=="mem.deepcopy")return new BufferDeepCopyOp(dest,type,ValueName());
             if(op.Text=="mem.concat"){var firstBuffer=ValueName();Expect(",");return new BufferConcatOp(dest,type,firstBuffer,ValueName());}
             if(op.Text=="mem.slice"){var buffer=ValueName();Expect(",");var start=ValueName();Expect(",");return new BufferSliceOp(dest,type,buffer,start,ValueName());}
             if (op.Text == "mem.alloc") return new AllocOp(dest, type, ValueName());

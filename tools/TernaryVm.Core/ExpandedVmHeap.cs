@@ -109,12 +109,15 @@ public sealed partial class ExpandedVmHeap
         handles.Release(handle);
         sizes.Remove(handle);
         managedStrings?.Remove(handle);
+        arrayIdentities?.Remove(handle);
+        identityStorage?.Remove(handle);
         if (managedStringArrays?.Remove(handle) == true && GrowthMetrics is { } metrics)
             metrics.ManagedStringArrayParentReleases++;
     }
 
     internal bool IsManagedString(ExpandedVmHandle handle) => managedStrings?.Contains(handle) == true;
-    internal bool IsManagedObject(ExpandedVmHandle handle) => IsManagedString(handle) || IsManagedStringArray(handle);
+    internal bool IsManagedObject(ExpandedVmHandle handle) => IsManagedString(handle) || IsManagedStringArray(handle) ||
+        arrayIdentities?.Contains(handle) == true || identityStorage?.Contains(handle) == true;
 
     private void DetachRange(int start, int words)
     {

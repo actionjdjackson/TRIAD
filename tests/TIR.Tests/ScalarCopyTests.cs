@@ -138,8 +138,8 @@ public sealed class ScalarCopyTests
             """func main() -> string { let s: string = "A"; return s.copy(1); }""",
             """func main() -> string { let s: string = "A"; return s.deepCopy; }""",
             """func main() -> string { let s: string = "A"; return s := s; }""",
-            """func main() -> ti<40> { var a: [string] = ["A"]; let b: [string] := a; return b.count; }""",
-            """func main() -> ti<40> { var a: [string] = ["A"]; let b: [string] = a.copy(); return b.count; }""",
+            """func main() -> ti<40> { var a: [string] = ["A"]; let b: [string] := a; b ::= a; return b.count; }""",
+            """func main() -> ti<40> { var a: [string] = ["A"]; let b: [string] = a.deepCopy(1); return b.count; }""",
             """func main() -> string { var a: [string] = ["A"]; a[0] ::= "B"; return a[0]; }"""
         })
             Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile(source));

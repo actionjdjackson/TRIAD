@@ -13,6 +13,12 @@ public sealed partial class ExpandedVmHeap
     {
         result = Zero;
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return DeepCopyManagedStringArray(array, out result, false);
+    }
+
+    private TernaryVmTrap? DeepCopyManagedStringArray(StringArrayDescriptor array, out TritNumber result, bool identity)
+    {
+        result = Zero;
         var span = CopySpan(array, 0, array.Length);
         var indices = new Dictionary<ExpandedVmHandle, int>();
         var children = new List<DeepCopyChild>();
@@ -39,10 +45,11 @@ public sealed partial class ExpandedVmHeap
         // Plan the whole batch (parent, then each distinct child). Even
         // if total free words suffice, fragmentation may prevent first fit.
         // No new reference counts depend on the old counts.
-        var words = new int[children.Count + 1];
+        var words = new int[children.Count + 1 + (identity ? 1 : 0)];
         words[0] = ManagedStringArrayHeaderWords + array.Capacity;
         for (int i = 0; i < children.Count; i++)
             words[i + 1] = children[i].Source.HeaderWords + children[i].Source.Words;
+        if (identity) words[^1] = IdentityWords;
         if (!handles.TryPlanAllocations(words, out var starts))
             return TernaryVmTrap.MemoryLimitExceeded;
 
@@ -77,6 +84,9 @@ public sealed partial class ExpandedVmHeap
                     return TernaryVmTrap.MemoryLimitExceeded;
         }
 
+        if (identity && (!CanWrite(starts[^1]) || !CanWrite(starts[^1] + 1)))
+            return TernaryVmTrap.MemoryLimitExceeded;
+
         // Commit only after ALL modeled failures have been preflighted.
         // The positive initial child count represents exactly the new
         // parent's slots, not an extra temporary owner. Source data stays
@@ -93,8 +103,16 @@ public sealed partial class ExpandedVmHeap
         }
         foreach (var (index, value) in NonzeroCopySpan(span, 0))
             Write(target, ManagedStringArrayHeaderWords + index, clones[indices[ExpandedVmHandle.Unpack(value)]]);
-        (managedStringArrays ??= new()).Add(target);
-        result = target.Pack();
+        if (identity)
+        {
+            (identityStorage ??= new()).Add(target);
+            result = PublishIdentity(starts[^1], target);
+        }
+        else
+        {
+            (managedStringArrays ??= new()).Add(target);
+            result = target.Pack();
+        }
         return null;
     }
 }

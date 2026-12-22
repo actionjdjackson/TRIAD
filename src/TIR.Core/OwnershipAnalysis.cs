@@ -34,6 +34,7 @@ public static class OwnershipAnalysis
         CapacityAllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         AllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
+        BufferDeepCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferConcatOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferSliceOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         PopManyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),

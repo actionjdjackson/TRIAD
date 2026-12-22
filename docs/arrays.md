@@ -49,7 +49,7 @@ copy[0] = 9; // original remains [1, 2]
 Explicit `:=`, `::=`, `.copy()` and `.deepCopy()` are supported for primitive
 arrays (including char and float arrays). Both forms create independent storage
 using `mem.copy`; a direct local initializer or reassignment does not add a
-second implicit copy. Managed string-array explicit copies remain deferred.
+second implicit copy. String arrays also support all four forms, as described below.
 Ordinary `=` retains its existing value-copy semantics.
 
 Function array arguments are copies and parameters are immutable, like existing
@@ -159,4 +159,30 @@ print(b[0]);
 print(c[0]);
 ```
 
-Expected printed values: 1, 99, 1. The equivalent method forms are `a.copy()` and `a.deepCopy()`. Primitive elements contain no managed child handles, so both operations have the same observable copy semantics. D7D-B1 and its compilation correction passed the author's targeted and full regression suites. Managed explicit copies (D7D-B2) and automatic reference sharing (D7E) are not part of this verified checkpoint.
+Expected printed values: 1, 99, 1. The equivalent method forms are `a.copy()` and `a.deepCopy()`. Primitive elements contain no managed child handles, so both operations have the same observable copy semantics. D7D-B1 and its compilation correction passed the author's targeted and full regression suites.
+
+## Managed string-array copies (D7D-B2)
+
+```triad
+let word: string = "世界";
+let original: [string] = [word, word, ""];
+var shallow: [string] := original;
+var deep: [string] ::= original;
+shallow[0] = "first";
+deep[1] = "second";
+print(original[0]);
+print(shallow[1]);
+print(deep[0]);
+```
+
+All three lines print `世界`. Both operations create an independent array
+with the same length, capacity and growth policy. The shallow form
+(`:=` or `.copy()`) retains the original immutable children. The deep form
+(`::=` or `.deepCopy()`) clones each distinct nonempty child once. The
+first two slots in the deep copy initially refer to the same clone.
+Equal text in separate objects stays separate. Empty strings stay canonical.
+
+Each request evaluates its operand once. An explicit copy directly used
+for a binding, function argument, return or iteration snapshot satisfies
+that copy boundary. Ordinary array assignment still copies the parent.
+Automatic parent sharing remains deferred.

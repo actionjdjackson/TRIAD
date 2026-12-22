@@ -23,7 +23,7 @@ public static class ProtectedArrayLifetimeAnalysis
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is not (AllocOp or CapacityAllocOp or BufferCopyOp)) continue;
+                if (op is not (AllocOp or CapacityAllocOp or BufferCopyOp or BufferDeepCopyOp)) continue;
                 string name = op.Dest!;
                 var element = ownership.Values[name].ReferenceType!.ElementType!;
                 int? release = null;

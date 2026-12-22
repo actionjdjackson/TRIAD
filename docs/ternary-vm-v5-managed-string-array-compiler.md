@@ -24,9 +24,9 @@ forward the same flag. Array-free programs retain identical emitted
 assembly/stack sizes with or without the unused array capability.
 Existing scalar string ownership/last-use, raw scalar arrays, legacy
 profiles, CLI/default settings and image encoding are unchanged.
-Programs with managed array types reject expandedStringLastUse until
-D7E extends and verifies the optimization; scalar-only programs retain
-their existing last-use option.
+D7B originally rejected expandedStringLastUse for managed arrays.
+[D7E](ternary-vm-v5-managed-string-array-last-use.md) now admits it
+as an opt-in extension. Scalar-only programs retain their existing option.
 
 The HREF(null, 0) ownership probe is emitted before stack reservation
 whenever the program has any managed root, including array-only
@@ -149,5 +149,6 @@ dotnet test -c Release
 [C4J-D7C-1](ternary-vm-v5-managed-string-array-growth-compiler.md)
 extends this conservative profile with typed TIR reserve, append,
 adaptive push, pop, slice and concat. D7B's verification plan and
-original scope above remain historical. Source growth policy, bounded
-count lowering, explicit array copy/deepCopy and last-use remain deferred.
+original scope above remain historical. See the [D7C closeout](ternary-vm-v5-managed-string-array-growth-closeout.md)
+and [D7D closeout and D7E extension](ternary-vm-v5-managed-string-array-last-use.md)
+for subsequent changes.

@@ -105,7 +105,7 @@ public static partial class TriadCompiler
             // so a nested mutation in an argument is not overwritten by stale self.
             string? receiver=method.Mutating?null:CopyIfArray(e.Left!.Type,Value(e.Left,env,ref current),current);
             var args=new List<string>();
-            foreach(var arg in e.Choices!)args.Add(CopyIfArray(arg.Type,Value(arg,env,ref current),current));
+            foreach(var arg in e.Choices!)args.Add(CopyAtBoundary(arg,Value(arg,env,ref current),current));
             receiver??=CopyIfArray(e.Left!.Type,Value(e.Left,env,ref current),current);
             return Inline(method,[receiver,..args],ref current,
                 method.Mutating?value=>WriteReceiver(e.Name!,value,env):null);

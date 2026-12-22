@@ -119,6 +119,21 @@ lowers them through its typed construction services.
 See [C4J-D7C-1](ternary-vm-v5-managed-string-array-growth-compiler.md)
 for the ownership/target boundary; no source growth-policy change.
 
+### Managed string-array deep copy (D7D-B2)
+
+`%b: buf<string> = mem.deepcopy %a` requires a `buf<string>` operand.
+It creates a fresh parent with the same length, capacity and fixed or
+growable policy. Only live cells contribute edges. Each distinct nonempty
+child identity maps to one fresh child and empty stays canonical.
+`mem.copy` retains the same children. Both operations read their source
+without consuming it and count as one instruction each.
+
+The interpreter charges the parent against the usual allocation and cell
+limits. It tracks immutable strings by host reference while copying.
+Host string identities are private and have no source-level comparison.
+The expanded VM uses its existing protected heap limits and transactional
+deep-copy service. See [target support](targets.md#string-array-copies).
+
 ### Experimental typed string-array bulk mutation
 
 C4J-D7C-2B-2C1 adds `mem.push.many %destination,%incoming,policy`

@@ -13,6 +13,7 @@ public sealed partial class ExpandedVmHeap
     internal void ValidateAllocationInvariants()
     {
         handles.ValidateInvariants();
+        ValidateArrayIdentities();
         if (sizes.Count != handles.LiveCount || sizes.Values.Sum() != handles.LiveWords)
             throw new InvalidOperationException("Heap and handle sizes disagree.");
         if (managedStrings is not null && managedStrings.Any(h =>

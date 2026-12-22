@@ -153,6 +153,16 @@ Neither spills. Native emission retains its 400-line cap; RV32I uses nearby cond
 jump-reach cap.
 See [RV32I consolidation](rv32-consolidation.md).
 
+### String-array copies
+
+The interpreter and NativeAOT C# emitter support `mem.deepcopy` on
+`buf<string>`. Expanded v5 requires string services, ownership and managed
+string arrays. It uses HSACOPY (3672) for shallow copies and HSADEEPCOPY
+(3675) for deep copies. Neither operation needs the bulk mutation option.
+Legacy VM, RV32I, R2R and native REBEL-6 reject managed deep copies.
+
+### RV32I array storage
+
 The shared RV32I emitter supports `mem.alloc`, `mem.len`, `mem.load`, and
 `mem.store` for `buf<bool>`, `buf<trit>`, and `buf<ti<N>>` where `1 <= N <= 19`.
 It also lowers source-array `mem.copy`, `mem.concat`, and `mem.slice` operations,

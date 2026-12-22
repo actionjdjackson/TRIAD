@@ -15,10 +15,10 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         TirParser.ParseAndValidate($"func @f() -> {result} {{entry: {body}}}");
 
     private static TernaryVmArtifact Compile(ValidatedProgram p, long budget = 100_000,
-        bool staticArrays = false, bool arrays = true, bool adaptive = false) =>
+        bool staticArrays = false, bool arrays = true, bool adaptive = false, bool lastUse = false) =>
         TernaryVmBackend.Compile(p, budget, expandedV5: true,
             expandedStaticReclamation: staticArrays, enableStringServices: true,
-            enableStringOwnership: true, enableStringArrays: arrays, enableAdaptivePush: adaptive);
+            enableStringOwnership: true, enableStringArrays: arrays, enableAdaptivePush: adaptive, expandedStringLastUse: lastUse);
 
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool profile = false,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool arrays = true, bool owned = true, bool adaptive = false) =>
@@ -41,13 +41,13 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
     }
 
     private static ExpandedVmMachine Match(ValidatedProgram p, long expected, bool profile = false,
-        bool staticArrays = false, int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool adaptive = false)
+        bool staticArrays = false, int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool adaptive = false, bool lastUse = false)
     {
         var reference = new TirInterpreter().Run(p);
         long value = reference.Type == TirType.Void ? 0 :
             reference.Type == TirType.Char ? char.ConvertToUtf32(reference.Text!, 0) : (long)reference.Number;
         Assert.AreEqual(expected, value);
-        var vm = Machine(Compile(p, staticArrays: staticArrays, adaptive: adaptive), profile, stackLimit, adaptive: adaptive);
+        var vm = Machine(Compile(p, staticArrays: staticArrays, adaptive: adaptive, lastUse: lastUse), profile, stackLimit, adaptive: adaptive);
         Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(1_000_000));
         Assert.AreEqual(expected, ToInt64(vm.Snapshot().Registers[0]));
         Reclaimed(vm);
@@ -56,6 +56,71 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
 
     private static long Read(ExpandedVmMachine vm, int id, int offset) =>
         ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
+
+    [TestMethod]
+    public void ExplicitCopiesSurviveSelfAssignmentMutationAndReclamation()
+    {
+        var p = TriadCompiler.Compile("""
+            func main() -> bool {
+                let s: string = "😀";
+                var a: [string] = [s, s, ""];
+                var b: [string] := a;
+                var d: [string] ::= a;
+                a ::= a;
+                b = b.copy();
+                d = d.deepCopy();
+                b[0] = "B";
+                d[1] = "D";
+                return a[0] == s && a[1] == s && b[1] == s && d[0] == s && d[2] == "";
+            }
+            """).Validated;
+        Assert.ThrowsExactly<NotSupportedException>(() => Compile(p, arrays: false));
+        Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p));
+        foreach (bool profile in new[] { false, true })
+            foreach (bool lastUse in new[] { false, true })
+                Match(p, 1, profile, lastUse: lastUse);
+    }
+
+    [TestMethod]
+    public void ExplicitCopySelectorsPreserveRepeatedEdgesAndCanonicalEmpty()
+    {
+        foreach (bool deep in new[] { false, true })
+        {
+            var p = Parse("void", """
+                %zero: ti<12> = const 0
+                %one: ti<12> = const 1
+                %three: ti<12> = const 3
+                %a: buf<string> = mem.alloc %three
+                %s: string = text.const "世界"
+                mem.store %a,%zero,%s
+                mem.store %a,%one,%s
+                """ + $" %b: buf<string> = mem.{(deep ? "deepcopy" : "copy")} %a ret");
+            int selector = deep ? 3675 : 3672;
+            var artifact = Compile(p);
+            StringAssert.Contains(artifact.Assembly, $"LI r5, {selector}");
+            var vm = Machine(artifact);
+            // Stop immediately after loading the selector, before SYS 13.
+            for (int i = 0; i < 10000 && ToInt64(vm.Snapshot().Registers[5]) != selector; i++)
+                vm.Step();
+            var before = vm.Snapshot().Registers;
+            Assert.AreEqual((long)selector, ToInt64(before[5]));
+            var source = ExpandedVmHandle.Unpack(before[0]);
+            var child = vm.Heap.Read(source, 4);
+            vm.Step();
+            Assert.IsNull(vm.Trap);
+            var target = ExpandedVmHandle.Unpack(vm.Snapshot().Registers[0]);
+            Assert.AreNotEqual(source, target);
+            var first = vm.Heap.Read(target, 4);
+            Assert.AreNotEqual(FromInt64(0), first);
+            if (deep) Assert.AreNotEqual(child, first);
+            else Assert.AreEqual(child, first);
+            Assert.AreEqual(first, vm.Heap.Read(target, 5));
+            Assert.AreEqual(FromInt64(0), vm.Heap.Read(target, 6));
+            Assert.AreEqual(child, vm.Heap.Read(source, 4));
+            Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
+            Reclaimed(vm);
+        }
+    }
 
     [TestMethod]
     public void SourceInitializationAssignmentAndLoadedChildPreserveValueSemantics()
@@ -186,6 +251,7 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
                 }
                 """);
             Match(p, iterations % 2 == 0 ? 0 : 1);
+            Match(p, iterations % 2 == 0 ? 0 : 1, lastUse: true);
         }
 
         // Duplicate parent staging, selection aliases, and a taken edge with
@@ -214,6 +280,7 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             }
             """);
         Match(duplicate, 'Q');
+        Match(duplicate, 'Q', lastUse: true);
     }
 
     [TestMethod]
@@ -247,10 +314,52 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             """);
         var vm = Match(p, 600, profile: true, stackLimit: 3 * Page);
         Assert.AreEqual(Page, vm.Layout.GuardStart - vm.Layout.HeapStart);
-        // Prediction: at most three five-word parents plus two short
-        // dynamic children and the two literal roots. Use a loose bound
-        // of 64 words rather than an unmeasured exact peak.
-        Assert.IsLessThanOrEqualTo(64, vm.GrowthMetrics!.PeakLogicalHeapWords);
+        var early = Match(p, 600, profile: true, stackLimit: 3 * Page, lastUse: true);
+        Assert.AreEqual(Page, early.Layout.GuardStart - early.Layout.HeapStart);
+        // Two literal roots, one short dynamic string and two five-word parents.
+        // At mem.copy, conservative homes still hold the previous copy and its child.
+        Assert.AreEqual(25, early.GrowthMetrics!.PeakLogicalHeapWords);
+        Assert.AreEqual(35, vm.GrowthMetrics!.PeakLogicalHeapWords);
+    }
+
+    [TestMethod]
+    public void LastUseAllowsTwoSuccessiveFullPageParentsButCannotFreeALiveSource()
+    {
+        var p = Parse("ti<12>", $"""
+            %n: ti<12> = const {Page - 4}
+            %a: buf<string> = mem.alloc %n
+            %first: ti<12> = mem.len %a
+            %b: buf<string> = mem.alloc %first
+            %second: ti<12> = mem.len %b
+            ret %second
+            """);
+        var baseline = Machine(Compile(p), stackLimit: 3 * Page);
+        Assert.AreEqual(Page, baseline.Layout.GuardStart - baseline.Layout.HeapStart);
+        Assert.AreEqual(TernaryVmStopReason.Trapped, baseline.Run(10000));
+        Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, baseline.Trap);
+        Assert.AreEqual(Page, baseline.Heap.LiveWords);
+        baseline.Heap.ValidateAllocationInvariants();
+        var early = Match(p, Page - 4, profile: true, stackLimit: 3 * Page, lastUse: true);
+        Assert.AreEqual(Page, early.Layout.GuardStart - early.Layout.HeapStart);
+        Assert.AreEqual(Page, early.GrowthMetrics!.PeakLogicalHeapWords);
+
+        // A copy needs its source through the allocating service, even on its final use.
+        foreach (string op in new[] { "mem.copy", "mem.deepcopy" })
+        {
+            var copy = Parse("ti<12>", $"""
+                %n: ti<12> = const {Page - 4}
+                %a: buf<string> = mem.alloc %n
+                %b: buf<string> = {op} %a
+                ret %n
+                """);
+            var failed = Machine(Compile(copy, lastUse: true), stackLimit: 3 * Page);
+            Assert.AreEqual(TernaryVmStopReason.Trapped, failed.Run(10000));
+            Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, failed.Trap);
+            Assert.AreEqual(1, failed.Heap.LiveCount);
+            Assert.AreEqual(Page, failed.Heap.LiveWords);
+            Assert.AreEqual(1L, Read(failed, 0, 0));
+            failed.Heap.ValidateAllocationInvariants();
+        }
     }
 
     [TestMethod]
@@ -274,6 +383,7 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.IsNull(proof["%managed"].ReleaseAfterInstruction);
         StringAssert.Contains(Compile(p, staticArrays: true).Assembly, "LI r5, 3647");
         Match(p, 2, staticArrays: true);
+        Match(p, 2, staticArrays: true, lastUse: true);
     }
 
     [TestMethod]
@@ -378,9 +488,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             expandedV5: true, enableStringServices: true, enableStringArrays: true));
         Assert.ThrowsExactly<ArgumentException>(() => TernaryVmBackend.Compile(p,
             enableStringServices: true, enableStringOwnership: true, enableStringArrays: true));
-        Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p,
-            expandedV5: true, enableStringServices: true, enableStringOwnership: true,
-            expandedStringLastUse: true, enableStringArrays: true));
+        Assert.ThrowsExactly<NotSupportedException>(() => Compile(p, arrays: false, lastUse: true));
+        Match(p, 1, lastUse: true);
 
         var artifact = Compile(p);
         var missingOwnership = Machine(artifact, arrays: false, owned: false);
@@ -406,6 +515,7 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         })
         {
             var old = Parse("ti<12>", body);
+            Assert.AreEqual(Compile(old, arrays: false, lastUse: true).Assembly, Compile(old, lastUse: true).Assembly);
             Assert.AreEqual(Compile(old, arrays: false).Assembly, Compile(old).Assembly);
             Assert.AreEqual(Compile(old, arrays: false).StackWords, Compile(old).StackWords);
         }
@@ -433,17 +543,20 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         // Five entry instructions, entry branch, three next instructions,
         // return. Ownership bookkeeping must not consume extra TIR steps.
         Assert.AreEqual(1L, (long)new TirInterpreter().Run(p, 10).Number);
-        var failed = Machine(Compile(p, budget: 9));
-        Assert.AreEqual(TernaryVmStopReason.Trapped, failed.Run(10000));
-        Assert.AreEqual(TernaryVmTrap.TirInstructionLimit, failed.Trap);
-        failed.Heap.ValidateAllocationInvariants();
+        foreach (bool lastUse in new[] { false, true })
+        {
+            var failed = Machine(Compile(p, budget: 9, lastUse: lastUse));
+            Assert.AreEqual(TernaryVmStopReason.Trapped, failed.Run(10000));
+            Assert.AreEqual(TernaryVmTrap.TirInstructionLimit, failed.Trap);
+            failed.Heap.ValidateAllocationInvariants();
 
-        var vm = Machine(Compile(p, budget: 10));
-        for (int i = 0; i < 10000 && vm.State is not (TernaryVmState.Halted or TernaryVmState.Trapped); i++)
-            vm.Run(1);
-        Assert.AreEqual(TernaryVmState.Halted, vm.State);
-        Assert.AreEqual(1L, ToInt64(vm.Snapshot().Registers[0]));
-        Reclaimed(vm);
+            var vm = Machine(Compile(p, budget: 10, lastUse: lastUse));
+            for (int i = 0; i < 10000 && vm.State is not (TernaryVmState.Halted or TernaryVmState.Trapped); i++)
+                vm.Run(1);
+            Assert.AreEqual(TernaryVmState.Halted, vm.State);
+            Assert.AreEqual(1L, ToInt64(vm.Snapshot().Registers[0]));
+            Reclaimed(vm);
+        }
     }
 
     [TestMethod]
@@ -490,7 +603,9 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         foreach (int raw in new[] { 3646, 3647, 3648, 3649, 3651, 3653 })
             Assert.IsFalse(assembly.Split('\n').Any(line => line.Trim() == $"LI r5, {raw}"));
         // Counts 2+2, capacity 9, length 3, slice capacity 3.
-        foreach (bool profile in new[] { false, true }) Match(p, 19, profile, adaptive: true);
+        foreach (bool profile in new[] { false, true })
+            foreach (bool lastUse in new[] { false, true })
+                Match(p, 19, profile, adaptive: true, lastUse: lastUse);
     }
 
     [TestMethod]

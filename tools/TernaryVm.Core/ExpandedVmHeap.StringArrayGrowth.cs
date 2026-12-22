@@ -30,6 +30,11 @@ public sealed partial class ExpandedVmHeap
     internal TernaryVmTrap? ReserveManagedStringArray(TritNumber reference, long minimum)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return ReserveManagedStringArray(array, minimum);
+    }
+
+    private TernaryVmTrap? ReserveManagedStringArray(StringArrayDescriptor array, long minimum)
+    {
         if (minimum < 0) return TernaryVmTrap.InvalidAllocationSize;
         if (minimum <= array.Capacity)
         {
@@ -72,9 +77,14 @@ public sealed partial class ExpandedVmHeap
     private TernaryVmTrap? PushManagedStringAdaptiveCore(TritNumber reference, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return PushManagedStringAdaptiveCore(array, value);
+    }
+
+    private TernaryVmTrap? PushManagedStringAdaptiveCore(StringArrayDescriptor array, TritNumber value)
+    {
         if (array.Length < array.Capacity)
         {
-            var result = AppendManagedStringWithinCapacity(reference, value);
+            var result = AppendManagedStringWithinCapacity(array, value);
             if (result is null && ManagedStringArrayAdaptiveMetrics is { } metrics)
                 metrics.SpareSuccesses++;
             return result;

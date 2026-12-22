@@ -10,7 +10,7 @@ namespace Triad.Tir;
 /// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
 public static class NativeAotBackend
 {
-    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
+    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
     private static bool UsesText(ValidatedProgram validated)
     {
         static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
@@ -121,7 +121,7 @@ public static class NativeAotBackend
                     if (parameter.Type.Kind != "buf") inlineValues.Add(parameter.Name);
                 foreach (var op in block.Instructions)
                 {
-                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferConcatOp or BufferSliceOp)
+                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp)
                         continue;
                     if (op is Select3Op selection && selection.ResultType.Kind == "buf") continue;
                     inlineValues.Add(op.Dest);
@@ -147,7 +147,7 @@ public static class NativeAotBackend
                 }
                 foreach(var op in block.Instructions)
                 {
-                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferConcatOp or BufferSliceOp) continue;
+                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) continue;
                     if(op is Select3Op sel && sel.ResultType.Kind=="buf") continue;
                     TirType? t=op switch {
                         ConstOp a=>a.Value.Type, AddOp a=>a.ResultType, SubOp a=>a.ResultType,
@@ -206,6 +206,7 @@ public static class NativeAotBackend
         private string Instruction(TirInstruction op)=>op switch
         {
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
+            BufferDeepCopyOp a=>$"memory.DeepCopy({V(a.Buffer)})",
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
             TextCopyOp a=>$"TextOperations.Copy({S(a.Operand)})",

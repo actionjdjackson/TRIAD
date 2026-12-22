@@ -166,6 +166,7 @@ public static class TernaryVmBackend
                         PopManyOp a when enableStringArrayBulkMutation => a.ResultType,
                         CapacityAllocOp a => a.ResultType, CapacityOp a => a.ResultType,
                         AllocOp a => a.ResultType, BufferCopyOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                        BufferDeepCopyOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                         BufferConcatOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                         BufferSliceOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                         _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
@@ -176,7 +177,7 @@ public static class TernaryVmBackend
                         enableStringArrays && op is SubOp ||
                         op is ConstOp c && BigInteger.Abs(c.Value.Number) <= MaximumTirBudget);
                     bool bufferResult = (op is AllocOp or CapacityAllocOp or BufferCopyOp) && Buffer(type) ||
-                        op is (Select3Op or BufferConcatOp or BufferSliceOp or PopManyOp) && enableStringArrays && IsStringArray(type);
+                        op is (Select3Op or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PopManyOp) && enableStringArrays && IsStringArray(type);
                     if (!Value(type) && !boundedWide && !bufferResult)
                         throw new NotSupportedException($"Expanded v5 does not support {type}.");
                 }
@@ -231,6 +232,7 @@ public static class TernaryVmBackend
                     PopManyOp a when expandedV5 && enableStringArrayBulkMutation => a.ResultType,
                     CapacityOp a when expandedV5 => a.ResultType,
                     BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
+                    BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                     BufferConcatOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                     BufferSliceOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                     TextConstOp a => a.Value.Type,
@@ -272,11 +274,6 @@ public static class TernaryVmBackend
             if (enableStringArrays)
                 ValidateManagedLengthSubtractions(program, types);
 
-            // D7B admits only conservative homes for programs with managed parents.
-            // Leave scalar-only last-use behavior unchanged, including when the
-            // caller enables an unused array capability.
-            if (expandedStringLastUse && types.Values.Any(IsStringArray))
-                throw new NotSupportedException("Expanded string-array last-use reclamation is not yet supported.");
             foreach (var op in program.Blocks.Values.SelectMany(b => b.Instructions))
             {
                 if (!enableStringServices && op is TextCompareOp textCompare && types[textCompare.Left] == TirType.String)
@@ -320,7 +317,7 @@ public static class TernaryVmBackend
             (type == TirType.String || enableStringArrays && IsStringArray(type));
         bool OwnsManagedRoot(string name) => ManagedRootType(types[name]);
         bool hasManagedRoots = types.Values.Any(ManagedRootType);
-        var stringLifetimes = expandedStringLastUse && hasManagedRoots
+        var managedLifetimes = expandedStringLastUse && hasManagedRoots
             ? OwnershipAnalysis.Analyze(validated) : null;
         int homeWords = slots.Count;
         if (reuseScalarSlots)
@@ -396,11 +393,12 @@ public static class TernaryVmBackend
             LoadRaw(name, 0); ManagedRef(-1);
             Line("LI r0, 0"); Store(name);
         }
-        void ClearLastStringUses(IEnumerable<string> names)
+        void ClearLastManagedUses(IEnumerable<string> names)
         {
             // Literal definitions are cache roots even after their last TIR
             // use. All other homes are independent counted owners, so a
             // proven-dead home can be cleared regardless of live aliases.
+            // HREF drops one root only. The heap owns all parent-child edges.
             foreach (string name in names.Where(n => OwnsManagedRoot(n) && !expandedLiterals.ContainsKey(n))
                          .Distinct(StringComparer.Ordinal).OrderBy(n => slots[n]))
                 ClearManagedRoot(name);
@@ -501,7 +499,7 @@ public static class TernaryVmBackend
             Line("ADDI r8, r8, -1");
         }
         void Edge(BranchTarget edge, EdgeLifetime? lifetime, HashSet<string>? incomingState,
-            EdgeLifetime? stringLifetime = null)
+            EdgeLifetime? managedLifetime = null)
         {
             var parameters = program.Blocks[edge.Block].Parameters;
             // A permutation of distinct reference homes preserves the complete
@@ -575,13 +573,13 @@ public static class TernaryVmBackend
                 }
                 else Store(parameters[i].Name);
             }
-            if (stringLifetime is not null)
+            if (managedLifetime is not null)
             {
                 // After the transfer, do not clear overwritten successor
                 // homes unless the incoming parameter is itself unused.
                 var successors = parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
-                ClearLastStringUses(stringLifetime.EndingNames.Where(n => !successors.Contains(n))
-                    .Concat(stringLifetimes!.Blocks[edge.Block].UnusedParameters));
+                ClearLastManagedUses(managedLifetime.EndingNames.Where(n => !successors.Contains(n))
+                    .Concat(managedLifetimes!.Blocks[edge.Block].UnusedParameters));
             }
             if (early)
             {
@@ -968,6 +966,9 @@ public static class TernaryVmBackend
                         break;
                     case AllocOp a: Allocate(a); break;
                     case BufferCopyOp a: CopyBuffer(a); break;
+                    case BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
+                        LoadRaw(a.Buffer, 0); CompactCall(3675);
+                        break;
                     case BufferSliceOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Start, 2); LoadRaw(a.Count, 3);
                         CompactCall(3673); // Fresh parent; guest retains child edges.
@@ -1313,7 +1314,7 @@ public static class TernaryVmBackend
                         // Construction, managed load and transferred pop return
                         // an owner. Select3 borrows, so retain before replacement.
                         bool supportedOrigin = IsStringArray(types[dest])
-                            ? instruction is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSliceOp or BufferConcatOp or PopManyOp or Select3Op
+                            ? instruction is AllocOp or CapacityAllocOp or BufferCopyOp or BufferDeepCopyOp or BufferSliceOp or BufferConcatOp or PopManyOp or Select3Op
                             : instruction is TextConcatOp or TextSliceOp or TextCopyOp or Select3Op or LoadOp or PopOp;
                         if (!supportedOrigin)
                             throw new NotSupportedException("Unsupported expanded managed ownership origin.");
@@ -1323,8 +1324,8 @@ public static class TernaryVmBackend
                     // keeps that same root. Neither needs a count adjustment.
                     else Store(dest);
                 }
-                if (stringLifetimes is not null)
-                    ClearLastStringUses(InstructionClears(stringLifetimes.Blocks[name].Instructions[instructionIndex]));
+                if (managedLifetimes is not null)
+                    ClearLastManagedUses(InstructionClears(managedLifetimes.Blocks[name].Instructions[instructionIndex]));
                 if (early)
                 {
                     var point = ownership!.Blocks[name].Instructions[instructionIndex];
@@ -1348,17 +1349,17 @@ public static class TernaryVmBackend
                 case Return a: Load(a.Value, 0); Line("BR finish"); break;
                 case ReturnVoid: Line("LI r0, 0"); Line("BR finish"); break;
                 case Branch a: Edge(a.Target, early ? ownership!.Blocks[name].Edges[0] : null, state,
-                    stringLifetimes?.Blocks[name].Edges[0]); break;
+                    managedLifetimes?.Blocks[name].Edges[0]); break;
                 case Switch3 a:
                     string negative = Fresh(), zero = Fresh();
                     Load(a.Condition, 0);
                     Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
                     Edge(a.Greater, early ? ownership!.Blocks[name].Edges[2] : null, state,
-                        stringLifetimes?.Blocks[name].Edges[2]);
+                        managedLifetimes?.Blocks[name].Edges[2]);
                     Line(negative + ":"); Edge(a.Less, early ? ownership!.Blocks[name].Edges[0] : null, state,
-                        stringLifetimes?.Blocks[name].Edges[0]);
+                        managedLifetimes?.Blocks[name].Edges[0]);
                     Line(zero + ":"); Edge(a.Equal, early ? ownership!.Blocks[name].Edges[1] : null, state,
-                        stringLifetimes?.Blocks[name].Edges[1]); break;
+                        managedLifetimes?.Blocks[name].Edges[1]); break;
             }
         }
         Line("finish:");

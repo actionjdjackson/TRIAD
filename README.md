@@ -53,7 +53,7 @@ The reference interpreter is a semantic oracle. The hybrid ALU runner routes sel
 - Distinct `bool`, numerical `trit`, `ti<N>` (1–256 trits), and `tf<P,E>` types, with explicit checked conversions and documented rounding.
 - Three-way comparison (`<=>`), polarity branching, lazy three-way source expressions, and lexical algebra selection.
 - Functions, modules, exported typed constants, nominal enums, arrays, immutable text, value structs, methods, and statically resolved protocols within the documented frontend subset.
-- Inclusive and half-open integer range loops and snapshot-based for-each loops; explicit primitive-array shallow/deep copies via `:=`, `::=`, `.copy()` and `.deepCopy()`. Ordinary array assignment still copies storage.
+- Inclusive and half-open integer range loops and snapshot-based for-each loops; explicit shallow and deep copies of primitive arrays and string arrays via `:=`, `::=`, `.copy()` and `.deepCopy()`. Ordinary array assignment still copies storage.
 - Typed SSA TIR with control-flow, dominance, block-argument, type and operation validation; bounded reference execution and explicit runtime traps.
 - Compiler analyses for ownership, last use, moves, and spill-slot reuse on the applicable VM paths.
 

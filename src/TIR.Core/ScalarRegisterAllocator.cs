@@ -10,7 +10,7 @@ internal static class ScalarRegisterAllocator
             ReserveOp a => [a.Buffer, a.Minimum], PushAdaptiveOp a => [a.Buffer, a.Value], PushInPlaceOp a => [a.Buffer, a.Value], PopOp a => [a.Buffer],
             PushManyOp a => [a.Buffer, a.Source], PopManyOp a => [a.Buffer, a.Count],
             StoreOp a=>[a.Buffer,a.Index,a.Value], AddOp a=>[a.Left,a.Right], SubOp a=>[a.Left,a.Right],
-            BufferCopyOp a=>[a.Buffer],BufferConcatOp a=>[a.Left,a.Right],
+            BufferCopyOp a=>[a.Buffer],BufferDeepCopyOp a=>[a.Buffer],BufferConcatOp a=>[a.Left,a.Right],
             BufferSliceOp a=>[a.Buffer,a.Start,a.Count],
             MulOp a=>[a.Left,a.Right], DivOp a=>[a.Left,a.Right], RemOp a=>[a.Left,a.Right],
             EnumCheckOp a=>[a.Operand], CmpBandOp a=>[a.Left,a.Right,a.Tolerance],

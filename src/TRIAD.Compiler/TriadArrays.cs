@@ -38,11 +38,12 @@ public static partial class TriadCompiler
                 if(type.Kind!="buf")throw Error(e.At,"An array literal requires an array type.");
                 return new(e.At,type,"array-literal",Choices:e.Arguments!.Select(a=>Bind(a,env,type.ElementType,nesting)).ToArray());
             }
-            var receiver=Bind(e.Left!,env,null,nesting);
-            if(e.At.Text is ".copy" or ".deepCopy")
+            bool copying=e.At.Text is ".copy" or ".deepCopy";
+            var receiver=Bind(e.Left!,env,copying && expected?.Kind=="buf"?expected:null,nesting);
+            if(copying)
             {
                 if(e.Arguments is not {Length:0})throw Error(e.At,"Explicit copy methods require parentheses and no arguments.");
-                return ExplicitScalarCopy(receiver,e.At);
+                return ExplicitCopy(receiver,e.At,e.At.Text==".deepCopy");
             }
             if(receiver.Type==TirType.String)
             {
@@ -76,15 +77,19 @@ public static partial class TriadCompiler
         // Strings are leaves, so shallow and deep copies have the same
         // allocation effect. Primitive value scalars already copy by value.
         // Array assignment/mutability and graph copies are separate contracts.
-        private Bound ExplicitScalarCopy(Bound value,Token at)
+        private Bound ExplicitCopy(Bound value,Token at,bool deep)
         {
             if(value.Type==TirType.String)return new(at,TirType.String,"text-copy",Left:value);
-            if(value.Type.Kind=="buf" && value.Type.ElementType!=TirType.String)
+            if(deep && value.Type==TirType.Buffer(TirType.String))
+                return new(at,value.Type,"array-deep-copy",Left:value);
+            if(value.Type.Kind=="buf")
                 return new(at,value.Type,"array-copy",Left:value);
             if(value.Type.IsScalar||value.Type.IsFloat||value.Type==TirType.Char)return value;
-            throw Error(at,"Explicit copy currently supports scalar values, strings and primitive arrays; managed string arrays and aggregates are deferred.");
+            throw Error(at,"Explicit copy currently supports scalar values, strings and arrays. Aggregate copies are deferred.");
         }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
+        private string CopyAtBoundary(Bound expression,string value,Block current)=>
+            expression.Operation is "array-copy" or "array-deep-copy"?value:CopyIfArray(expression.Type,value,current);
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
@@ -242,7 +247,7 @@ public static partial class TriadCompiler
             if(statement.Value!.At.Text is "..." or "..<")return LowerRangeFor(statement,env,current);
             var iterable=Bind(statement.Value!,env);
             if(iterable.Type.Kind!="buf"&&iterable.Type!=TirType.String)throw Error(statement.At,"for-in requires an array or string.");
-            string value=Value(iterable,env,ref current),snapshot=CopyIfArray(iterable.Type,value,current);
+            string value=Value(iterable,env,ref current),snapshot=CopyAtBoundary(iterable,value,current);
             string id=Fresh(),arrayName="#array"+id,indexName="#index"+id;
             var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(CountType,true,Const(current,CountType,0))};
             Token At(string s)=>statement.At with {Text=s};

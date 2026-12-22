@@ -86,13 +86,13 @@ public sealed partial class ExpandedVmHeap
         return handle;
     }
 
-    private TernaryVmTrap? DescribeManagedStringArray(TritNumber reference, out StringArrayDescriptor descriptor)
+    private TernaryVmTrap? DescribeManagedStringArray(TritNumber reference, out StringArrayDescriptor descriptor, bool backing = false)
     {
         descriptor = default;
         if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
         if (!TryGetLiveHandle(reference, out var handle, out int words))
             return TernaryVmTrap.MemoryBounds;
-        if (!IsManagedStringArray(handle)) return TernaryVmTrap.BufferTypeMismatch;
+        if (backing ? identityStorage?.Contains(handle) != true : !IsManagedStringArray(handle)) return TernaryVmTrap.BufferTypeMismatch;
         if (words < ManagedStringArrayHeaderWords ||
             !ExpandedVmOwnershipWord.IsLiveCount(Read(handle, 0)))
             return TernaryVmTrap.InvalidEncoding;
@@ -143,6 +143,12 @@ public sealed partial class ExpandedVmHeap
     {
         result = Zero;
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return LoadManagedStringElement(array, index, out result);
+    }
+
+    private TernaryVmTrap? LoadManagedStringElement(StringArrayDescriptor array, long index, out TritNumber result)
+    {
+        result = Zero;
         if (index < 0 || index >= array.Length) return TernaryVmTrap.IndexOutOfBounds;
         var value = Read(array.Handle, ManagedStringArrayHeaderWords + (int)index);
         if (PlanStringEdge(value, 1, out var child, out var plan) is { } bad) return bad;
@@ -166,6 +172,11 @@ public sealed partial class ExpandedVmHeap
     internal TernaryVmTrap? StoreManagedStringElement(TritNumber reference, long index, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return StoreManagedStringElement(array, index, value);
+    }
+
+    private TernaryVmTrap? StoreManagedStringElement(StringArrayDescriptor array, long index, TritNumber value)
+    {
         if (index < 0 || index >= array.Length) return TernaryVmTrap.IndexOutOfBounds;
         int offset = ManagedStringArrayHeaderWords + (int)index;
         var old = Read(array.Handle, offset);
@@ -191,6 +202,11 @@ public sealed partial class ExpandedVmHeap
     internal TernaryVmTrap? AppendManagedStringWithinCapacity(TritNumber reference, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return AppendManagedStringWithinCapacity(array, value);
+    }
+
+    private TernaryVmTrap? AppendManagedStringWithinCapacity(StringArrayDescriptor array, TritNumber value)
+    {
         if (array.Length == array.Capacity) return TernaryVmTrap.IndexOutOfBounds;
         int offset = ManagedStringArrayHeaderWords + array.Length;
         if (!Zero.Equals(Read(array.Handle, offset))) return TernaryVmTrap.InvalidEncoding;
@@ -215,6 +231,12 @@ public sealed partial class ExpandedVmHeap
     {
         result = Zero;
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return PopManagedStringElement(array, out result);
+    }
+
+    private TernaryVmTrap? PopManagedStringElement(StringArrayDescriptor array, out TritNumber result)
+    {
+        result = Zero;
         if (array.Length == 0) return TernaryVmTrap.IndexOutOfBounds;
         int offset = ManagedStringArrayHeaderWords + array.Length - 1;
         var value = Read(array.Handle, offset);
@@ -231,6 +253,11 @@ public sealed partial class ExpandedVmHeap
         if (managedStrings is null || operation is < -1 or > 1)
             return TernaryVmTrap.InvalidSystemCall;
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
+        return ManagedStringArrayReference(array, operation);
+    }
+
+    private TernaryVmTrap? ManagedStringArrayReference(StringArrayDescriptor array, long operation)
+    {
         if (ExpandedVmOwnershipWord.Plan(Read(array.Handle, 0), operation, out var plan) is { } bad)
             return bad;
         if (plan.Action != ExpandedVmOwnershipAction.Reclaim)
