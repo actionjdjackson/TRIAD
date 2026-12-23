@@ -303,6 +303,13 @@ public sealed partial class ExpandedVmHeap
         // Commit: all child counts are positive, in resident frames, and
         // sufficient. Leaves cannot point back at the parent. No new frame
         // or guest code is needed; release the parent last.
+        ReleaseBulkStringEdges(multiplicities);
+        ReleaseExtent(array.Handle);
+        return null;
+    }
+
+    private void ReleaseBulkStringEdges(Dictionary<ExpandedVmHandle, int> multiplicities)
+    {
         foreach (var (child, count) in multiplicities)
         {
             long remaining = ToInt64(Read(child, 0)) - count;
@@ -316,7 +323,5 @@ public sealed partial class ExpandedVmHeap
                 Write(child, 0, integer.Value);
             }
         }
-        ReleaseExtent(array.Handle);
-        return null;
     }
 }

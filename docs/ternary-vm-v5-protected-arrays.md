@@ -351,3 +351,107 @@ for the test command and evidence boundary.
 
 Multiword element storage, generalized resizing/bulk operations, and
 guest/compiler identity services remain separate work.
+
+### D7E-4E4A/B — single-element identity mutations (heap only)
+
+All 32 registered single-word scalar element types (integer widths 1–27,
+trit, bool, the two F27 formats, and char) now share reserve, bounded
+append, growing push, pop, clear and shrink. The existing managed-string
+identity reserve, append, adaptive push and pop are unchanged; clear and
+shrink complete that heap-level operation set. Identity and backing
+headers, absolute tags, signed policy and reference operations are
+unchanged. This is not guest dispatch or source/compiler lowering.
+
+- Reserve rejects negative minima and is a no-op when capacity already
+  suffices, even when the backing is shared or fixed. Growth reserves the
+  exact minimum; fixed-capacity growth traps. Primitive growing push at
+  capacity likewise uses the exact minimum (old length + 1); bounded
+  append never grows. Adaptive primitive identity candidates are deferred
+  to the later policy checkpoint, not substituted for existing string
+  adaptive push.
+- Pop returns the typed scalar and leaves capacity unchanged; empty pop
+  traps. F27 pop returns canonical scalar zero for the demand-zero storage
+  sentinel. Clear preserves capacity and resets length; empty clear is
+  a no-op. Shrink reduces capacity to length; if already equal it is a
+  no-op, otherwise a fixed-capacity array traps. Exclusive clear and pop
+  clear occupied slots without faulting in cold zero pages.
+- For exclusive growth, the allocator's existing disjoint relocation
+  transaction reuses the same backing handle/generation. The destination
+  stages the complete final live image (including an appended nonzero
+  value) before releasing the old extent. This conservative primitive
+  preflight does not borrow frames from the old extent to stage the
+  append; later adaptive policy work may evaluate post-detach frame reuse.
+  Exclusive spare-capacity append preflights both length and data writes,
+  including a zero payload (as for the existing primitive explicit store).
+  Fresh destination images elide zero storage words.
+- Shared capacity/length changes construct only the final sparse image,
+  then publish the writer's identity link and drop one old backing owner.
+  All aliases of that identity observe the mutation; other snapshot
+  identities retain their old size, capacity and cells. Values copied
+  into new primitive backings are validated before commit. Discarded
+  primitive slots do not introduce ownership edges.
+- Exclusive shrink returns only the extent tail, coalesces the free
+  logical interval with its right neighbor, preserves the backing
+  handle/generation and drops page owners only on wholly removed pages.
+  The freed portion of a retained boundary page is cleared without
+  disturbing the retained prefix or other extents. No new identifier or
+  frame is needed. Shared shrink instead detaches to a length-sized
+  backing. Exclusive string clear preflights aggregate duplicate child
+  obligations, clears live slots, and releases each multiplicity exactly
+  once using checked counts. Shared string clear constructs an empty
+  backing without changing the child edges owned by other snapshots.
+
+Hypothesis: exclusive reserve/full push should succeed without a free
+identifier when sufficient disjoint logical space and frames exist;
+exclusive shrink should work without temporary allocation or frame
+headroom and reduce live words by the old capacity minus length. Shared
+mutations need an additional backing allocation, so logical extent,
+identifier and frame pressure may reject them without publishing any
+change. These are functional predictions, not measured performance
+claims. The existing D3 snapshot-work observer is not a complete
+relocation or shrink accounting schema.
+
+Validation targets: all registered scalar tags, F27 exact scalar/sentinel
+conversion, fixed policies, aliases/snapshots, no-op mutations, duplicate
+string child counts, logical fragmentation, identifier exhaustion,
+physical exhaustion/retry, tail page release and cleared reallocation.
+Multiword floats, bulk operations for scalar identities, adaptive scalar
+identity push, guest selectors and compiler integration remain separate.
+
+### D7E-4E4CD Phase 1 — primitive bulk operations (heap-only)
+
+The expanded heap now provides typed primitive-identity bulk append,
+suffix removal, slice and concatenation operations. These operations cover
+the 32 registered single-word scalar tags only. They preserve the existing
+two-word identity and four-word backing headers; floats at tags 30 and 31
+are copied as exact F27 storage words. No child-object references are
+created or adjusted.
+
+Bulk append borrows the source and mutates the destination identity. It
+captures both logical lengths before mutation, supports self-append and
+distinct identities sharing a backing, and preserves fixed/growable mode.
+Policy -1 tries the existing adaptive sequence (3x, 2x, then ceil(1.5x)),
+falling back to the next feasible candidate. Policies 1, 2 and 3 select
+ceil(1.5x), 2x and 3x respectively; policy 0 is spare-capacity-only. A
+zero-length source is a no-op. On an exclusive backing with spare capacity,
+all appended words are written before length is published; on shared backing
+the destination detaches. Values and overwritten spare slots are validated
+before publication.
+
+Bulk pop preserves source capacity and policy and returns a fresh growable
+suffix with capacity equal to its length. A zero-count pop returns a fresh
+empty identity without changing the source. When source backing is shared,
+the retained prefix backing, suffix backing and suffix identity are all
+preflighted before the source identity is detached. Slice and concatenation
+also return fresh growable identities whose capacities equal their lengths;
+they validate full signed ranges and support self-concatenation.
+
+Logical extents, identifiers and required resident frames are checked before
+committing new storage. Rejected operations preserve contents, identities,
+backing ownership and allocation state; successful retries are covered by
+the focused tests. Existing scalar primitive push remains exact-minimum
+growth as specified in D7E-4E4A/B. This checkpoint does not add guest
+dispatch: selectors 3676/3677 and 3693/3694 remain managed-string
+operations, and no selector, ABI, compiler or source-array semantics change.
+Live differential replay against the independent D7E-4E4CD model remains
+the next verification phase.

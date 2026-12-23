@@ -154,6 +154,31 @@ public sealed partial class ExpandedVmHeap
         }
     }
 
+    // Shrink in place. A page containing any retained prefix still has
+    // the same extent owner; clear only its freed suffix. Entire tail
+    // pages lose one owner using the established range-release path.
+    private void ShrinkIdentityBacking(ExpandedVmHandle handle, int words)
+    {
+        int old = sizes[handle];
+        int start = handles.Resolve(handle, 0);
+        int tail = start + words, end = start + old;
+        if (tail % Width != 0)
+        {
+            int next = Math.Min(end, (tail / Width + 1) * Width);
+            if (memory.Lookup(tail).State == ExpandedVmPageState.Resident)
+                for (int address = tail; address < next; address++)
+                {
+                    memory.Write(address, Zero);
+                    if (SnapshotWork is { } work) work.ClearWrites++;
+                }
+            tail = next;
+        }
+        if (tail < end) DetachRange(tail, end - tail);
+        handles.Shrink(handle, words);
+        sizes[handle] = words;
+        Write(handle, 2, TernaryVmInteger.FromInt64(words - (ArrayHeaderWords + 1)));
+    }
+
     // HRESERVE validates the packed handle before entry. Null denotes success.
     internal TernaryVmTrap? ReserveArray(ExpandedVmHandle handle, long minimum, long expectedTag)
     {

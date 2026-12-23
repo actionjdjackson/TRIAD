@@ -119,6 +119,35 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    internal TernaryVmTrap? ClearArrayIdentity(TritNumber reference)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (a.Length == 0) return null;
+        if (!Exclusive(id)) return Detach(id, new(0, a.Capacity, a.FixedCapacity, []), out _);
+
+        // Validate all duplicate child obligations before clearing any
+        // slot. Final child release cannot affect the parent extent.
+        var span = CopySpan(a, 0, a.Length);
+        if (PlanBulkEdges(span, false, out var counts) is { } fault) return fault;
+        foreach (var (index, _) in NonzeroCopySpan(span, 0))
+            Write(a.Handle, ManagedStringArrayHeaderWords + index, Zero);
+        Write(a.Handle, 1, Zero);
+        ReleaseBulkStringEdges(counts);
+        return null;
+    }
+
+    internal TernaryVmTrap? ShrinkArrayIdentity(TritNumber reference)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (a.Length == a.Capacity) return null;
+        if (a.FixedCapacity) return TernaryVmTrap.IndexOutOfBounds;
+        if (!Exclusive(id)) return Detach(id, Project(a, a.Length) with { Capacity = a.Length }, out _);
+        ShrinkIdentityBacking(a.Handle, ManagedStringArrayHeaderWords + a.Length);
+        return null;
+    }
+
     internal TernaryVmTrap? PopManyArrayIdentity(TritNumber reference, long count, out TritNumber result)
     {
         result = Zero;

@@ -55,7 +55,7 @@ public sealed partial class ExpandedVmHeap
         if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
         if (!IsPrimitiveTag(tag)) return TernaryVmTrap.BufferTypeMismatch;
         if (length < 0 || capacity < length) return TernaryVmTrap.InvalidAllocationSize;
-        if (capacity > ExpandedVmMemoryProfile.LogicalWords - PrimitiveBackingHeaderWords - IdentityWords)
+        if (capacity > MaximumPrimitiveIdentityCapacity)
             return TernaryVmTrap.MemoryLimitExceeded;
         int words = PrimitiveBackingHeaderWords + (int)capacity;
         if (!handles.TryPlanAllocations([words, IdentityWords], out var starts)) return TernaryVmTrap.MemoryLimitExceeded;
@@ -126,18 +126,35 @@ public sealed partial class ExpandedVmHeap
         result = Zero;
         if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var a) is { } fault) return fault;
         if (index < 0 || index >= a.Length) return TernaryVmTrap.IndexOutOfBounds;
-        var value = Read(a.Handle, PrimitiveBackingHeaderWords + (int)index);
-        if (IsPrimitiveFloatTag(expectedTag))
+        return DecodePrimitiveScalar(expectedTag, Read(a.Handle, PrimitiveBackingHeaderWords + (int)index), out result);
+    }
+
+    private static TernaryVmTrap? DecodePrimitiveScalar(long tag, TritNumber value, out TritNumber result)
+    {
+        result = Zero;
+        if (IsPrimitiveFloatTag(tag))
         {
-            try { result = ProtectedFloatElementCodec.ForSignedTag(expectedTag).DecodeScalarWordFromStorage(value); }
+            try { result = ProtectedFloatElementCodec.ForSignedTag(tag).DecodeScalarWordFromStorage(value); }
             catch (TernaryVmDecodeException exception) { return exception.Trap; }
         }
         else
         {
-            if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
+            if (ValidatePrimitiveWord(tag, value) is { } bad) return bad;
             result = value;
         }
         return null;
+    }
+
+    private static TernaryVmTrap? EncodePrimitiveScalar(long tag, TritNumber value, out TritNumber storage)
+    {
+        storage = value;
+        if (IsPrimitiveFloatTag(tag))
+        {
+            try { storage = ProtectedFloatElementCodec.ForSignedTag(tag).EncodeStorageWordFromScalar(value); }
+            catch (TernaryVmDecodeException exception) { return exception.Trap; }
+            return null;
+        }
+        return ValidatePrimitiveWord(tag, value);
     }
 
     internal TernaryVmTrap? SnapshotPrimitiveArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result)
@@ -154,12 +171,8 @@ public sealed partial class ExpandedVmHeap
         // Convert and validate the scalar input before any allocator plan,
         // reference-count transition, or write. From here on the existing
         // shared transaction sees only the exact final storage word.
-        if (IsPrimitiveFloatTag(expectedTag))
-        {
-            try { value = ProtectedFloatElementCodec.ForSignedTag(expectedTag).EncodeStorageWordFromScalar(value); }
-            catch (TernaryVmDecodeException exception) { return exception.Trap; }
-        }
-        else if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
+        if (EncodePrimitiveScalar(expectedTag, value, out var storage) is { } bad) return bad;
+        value = storage;
         int i = (int)index;
         if (IsExclusiveIdentityBacking(a.Handle))
             return TryWrite(a.Handle, PrimitiveBackingHeaderWords + i, value)
@@ -167,17 +180,6 @@ public sealed partial class ExpandedVmHeap
 
         // Match the primitive architectural oracle: even a same-value
         // shared write detaches. Do not change the string no-op policy.
-        if (ExpandedVmOwnershipWord.Plan(Read(a.Handle, 0), -1, out var drop) is { } countFault)
-            return countFault;
-        if (drop.Action != ExpandedVmOwnershipAction.Write)
-            throw new InvalidOperationException("Cannot detach exclusive primitive storage.");
-
-        int words = PrimitiveBackingHeaderWords + a.Capacity;
-        if (!handles.TryPeekAllocation(words, out int start)) return TernaryVmTrap.MemoryLimitExceeded;
-
-        // Project only the final live cells, never spare capacity. Zero is
-        // representable without a physical store into a fresh destination.
-        // Replaying the unchanged source avoids a capacity-sized host copy.
         int payloadStart = handles.Resolve(a.Handle, 0) + PrimitiveBackingHeaderWords;
         IEnumerable<(int Index, TritNumber Value)> Edited()
         {
@@ -186,29 +188,7 @@ public sealed partial class ExpandedVmHeap
             foreach (var slot in PrimitiveNonzeroSpan(payloadStart + i + 1, a.Length - i - 1, i + 1))
                 yield return slot;
         }
-
-        var cold = new HashSet<int>();
-        bool Fits(int address) => memory.Lookup(address).State == ExpandedVmPageState.Resident ||
-            !cold.Add(address / Width) || cold.Count <= FreeFrames;
-        if (!Fits(start) || !Fits(start + 1) || !Fits(start + 2) || !Fits(start + 3))
-            return TernaryVmTrap.MemoryLimitExceeded;
-        foreach (var (slot, copied) in Edited())
-        {
-            if (ValidatePrimitiveWord(expectedTag, copied) is { } invalid) return invalid;
-            if (!Fits(start + PrimitiveBackingHeaderWords + slot))
-                return TernaryVmTrap.MemoryLimitExceeded;
-        }
-
-        // Commit is infallible under the preflighted single-threaded heap.
-        // Existing count/link words are resident and no child edges exist.
-        var replacement = AllocatePrimitiveBacking(start, a.Length, a.Capacity, a.Tag);
-        foreach (var (slot, copied) in Edited())
-        {
-            Write(replacement, PrimitiveBackingHeaderWords + slot, copied);
-            if (SnapshotWork is { } work) work.ConstructedSlots++;
-        }
-        PublishDetachedBacking(identity, a.Handle, replacement, drop.Word!);
-        return null;
+        return ReplacePrimitiveBacking(identity, a, a.Length, a.Capacity, Edited());
     }
 
     private IEnumerable<(int Index, TritNumber Value)> PrimitiveNonzeroSpan(int start, int length, int resultOffset)

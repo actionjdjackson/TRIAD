@@ -144,6 +144,14 @@ public sealed class ExpandedVmHandleAllocator
         }
     }
 
+    internal void Shrink(ExpandedVmHandle handle, int words)
+    {
+        RequireIdle();
+        var extent = Require(handle);
+        logical.Shrink(extent.Address, words);
+        live[handle.Identifier] = (extent.Address, words);
+    }
+
     internal void ValidateInvariants()
     {
         RequireIdle();

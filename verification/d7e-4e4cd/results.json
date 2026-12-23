@@ -1,0 +1,101 @@
+{
+  "checkpoint": "D7E-4E4CD",
+  "growth_policy_comparison": {
+    "research_only_strategy": "exact-fit-research",
+    "rows": 315,
+    "scope": "modeled word and capacity costs; no host timing, frame, fragmentation, or managed-string child payload cost",
+    "strategies": [
+      "exact-fit-research",
+      "double",
+      "adaptive-3x-2x-1.5x"
+    ]
+  },
+  "limitations": [
+    "No live differential connection to the production VM is included.",
+    "Multiword cells are synthetic, unregistered test types only.",
+    "The exact-fit comparator is analytical and is not a production policy."
+  ],
+  "model": "independent-protected-array-reference-model",
+  "randomized": {
+    "all_scenarios_reclaimed": true,
+    "completed_operations": 16524,
+    "failed_operation_state_preservation_checks": 3648,
+    "fragmented_layout_scenarios": 3803,
+    "metrics_sum": {
+      "allocated_words": 1765317,
+      "allocation_failures": 13336,
+      "cow_detachments": 1759,
+      "fragmentation_failures": 91,
+      "frame_failures": 3069,
+      "identifier_failures": 10074,
+      "inplace_mutations": 1252,
+      "logical_growth_fallbacks": 2,
+      "logical_payload_words_copied": 23816,
+      "nonzero_architectural_words_copied": 18207,
+      "physical_growth_operations": 911,
+      "reclaimed_words": 1765317,
+      "reference_adjustments": 87417,
+      "rejected_operations": 13476,
+      "successful_operations": 141550
+    },
+    "operation_mix": {
+      "concat": 4207,
+      "copy": 4312,
+      "pop_many": 4244,
+      "push_many": 4213,
+      "release_order": 4309,
+      "slice": 4371,
+      "snapshot_write": 4344
+    },
+    "peak_live_words_max": 930,
+    "peak_resident_frames_max": 12,
+    "rejected_operations": 13476,
+    "rejection_reasons": {
+      "bounds": 247,
+      "fragmentation": 85,
+      "identifier_exhaustion": 10074,
+      "logical_exhaustion": 177,
+      "physical_frame_exhaustion": 2893
+    },
+    "scenarios": 30000,
+    "seed": 20260622,
+    "type_mix": {
+      "bool": 857,
+      "char": 857,
+      "string": 857,
+      "test-only opaque/2-word": 857,
+      "test-only opaque/3-word": 857,
+      "tf<18,9>": 857,
+      "tf<21,6>": 857,
+      "ti<10>": 857,
+      "ti<11>": 857,
+      "ti<12>": 857,
+      "ti<13>": 857,
+      "ti<14>": 857,
+      "ti<15>": 857,
+      "ti<16>": 857,
+      "ti<17>": 857,
+      "ti<18>": 857,
+      "ti<19>": 857,
+      "ti<1>": 858,
+      "ti<20>": 857,
+      "ti<21>": 857,
+      "ti<22>": 857,
+      "ti<23>": 857,
+      "ti<24>": 857,
+      "ti<25>": 857,
+      "ti<26>": 857,
+      "ti<27>": 857,
+      "ti<2>": 858,
+      "ti<3>": 858,
+      "ti<4>": 858,
+      "ti<5>": 858,
+      "ti<6>": 857,
+      "ti<7>": 857,
+      "ti<8>": 857,
+      "ti<9>": 857,
+      "trit": 857
+    }
+  },
+  "scenario_seed": 20260622
+}

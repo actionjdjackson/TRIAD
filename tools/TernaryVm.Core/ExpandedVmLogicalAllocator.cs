@@ -97,6 +97,25 @@ public sealed class ExpandedVmLogicalAllocator
         return false;
     }
 
+    // Return a live extent's suffix without moving its base or allocating
+    // another extent. The retained prefix prevents left-side coalescing.
+    internal void Shrink(int address, int words)
+    {
+        int old = GetSize(address);
+        if (words <= 0 || words >= old) throw new ArgumentOutOfRangeException(nameof(words));
+        int end = address + old;
+        int released = old - words;
+        int freeWords = released;
+        if (free.TryGetValue(end, out int right))
+        {
+            free.Remove(end);
+            freeWords += right;
+        }
+        live[address] = words;
+        free.Add(address + words, freeWords);
+        LiveWords -= released;
+    }
+
     public void Release(int address)
     {
         int words = GetSize(address);
