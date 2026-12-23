@@ -17,4 +17,10 @@
     <ProjectReference Include="../../src/TRIAD.Compiler/TRIAD.Compiler.csproj" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../tools/TernaryVm/TernaryVm.csproj" /></ItemGroup>
+  <ItemGroup>
+    <None Include="../../verification/d7e-4e2b/workloads_output.json"
+          Link="d7e-4e2b-semantic.json" TargetPath="d7e-4e2b-semantic.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/d7e-4e2b/architectural_workloads_output.json"
+          Link="d7e-4e2b-architecture.json" TargetPath="d7e-4e2b-architecture.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

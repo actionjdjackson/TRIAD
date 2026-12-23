@@ -1,3 +1,4 @@
+using Triad.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
@@ -59,13 +60,7 @@ public sealed partial class ExpandedVmHeap
         int start = starts[0];
         if (!Fits(start) || (length != 0 && !Fits(start + 1)) || (capacity != 0 && !Fits(start + 2)) ||
             !Fits(start + 3) || !Fits(starts[1]) || !Fits(starts[1] + 1)) return TernaryVmTrap.MemoryLimitExceeded;
-        if (!TryAllocate(words, out var storage) || handles.Resolve(storage, 0) != start)
-            throw new InvalidOperationException("Primitive backing allocation diverged from preflight.");
-        Write(storage, 0, ExpandedVmOwnershipWord.Initial);
-        if (length != 0) Write(storage, 1, FromInt64(length));
-        if (capacity != 0) Write(storage, 2, FromInt64(capacity));
-        Write(storage, 3, FromInt64(fixedCapacity ? -tag : tag));
-        RegisterIdentityBacking(storage, IdentityBackingKind.Primitive);
+        var storage = AllocatePrimitiveBacking(start, (int)length, (int)capacity, fixedCapacity ? -tag : tag);
         result = PublishIdentity(starts[1], storage);
         return null;
     }
@@ -73,12 +68,147 @@ public sealed partial class ExpandedVmHeap
     internal TernaryVmTrap? PrimitiveArrayIdentitySize(TritNumber reference, long expectedTag, out int length, out int capacity)
     {
         length = capacity = 0;
-        if (DescribeIdentityLink(reference, out _, out var backing) is { } fault) return fault;
-        if (DescribePrimitiveBacking(backing, out var descriptor) is { } bad) return bad;
-        if (Math.Abs(descriptor.Tag) != expectedTag) return TernaryVmTrap.BufferTypeMismatch;
+        if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var descriptor) is { } fault) return fault;
         length = descriptor.Length;
         capacity = descriptor.Capacity;
         return null;
+    }
+
+    // Typed heap-only access. A caller cannot reinterpret a backing by passing
+    // a different expected tag, including trit versus ti<1>.
+    private TernaryVmTrap? DescribePrimitiveIdentity(TritNumber reference, long expectedTag,
+        out ExpandedVmHandle identity, out PrimitiveBacking descriptor)
+    {
+        identity = default;
+        descriptor = default;
+        if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
+        if (reference.Width != WordWidth) return TernaryVmTrap.InvalidEncoding;
+        if (DescribeIdentityLink(reference, out identity, out var backing) is { } fault) return fault;
+        if (DescribePrimitiveBacking(backing, out descriptor) is { } bad) return bad;
+        return Math.Abs(descriptor.Tag) == expectedTag ? null : TernaryVmTrap.BufferTypeMismatch;
+    }
+
+    private static TernaryVmTrap? ValidatePrimitiveWord(long tag, TritNumber value)
+    {
+        if (value.Width != WordWidth) return TernaryVmTrap.InvalidEncoding;
+        long raw = ToInt64(value);
+        if (tag is >= 1 and <= WordWidth)
+        {
+            long max = MaximumForWidth((int)tag);
+            return raw < -max || raw > max ? TernaryVmTrap.ArithmeticOverflow : null;
+        }
+        if (tag == ExpandedVmMemoryProfile.TritArrayTag)
+            return raw is >= -1 and <= 1 ? null : TernaryVmTrap.InvalidEncoding;
+        if (tag == ExpandedVmMemoryProfile.BoolArrayTag)
+            return raw is 0 or 1 ? null : TernaryVmTrap.InvalidEncoding;
+        if (tag == ExpandedVmMemoryProfile.CharArrayTag)
+            return raw is >= 0 and <= UnicodeScalar.Maximum && UnicodeScalar.IsValid((int)raw)
+                ? null : TernaryVmTrap.InvalidEncoding;
+        return TernaryVmTrap.BufferTypeMismatch;
+    }
+
+    internal TernaryVmTrap? LoadPrimitiveArrayIdentity(TritNumber reference, long index, long expectedTag,
+        out TritNumber result)
+    {
+        result = Zero;
+        if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var a) is { } fault) return fault;
+        if (index < 0 || index >= a.Length) return TernaryVmTrap.IndexOutOfBounds;
+        var value = Read(a.Handle, PrimitiveBackingHeaderWords + (int)index);
+        if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
+        result = value;
+        return null;
+    }
+
+    internal TernaryVmTrap? SnapshotPrimitiveArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result)
+    {
+        result = Zero;
+        if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var a) is { } fault) return fault;
+        return SnapshotIdentityBacking(a.Handle, out result);
+    }
+
+    internal TernaryVmTrap? StorePrimitiveArrayIdentity(TritNumber reference, long index, long expectedTag, TritNumber value)
+    {
+        if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var a) is { } fault) return fault;
+        if (index < 0 || index >= a.Length) return TernaryVmTrap.IndexOutOfBounds;
+        if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
+        int i = (int)index;
+        if (IsExclusiveIdentityBacking(a.Handle))
+            return TryWrite(a.Handle, PrimitiveBackingHeaderWords + i, value)
+                ? null : TernaryVmTrap.MemoryLimitExceeded;
+
+        // Match the primitive architectural oracle: even a same-value
+        // shared write detaches. Do not change the string no-op policy.
+        if (ExpandedVmOwnershipWord.Plan(Read(a.Handle, 0), -1, out var drop) is { } countFault)
+            return countFault;
+        if (drop.Action != ExpandedVmOwnershipAction.Write)
+            throw new InvalidOperationException("Cannot detach exclusive primitive storage.");
+
+        int words = PrimitiveBackingHeaderWords + a.Capacity;
+        if (!handles.TryPeekAllocation(words, out int start)) return TernaryVmTrap.MemoryLimitExceeded;
+
+        // Project only the final live cells, never spare capacity. Zero is
+        // representable without a physical store into a fresh destination.
+        // Replaying the unchanged source avoids a capacity-sized host copy.
+        int payloadStart = handles.Resolve(a.Handle, 0) + PrimitiveBackingHeaderWords;
+        IEnumerable<(int Index, TritNumber Value)> Edited()
+        {
+            foreach (var slot in PrimitiveNonzeroSpan(payloadStart, i, 0)) yield return slot;
+            if (!Zero.Equals(value)) yield return (i, value);
+            foreach (var slot in PrimitiveNonzeroSpan(payloadStart + i + 1, a.Length - i - 1, i + 1))
+                yield return slot;
+        }
+
+        var cold = new HashSet<int>();
+        bool Fits(int address) => memory.Lookup(address).State == ExpandedVmPageState.Resident ||
+            !cold.Add(address / Width) || cold.Count <= FreeFrames;
+        if (!Fits(start) || !Fits(start + 1) || !Fits(start + 2) || !Fits(start + 3))
+            return TernaryVmTrap.MemoryLimitExceeded;
+        foreach (var (slot, copied) in Edited())
+        {
+            if (ValidatePrimitiveWord(expectedTag, copied) is { } invalid) return invalid;
+            if (!Fits(start + PrimitiveBackingHeaderWords + slot))
+                return TernaryVmTrap.MemoryLimitExceeded;
+        }
+
+        // Commit is infallible under the preflighted single-threaded heap.
+        // Existing count/link words are resident and no child edges exist.
+        var replacement = AllocatePrimitiveBacking(start, a.Length, a.Capacity, a.Tag);
+        foreach (var (slot, copied) in Edited())
+        {
+            Write(replacement, PrimitiveBackingHeaderWords + slot, copied);
+            if (SnapshotWork is { } work) work.ConstructedSlots++;
+        }
+        PublishDetachedBacking(identity, a.Handle, replacement, drop.Word!);
+        return null;
+    }
+
+    private IEnumerable<(int Index, TritNumber Value)> PrimitiveNonzeroSpan(int start, int length, int resultOffset)
+    {
+        int end = start + length;
+        for (int address = start; address < end;)
+        {
+            int next = Math.Min(end, (address / Width + 1) * Width);
+            if (memory.Lookup(address).State == ExpandedVmPageState.Resident)
+                for (int word = address; word < next; word++)
+                {
+                    var value = memory.Read(word);
+                    if (SnapshotWork is { } work) work.CopyScanReads++;
+                    if (!Zero.Equals(value)) yield return (resultOffset + word - start, value);
+                }
+            address = next;
+        }
+    }
+
+    private ExpandedVmHandle AllocatePrimitiveBacking(int start, int length, int capacity, long signedTag)
+    {
+        if (!TryAllocate(PrimitiveBackingHeaderWords + capacity, out var storage) || handles.Resolve(storage, 0) != start)
+            throw new InvalidOperationException("Primitive backing allocation diverged from preflight.");
+        Write(storage, 0, ExpandedVmOwnershipWord.Initial);
+        if (length != 0) Write(storage, 1, FromInt64(length));
+        if (capacity != 0) Write(storage, 2, FromInt64(capacity));
+        Write(storage, 3, FromInt64(signedTag));
+        RegisterIdentityBacking(storage, IdentityBackingKind.Primitive);
+        return storage;
     }
 
     private TernaryVmTrap? ReleasePrimitiveBacking(ExpandedVmHandle storage)

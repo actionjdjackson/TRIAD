@@ -218,3 +218,74 @@ for `trit` and `false` for `bool`. This checkpoint changes only identity
 allocation and typed descriptor validation; it adds no identity-backed
 element access ABI, snapshots, copy-on-write, growth operations, or guest
 selector.
+
+### D7E-4E2B — primitive identity access and snapshot/COW (heap only)
+
+The existing identity retain/release operation is shared with strings.
+Primitive snapshots use the same two-word identity publication helper:
+one new identity and one increment of the backing owner count, regardless
+of capacity. Typed access and snapshot require a positive expected element
+tag matching the backing's absolute tag. The new internal heap operations
+are `LoadPrimitiveArrayIdentity`, `StorePrimitiveArrayIdentity`, and
+`SnapshotPrimitiveArrayIdentity`. No SYS 13 selectors or compiler entry
+points are assigned; the existing string identity operations remain
+string-specific. The default source array copy contract is unchanged.
+
+Loads and stores check identity liveness, kind, backing descriptor, exact
+tag and logical length before indexing. A payload is one 27-trit word:
+integer overflow traps ArithmeticOverflow, invalid trit/bool/Unicode
+encodings trap InvalidEncoding. A raw Boolean word 1 is valid; identifying
+a source integer literal as distinct from a Boolean is the responsibility
+of higher-level typing, not the word codec. Loads validate stored live
+values and publish a zero result on failure. Spare capacity is not readable
+or copied; bounds checks use the full signed index before narrowing.
+
+A successful exclusive write updates one payload word in place, including
+zero; an explicit zero store to a nonresident page may need a frame, as in
+the existing memory write path. A successful write through shared backing
+always detaches, even if the word is unchanged (the D7E-4E2B architectural
+oracle policy). String-array same-handle no-op behavior is unchanged.
+The replacement keeps the signed tag, length and capacity; only the final
+live nonzero words are copied. Source pages without residency are skipped.
+Logical extent, identifier availability, valid copied values and the union
+of needed cold pages are checked before allocation or publication. The
+replacement is fully constructed before updating the writer identity's
+backing link and dropping its old backing owner count. No child references
+are retained; no authoritative ownership metadata or full-capacity scratch
+copy is introduced. The cold-page set is bounded by the frame budget plus
+one. An invalid copied live word traps without publication; the overwritten
+word is not copied. Allocation, count and frame failures preserve live
+extents, links, counts and contents, excluding diagnostic observation work.
+
+Hypothesis: with capacity C, a single identity uses C+6 live words, a
+snapshot adds two, and detachment adds C+4; aliases add no extent. These
+are logical layout predictions, not performance measurements. The shared
+snapshot observer records primitive snapshot/detachment events and sparse
+copy work when explicitly enabled; no historical measurements are revised.
+
+Verification uses Copilot's unmodified files under verification/d7e-4e2b.
+The semantic adapter targets all 510 operations across 30 types; fixture
+creation is a zero-initialized allocation followed by nonzero typed stores,
+not a new atomic initialized-create API. The architectural adapter targets
+356 operations across 44 scenarios, checking identity/backing groups,
+reference counts, shape, signed tag, live allocations/words, detachment
+count, failure preservation and resident frames for matching page geometry.
+It does not compare allocator free-extent placement or resident page
+addresses. The logical, identifier and fragmentation scenarios replay at
+native page geometry without comparing the model's eight-word page counts.
+The model's physical-frame scenario is covered by an explicit 729-word-page
+failure/retry test, and its invalid JSON integer-as-bool case is covered by
+invalid raw bool encodings in the native tests. The original JSON is not
+edited or silently reinterpreted.
+
+```sh
+python3 -B -m unittest discover -s verification/d7e-4e2b -p 'test_*.py' -v
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmPrimitiveArrayIdentity
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmManagedStringArray
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVm
+dotnet test -c Release
+```
+
+The .NET execution gate remains pending on a .NET 10 environment. Growth,
+bulk mutation, floating-point backing, multiword elements, guest dispatch
+and source ownership selection are separate checkpoints.
