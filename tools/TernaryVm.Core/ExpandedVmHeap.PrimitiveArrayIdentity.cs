@@ -48,6 +48,14 @@ public sealed partial class ExpandedVmHeap
         return DescribeManagedStringArray(backing, out _, backing: true);
     }
 
+    internal TernaryVmTrap? IsPrimitiveArrayIdentity(TritNumber reference, out bool isPrimitive)
+    {
+        isPrimitive = false;
+        if (DescribeAnyIdentity(reference, out _, out var storage) is { } fault) return fault;
+        isPrimitive = IsIdentityBacking(storage, IdentityBackingKind.Primitive);
+        return null;
+    }
+
     // Heap-only checkpoint: no guest selector or compiler changes.
     internal TernaryVmTrap? CreatePrimitiveArrayIdentity(long length, long capacity, long tag, bool fixedCapacity, out TritNumber result)
     {

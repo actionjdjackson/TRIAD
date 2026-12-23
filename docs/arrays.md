@@ -51,9 +51,11 @@ arrays (including char and float arrays). Both forms create independent storage
 using `mem.copy`; a direct local initializer or reassignment does not add a
 second implicit copy. String arrays also support all four forms, as described below.
 Ordinary `=` retains its existing value-copy semantics in the default compiler.
-An opt-in [D7E-4B2 string-array identity profile](ternary-vm-v5-string-array-identity-compiler.md)
-introduces named mutable aliases, immutable snapshots and `~=` for string
-arrays only; it does not change the default profile or function boundaries.
+The opt-in [D7E-4B2/D7E-4E4E array-identity profile](ternary-vm-v5-string-array-identity-compiler.md)
+extends named mutable aliases, immutable snapshots and `~=` to the 32
+registered primitive element types as well as strings. It does not change the
+default profile, managed-string behavior, or function and other value-copy
+boundaries.
 
 Function array arguments are copies and parameters are immutable, like existing
 scalar parameters. A function can create a mutable local copy. Array-valued

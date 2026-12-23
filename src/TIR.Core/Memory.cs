@@ -21,18 +21,17 @@ internal sealed class RuntimeBuffer
     internal TirValue[] Cells { get; private set; }
     internal int Length { get; private set; }
     internal bool FixedCapacity { get; }
+    internal TirValue ZeroValue { get; }
     internal RuntimeBuffer(TirType elementType, int length, int capacity, bool fixedCapacity)
     {
         ElementType=elementType;
         Length = length;
         FixedCapacity = fixedCapacity;
         Cells = new TirValue[capacity];
-        // Values and TernaryFloat payloads are immutable. Sharing the initial zero
-        // is safe; a store replaces just one cell and never rounds its value.
-        var zero=elementType.IsText?TirValue.FromText(elementType,elementType==TirType.Char?"\0":""):elementType.IsFloat
+        ZeroValue=elementType.IsText?TirValue.FromText(elementType,elementType==TirType.Char?"\0":""):elementType.IsFloat
             ? TirValue.FromFloat(elementType,TernaryFloat.Finite(elementType.FloatFormat,0,elementType.FloatFormat.Emin))
             : TirValue.Create(elementType,0);
-        Array.Fill(Cells,zero);
+        Array.Fill(Cells,ZeroValue);
     }
 
     internal void Grow(int capacity)
@@ -64,7 +63,7 @@ internal sealed class RuntimeBuffer
         int count = target.Length;
         int start = Length - count;
         Array.Copy(Cells, start, target.Cells, 0, count);
-        Array.Fill(Cells, TirValue.FromText(TirType.String, ""), start, count);
+        Array.Fill(Cells, ZeroValue, start, count);
         Length = start;
     }
 
@@ -77,7 +76,7 @@ internal sealed class RuntimeBuffer
         // The popped immutable string is returned, not kept alive by an
         // inactive host slot. Scalar buffer behavior remains unchanged.
         if (ElementType == TirType.String)
-            Cells[Length] = TirValue.FromText(TirType.String, "");
+            Cells[Length] = ZeroValue;
         return result;
     }
 }
@@ -123,6 +122,31 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         cells += (long)minimum - oldCapacity;
     }
 
+    internal void PushAdaptive(RuntimeValue receiver, TirValue element)
+    {
+        var buffer = receiver.Buffer!;
+        if (buffer.Length < buffer.Cells.Length || buffer.FixedCapacity)
+        {
+            buffer.PushInPlace(element);
+            return;
+        }
+
+        int maximum = Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
+        if (buffer.ElementType == TirType.String) maximum--;
+        int previous = -1;
+        foreach (var candidate in Triad.Architecture.AdaptiveArrayGrowth.Candidates(buffer.Cells.Length))
+        {
+            int capacity = Math.Min(candidate.Capacity, maximum);
+            if (capacity <= buffer.Cells.Length || capacity == previous) continue;
+            previous = capacity;
+            if (!CanStageReplacement(capacity)) continue;
+            Reserve(receiver, capacity);
+            buffer.PushInPlace(element);
+            return;
+        }
+        throw new MemoryTrapException("MemoryLimitExceeded", "No adaptive replacement fits.");
+    }
+
     internal void PushMany(RuntimeValue receiver, RuntimeValue source, int policy, int maximum)
     {
         var destination = receiver.Buffer!;
@@ -161,7 +185,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         var source = value.Buffer!;
         if (count.Sign < 0 || count > source.Length)
             throw new MemoryTrapException("IndexOutOfBounds", "Bulk pop count exceeds source length.");
-        var target = Allocate(TirType.Buffer(TirType.String), count);
+        var target = Allocate(TirType.Buffer(source.ElementType), count);
         source.MoveSuffix(target.Buffer!);
         return target;
     }

@@ -104,14 +104,14 @@ public sealed class StringArrayGrowthTests
     }
 
     [TestMethod]
-    public void UnsupportedTargetsRejectNewlyAdmittedMutations()
+    public void NativeAotLowersNewlyAdmittedMutations()
     {
         foreach (string effect in new[] { "mem.reserve %a,%one", "mem.push.inplace %a,%s",
             "mem.push.adaptive %a,%s", "mem.push.inplace %a,%s %p: string = mem.pop %a" })
         {
             var p = Parse("ti<27>", Setup + " " + effect + " ret %one");
-            foreach (var emit in new Func<string>[] { () => NativeAotBackend.EmitCSharp(p),
-                () => MacOSArm64Backend.EmitC(p), () => R2RBackend.Emit(p),
+            _ = NativeAotBackend.EmitCSharp(p);
+            foreach (var emit in new Func<string>[] { () => MacOSArm64Backend.EmitC(p), () => R2RBackend.Emit(p),
                 () => Rebel6Rv32CompatBackend.Emit(p), () => NativeRebel6Backend.Emit(p) })
                 Assert.ThrowsExactly<NotSupportedException>(() => emit());
         }

@@ -179,6 +179,9 @@ includes image, stack and heap, sampled at instruction boundaries and inside
 relocation before source release. These are host-side diagnostic counters, not
 modeled metadata traffic or hardware cycles. MachineSteps remains separate.
 Timing comparisons should use profiling disabled in a separate equivalent run.
+The existing GrowthMetrics request/failure schema includes raw HRESERVE and
+managed-string reserve services, but excludes primitive HIARESERVE; primitive
+identity operations do not change the historical counter definitions.
 
 ### C4H-B — protected float payloads
 
@@ -455,3 +458,35 @@ dispatch: selectors 3676/3677 and 3693/3694 remain managed-string
 operations, and no selector, ABI, compiler or source-array semantics change.
 Live differential replay against the independent D7E-4E4CD model remains
 the next verification phase.
+
+### D7E-4E4E — primitive array source and guest integration
+
+The Phase 3 opt-in identity profile now routes registered primitive arrays
+through the existing SYS 13 HIA selectors 3680–3694. The earlier Phase 1
+statement that those selectors remain string-specific is historical and is
+superseded for this profile only. No selector number, two-word identity,
+four-word backing header, absolute tag assignment, or protected ownership
+word changed. Primitive tags are 1–31 and 81; string tag 82 and its child
+ownership behavior remain unchanged, and 32–80 remain reserved.
+
+For typed primitive calls, r4 carries the expected absolute element tag and
+the protected backing descriptor is checked against it. HIANEW retains its
+signed tag input in r3. Managed-string HIA calls continue to ignore r4.
+Primitive arrays contain scalar values only and do not adjust child-object
+reference counts.
+
+The identity-enabled source profile is opt-in. The default source compiler
+continues to value-copy arrays. In this profile, mutable named bindings can
+share the same identity; immutable bindings and `~=` receive independent
+snapshot identities, and explicit copies remain independent. Managed-string
+assignment rules and function/value-copy boundaries do not change. The TIR
+interpreter and NativeAOT preserve observable values with eager copies;
+expanded v5 uses shared protected backing and COW. Rejected HIA operations
+retain the existing transactional preservation guarantees.
+
+Typed primitive `mem.snapshot`, adaptive push, bulk push/pop, slice, concat,
+reserve, load/store, scalar push/pop and copy are covered by the generalized
+profile. Guest adaptive push uses the established 3x, 2x, then
+ceil(1.5x) growth candidates; the existing heap-only exact-minimum push API
+remains unchanged. No new source grammar, compiler default, SYS selector, or
+backend capability is implied.

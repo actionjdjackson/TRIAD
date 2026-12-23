@@ -2,12 +2,14 @@
 
 ## Current checkpoint
 
-**Phase 2 — live differential verification of protected primitive-array bulk operations**
+**Phase 3 — implementation underway; source and TIR/guest-ABI approval recorded**
 
-Phase 1 heap-only implementation is complete. Phase 2 direct protected-heap
-differential verification is complete and has been reported for review. Phase
-3 compiler work and later M1D/OPT2/complex research phases have not started;
-Phase 3 requires explicit approval.
+Phase 1 and Phase 2 are complete. The author approved extending the existing
+opt-in identity/snapshot profile to primitive arrays while preserving the
+default source behavior for now, reusing HIA selectors 3680–3694 and using
+preserved r4 as the expected primitive element tag. Phase 3 production,
+test and documentation changes are in the working tree; Phase 3 is not yet
+complete or committed. Later M1D/OPT2/complex research phases have not started.
 
 ## Baseline and preservation
 
@@ -198,3 +200,191 @@ approved. No changes were staged or committed.
 ### Proposed commit message
 
 `Add live differential replay for primitive array bulk operations`
+
+## Phase 3 — compiler integration audit (implementation pending)
+
+### Current behavior verified in source and contracts
+
+- The default source compiler lowers arrays to typed TIR buffers and applies
+  `mem.copy` at local binding, assignment, argument, return, and iteration
+  copy boundaries. Explicit primitive copy methods are independent copies.
+  `let` prevents reassignment and element mutation. This is the documented
+  source contract in `docs/arrays.md` and `docs/language-spec.md`.
+- The existing opt-in `CompileWithStringArrayIdentities` profile is limited
+  to named `[string]` bindings. Within it, mutable named aliases may share an
+  SSA handle; immutable bindings and `~=` create snapshots; explicit copy
+  operations stay independent; function/return/struct/iteration boundaries
+  remain value copies. No primitive-array ownership change is documented.
+- TIR `BufferSnapshotOp` currently validates only `buf<string>`. The reference
+  interpreter and NativeAOT use eager copies for it. Expanded VM lowering uses
+  selector 3690 only under the string identity profile. The target contract
+  rejects snapshot on RV32I/R2R and direct native REBEL6.
+- D7E-4E2B/3D/4E4CD primitive identity methods, including bulk/COW, are
+  internal protected-heap APIs. `ExpandedVmMachine` has no primitive identity
+  selector dispatch, and `TernaryVmBackend` does not lower primitive TIR
+  buffers to those APIs. The 3690-series identity services and their feature
+  flags are string-array-specific. Phase 2's production replay directly calls
+  protected heap methods; it is not guest execution evidence.
+- The target matrix distinguishes interpreter, NativeAOT, RV32I/R2R, C11 and
+  direct REBEL6 support. Existing source float arrays and the protected F27
+  identity tags are not evidence of expanded-VM primitive identity support.
+
+### Baseline tests run during the Phase 3 audit
+
+- `dotnet test tests/TIR.Tests -c Release --filter 'FullyQualifiedName~TriadArrayTests|FullyQualifiedName~StringArraySnapshotTests'`
+  — 68 passed, 0 failed, 0 skipped.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter 'FullyQualifiedName~ExpandedVmManagedStringArraySnapshotCompilerTests|FullyQualifiedName~ExpandedVmPrimitiveArrayIdentity'`
+  — 38 passed, 0 failed, 0 skipped.
+
+### Source-policy decision recorded
+
+The author selected: preserve default source-language array assignment
+semantics for now and extend the existing opt-in identity/snapshot profile to
+primitive arrays. This is an incremental research boundary, not a final
+decision that default assignment must remain value-copying. The longer-term
+design direction is reference-sharing where mutability permits, independent
+copies through `:=`/`.copy()`, mutable identity aliases, and immutable
+snapshot protection. Preserve managed-string behavior and explicitly test
+independent copies. Do not silently use eager value copies for a mutable alias
+in the identity-enabled profile.
+
+### Proposed guest/TIR contract for author review (not implemented)
+
+- Reuse existing SYS 13 identity service numbers 3680–3694 and HREF 3663;
+  assign no new selector. Extend their capability from managed string arrays
+  to the 32 registered primitive tags (1–31 and 81), retaining existing
+  string tag 82. HIANEW already receives length in r0, capacity in r2, and
+  signed type/policy tag in r3; add primitive tags to its accepted set.
+- Keep current register inputs/outputs, r1 success status, clobbers, selector
+  values, and image format. For primitive identity operations, use preserved
+  r4 as an expected absolute element tag; the string path ignores r4 so
+  existing string-profile images retain their current convention. Proposed
+  calls use the protected backing tag to validate descriptors, values, and
+  matching operands before mutation. This is a backward-compatible **ABI
+  capability/register-input extension**, not a new selector family, and needs
+  explicit approval. Existing operation register shapes are documented in
+  `docs/ternary-vm-v5-string-array-services.md` and the identity compiler
+  contract.
+- Generalize TIR `mem.snapshot` validation from only `buf<string>` to
+  supported typed scalar buffers while preserving string support. Its
+  observable contract remains an independent snapshot with preserved shape
+  and value; the expanded VM may share the protected backing until COW, while
+  the interpreter and NativeAOT may eagerly materialize it.
+- Generalize TIR `mem.push.many`/`mem.pop.many` validation from string-only
+  buffers to the 32 registered primitive types plus strings, matching the
+  already implemented heap bulk semantics. Keep `mem.copy`, slice, concat,
+  scalar load/store, reserve, scalar push/pop semantics unchanged. Primitive
+  deep-copy source methods remain equivalent to independent `mem.copy`.
+- Generalize the existing compiler profile (no second source mode): mutable
+  named `var` bindings copied from another mutable named `var` via `=` retain
+  the same identity; immutable bindings and `~=` receive independent
+  snapshots; explicit copy forms remain independent; function arguments,
+  returns, struct fields, and iteration retain current copy boundaries. The
+  default compiler remains unchanged. Keep existing string API entry points
+  working; any generic-named API would be additive and retain old wrappers.
+- Route typed primitive allocation, reads/writes, copy, snapshot, mutation,
+  bulk operations, slice/concat, identity retain/release through the existing
+  HIA family and generalized protected heap methods. Preserve failure
+  atomicity and `r1`/trap conventions. A primitive independent-copy heap
+  operation preserving capacity/fixed policy is still needed; Phase 1 exposed
+  snapshots, not this guest-level copy.
+- Candidate supported execution paths are the TIR interpreter and NativeAOT
+  (eager snapshots), plus expanded VM v5 with the protected identity profile
+  (COW). R2R/RV32I, C11, and direct native REBEL6 must reject unsupported
+  snapshot/bulk combinations rather than silently substitute assignment
+  copies. Validate exact target gates before claiming support.
+- Compare semantic values/traps separately from architectural COW metrics.
+  Run enough-resource cross-path comparisons and separately test VM
+  allocation failures, transactional preservation, ownership/lifetime,
+  reclamation, and explicit copies. Preserve both default-copy and
+  identity-enabled workloads for later comparison of modeled words allocated
+  and copied, peak live memory, reference adjustments, detachments,
+  reclamation, VM instructions, and host time.
+
+No compiler, TIR, backend, VM dispatch, or source-contract code was changed
+during this audit. Await author approval or corrections to the guest ABI and
+TIR proposal before modifying production files.
+
+## Phase 3 — primitive identity compiler integration (implementation increment)
+
+### Approved scope and decisions
+
+- The author approved Phase 3 after Phase 2 verification. Preserve default
+  source array value-copy semantics; generalize only the opt-in identity
+  profile. Mutable named aliases share identity, immutable bindings and
+  `~=` snapshot, and explicit copies remain independent.
+- Reuse HIA selectors 3680–3694 and HREF 3663. HIANEW retains its signed tag
+  in r3; typed primitive operations use preserved r4 for the expected
+  absolute element tag. Managed-string operations ignore r4.
+- Keep protected layouts and assignments unchanged: two-word identity,
+  four-word backing header, primitive tags 1–31 and 81, string tag 82, and
+  reserved tags 32–80. Primitive scalar arrays do not count child objects.
+- The legacy source API `CompileWithStringArrayIdentities` remains as a
+  compatibility entry point; `CompileWithArrayIdentities` is the general
+  API. No new selector, language syntax, assignment default, or backend
+  capability was introduced.
+
+### Implemented in this increment
+
+- Generalized HIA kind dispatch and primitive typed operation routing in
+  `ExpandedVmMachine`, including tag checks for allocate/access/copy/snapshot/
+  mutations/bulk/slice/concat and capacity operations.
+- Added primitive identity copying that preserves capacity and signed
+  fixed/growable mode. The typed guest adaptive-push selector reuses the
+  shared 3x, 2x, ceil(1.5x) growth candidates, while the established
+  heap-only `PushPrimitiveArrayIdentity` exact-minimum API is unchanged.
+- Generalized the TIR validator, interpreter and NativeAOT emitter for
+  primitive snapshots and mutation/bulk operations. Snapshots remain eager
+  in the interpreter and NativeAOT; expanded-v5 uses protected backing COW.
+- Extended source lowering and tests across all 32 primitive types. The
+  VM source test covers assignment aliases, snapshots, explicit copies,
+  scalar/bulk push/pop, slice, concat, expected-tag rejection and final
+  heap reclamation. A direct guest test checks primitive reserve and r4.
+- NativeAOT's generated standalone project now embeds the existing shared
+  `ExpandedMemoryGeometry` and `AdaptiveArrayGrowth` sources needed by the
+  newly supported runtime operations. The native execution corpus includes
+  alias/snapshot cases for every registered primitive type.
+- Updated the protected-array/HIA ABI, array, TIR, target and identity-profile
+  documentation. The earlier Phase 1 notes that HIA bulk/slice/concat remain
+  string-only are historical and superseded by this phase.
+
+### Verification evidence for this increment
+
+- `dotnet test tests/TernaryVm.Tests -c Release --filter 'FullyQualifiedName~ExpandedVmPrimitiveArrayIdentityCompilerTests|FullyQualifiedName~ExpandedVmPrimitiveArrayIdentityMutationTests'`
+  — 13 passed, 0 failed, 0 skipped.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmPrimitiveArrayIdentityCompilerTests`
+  — 4 passed, 0 failed, 0 skipped. The guest suite runs scalar/bulk
+  mutation, slice, concat, copy, snapshot and reclamation through all 32
+  registered primitive types.
+- `dotnet test tests/TIR.Tests -c Release --filter 'FullyQualifiedName~StringArraySnapshotTests|FullyQualifiedName~StringArrayBulkMutationTests|FullyQualifiedName~AdaptivePushTests|FullyQualifiedName~FloatArrayGrowthTests'`
+  — 23 passed, 0 failed, 0 skipped.
+- `dotnet test tests/TIR.Tests -c Release --filter FullyQualifiedName~NativeAotBackendTests.NativeCorpusMatchesInterpreterIncludingSpecialsLoopsMemoryAndTraps`
+  — 1 passed, 0 failed, 0 skipped. The first run exposed missing shared architecture helper sources in the generated standalone project; embedding those existing sources fixed the build and execution.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter 'FullyQualifiedName~ExpandedVmPrimitiveArrayIdentity|FullyQualifiedName~ExpandedVmManagedStringArray'`
+  — 193 passed, 0 failed, 0 skipped.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVm`
+  — 581 passed, 0 failed, 0 skipped after updating tests that expected NativeAOT to reject reserve/push/pop, which NativeAOT now supports.
+- `dotnet test TRIAD.slnx -c Release`
+  — 2,057 passed, 0 failed, 1 skipped (2,058 total). The skipped test is
+  `TIR.Tests.UnmodifiedSimulatorMatchesResultsAndExpectedTraps`.
+- `dotnet build TRIAD.slnx -c Release` — succeeded, 0 warnings and 0 errors.
+
+No Python oracle or Phase 2 differential fixture was modified. Existing live
+heap differential replay remains the independent architectural comparison;
+the new source-level VM and NativeAOT cases add execution coverage. Full
+Release validation is green. No changes were staged or committed.
+
+### Remaining Phase 3 work / limitations
+
+- Review the complete branch diff and ensure the final feature list and target
+  documentation match the implemented API gates.
+- There is no source-level `.capacity` member; capacity is exercised through
+  typed TIR/HIA reserve/info tests instead.
+- NativeAOT semantics are execution-tested on the current macOS ARM64 host;
+  this does not establish physical ternary execution or broader target parity.
+- Phase 3 handoff remains pending review. Do not start Phase 4 without
+  explicit approval.
+
+### Proposed commit message
+
+`Extend opt-in array identities to primitive types`

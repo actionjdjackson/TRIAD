@@ -1,3 +1,4 @@
+using Triad.Architecture;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
@@ -97,6 +98,30 @@ public sealed partial class ExpandedVmHeap
     // separate layer; the current string push policy is not changed.
     internal TernaryVmTrap? PushPrimitiveArrayIdentity(TritNumber reference, long expectedTag, TritNumber value) =>
         PushPrimitiveArrayIdentityCore(reference, expectedTag, value, grow: true);
+
+    internal TernaryVmTrap? PushAdaptivePrimitiveArrayIdentity(TritNumber reference, long expectedTag, TritNumber value)
+    {
+        if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var a) is { } fault)
+            return fault;
+        if (a.Length < a.Capacity || a.Tag < 0)
+            return PushPrimitiveArrayIdentityCore(reference, expectedTag, value, grow: true);
+        if (EncodePrimitiveScalar(expectedTag, value, out var storage) is { } invalid) return invalid;
+        int length = a.Length + 1;
+        if (length > MaximumPrimitiveIdentityCapacity) return TernaryVmTrap.MemoryLimitExceeded;
+
+        IEnumerable<(int Index, TritNumber Value)> slots = PrimitivePrefix(a, a.Length);
+        if (!Zero.Equals(storage)) slots = slots.Append((a.Length, storage));
+        int previous = -1;
+        foreach (var candidate in AdaptiveArrayGrowth.Candidates(a.Capacity))
+        {
+            int capacity = Math.Min(candidate.Capacity, MaximumPrimitiveIdentityCapacity);
+            if (capacity <= a.Capacity || capacity == previous) continue;
+            previous = capacity;
+            var replacementFault = ReplacePrimitiveBacking(identity, a, length, capacity, slots);
+            if (replacementFault != TernaryVmTrap.MemoryLimitExceeded) return replacementFault;
+        }
+        return TernaryVmTrap.MemoryLimitExceeded;
+    }
 
     private TernaryVmTrap? PushPrimitiveArrayIdentityCore(TritNumber reference, long expectedTag, TritNumber value, bool grow)
     {

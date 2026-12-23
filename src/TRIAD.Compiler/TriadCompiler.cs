@@ -51,13 +51,18 @@ public static partial class TriadCompiler
         return new Compiler(text, source) { AdaptivePush = true, StringArrayBulkMutation = enableStringArrayBulkMutation }.Compile(moduleResolver);
     }
 
-    // Opt-in source semantics for named string-array bindings only.
-    // Other array types and interprocedural boundaries retain value copies.
+    // Backward-compatible entry point for the experimental array identity profile.
     public static Compilation CompileWithStringArrayIdentities(string text, string source = "<input>",
+        Func<string,string>? moduleResolver = null) =>
+        CompileWithArrayIdentities(text, source, moduleResolver);
+
+    // Opt-in source semantics for named array bindings.
+    // Other array types and interprocedural boundaries retain value copies.
+    public static Compilation CompileWithArrayIdentities(string text, string source = "<input>",
         Func<string,string>? moduleResolver = null)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return new Compiler(text, source) { StringArrayIdentities = true }.Compile(moduleResolver);
+        return new Compiler(text, source) { ArrayIdentities = true }.Compile(moduleResolver);
     }
 
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
@@ -83,7 +88,7 @@ public static partial class TriadCompiler
         internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
         internal bool AdaptivePush { get; init; }
         internal bool StringArrayBulkMutation { get; init; }
-        internal bool StringArrayIdentities { get; init; }
+        internal bool ArrayIdentities { get; init; }
         private readonly string source;
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
@@ -348,8 +353,8 @@ public static partial class TriadCompiler
                 }
                 if(!updateClause)EndStatement(header);result=new(at,name.Text,Value:value,Update:update.Text);
             }
-            if(result.Update=="~=" && !StringArrayIdentities)
-                throw Error(at,"Snapshot assignment requires the experimental string-array identity source profile.");
+            if(result.Update=="~=" && !ArrayIdentities)
+                throw Error(at,"Snapshot assignment requires the experimental array identity source profile.");
             depth--;return result;
         }
         private static int Precedence(string op)=>op switch
@@ -924,8 +929,8 @@ public static partial class TriadCompiler
             var value=Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
             if(statement.Update=="+=" && binding.Type.Kind=="buf")
                 return value with {Operation="array-push",Name=statement.Name};
-            if(statement.Update=="~=" && (!StringArrayIdentities || binding.Type!=TirType.Buffer(TirType.String)))
-                throw Error(statement.At,"Snapshot assignment requires the experimental string-array identity source profile.");
+            if(statement.Update=="~=" && (!ArrayIdentities || binding.Type.Kind!="buf"))
+                throw Error(statement.At,"Snapshot assignment requires the experimental array identity source profile.");
             return statement.Update is ":=" or "::="?ExplicitCopy(value,statement.At,statement.Update=="::="):value;
         }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)

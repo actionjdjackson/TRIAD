@@ -10,7 +10,7 @@ namespace Triad.Tir;
 /// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
 public static class NativeAotBackend
 {
-    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
+    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
     private static bool UsesText(ValidatedProgram validated)
     {
         static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
@@ -33,10 +33,6 @@ public static class NativeAotBackend
     {
         ArgumentNullException.ThrowIfNull(validated);
         if(!withEntry)validated.RequireParameterlessEntry("NativeAOT");
-        TirValidator.RejectAdaptivePush(validated);
-        TirValidator.RejectBulkMutation(validated);
-        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushInPlaceOp or PopOp or ReserveOp)))
-            throw new NotSupportedException("In-place push, pop and reserve require the interpreter or expanded v5.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
@@ -121,7 +117,7 @@ public static class NativeAotBackend
                     if (parameter.Type.Kind != "buf") inlineValues.Add(parameter.Name);
                 foreach (var op in block.Instructions)
                 {
-                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp)
+                    if (op.Dest is null || op is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp)
                         continue;
                     if (op is Select3Op selection && selection.ResultType.Kind == "buf") continue;
                     inlineValues.Add(op.Dest);
@@ -147,7 +143,7 @@ public static class NativeAotBackend
                 }
                 foreach(var op in block.Instructions)
                 {
-                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) continue;
+                    if(op is PrintOp or StoreOp or AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) continue;
                     if(op is Select3Op sel && sel.ResultType.Kind=="buf") continue;
                     TirType? t=op switch {
                         ConstOp a=>a.Value.Type, AddOp a=>a.ResultType, SubOp a=>a.ResultType,
@@ -226,8 +222,12 @@ public static class NativeAotBackend
             FloatClassOp a=>$"FloatExecution.Classify(FloatClass.{a.Class}, {F(a.Operand)})",
             FloatConvertOp a=>$"FloatExecution.Convert(new(\"\", {T(a.ResultType)}, FloatConversion.{a.Conversion}, \"\", TieMode.{a.Rounding}), {S(a.Operand)})",
             AllocOp a=>$"memory.Allocate({T(a.ResultType)}, {N(a.Count)})",
+            CapacityAllocOp a=>$"memory.Allocate({T(a.ResultType)}, {N(a.Length)}, {N(a.Capacity)}, {(a.FixedCapacity?"true":"false")})",
+            CapacityOp a=>$"TirValue.Create({T(a.ResultType)}, {V(a.Buffer)}.Buffer!.Cells.Length)",
             LengthOp a=>$"MemoryState.Length({V(a.Buffer)}, {T(a.ResultType)})",
             LoadOp a=>$"MemoryState.Load({V(a.Buffer)}, {N(a.Index)})",
+            PopOp a=>$"{V(a.Buffer)}.Buffer!.Pop()",
+            PopManyOp a=>$"memory.PopMany({V(a.Buffer)}, {N(a.Count)})",
             AddOp a=>Create(a.ResultType,$"{N(a.Left)} + {N(a.Right)}"),
             SubOp a=>Create(a.ResultType,$"{N(a.Left)} - {N(a.Right)}"),
             MulOp a=>Create(a.ResultType,$"{N(a.Left)} * {N(a.Right)}"),
@@ -305,6 +305,14 @@ public static class NativeAotBackend
                 {
                     Step();
                     if(op is PrintOp print)Line($"MemoryState.Print({(Native(print.Value)?S(print.Value):V(print.Value))}, Console.Out);");
+                    else if(op is ReserveOp reserve)Line($"memory.Reserve({V(reserve.Buffer)}, {N(reserve.Minimum)});");
+                    else if(op is PushAdaptiveOp adaptive)Line($"memory.PushAdaptive({V(adaptive.Buffer)}, {S(adaptive.Value)});");
+                    else if(op is PushManyOp many)
+                    {
+                        string max=V(many.Buffer)+$".Buffer!.ElementType == TirType.String ? {Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity - 1} : {Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity}";
+                        Line($"memory.PushMany({V(many.Buffer)}, {V(many.Source)}, {many.Policy}, {max});");
+                    }
+                    else if(op is PushInPlaceOp push)Line($"{V(push.Buffer)}.Buffer!.PushInPlace({S(push.Value)});");
                     else if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
                     else Line($"{V(op.Dest!)} = {(Native(op.Dest!)?NativeInstruction(op):Instruction(op))};");
                 }

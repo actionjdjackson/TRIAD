@@ -120,8 +120,41 @@ There is no additional retain, release, allocation plan or frame
 reservation in the guest wrapper. Failure leaves registers and modeled
 heap unchanged. No source compiler integration or new flags.
 
+## D7E-4E4E typed primitive identity extension
+
+The existing HIA identity selectors 3680–3694 now also accept the 32
+registered primitive element tags: `ti<1..27>` = 1–27, `trit` = 28,
+`bool` = 29, `tf<18,9>` = 30, `tf<21,6>` = 31, and `char` = 81.
+Tags 32–80 remain reserved and string tag 82 retains its existing behavior.
+No selector, image format, identity/backing header, or string ownership
+rule changed.
+
+HIANEW continues to receive the signed type/policy tag in r3. Every typed
+primitive HIA operation receives its expected absolute element tag in r4;
+the protected backing tag remains authoritative and a mismatch traps
+`BufferTypeMismatch` before access or mutation. Managed-string HIA
+operations ignore r4, preserving the existing string ABI. HREF 3663 remains
+element-type agnostic.
+
+The typed calls retain their existing selector and register shapes:
+3680 HIANEW, 3681 HIAINFO, 3682 HIALOAD, 3683 HIASTORE, 3684 HIAAPPEND,
+3685 HIAPOP, 3686 HIARESERVE, 3687 HIAPUSHADAPT, 3688 HIACOPY,
+3689 HIADEEPCOPY, 3690 HIASNAPSHOT, 3691 HIAPUSHMANY, 3692 HIAPOPMANY,
+3693 HIASLICE and 3694 HIACAT. Primitive slice, concat, copies and bulk
+operations use the already approved ownership and transaction rules;
+primitive element words do not add child-object reference counts. Scalar
+HIA adaptive push follows the existing 3x, 2x, ceil(1.5x) candidate order.
+The host-only primitive heap API's exact-minimum push remains unchanged.
+
+The identity feature gate keeps its existing API name and remains
+opt-in. Expanded-v5 compiler calls provide r4 from the statically validated
+element type. String calls continue using their existing path and ignore
+the register. The default source compiler and all managed-string assignment
+behavior remain unchanged.
+
 HREF checks mode before identity. With the new profile, dispatch by
-trusted allocation kind: string or managed string array. Valid zero
+trusted allocation kind: string, managed string array, or primitive
+array identity. Valid zero
 references (in any of the three modes) are ownership no-ops, but zero
 is not a valid parent for any HSA operation. Parent release at count
 one validates and aggregates all live nonempty child slots before
@@ -195,13 +228,14 @@ page and an ASCII child, capacity 175/180/240/290 should select
 resources the guest lifecycle should halt with U+1F600 and zero live heap
 words with profiling on or off. These are predicted test outcomes.
 
-When opted in, GrowthMetrics.Requests and Failures now count both raw
-HRESERVE and managed HSARESERVE guest calls. NoOps, Relocations and copy
+When opted in, GrowthMetrics.Requests and Failures now count raw HRESERVE
+and managed HSARESERVE/HIARESERVE guest calls. NoOps, Relocations and copy
 work use the existing explicit-reserve counters; metrics reconcile as
 requests = failures + no-ops + relocations for guest-only reserve
 workloads. Adaptive calls remain separately measured by the host-only
 ManagedStringArrayAdaptiveMetrics instance (attached independently of
-profileGrowth). No historical raw-only data or counter schema changes.
+profileGrowth). Primitive HIARESERVE calls are excluded from this legacy
+counter schema. No historical raw-only data or counter schema changes.
 Disabled and unknown selectors do not enter these transactions.
 
 D5B added shallow construction. D6B adds deep-copy dispatch without

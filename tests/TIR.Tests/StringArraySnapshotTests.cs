@@ -37,13 +37,22 @@ public sealed class StringArraySnapshotTests
     }
 
     [TestMethod]
-    public void SnapshotRejectsPrimitiveAndMismatchedOperands()
+    public void SnapshotAcceptsSupportedPrimitiveAndStringArraysAndRejectsMismatches()
     {
-        foreach (string type in new[] { "buf<ti<12>>", "buf<string>" })
+        foreach (string type in new[] {
+            "buf<ti<1>>", "buf<ti<27>>", "buf<trit>", "buf<bool>", "buf<char>",
+            "buf<tf<18,9>>", "buf<tf<21,6>>", "buf<string>"
+        })
         {
-            string tir = $"func @f() -> void {{entry: %n: ti<12> = const 1 %a: buf<ti<12>> = mem.alloc %n %b: {type} = mem.snapshot %a ret}}";
-            Assert.ThrowsExactly<TirValidationException>(() => TirParser.ParseAndValidate(tir));
+            string tir = $"func @f() -> void {{entry: %n: ti<12> = const 1 %a: {type} = mem.alloc %n %b: {type} = mem.snapshot %a ret}}";
+            var program = TirParser.ParseAndValidate(tir);
+            Assert.AreEqual(1, program.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<BufferSnapshotOp>().Count());
+            Assert.AreEqual(new TirInterpreter().Run(program), TirValue.Void);
+            StringAssert.Contains(NativeAotBackend.EmitCSharp(program), "memory.Copy(");
         }
+        string mismatch = "func @f() -> void {entry: %n: ti<12> = const 1 %a: buf<ti<12>> = mem.alloc %n %b: buf<ti<13>> = mem.snapshot %a ret}";
+        Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
+            () => TirParser.ParseAndValidate(mismatch)).Code);
     }
 
     [TestMethod]
@@ -65,15 +74,18 @@ public sealed class StringArraySnapshotTests
     }
 
     [TestMethod]
-    public void SourceProfileIsOptInAndRestrictedToNamedStringArrayDestinations()
+    public void SourceProfileIsOptInForPrimitiveAndStringSnapshots()
     {
         Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile("""
             var a: [string] = ["A"];
             var b: [string] ~= a;
             return b[0] == "A";
             """));
+        var primitiveSnapshot = TriadCompiler.CompileWithArrayIdentities(
+            "var a: [ti<12>] = [1]; var b: [ti<12>] ~= a; return b[0] == 1;");
+        Assert.IsTrue(primitiveSnapshot.TirText.Contains("mem.snapshot", StringComparison.Ordinal));
+        Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(primitiveSnapshot.Validated).Number);
         foreach (string program in new[] {
-            "var a: [ti<12>] = [1]; var b: [ti<12>] ~= a; return b[0];",
             "var a: [string] = [\"A\"]; let b: [string] = a; b ~= a; return true;",
             "var a: [string] = [\"A\"]; a[0] ~= \"B\"; return true;",
         })

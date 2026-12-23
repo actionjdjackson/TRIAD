@@ -1030,5 +1030,9 @@ The [v5 execution contract](ternary-vm-v5-execution-proposal.md) describes the s
 
 See the [D7E-3 heap design](string-array-storage-decision.md) and
 [D7E-4 identity compiler profile](ternary-vm-v5-string-array-identity-compiler.md).
-This profile uses SYS 13 selectors 3680–3694 and HREF 3663 for string-array
-identities, retaining the existing SA profile as an eager control.
+This profile uses SYS 13 selectors 3680–3694 and HREF 3663 for managed-string
+and registered primitive-array identities, retaining eager execution as the
+semantic control. The typed primitive extension uses r4 for the expected
+absolute element tag; managed-string operations ignore r4. See the [identity
+compiler contract](ternary-vm-v5-string-array-identity-compiler.md) and
+[guest service ABI](ternary-vm-v5-string-array-services.md).

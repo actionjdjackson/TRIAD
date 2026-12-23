@@ -31,7 +31,7 @@ public sealed class AdaptivePushTests
     [TestMethod]
     public void RequiresMatchingWordSizedIntegerOperands()
     {
-        foreach (string type in new[] { "trit", "bool", "ti<28>", "ti<40>" })
+        foreach (string type in new[] { "ti<28>", "ti<40>" })
         {
             string body = $"%n: ti<27> = const 0 %v: {type} = const 0 %a: buf<{type}> = mem.alloc %n " +
                 "mem.push.adaptive %a,%v ret %n";
@@ -43,6 +43,20 @@ public sealed class AdaptivePushTests
                 () => Parse(Setup + effect + " ret %n")).Code);
         Assert.AreEqual("UndefinedValue", Assert.ThrowsExactly<TirValidationException>(
             () => Parse(Setup + "mem.push.adaptive %a,%missing ret %n")).Code);
+    }
+
+    [TestMethod]
+    public void AdaptivePushAcceptsDistinctTritAndBooleanElements()
+    {
+        foreach (string type in new[] { "trit", "bool" })
+        {
+            string value = "1";
+            string body = $"%n: ti<27> = const 0 %v: {type} = const {value} %a: buf<{type}> = mem.alloc %n " +
+                "%zero: ti<27> = const 0 mem.push.adaptive %a,%v %r: " + type + " = mem.load %a,%zero ret %r";
+            var program = TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
+            Assert.AreEqual(1L, (long)new TirInterpreter().Run(program).Number);
+            StringAssert.Contains(NativeAotBackend.EmitCSharp(program), "memory.PushAdaptive(");
+        }
     }
 
     [TestMethod]
@@ -113,12 +127,12 @@ public sealed class AdaptivePushTests
     }
 
     [TestMethod]
-    public void NativeTargetsRejectEvenAnUntakenEffect()
+    public void NativeAotLowersAdaptiveEffectsAndOtherNativeTargetsRejectThem()
     {
         var p = Parse(Setup + "%t: trit = const 0 switch3 %t, cold, done, done cold: " + Push +
             "br done done: ret %n");
-        foreach (var emit in new Func<string>[] { () => NativeAotBackend.EmitCSharp(p),
-            () => MacOSArm64Backend.EmitC(p), () => R2RBackend.Emit(p),
+        StringAssert.Contains(NativeAotBackend.EmitCSharp(p), "memory.PushAdaptive(");
+        foreach (var emit in new Func<string>[] { () => MacOSArm64Backend.EmitC(p), () => R2RBackend.Emit(p),
             () => Rebel6Rv32CompatBackend.Emit(p), () => NativeRebel6Backend.Emit(p) })
             StringAssert.Contains(Assert.ThrowsExactly<NotSupportedException>(() => emit()).Message, "mem.push.adaptive");
     }

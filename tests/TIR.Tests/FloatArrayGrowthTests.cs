@@ -11,7 +11,7 @@ public sealed class FloatArrayGrowthTests
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
 
     [TestMethod]
-    public void FloatMutationRequiresExactSupportedFormatAndRejectsLegacyEmission()
+    public void FloatMutationRequiresExactSupportedFormatAndEmitsForNativeAot()
     {
         foreach (string type in new[] { "tf<18,9>", "tf<21,6>" })
         {
@@ -20,7 +20,7 @@ public sealed class FloatArrayGrowthTests
                 "mem.push.inplace %a,%v ret %v", $"%r: {type} = mem.pop %a ret %r", "mem.push.adaptive %a,%v ret %v" })
             {
                 var p = Parse(type, setup + effect);
-                Assert.ThrowsExactly<NotSupportedException>(() => NativeAotBackend.EmitCSharp(p));
+                Assert.IsFalse(string.IsNullOrWhiteSpace(NativeAotBackend.EmitCSharp(p)));
             }
             string other = type == "tf<18,9>" ? "tf<21,6>" : "tf<18,9>";
             foreach (string effect in new[] { "mem.push.inplace %a,%w ret %v", "mem.push.adaptive %a,%w ret %v",

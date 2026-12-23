@@ -164,6 +164,12 @@ The [D7E-4B2 identity profile](ternary-vm-v5-string-array-identity-compiler.md)
 adds `mem.snapshot` (HIASNAPSHOT 3690, with an eager HSACOPY fallback).
 The interpreter and NativeAOT also implement this operation eagerly;
 pre-expanded VM, RV32I/R2R and native REBEL6 reject it.
+The D7E-4E4E extension admits all registered primitive arrays in the same
+opt-in source/TIR profile, including typed adaptive push and bulk push/pop.
+The interpreter and NativeAOT use eager value snapshots; expanded-v5 uses
+the protected HIA identity/COW services. This does not change default source
+assignment or add array-identity support to C11, RV32I/R2R or direct native
+REBEL6.
 
 ### RV32I array storage
 

@@ -234,3 +234,36 @@ dotnet test -c Release
 ```
 
 After the MSTEST0037 assertion fix, the author reported all D7E-4C Release gates passing. See [D7E-4D1](ternary-vm-v5-snapshot-cost.md) for the follow-up comparison.
+
+## D7E-4E4E typed primitive arrays
+
+The opt-in identity profile now applies to the 32 registered primitive
+array element types as well as managed strings. `CompileWithArrayIdentities`
+is the general API; `CompileWithStringArrayIdentities` remains as a
+compatibility entry point. The default compiler still performs value copies.
+The source binding rules described above are unchanged: mutable named
+bindings may share an identity, immutable bindings and `~=` create snapshots,
+and `:=`, `.copy()` and `.deepCopy()` remain independent copies. Function,
+return, struct and iteration boundaries retain their existing copy rules.
+
+The protected tags are `ti<1..27>` = 1–27, `trit` = 28, `bool` = 29,
+`tf<18,9>` = 30, `tf<21,6>` = 31, and `char` = 81; 32–80 remain reserved.
+Tag 82 and managed string behavior are unchanged. Existing HIA selectors
+3680–3694 are reused. HIANEW uses its existing signed tag input in r3;
+typed primitive operations use r4 for the expected absolute tag, while
+managed-string operations continue to ignore r4. See the [guest ABI
+extension](ternary-vm-v5-string-array-services.md#d7e-4e4e-typed-primitive-identity-extension).
+
+TIR validation now admits matching snapshots, adaptive scalar writes and
+bulk push/pop for registered primitive arrays. The interpreter and NativeAOT
+preserve observable semantics with eager snapshot copies. The expanded-v5
+identity profile uses protected backing sharing and copy-on-write. Primitive
+arrays have no child-object reference counts; strings retain their established
+ownership behavior. Shared successful writes detach, including same-value
+writes. For a full growable primitive array, guest adaptive push follows the
+existing 3x, 2x, then ceil(1.5x) policy and preserves state on failure.
+
+The default language assignment contract is not changed. The profile does
+not add syntax, selectors, tags, storage layouts or compiler defaults. RV32I,
+R2R, direct native REBEL6 and C11 do not gain support for operations they
+already reject.

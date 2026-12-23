@@ -113,6 +113,27 @@ public sealed class ExpandedVmPrimitiveArrayIdentityMutationTests
     }
 
     [TestMethod]
+    public void AdaptivePrimitivePushUsesExistingGrowthCandidatesAndDetachesAtomically()
+    {
+        var heap = new ExpandedVmHeap(enableStringOwnership: true);
+        Assert.IsNull(heap.CreatePrimitiveArrayIdentity(1, 1, 12, false, out var a));
+        Assert.IsNull(heap.StorePrimitiveArrayIdentity(a, 0, 12, FromInt64(7)));
+        Assert.IsNull(heap.SnapshotPrimitiveArrayIdentity(a, 12, out var snapshot));
+        var sharedBacking = Backing(heap, a);
+
+        Assert.IsNull(heap.PushAdaptivePrimitiveArrayIdentity(a, 12, FromInt64(8)));
+
+        Assert.AreNotEqual(sharedBacking, Backing(heap, a));
+        Assert.AreEqual(sharedBacking, Backing(heap, snapshot));
+        Size(heap, a, 12, 2, 3);
+        Size(heap, snapshot, 12, 1, 1);
+        Cell(heap, a, 12, 0, FromInt64(7));
+        Cell(heap, a, 12, 1, FromInt64(8));
+        Cell(heap, snapshot, 12, 0, FromInt64(7));
+        Drop(heap, a, snapshot);
+    }
+
+    [TestMethod]
     public void FixedCapacityAndInvalidInputsDoNotDetach()
     {
         foreach (int tag in Tags)

@@ -78,8 +78,10 @@ public sealed class TirInterpreter
                 }
                 if (instruction is PushManyOp many)
                 {
+                    int maximum = Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
+                    if (values[many.Buffer].Buffer!.ElementType == TirType.String) maximum--;
                     memory.PushMany(values[many.Buffer], values[many.Source], many.Policy,
-                        Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity - 1);
+                        maximum);
                     continue;
                 }
                 if (instruction is PushInPlaceOp push)
@@ -215,31 +217,5 @@ public sealed class TirInterpreter
     }
 
     internal static void PushAdaptive(MemoryState memory, RuntimeValue receiver, TirValue element)
-    {
-        var buffer = receiver.Buffer!;
-        if (buffer.Length < buffer.Cells.Length || buffer.FixedCapacity)
-        {
-            buffer.PushInPlace(element);
-            return;
-        }
-
-        // The string-array target has a four-word rather than three-word
-        // header. Match its candidate ceiling while retaining the interpreter's
-        // separate host-cell budget (no modeled pages or reference counts).
-        int maximum = Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
-        if (buffer.ElementType == TirType.String) maximum--;
-        int previous = -1;
-        foreach (var candidate in Triad.Architecture.AdaptiveArrayGrowth.Candidates(buffer.Cells.Length))
-        {
-            int capacity = Math.Min(candidate.Capacity, maximum);
-            if (capacity <= buffer.Cells.Length || capacity == previous) continue;
-            previous = capacity;
-            if (!memory.CanStageReplacement(capacity)) continue;
-            memory.Reserve(receiver, capacity);
-            // The validated element fits and the replacement has a spare cell.
-            buffer.PushInPlace(element);
-            return;
-        }
-        throw new MemoryTrapException("MemoryLimitExceeded", "No adaptive replacement fits.");
-    }
+        => memory.PushAdaptive(receiver, element);
 }

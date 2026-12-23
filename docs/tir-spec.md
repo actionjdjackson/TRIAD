@@ -89,8 +89,8 @@ for capacity, aliasing, resource accounting and trap semantics.
 ### Experimental adaptive push
 
 `mem.push.adaptive %buffer,%value` mutates a buffer with an exactly matching
-`ti<1..27>`, `tf<18,9>`, `tf<21,6>`, `char`, or (C4J-D7C-1) `string`
-element operand. It has no result. The interpreter
+registered scalar element operand: `ti<1..27>`, `trit`, `bool`, `tf<18,9>`,
+`tf<21,6>`, `char`, or `string`. It has no result. The interpreter
 charges one step before any mutation. Spare capacity allows a single append
 even for fixed buffers. A full fixed buffer traps with `IndexOutOfBounds`.
 
@@ -134,20 +134,24 @@ Host string identities are private and have no source-level comparison.
 The expanded VM uses its existing protected heap limits and transactional
 deep-copy service. See [target support](targets.md#string-array-copies).
 
-### Experimental managed string-array snapshots (D7E-4B2)
+### Experimental typed-array snapshots and identity profile (D7E-4B2/D7E-4E4E)
 
-`%b: buf<string> = mem.snapshot %a` requires a matching `buf<string>`.
-The result is independent, with the same length, capacity and policy.
-The operation borrows the source and consumes one TIR step. It is an
-eager shallow copy in the interpreter, NativeAOT and legacy expanded
-string-array profile; the identity-enabled expanded VM initially shares
-backing through a separate identity. See the [compiler contract](ternary-vm-v5-string-array-identity-compiler.md).
+`mem.snapshot` accepts matching buffers of registered primitive scalar types
+and strings. The result is independent, with the same length, capacity and
+fixed/growable policy. The operation borrows the source and consumes one TIR
+step. It is an eager shallow copy in the interpreter and NativeAOT; the
+identity-enabled expanded VM initially shares backing through a separate
+identity and detaches on successful shared writes. Strings retain their
+existing child-edge ownership rules. The source-level identity profile is
+opt-in; default array assignments and managed-string behavior are unchanged.
+See the [compiler contract](ternary-vm-v5-string-array-identity-compiler.md).
 
-### Experimental typed string-array bulk mutation
+### Experimental typed-array bulk mutation
 
 C4J-D7C-2B-2C1 adds `mem.push.many %destination,%incoming,policy`
-(an effect borrowing two string buffers) and
-`%suffix: buf<string> = mem.pop.many %source,%count` (a fresh
-suffix parent). See the [bulk TIR contract](ternary-vm-v5-managed-string-array-bulk-tir.md)
-for checked policies, host budgets, target flags and ownership.
-Neither changes default source lowering.
+(an effect borrowing matching supported buffers) and
+`%suffix: buf<T> = mem.pop.many %source,%count` (a fresh suffix buffer).
+Primitive scalar buffers and strings are supported; see the [bulk TIR
+contract](ternary-vm-v5-managed-string-array-bulk-tir.md) for checked
+policies, host budgets, target flags and ownership. Neither changes default
+source lowering.

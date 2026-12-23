@@ -123,11 +123,50 @@ public sealed class StringArrayBulkMutationTests
     }
 
     [TestMethod]
-    public void UnsupportedTargetsRejectNewOperationsExplicitly()
+    public void PrimitiveBulkMutationPreservesRegisteredElementTypes()
+    {
+        var types = new[] {
+            TirType.Ti(1), TirType.Ti(27), TirType.Trit, TirType.Bool, TirType.Char,
+            TirType.Tf(18, 9), TirType.Tf(21, 6), TirType.String
+        };
+        foreach (var type in types)
+        {
+            var value = type.IsText
+                ? TirValue.FromText(type, type == TirType.Char ? "A" : "A")
+                : type.IsFloat
+                    ? TirValue.FromFloat(type, Triad.Float.TernaryFloat.Finite(type.FloatFormat, 1, type.FloatFormat.Emin))
+                    : TirValue.Create(type, type == TirType.Trit ? -1 : type == TirType.Bool ? 1 : 1);
+            var memory = new MemoryState(100, 4);
+            var destination = memory.Allocate(TirType.Buffer(type), 1);
+            var source = memory.Allocate(TirType.Buffer(type), 1);
+            destination.Buffer!.Cells[0] = value;
+            source.Buffer!.Cells[0] = value;
+            memory.PushMany(destination, source, -1, Maximum);
+            Assert.AreEqual(type, destination.Buffer.ElementType);
+            Assert.AreEqual(value, destination.Buffer.Cells[0]);
+            Assert.AreEqual(value, destination.Buffer.Cells[1]);
+            var suffix = memory.PopMany(destination, 1).Buffer!;
+            Assert.AreEqual(type, suffix.ElementType);
+            Assert.AreEqual(value, suffix.Cells[0]);
+            Assert.AreEqual(type, destination.Buffer.Cells[1].Type);
+            Assert.AreEqual(destination.Buffer.ZeroValue, destination.Buffer.Cells[1]);
+
+            var parsed = Parse($"%one: ti<27> = const 1 %a: buf<{type}> = mem.alloc %one " +
+                $"%b: buf<{type}> = mem.alloc %one mem.push.many %a,%b,1 " +
+                $"%tail: buf<{type}> = mem.pop.many %a,%one ret %one");
+            _ = new TirInterpreter().Run(parsed);
+        }
+    }
+
+    [TestMethod]
+    public void NativeAotSupportsBulkOperationsAndOtherTargetsRejectThemExplicitly()
     {
         var p = Parse(Setup + "mem.push.many %a,%b,1 %tail: buf<string> = mem.pop.many %a,%one ret %one");
+        var native = NativeAotBackend.EmitCSharp(p);
+        StringAssert.Contains(native, "memory.PushMany(");
+        StringAssert.Contains(native, "memory.PopMany(");
         foreach (Action emit in new Action[] {
-            () => NativeAotBackend.EmitCSharp(p), () => MacOSArm64Backend.EmitC(p),
+            () => MacOSArm64Backend.EmitC(p),
             () => NativeRebel6Backend.Emit(p), () => R2RBackend.Emit(p),
             () => Rebel6Rv32CompatBackend.Emit(p)
         })

@@ -7,17 +7,19 @@ public static class TirValidator
     internal static void RejectAdaptivePush(ValidatedProgram validated)
     {
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushAdaptiveOp)))
-            throw new NotSupportedException("mem.push.adaptive requires the TIR interpreter.");
+            throw new NotSupportedException("mem.push.adaptive requires the TIR interpreter, NativeAOT, or expanded v5 with adaptive push enabled.");
     }
 
     internal static void RejectBulkMutation(ValidatedProgram validated)
     {
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushManyOp or PopManyOp)))
-            throw new NotSupportedException("mem.push.many and mem.pop.many require the TIR interpreter or expanded string-array bulk mutation.");
+            throw new NotSupportedException("mem.push.many and mem.pop.many require the TIR interpreter, NativeAOT, or expanded v5 array-identity bulk mutation.");
     }
 
     private static bool ProtectedFloatCharOrString(TirType? t) =>
         t == TirType.Tf(18, 9) || t == TirType.Tf(21, 6) || t == TirType.Char || t == TirType.String;
+    private static bool SupportedArrayElement(TirType? t) =>
+        t is { IsScalar: true, Width: <= 27 } || ProtectedFloatCharOrString(t);
 
     private sealed record Definition(TirType Type, string Block, int Position);
     private static void Fail(string code, string message) => throw new TirValidationException(code, message);
@@ -221,8 +223,8 @@ public static class TirValidator
                         if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType)Fail("TypeMismatch","mem.copy requires a matching buffer type.");
                         break;
                     case BufferSnapshotOp a:
-                        if(a.ResultType!=TirType.Buffer(TirType.String)||Use(a.Buffer,i)!=a.ResultType)
-                            Fail("TypeMismatch","mem.snapshot requires a buf<string> operand and result.");
+                        if(a.ResultType.Kind!="buf"||!SupportedArrayElement(a.ResultType.ElementType)||Use(a.Buffer,i)!=a.ResultType)
+                            Fail("TypeMismatch","mem.snapshot requires a supported matching array operand and result.");
                         break;
                     case BufferDeepCopyOp a:
                         if(a.ResultType!=TirType.Buffer(TirType.String)||Use(a.Buffer,i)!=a.ResultType)
@@ -258,9 +260,9 @@ public static class TirValidator
                     case PushAdaptiveOp a:
                         var adaptiveTarget = Use(a.Buffer, i);
                         var adaptiveValue = Use(a.Value, i);
-                        if (adaptiveTarget.Kind != "buf" || (adaptiveValue is not { Kind: "ti", Width: >= 1 and <= 27 } && !ProtectedFloatCharOrString(adaptiveValue))
+                        if (adaptiveTarget.Kind != "buf" || !SupportedArrayElement(adaptiveValue)
                             || adaptiveTarget.ElementType != adaptiveValue)
-                            Fail("TypeMismatch", "mem.push.adaptive requires matching ti<1..27>, tf<18,9>, tf<21,6>, char or string buffer elements.");
+                            Fail("TypeMismatch", "mem.push.adaptive requires a matching supported array element.");
                         break;
                     case PushInPlaceOp a:
                         var target = Use(a.Buffer, i);
@@ -269,16 +271,18 @@ public static class TirValidator
                             Fail("TypeMismatch", "mem.push.inplace requires a buffer and a matching supported scalar or string value.");
                         break;
                     case PushManyOp a:
-                        if (Use(a.Buffer, i) != TirType.Buffer(TirType.String) ||
-                            Use(a.Source, i) != TirType.Buffer(TirType.String))
-                            Fail("TypeMismatch", "mem.push.many requires two string buffers.");
+                        var pushManyBuffer = Use(a.Buffer, i);
+                        var pushManySource = Use(a.Source, i);
+                        if (pushManyBuffer.Kind != "buf" || !SupportedArrayElement(pushManyBuffer.ElementType) ||
+                            pushManySource != pushManyBuffer)
+                            Fail("TypeMismatch", "mem.push.many requires matching supported array buffers.");
                         if (a.Policy is < -1 or > 3)
                             Fail("InvalidPolicy", "mem.push.many policy must be -1, 0, 1, 2 or 3.");
                         break;
                     case PopManyOp a:
-                        if (a.ResultType != TirType.Buffer(TirType.String) ||
+                        if (a.ResultType.Kind != "buf" || !SupportedArrayElement(a.ResultType.ElementType) ||
                             Use(a.Buffer, i) != a.ResultType || Use(a.Count, i).Kind != "ti")
-                            Fail("TypeMismatch", "mem.pop.many requires a string buffer, integer count and string-buffer result.");
+                            Fail("TypeMismatch", "mem.pop.many requires a supported array, integer count and matching result.");
                         break;
                     case PopOp a:
                         var source = Use(a.Buffer, i);

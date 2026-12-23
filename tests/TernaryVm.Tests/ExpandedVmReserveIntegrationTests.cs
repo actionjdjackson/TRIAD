@@ -81,7 +81,7 @@ public sealed class ExpandedVmReserveIntegrationTests
             () => Parse(Setup + "mem.reserve %z,%c ret %z")).Code);
         var p = Parse(Setup + "mem.reserve %a,%c ret %z");
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p));
-        Assert.ThrowsExactly<NotSupportedException>(() => NativeAotBackend.EmitCSharp(p));
+        StringAssert.Contains(NativeAotBackend.EmitCSharp(p), "memory.Reserve(");
         Assert.ThrowsExactly<NotSupportedException>(() => MacOSArm64Backend.EmitC(p));
         Assert.ThrowsExactly<NotSupportedException>(() => NativeRebel6Backend.Emit(p));
         Assert.ThrowsExactly<NotSupportedException>(() => R2RBackend.Emit(p));

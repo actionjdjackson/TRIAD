@@ -152,11 +152,14 @@ public sealed class ExpandedVmArrayMutationTests
             "%r: ti<12> = mem.pop %a", "%r: ti<27> = mem.pop %v" })
             Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
                 () => Parse(Setup + body + " ret %z")).Code);
-        foreach (string op in new[] { "mem.push.inplace %a,%n", "%r: ti<27> = mem.pop %a" })
+        foreach (var (op, nativeCall) in new[] {
+            ("mem.push.inplace %a,%n", "PushInPlace("),
+            ("%r: ti<27> = mem.pop %a", ".Pop()")
+        })
         {
             var p = Parse("%n: ti<27> = const 1 %a: buf<ti<27>> = mem.alloc %n " + op + " ret %n");
             Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p));
-            Assert.ThrowsExactly<NotSupportedException>(() => NativeAotBackend.EmitCSharp(p));
+            StringAssert.Contains(NativeAotBackend.EmitCSharp(p), nativeCall);
         }
     }
 }
