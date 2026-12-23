@@ -2,19 +2,22 @@
 
 ## Current checkpoint
 
-**Phase 3 — implementation underway; source and TIR/guest-ABI approval recorded**
+**Phase 4 — M1D consolidation and verification complete; awaiting review**
 
-Phase 1 and Phase 2 are complete. The author approved extending the existing
-opt-in identity/snapshot profile to primitive arrays while preserving the
-default source behavior for now, reusing HIA selectors 3680–3694 and using
-preserved r4 as the expected primitive element tag. Phase 3 production,
-test and documentation changes are in the working tree; Phase 3 is not yet
-complete or committed. Later M1D/OPT2/complex research phases have not started.
+Phase 1 and Phase 2 are complete. Phase 3 was committed as
+`d61c600b1980ec8244d7740c0e31df7c87a85793` (`Generalize opt-in array
+identities to primitive types`). Phase 4 used that commit as its source
+baseline and made no production changes. The consolidated audit, acceptance
+matrix, test evidence, roadmap recovery, gaps, and proposed release tag are in
+[REPORT.md](REPORT.md). Phase 4 does not claim that M1A–M1J or a production OS
+is complete; no release tag was created.
 
-## Baseline and preservation
+## Phase 1 initial baseline and preservation
 
 - Branch: `feature/tvm-m1`
-- Source revision at start: `675a2adc8c2473ec521027fc444f28fac4c1099e`
+- Phase 4 baseline: `d61c600b1980ec8244d7740c0e31df7c87a85793`
+- Phase 3 parent baseline: `675a2adc8c2473ec521027fc444f28fac4c1099e`
+- Worktree was clean at Phase 4 start.
 - The checkout initially had 17 pre-existing staged files: D7E-4E4A/B
   primitive/string identity implementation and tests, its protected-array
   documentation update, and the D7E-4E4CD independent verification package.
@@ -201,7 +204,7 @@ approved. No changes were staged or committed.
 
 `Add live differential replay for primitive array bulk operations`
 
-## Phase 3 — compiler integration audit (implementation pending)
+## Phase 3 — compiler integration (committed; provisionally accepted)
 
 ### Current behavior verified in source and contracts
 
@@ -305,7 +308,7 @@ No compiler, TIR, backend, VM dispatch, or source-contract code was changed
 during this audit. Await author approval or corrections to the guest ABI and
 TIR proposal before modifying production files.
 
-## Phase 3 — primitive identity compiler integration (implementation increment)
+## Phase 3 — primitive identity compiler integration (committed)
 
 ### Approved scope and decisions
 
@@ -323,6 +326,7 @@ TIR proposal before modifying production files.
   compatibility entry point; `CompileWithArrayIdentities` is the general
   API. No new selector, language syntax, assignment default, or backend
   capability was introduced.
+- Commit: `d61c600b1980ec8244d7740c0e31df7c87a85793`.
 
 ### Implemented in this increment
 
@@ -372,19 +376,103 @@ TIR proposal before modifying production files.
 No Python oracle or Phase 2 differential fixture was modified. Existing live
 heap differential replay remains the independent architectural comparison;
 the new source-level VM and NativeAOT cases add execution coverage. Full
-Release validation is green. No changes were staged or committed.
+Release validation was green at the Phase 3 handoff. The changes were
+subsequently committed as `d61c600b1980ec8244d7740c0e31df7c87a85793`; that
+commit is the Phase 4 source baseline below. No Phase 4 commit was created.
 
-### Remaining Phase 3 work / limitations
+### Phase 3 boundaries recorded at handoff
 
-- Review the complete branch diff and ensure the final feature list and target
-  documentation match the implemented API gates.
+- Phase 4 reviewed the committed branch baseline and reconciled the feature
+  list and target documentation; see [REPORT.md](REPORT.md).
 - There is no source-level `.capacity` member; capacity is exercised through
   typed TIR/HIA reserve/info tests instead.
 - NativeAOT semantics are execution-tested on the current macOS ARM64 host;
   this does not establish physical ternary execution or broader target parity.
-- Phase 3 handoff remains pending review. Do not start Phase 4 without
-  explicit approval.
+- The independent model replay is at the protected-heap API boundary; it is
+  not randomized or operation-by-operation replay through guest SYS dispatch.
 
 ### Proposed commit message
 
 `Extend opt-in array identities to primitive types`
+
+## Phase 4 — M1D consolidation and verification
+
+### Baseline and scope
+
+- Phase 3 source baseline: `d61c600b1980ec8244d7740c0e31df7c87a85793`.
+- Branch: `feature/tvm-m1`; worktree was clean before Phase 4 documentation
+  edits.
+- No production code, compiler behavior, selector, ABI, or architecture
+  contract was changed. No tag or commit was created.
+- The actual M1A–M1J acceptance structure was recovered from
+  `docs/ternary-vm-m1a/contract.md`, `docs/ternary-vm-m1b.md`,
+  `docs/ternary-vm-v5-execution-proposal.md`, the M1D protected-array
+  extensions, and the shared roadmap. The reviewed matrix and distinction
+  between repository plans and new recommendations are in [REPORT.md](REPORT.md).
+
+### Audit conclusions
+
+- The 32 registered primitive types remain tags 1–31 and 81; tags 32–80
+  remain reserved and managed strings remain tag 82. Primitive identities use
+  the two-word identity and four-word backing headers. Protected words remain
+  authoritative for identity/backing counts and links; primitive payloads do
+  not create managed-child reference edges.
+- HIA dispatch reuses selectors 3680–3694. HIANEW takes the signed tag in r3;
+  typed primitive operations compare r4 with the protected absolute tag before
+  access/mutation; managed-string HIA continues to ignore r4. Existing
+  service output registers are the only successful outputs; failure paths
+  retain inputs. The generic compiler API is additive and the legacy compiler
+  API remains a wrapper.
+- Default source array assignment remains value-copying. The opt-in profile
+  shares mutable named identities, snapshots immutable bindings and `~=`,
+  and keeps explicit copies independent. Interpreter and NativeAOT execute
+  eager snapshots; expanded-v5 uses protected backing COW. This is observable
+  semantic agreement, not identical allocation or resource behavior.
+- `GrowthMetrics` intentionally excludes primitive HIARESERVE to preserve
+  the historical counter schema. This means those legacy counters cannot
+  compare primitive reserve request/failure/no-op/relocation work; exclusion
+  is not evidence that primitive reserve was not exercised.
+- No dedicated all-operations randomized source/TIR/guest differential
+  harness exists. The independent model replay covers production heap methods;
+  guest/compiler coverage is deterministic and materially narrower.
+- The sole simulator skip remains the external RV32I-to-REBEL6 differential
+  test because `TRIAD_R2R_SIMULATOR` was unset. Its acceptance criteria were
+  not weakened and no simulator execution is claimed.
+
+### Phase 4 validation
+
+- Python unit suites: 23 (`d7e-4e2b`) + 19 (`d7e-4e3`) + 35
+  (`d7e-4e4cd`) + 22 (`scripts`) = **99 passed**, zero failures.
+- Independent randomized model:
+  `python3 verification/d7e-4e4cd/run_verification.py --scenarios 30000 --seed 20260622 --output-dir /tmp/triad-m1d-phase4-d7e4e4cd-20261223`
+  — 30,000 scenarios; 16,524 completed operations; 13,476 expected
+  rejections; 3,803 fragmented layouts; allocation/reclamation balance true.
+- Focused .NET:
+  - Expanded-v5 suite: 581 passed, 0 failed, 0 skipped.
+  - TIR arrays, snapshots, growth, floats, and NativeAOT tests: 91 passed,
+    0 failed, 0 skipped.
+- Clean Release sequence:
+  `dotnet clean TRIAD.slnx -c Release && dotnet build TRIAD.slnx -c Release && dotnet test TRIAD.slnx -c Release`
+  — clean succeeded; Release build succeeded with 0 warnings and 0 errors;
+  full solution tests passed **2,057**, failed 0, skipped 1 (2,058 total).
+  The skip is `TIR.Tests.UnmodifiedSimulatorMatchesResultsAndExpectedTraps`.
+- `git diff --check` and final worktree review are recorded in the handoff.
+
+### Remaining work and release gate
+
+- M1D's documented single-machine v5 subset and the D7E primitive identity
+  profile are verified within their stated boundaries. This does not satisfy
+  the unimplemented M1A privilege, multi-context quota/grant, sharing, and
+  complete compatibility acceptance probes; see [REPORT.md](REPORT.md).
+- Add independent source-to-TIR-to-guest replay for sequences of HIA
+  operations, checking traps, values, topology, reference counts, heap
+  accounting, and pre/post state on rejected operations.
+- If comparative primitive reserve or COW cost research is authorized, add a
+  separately versioned metric group; do not reinterpret existing
+  `GrowthMetrics`.
+- Configure the compatible simulator and rerun
+  `UnmodifiedSimulatorMatchesResultsAndExpectedTraps` before claiming that
+  external differential gate.
+- Proposed tag, not created: `research-m1d-d7e-4e4e-verified`, scoped to the
+  audited protected-array profile only; it must not imply completion of all
+  M1 requirements.
