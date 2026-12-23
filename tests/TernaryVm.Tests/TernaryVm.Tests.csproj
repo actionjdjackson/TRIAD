@@ -26,5 +26,7 @@
           Link="d7e-4e3-semantic.json" TargetPath="d7e-4e3-semantic.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/d7e-4e3/architecture_workloads.json"
           Link="d7e-4e3-architecture.json" TargetPath="d7e-4e3-architecture.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/d7e-4e4cd/vm_differential_workloads.json"
+          Link="d7e-4e4cd-vm-differential.json" TargetPath="d7e-4e4cd-vm-differential.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Phase 1 — protected primitive-array bulk operations and adaptive bulk growth**
+**Phase 2 — live differential verification of protected primitive-array bulk operations**
 
-Implementation is complete for the heap-only primitive-array surface. Focused
-tests pass. Phase 2 live differential verification, Phase 3 compiler work, and
-later M1D/OPT2/complex research phases have not started.
+Phase 1 heap-only implementation is complete. Phase 2 direct protected-heap
+differential verification is complete and has been reported for review. Phase
+3 compiler work and later M1D/OPT2/complex research phases have not started;
+Phase 3 requires explicit approval.
 
 ## Baseline and preservation
 
@@ -114,3 +115,86 @@ later M1D/OPT2/complex research phases have not started.
 ## Proposed commit message
 
 `Add heap-only primitive array bulk operations`
+
+## Phase 2 — live differential verification
+
+### Scope and implementation
+
+Added a deterministic exporter that invokes the independent
+`verification/d7e-4e4cd/model.py:HeapModel`, a JSON fixture, and a separate
+MSTest adapter that replays those operations against production protected-heap
+methods. The Python semantic and architectural models were not modified. No
+production VM/compiler implementation, selector, ABI, or source-language
+semantics changed.
+
+The fixture has 37 scenarios and 628 operations: all 32 registered scalar
+types, plus logical-growth fallback, severe fragmentation/retry, identifier
+exhaustion/retry, shared-pop identifier exhaustion/retry, and physical
+payload-preflight exhaustion/retry. Each replay step checks visible values,
+identity/backing groups, typed metadata, identity/backing counts, heap/page/
+frame state, detachment counts, and allocation reclamation. Failed steps
+compare pre/post architectural state.
+
+A separate production test places a string array with duplicate references to
+one managed child beside primitive COW/bulk operations. Child multiplicity
+remains unchanged through primitive mutations; releasing the array's aliases
+and snapshot releases child edges exactly at final backing reclamation, then
+releasing the root reclaims the child and leaves no live heap allocation or
+mapped/resident page.
+
+### Files added or changed in Phase 2
+
+- `verification/d7e-4e4cd/generate_live_differential.py` — deterministic
+  `HeapModel` workload exporter.
+- `verification/d7e-4e4cd/vm_differential_workloads.json` — generated
+  37-scenario, 628-operation fixture.
+- `tests/TernaryVm.Tests/ExpandedVmPrimitiveArrayIdentityDifferentialTests.cs`
+  — direct production heap replay and string-child ownership test.
+- `tests/TernaryVm.Tests/TernaryVm.Tests.csproj` — copies the fixture to test
+  output.
+- `verification/d7e-4e4cd/README.md` — documents the live replay and the
+  boundary from direct heap testing to guest/compiler integration.
+- `verification/m1d-completion/PROGRESS.md` — this checkpoint record.
+
+### Validation evidence
+
+- `python3 verification/d7e-4e4cd/generate_live_differential.py` — emitted
+  37 scenarios / 628 operations for 32 types. Two successive generations
+  produced identical fixture SHA-256:
+  `6cccb836afd0a9a20e13e020cfb5508789e08e0ff5a17124a2650e09be03a848`.
+- `python3 -m unittest discover -s verification/d7e-4e4cd -p 'test_*.py' -v`
+  — 35 passed.
+- `python3 verification/d7e-4e4cd/run_verification.py --scenarios 30000 --seed 20260622 --output-dir /tmp/triad-d7e-4e4cd-phase2`
+  — 30,000 scenarios, 16,524 completed operations, 13,476 rejected
+  operations, 3,803 fragmented initial layouts, allocation/reclamation
+  balance true. Machine-readable output is in the given `/tmp` directory,
+  kept outside the repository.
+- `python3 -m unittest discover -s scripts -p 'test_benchmark_triad.py' -v`
+  — 9 passed. The malformed-fixture test intentionally printed its expected
+  reconciliation failure marker.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVmPrimitiveArrayIdentityDifferentialTests`
+  — 2 passed, 0 failed, 0 skipped.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter 'FullyQualifiedName~ExpandedVmPrimitiveArrayIdentity|FullyQualifiedName~ExpandedVmFloatArrayIdentity|FullyQualifiedName~ExpandedVmManagedStringArray|FullyQualifiedName~ExpandedVmStringArray'`
+  — 227 passed, 0 failed, 0 skipped.
+- `dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVm`
+  — 576 passed, 0 failed, 0 skipped.
+- `dotnet test TRIAD.slnx -c Release` — 2,050 passed, 0 failed, 1 skipped
+  (2,051 total). The skipped test is
+  `TIR.Tests.UnmodifiedSimulatorMatchesResultsAndExpectedTraps`.
+
+### Findings and boundaries
+
+No discrepancy was found across the 628 deterministic model-to-heap
+operations, including all registered element types and the targeted
+resource-failure/retry cases. The tests exercise protected heap methods
+directly. They do not establish guest SYS-dispatch behavior, source-language
+assignment semantics, TIR budget ordering, compiler lowering, native backend
+execution, or cross-backend equivalence. No contract or architecture decision
+was required.
+
+Do not begin Phase 3 until these Phase 2 results are reviewed and explicitly
+approved. No changes were staged or committed.
+
+### Proposed commit message
+
+`Add live differential replay for primitive array bulk operations`

@@ -2,9 +2,10 @@
 
 This directory is an isolated, standard-library Python verification package
 for review of generalized protected-array bulk operations and adaptive growth.
-It changes no production code, compiler behavior, selector, ABI, or contract.
-There is deliberately no VM adapter until the production operation surface is
-available and separately agreed.
+It changes no production behavior, compiler behavior, selector, ABI, or
+contract. The independent Python model remains separate from the C# test
+adapter, which replays deterministic heap workloads against the protected
+array implementation without exercising guest dispatch or compiler lowering.
 
 ## Architecture audit
 
@@ -112,6 +113,40 @@ modeled 16 copied words, 23 unused words and a 58-word peak, while 2x modeled
 12 copied words, 3 unused words and a 34-word peak. These are analytical
 architectural costs under the stated model, not measurements of VM execution.
 
+## Live protected-heap differential replay
+
+`generate_live_differential.py` exports deterministic expected steps directly
+from the independent `HeapModel`. The checked-in
+`vm_differential_workloads.json` contains 37 scenarios and 628 operations:
+all 32 registered scalar types plus logical-growth fallback, severe
+fragmentation/retry, identifier exhaustion/retry, shared-pop identifier
+exhaustion/retry, and physical payload-preflight exhaustion/retry.
+
+The MSTest adapter in
+`tests/TernaryVm.Tests/ExpandedVmPrimitiveArrayIdentityDifferentialTests.cs`
+replays each operation against production protected-heap methods and compares
+visible payloads, identity and backing groups, typed metadata, ownership
+counts, allocator state, detachment counts, and final reclamation. Failed
+operations are checked for transactional state preservation. This is
+heap-level evidence only; it does not validate SYS dispatch, compiler
+integration, TIR budget ordering, or source-language assignment behavior.
+Managed string-child multiplicity is checked separately in that test class:
+the test keeps duplicate child references alive while primitive COW/bulk
+operations run, then verifies child and heap reclamation after the final
+string-array snapshot is released.
+
+Regenerate the fixture and run its replay from the repository root:
+
+```sh
+python3 verification/d7e-4e4cd/generate_live_differential.py
+dotnet test tests/TernaryVm.Tests -c Release \
+  --filter FullyQualifiedName~ExpandedVmPrimitiveArrayIdentityDifferentialTests
+```
+
+The exporter uses the model's deterministic operation list and does not
+consume randomness. It writes the named fixture, so review its diff after
+regeneration.
+
 ## Verification commands
 
 From the repository root:
@@ -163,28 +198,26 @@ run:
 python3 -m unittest discover -s scripts -p 'test_benchmark_triad.py' -v
 ```
 
-## Integration plan (proposal only)
+## Further integration boundaries
 
-1. Keep this value oracle and heap oracle independent from each other and from
-   the production VM adapter.
-2. After D7E-4E2B/D7E-4E4CD implementation APIs and failure ordering are
-   available, add an adapter in a separate file; do not guess method
-   signatures or add a SYS selector.
-3. Replay the exact seeded scenario descriptions against the VM and compare
-   visible values/traps separately from identity groups, backing-sharing
-   groups, reference counts, detachment counts, and allocator state.
-4. First compare under sufficient resources, then run each target-specific
-   logical/frame/identifier/fragmentation pressure case. Do not equate TIR
-   budgets with VM steps or infer support for every backend.
-5. Review any discrepancy against the approved contract before changing either
-   oracle or production behavior. Run the relevant focused .NET tests and
-   full Release suite only after the production integration is authorized.
+1. Keep the semantic value oracle and architectural heap oracle separate.
+   The production adapter currently covers the heap operations exposed by the
+   Phase 1 implementation; it must not be treated as evidence for unrelated
+   guest services or backends.
+2. Extend the adapter only when an approved production operation surface
+   exists; do not guess method signatures or add a SYS selector.
+3. Keep comparing visible values/traps separately from identity groups,
+   backing-sharing groups, reference counts, detachment counts, and allocator
+   state. Review discrepancies against approved contracts before changing
+   either oracle or production behavior.
+4. Do not equate TIR budgets with VM steps or infer support across backends
+   from this direct heap replay.
 
 ## Limitations
 
-This package does not validate production dispatch, syscall register behavior,
-compiler lowering, TIR budget ordering, native backend execution, or
-cross-backend resource equivalence. The randomized model is not a substitute
-for the requested future differential replay. The growth-policy cost table is
-analytical, and modeled word/frame counts are not host timings, physical
-cycles, energy, or area.
+The direct differential replay does not validate production dispatch, syscall
+register behavior, compiler lowering, TIR budget ordering, native backend
+execution, or cross-backend resource equivalence. The randomized model is
+independently verified but is not a substitute for guest-level differential
+testing. The growth-policy cost table is analytical, and modeled word/frame
+counts are not host timings, physical cycles, energy, or area.
