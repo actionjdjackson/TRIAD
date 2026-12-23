@@ -218,3 +218,124 @@ solution suite was not run for this verification-only change.
 4. Keep this protected identity work distinct from source array assignment and
    from the existing F27-only float-array ABI. Production wiring belongs in
    its authorized implementation checkpoint.
+
+## D7E-4E3C: typed protected-element codec
+
+[`ProtectedFloatElementCodec.cs`](../../tools/TernaryVm.Core/ProtectedFloatElementCodec.cs)
+adapts the existing F27 scalar codec for protected tags 30 and 31 only. Its
+span-based `IProtectedElementCodec<T>` shape receives or emits a complete
+element, allowing a later implementation to use more than one word without
+changing the caller contract. This implementation reports one word per
+element and rejects any other span length. It neither reads nor writes VM
+memory and does not add a format registry; the scalar F27 codec remains the
+authority for canonical encodings.
+
+The current one-word whole-element zero sentinel is raw all-zero storage,
+which decodes to the format's canonical scalar zero. Encoding scalar zero
+emits the sentinel; strict scalar F27 encoding of zero remains nonzero. Future
+multiword support should treat a cell as the zero sentinel only when **all**
+its words are zero. A zero word within a nonzero multiword encoding is not by
+itself a sentinel.
+
+Proposed dense-field storage layout, pending separate approval:
+
+1. Let `W = max(1, ceil((P+E)/27))`; each element occupies `W` consecutive
+   27-trit words, and capacity remains measured in elements.
+2. Form the scalar field stream as the existing exponent field followed by
+   the significand field, both most-significant trit first. Left-pad the
+   stream with zero trits to `27*W`, then divide it into `W` words in
+   increasing-address, most-significant-first order. `P+E=27` retains the
+   existing F27 word exactly.
+3. The cell sentinel is the all-zero `W`-word sequence. Any other sequence
+   must be decoded and validated as one complete field stream; copies retain
+   the exact words without numeric conversion or re-rounding.
+
+This layout is a candidate only; it assigns no tags to formats beyond 30/31.
+Tags 32–80 remain reserved. Padding direction, field ordering and validation
+must be approved before using this representation in the VM.
+
+Cross-page writes to a future multiword cell must be transactional. Before
+modifying any word, validate the entire encoded element, determine every
+logical page touched, and preflight/reserve all required frames. Stage the
+complete `W`-word result; only after all pages are available may the VM commit
+the element. On failure, leave every word of the prior cell unchanged. During
+COW detachment or backing replacement, also leave the old backing, reference
+counts and identity-to-backing link unchanged until the new backing and its
+required pages are ready. The current one-word adapter does not implement this
+memory transaction.
+
+The intended D7E-4E2B protected identity model treats ordinary assignment of
+an identity handle as sharing the same identity. The current source-array
+contract instead specifies value-copy assignment (`=`); the adapter does not
+change compiler lowering or decide that language-level discrepancy. Any
+source-semantic change needs an explicit contract decision.
+
+Focused adapter coverage is in
+[`ProtectedFloatElementCodecTests.cs`](../../tests/TernaryVm.Tests/ProtectedFloatElementCodecTests.cs).
+
+### D7E-4E3C validation
+
+The adapter-focused run reported **5 passed**. The previously run float
+filters reported **85 VM tests**, **108 TIR tests**, and **52 float-format
+tests** passed, with no failures or skips.
+
+The full Release solution suite was run with:
+
+```sh
+dotnet test TRIAD.slnx -c Release --logger "trx;LogFileName=triad-tests.trx" --logger "html;LogFileName=triad-tests.html"
+```
+
+Result: **2,022 passed, 0 failed, 1 skipped (2,023 total)**; the command
+exited successfully. The skipped test was
+`UnmodifiedSimulatorMatchesResultsAndExpectedTraps`. The HTML logger reported
+an invalid NUL-character XML error for the Text and TIR test runs, although
+the test runs themselves passed and the command returned exit code 0.
+
+## D7E-4E3D: existing F27 identity-backed arrays (heap-only integration)
+
+The production heap now admits tags 30 and 31 into the existing
+D7E-4E2B primitive identity operations, using the D7E-4E3C codec at the
+typed scalar/storage boundary. The signed header, layout, snapshot and
+COW publication algorithms are shared with the existing primitive types.
+There are no new guest selectors, compiler changes, formats or multiword
+encodings. The source assignment contract is unchanged.
+
+`ExpandedVmFloatArrayIdentityCowTests` reads the original JSON files
+as test fixtures and compares exact field strings, not rounded host
+floating-point values. The selected coverage is:
+
+| Fixture | Cases | Steps |
+| --- | ---: | ---: |
+| Semantic, registered formats | 6 | 50 |
+| Architecture, registered formats (excluding non-native frame pressure case) | 8 | 72 |
+
+Four unregistered format cases in each file are intentionally not replayed.
+The architecture's separate eight-word-page physical exhaustion case has
+a native 729-word-page failure/retry counterpart exercising both registered
+formats. The smaller-geometry logical and identifier cases check resource
+outcomes and topology, not resident frame counts. The wrong-format value
+case is mapped to the expected-tag mismatch of the actual heap API: raw
+F27 bits alone do not encode the source type. Fixture creation initializes
+only nonzero values after zero-initialized allocation; it does not
+introduce an atomic initialized-create operation. Architecture checks
+include raw live payload words (null means the protected zero sentinel),
+metadata, groups, reference counts, detachments, live words/allocations and
+resident frame counts when page geometries match. Free extent addresses,
+free identifier counts and physical page addresses are not independently
+compared. No original oracle expectation is rewritten.
+
+Run from the repository root:
+
+```sh
+python3 -B -m unittest discover -s verification/d7e-4e3 -p 'test_*.py' -v
+python3 -B -m unittest discover -s verification/d7e-4e2b -p 'test_*.py' -v
+dotnet test tests/TernaryVm.Tests -c Release --filter 'FullyQualifiedName~ProtectedFloatElementCodec|FullyQualifiedName~ExpandedVmFloatArrayIdentity|FullyQualifiedName~ExpandedVmPrimitiveArrayIdentity'
+dotnet test tests/TernaryVm.Tests -c Release --filter FullyQualifiedName~ExpandedVm
+dotnet test -c Release
+```
+
+Patch-preparation evidence: the independent Python suites passed (19 float
+tests and 23 primitive tests). .NET 10 was not available in the patch
+preparation environment; the C# compilation and all execution gates must
+still run on the author's machine. The C# workload counts describe intended
+test coverage, not observed .NET execution results.

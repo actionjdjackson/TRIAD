@@ -289,3 +289,65 @@ dotnet test -c Release
 The .NET execution gate remains pending on a .NET 10 environment. Growth,
 bulk mutation, floating-point backing, multiword elements, guest dispatch
 and source ownership selection are separate checkpoints.
+
+### D7E-4E3D — F27 identity backing integration (heap only)
+
+The two existing F27 formats now use the D7E-4E2B primitive identity
+allocation, size, typed access, snapshot, retain/release and transactional
+COW operations. Tags 30 (tf<18,9>) and 31 (tf<21,6>) are admitted by the
+same backing descriptor validator; the existing sign convention applies.
+Tags 32–80 remain unavailable. No new storage width, registry entry,
+header, selector, child ownership rule or source/compiler behavior is
+introduced. The existing legacy three-word float-array ABI is unchanged.
+
+The D7E-4E3C protected-element codec gains internal single-word bridges
+between canonical scalar F27 words and protected storage words. The heap
+accepts only a matching positive expected tag. It checks shape, type and
+index before encoding the scalar input, and maps decode errors to
+InvalidFloatEncoding before allocation or mutation. Strict scalar decode
+rejects raw zero, wrong word width and malformed F27 encodings. A canonical
+scalar zero is stored as the protected all-zero sentinel. Typed loads decode
+that sentinel back to the canonical (nonzero) scalar zero for the tag.
+A forged but valid nonzero scalar-zero payload is readable as zero, as in
+the existing float-array contract, and is copied exactly if projected by
+a shared write. The expected tag identifies the format; an untagged word
+by itself cannot prove the source value's float type. The caller must
+supply its actual expected element tag.
+
+COW operates on storage words, not scalar results. The existing sparse
+projection omits sentinel writes into the fresh backing and validates
+each copied nonzero float word through the storage codec before publishing
+the replacement. The edited cell is not copied; encodings in other live
+cells are validated, spare cells ignored. No rounding, arithmetic or
+float conversion occurs during copying. Successful same-value shared
+writes still detach; exclusive explicit zero writes retain the existing
+physical-write failure behavior. Demand-zero reads never attach a frame.
+Counts, logical extents, backing links and failure ordering retain the
+D7E-4E2B transaction rules.
+
+Hypothesis: one-word float backing has the same logical word cost as
+other primitive backing (capacity+6 initially, +2 per snapshot, capacity+4
+additional words at detachment). Float-specific value validation/zero
+translation adds codec work, but no additional modeled ownership words
+or arithmetic conversion. No timing, cycle or energy claim is made.
+
+The independent D7E-4E3A/B fixtures are unchanged. The C# adapter selects
+only the two registered F27 types: 50 semantic operations over six cases
+and 72 architectural operations over eight cases. It compares exact scalar
+and stored field words respectively, identity/backing groups, counts,
+signed tags, length/capacity, live allocation counts/words, detachment
+events and failure outcomes. For matching 729-word page geometry it also
+checks resident-frame counts. For the smaller eight-word model it replays
+logical and identifier failures and zero-length cases without comparing
+page counts. A dedicated native-page test covers physical exhaustion and
+retry in both formats. It does not claim to replay unregistered formats,
+exact free-extent addresses or the model's physical-frame geometry.
+The wrong-format fixture passes the supplied value format's tag to the
+heap, mapping the model's invalid_value result to BufferTypeMismatch.
+Separate tests exercise malformed words, sentinel/zero translation,
+coexistence with strings, stale handles, sparse shared zero writes and
+exclusive zero stores to nonresident pages. See verification/d7e-4e3/README.md
+for the test command and evidence boundary.
+
+Multiword element storage, generalized resizing/bulk operations, and
+guest/compiler identity services remain separate work.

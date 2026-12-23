@@ -66,7 +66,7 @@ public sealed class ExpandedVmPrimitiveArrayIdentityTests
                 : ExpandedVmMemoryProfile.TritArrayTag;
             Assert.AreEqual(TernaryVmTrap.BufferTypeMismatch,
                 heap.PrimitiveArrayIdentitySize(id, otherTag, out _, out _));
-            foreach (long invalidTag in new long[] { 0, 30, 31, 32, 80, 82, 83 })
+            foreach (long invalidTag in new long[] { 0, 32, 80, 82, 83 })
             {
                 heap.Write(backing, 3, FromInt64(invalidTag));
                 Assert.AreEqual(TernaryVmTrap.InvalidEncoding,
@@ -80,7 +80,7 @@ public sealed class ExpandedVmPrimitiveArrayIdentityTests
             Assert.AreEqual(0, heap.LiveCount);
         }
 
-        foreach (long invalidTag in new long[] { 0, -28, -29, 30, 31, 32, 80, 82, 83 })
+        foreach (long invalidTag in new long[] { 0, -28, -29, -30, -31, 32, 80, 82, 83 })
         {
             var heap = new ExpandedVmHeap(enableStringOwnership: true);
             Assert.AreEqual(TernaryVmTrap.BufferTypeMismatch,

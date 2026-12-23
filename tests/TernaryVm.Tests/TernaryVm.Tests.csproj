@@ -22,5 +22,9 @@
           Link="d7e-4e2b-semantic.json" TargetPath="d7e-4e2b-semantic.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/d7e-4e2b/architectural_workloads_output.json"
           Link="d7e-4e2b-architecture.json" TargetPath="d7e-4e2b-architecture.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/d7e-4e3/semantic_workloads.json"
+          Link="d7e-4e3-semantic.json" TargetPath="d7e-4e3-semantic.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/d7e-4e3/architecture_workloads.json"
+          Link="d7e-4e3-architecture.json" TargetPath="d7e-4e3-architecture.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

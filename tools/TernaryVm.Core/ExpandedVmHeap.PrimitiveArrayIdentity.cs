@@ -8,11 +8,16 @@ public sealed partial class ExpandedVmHeap
     private const int PrimitiveBackingHeaderWords = ArrayHeaderWords + 1;
     private readonly record struct PrimitiveBacking(ExpandedVmHandle Handle, int Length, int Capacity, long Tag);
 
-    // Integer widths, distinct scalar tags, and char reuse the protected-array namespace.
+    // Single-word values, including both registered F27 formats, reuse
+    // the protected-array namespace and the same backing extent.
+    private static bool IsPrimitiveFloatTag(long tag) =>
+        tag is ProtectedFloatElementCodec.RangeFormatProtectedTag or
+            ProtectedFloatElementCodec.PrecisionFormatProtectedTag;
+
     private static bool IsPrimitiveTag(long tag) =>
         tag is >= 1 and <= ExpandedVmMemoryProfile.WordTrits ||
         tag is ExpandedVmMemoryProfile.TritArrayTag or ExpandedVmMemoryProfile.BoolArrayTag or
-            ExpandedVmMemoryProfile.CharArrayTag;
+            ExpandedVmMemoryProfile.CharArrayTag || IsPrimitiveFloatTag(tag);
 
     private static bool IsSignedPrimitiveTag(long tag) =>
         tag != 0 && IsPrimitiveTag(tag < 0 ? -tag : tag);
@@ -88,8 +93,16 @@ public sealed partial class ExpandedVmHeap
         return Math.Abs(descriptor.Tag) == expectedTag ? null : TernaryVmTrap.BufferTypeMismatch;
     }
 
+    // Validate protected storage, not the scalar input word. Float zeros
+    // have a storage-only sentinel; other live words must decode exactly.
     private static TernaryVmTrap? ValidatePrimitiveWord(long tag, TritNumber value)
     {
+        if (IsPrimitiveFloatTag(tag))
+        {
+            try { _ = ProtectedFloatElementCodec.ForSignedTag(tag).Decode([value]); }
+            catch (TernaryVmDecodeException exception) { return exception.Trap; }
+            return null;
+        }
         if (value.Width != WordWidth) return TernaryVmTrap.InvalidEncoding;
         long raw = ToInt64(value);
         if (tag is >= 1 and <= WordWidth)
@@ -114,8 +127,16 @@ public sealed partial class ExpandedVmHeap
         if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var a) is { } fault) return fault;
         if (index < 0 || index >= a.Length) return TernaryVmTrap.IndexOutOfBounds;
         var value = Read(a.Handle, PrimitiveBackingHeaderWords + (int)index);
-        if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
-        result = value;
+        if (IsPrimitiveFloatTag(expectedTag))
+        {
+            try { result = ProtectedFloatElementCodec.ForSignedTag(expectedTag).DecodeScalarWordFromStorage(value); }
+            catch (TernaryVmDecodeException exception) { return exception.Trap; }
+        }
+        else
+        {
+            if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
+            result = value;
+        }
         return null;
     }
 
@@ -130,7 +151,15 @@ public sealed partial class ExpandedVmHeap
     {
         if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var a) is { } fault) return fault;
         if (index < 0 || index >= a.Length) return TernaryVmTrap.IndexOutOfBounds;
-        if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
+        // Convert and validate the scalar input before any allocator plan,
+        // reference-count transition, or write. From here on the existing
+        // shared transaction sees only the exact final storage word.
+        if (IsPrimitiveFloatTag(expectedTag))
+        {
+            try { value = ProtectedFloatElementCodec.ForSignedTag(expectedTag).EncodeStorageWordFromScalar(value); }
+            catch (TernaryVmDecodeException exception) { return exception.Trap; }
+        }
+        else if (ValidatePrimitiveWord(expectedTag, value) is { } bad) return bad;
         int i = (int)index;
         if (IsExclusiveIdentityBacking(a.Handle))
             return TryWrite(a.Handle, PrimitiveBackingHeaderWords + i, value)
