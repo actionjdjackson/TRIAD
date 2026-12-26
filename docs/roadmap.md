@@ -1,6 +1,6 @@
 # TRIAD shared roadmap
 
-Updated December 26, 2026 (CX1 proposal). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
+Updated December 26, 2026 (CX1 decisions and CX2 reference arithmetic). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
 
 Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub is the live source for issue status; this document records the work breakdown and dependency order. Do not infer that an open issue is unstarted or that another contributor's branch is available to overwrite.
 
@@ -75,10 +75,11 @@ These are hypotheses, not approved implementation details or measured savings. M
 
 Phase 5 should use these measurements to motivate candidate field-routing, metadata arithmetic and memory-control hardware. Evaluate device/circuit feasibility, timing, area, energy and architectural trade-offs separately. Heterogeneous targets require explicit capabilities and interoperation contracts, not implicit fallbacks.
 
-## Proposed complex-number research track
+## Complex-number research track
 
-[CX1 design for review](complex-numbers-cx1.md) can proceed alongside M1D
-verification. These milestones describe proposed work and confer no target support.
+[CX1](complex-numbers-cx1.md) is approved. The CX2 scalar library and
+[verification vectors](../verification/cx2/README.md) can run alongside M1D.
+CX3–CX8 are planned. The source compiler does not yet accept complex types.
 
 | Stage | Evidence required |
 |---|---|

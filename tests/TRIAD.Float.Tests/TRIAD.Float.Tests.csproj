@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../verification/cx2/vectors.tsv" TargetPath="cx2.tsv" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\TRIAD.Float\TRIAD.Float.csproj" />
   </ItemGroup>
 

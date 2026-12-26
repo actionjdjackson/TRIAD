@@ -1,8 +1,9 @@
-# CX1 · Complex scalar design for review
+# CX1 · Complex scalar decisions
 
-Status as of December 26, 2026 — proposed. This document changes no accepted
-source, TIR, target, storage or numerical contract. Record the author's
-decisions here before implementing dependent semantics.
+The author approved this scalar design on December 26, 2026. The
+[CX2 reference implementation](../src/TRIAD.Float/TernaryComplex.cs)
+supports C# callers. Source syntax, TIR, VM instructions, the target ABI
+and protected complex arrays remain future work.
 
 ## Representation
 
@@ -15,13 +16,13 @@ protected tags and multiword transaction rules to CX6.
 
 Cartesian components preserve exact axis values and make addition simple.
 Polar storage would simplify some products but require angle conventions
-and conversions for addition. Prefer an immutable scalar value with no
+and conversions for addition. Use an immutable scalar value with no
 heap identity. A mutable binding replaces the pair as a unit.
 
-## Proposed type rules
+## Type rules
 
 Use an explicit constructor with two same-format components in the first
-prototype. Consider `complex` and `complexp` as spellings at CX3. An imaginary
+prototype. Reserve the design names `complex` and `complexp` for CX3 discussion. An imaginary
 suffix such as `4.0i` requires separate lexer and ambiguity tests. Reject
 mixed formats and implicit component loss. Consider lifting a same-format
 real to (real, 0) after testing overload resolution. Keep integer conversion
@@ -38,7 +39,7 @@ For finite inputs z = (a,b) and w = (c,d), use exact rational components
 after the original scalar literal conversions. Let R round once to the
 component format under the lexical tie policy from [source floats](source-floats.md).
 
-| Operation | Proposed result |
+| Operation | Result |
 |---|---|
 | z + w | (R(a+c), R(b+d)) |
 | z − w | (R(a−c), R(b−d)) |
@@ -49,25 +50,37 @@ component format under the lexical tie policy from [source floats](source-floats
 This extends the [scalar reference approach](floating-point.md). Rounding
 each scalar intermediate instead permits direct scalar lowering but can
 lose cancellation or overflow before the final rounding. For the largest
-finite M, (M,M)/(M,M) must give (1,0) under the proposed rule. A naive
+finite M, (M,M)/(M,M) must give (1,0) under this rule. A naive
 rounded denominator can overflow. A backend must prove equivalence or
 reject unsupported operations. Do not implement magnitude as the square
 root of a prematurely rounded squared magnitude.
 
-## Decisions before CX2
+## Exceptional arithmetic (Option B)
 
-1. Approve the component formats and value semantics, or narrow the pilot
-   to (18,9). Two formats exercise mismatches at the cost of more tests.
-2. Choose rounding once per result component or after each scalar operation.
-   Apply both nearest tie modes, gradual underflow and canonical zero.
-3. Choose exceptional behavior. One simple candidate returns (NaN,NaN)
-   for any nonfinite input to binary arithmetic or a zero complex divisor.
-   This loses useful component results such as (infinity,2)+(1,3).
-   An alternative preserves scalar addition and subtraction component by
-   component and defines separate tables for products and quotients.
-   Record results for zero, infinity and NaN in either component before coding.
-4. Decide whether the first implementation requires explicit construction
-   for all real operands. Defer spelling and literal grammar to CX3.
+Validate formats and the rounding mode before classifying inputs. The scalar
+[arithmetic rules](floating-point.md) apply independently to each component
+of addition and subtraction. Thus (∞,2)+(1,3) gives (∞,5). Conjugation
+keeps NaN, negates imaginary infinity and preserves canonical zero.
+
+For products and squared magnitude, apply scalar special rules per term,
+then combine terms with the specified signs. Infinity times zero is NaN.
+Opposing infinities in a sum yield NaN. A finite term stays finite until
+the component has been combined, even if it exceeds the F27 range.
+For example, (∞,M) times (1,M) has real part +∞ for largest finite M.
+
+Division uses these cases in order.
+
+| Divisor | Numerator | Result |
+|---|---|---|
+| Either component NaN, or both zero | Any | (NaN,NaN) |
+| Infinite component without NaN | Both finite | (0,0) |
+| Infinite component without NaN | Any nonfinite | (NaN,NaN) |
+| Finite, nonzero pair | Any | Combine numerator terms as above and divide by the exact positive norm squared |
+
+A nonfinite numerator divided by an infinite divisor follows scalar
+indeterminacy. No directional limit or signed zero is inferred.
+The reference API exposes `NumericEquals` for mathematical equality.
+Host reference identity has no language semantics.
 
 ## Acceptance examples and independent evidence
 
@@ -76,9 +89,7 @@ z/w = (−1,2), conjugate(z) = (3,−4) and absSquared(z) = 25.
 Check (0,1)² = (−1,0), exact cancellation to canonical zero, and multiplication
 by one. Avoid assuming distributivity after rounding.
 
-CX2 should compare encoded components to an independent rational oracle,
-including both sides of midpoints, subnormal transitions, maximum finite
-inputs, equal large operands, tiny nonzero divisors and the approved special
-tables. Record seeds and failing vectors. CX3 adds positive and negative
+[CX2 verification](../verification/cx2/README.md) compares encoded components
+against a rational oracle. Separate tests cover special values and validation. CX3 adds positive and negative
 typing cases. CX4–CX5 compare observations per supported target. CX6 must
 check rollback between word writes before exposing arrays.
