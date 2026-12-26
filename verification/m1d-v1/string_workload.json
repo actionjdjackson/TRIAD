@@ -1,0 +1,453 @@
+{
+  "name": "managed-string-hia-child-multiplicity",
+  "geometry": {
+    "logical_words": 4096,
+    "page_words": 729,
+    "physical_frames": 729,
+    "identifier_count": 256
+  },
+  "operations": [
+    {
+      "operation": "new_string_x"
+    },
+    {
+      "operation": "new_string_y"
+    },
+    {
+      "operation": "create_empty_array"
+    },
+    {
+      "operation": "store_x_at_0"
+    },
+    {
+      "operation": "store_x_at_1"
+    },
+    {
+      "operation": "alias_a"
+    },
+    {
+      "operation": "snapshot_a"
+    },
+    {
+      "operation": "store_y_through_alias"
+    },
+    {
+      "operation": "release_snapshot"
+    },
+    {
+      "operation": "release_a"
+    },
+    {
+      "operation": "release_alias"
+    },
+    {
+      "operation": "release_string_x"
+    },
+    {
+      "operation": "release_string_y"
+    }
+  ],
+  "operation_count": 13,
+  "milestones": [
+    {
+      "stage": "new_string_x",
+      "string_references": {
+        "x": 1,
+        "y": 0
+      },
+      "identity_equivalence_groups": [],
+      "backing_sharing_groups": [],
+      "arrays": {},
+      "live_allocations": 1,
+      "live_words": 5
+    },
+    {
+      "stage": "new_string_y",
+      "string_references": {
+        "x": 1,
+        "y": 1
+      },
+      "identity_equivalence_groups": [],
+      "backing_sharing_groups": [],
+      "arrays": {},
+      "live_allocations": 2,
+      "live_words": 10
+    },
+    {
+      "stage": "create_empty_array",
+      "string_references": {
+        "x": 1,
+        "y": 1
+      },
+      "identity_equivalence_groups": [
+        [
+          "a"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 1,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            null,
+            null
+          ]
+        }
+      },
+      "live_allocations": 4,
+      "live_words": 18
+    },
+    {
+      "stage": "store_x_at_0",
+      "string_references": {
+        "x": 2,
+        "y": 1
+      },
+      "identity_equivalence_groups": [
+        [
+          "a"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 1,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            null
+          ]
+        }
+      },
+      "live_allocations": 4,
+      "live_words": 18
+    },
+    {
+      "stage": "store_x_at_1",
+      "string_references": {
+        "x": 3,
+        "y": 1
+      },
+      "identity_equivalence_groups": [
+        [
+          "a"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 1,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        }
+      },
+      "live_allocations": 4,
+      "live_words": 18
+    },
+    {
+      "stage": "alias_a",
+      "string_references": {
+        "x": 3,
+        "y": 1
+      },
+      "identity_equivalence_groups": [
+        [
+          "a",
+          "alias"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a",
+          "alias"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 2,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        },
+        "alias": {
+          "identity_references": 2,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        }
+      },
+      "live_allocations": 4,
+      "live_words": 18
+    },
+    {
+      "stage": "snapshot_a",
+      "string_references": {
+        "x": 3,
+        "y": 1
+      },
+      "identity_equivalence_groups": [
+        [
+          "a",
+          "alias"
+        ],
+        [
+          "saved"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a",
+          "alias",
+          "saved"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 2,
+          "backing_owners": 2,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        },
+        "alias": {
+          "identity_references": 2,
+          "backing_owners": 2,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        },
+        "saved": {
+          "identity_references": 1,
+          "backing_owners": 2,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        }
+      },
+      "live_allocations": 5,
+      "live_words": 20
+    },
+    {
+      "stage": "store_y_through_alias",
+      "string_references": {
+        "x": 4,
+        "y": 2
+      },
+      "identity_equivalence_groups": [
+        [
+          "a",
+          "alias"
+        ],
+        [
+          "saved"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a",
+          "alias"
+        ],
+        [
+          "saved"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 2,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "Y",
+            "X"
+          ]
+        },
+        "alias": {
+          "identity_references": 2,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "Y",
+            "X"
+          ]
+        },
+        "saved": {
+          "identity_references": 1,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "X",
+            "X"
+          ]
+        }
+      },
+      "live_allocations": 6,
+      "live_words": 26
+    },
+    {
+      "stage": "release_snapshot",
+      "string_references": {
+        "x": 2,
+        "y": 2
+      },
+      "identity_equivalence_groups": [
+        [
+          "a",
+          "alias"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "a",
+          "alias"
+        ]
+      ],
+      "arrays": {
+        "a": {
+          "identity_references": 2,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "Y",
+            "X"
+          ]
+        },
+        "alias": {
+          "identity_references": 2,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "Y",
+            "X"
+          ]
+        }
+      },
+      "live_allocations": 4,
+      "live_words": 18
+    },
+    {
+      "stage": "release_a",
+      "string_references": {
+        "x": 2,
+        "y": 2
+      },
+      "identity_equivalence_groups": [
+        [
+          "alias"
+        ]
+      ],
+      "backing_sharing_groups": [
+        [
+          "alias"
+        ]
+      ],
+      "arrays": {
+        "alias": {
+          "identity_references": 1,
+          "backing_owners": 1,
+          "signed_tag": 82,
+          "length": 2,
+          "capacity": 2,
+          "values": [
+            "Y",
+            "X"
+          ]
+        }
+      },
+      "live_allocations": 4,
+      "live_words": 18
+    },
+    {
+      "stage": "release_alias",
+      "string_references": {
+        "x": 1,
+        "y": 1
+      },
+      "identity_equivalence_groups": [],
+      "backing_sharing_groups": [],
+      "arrays": {},
+      "live_allocations": 2,
+      "live_words": 10
+    },
+    {
+      "stage": "release_string_x",
+      "string_references": {
+        "x": 0,
+        "y": 1
+      },
+      "identity_equivalence_groups": [],
+      "backing_sharing_groups": [],
+      "arrays": {},
+      "live_allocations": 1,
+      "live_words": 5
+    },
+    {
+      "stage": "release_string_y",
+      "string_references": {
+        "x": 0,
+        "y": 0
+      },
+      "identity_equivalence_groups": [],
+      "backing_sharing_groups": [],
+      "arrays": {},
+      "live_allocations": 0,
+      "live_words": 0
+    }
+  ]
+}

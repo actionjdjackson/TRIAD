@@ -1,6 +1,6 @@
 # TRIAD shared roadmap
 
-Updated December 12, 2026 (Phase 4E.5 documentation). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
+Updated December 26, 2026 (CX1 proposal). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
 
 Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub is the live source for issue status; this document records the work breakdown and dependency order. Do not infer that an open issue is unstarted or that another contributor's branch is available to overwrite.
 
@@ -74,6 +74,22 @@ The standalone digit-level integer and floating-point ALU, hybrid TIR runner, an
 These are hypotheses, not approved implementation details or measured savings. Make one bounded change at a time, run relevant differential and VM integration tests, reconcile updated profiles, and preserve baseline artifacts. Revise verification identities explicitly if the representation changes. Do not infer physical cycles or energy from logical counts.
 
 Phase 5 should use these measurements to motivate candidate field-routing, metadata arithmetic and memory-control hardware. Evaluate device/circuit feasibility, timing, area, energy and architectural trade-offs separately. Heterogeneous targets require explicit capabilities and interoperation contracts, not implicit fallbacks.
+
+## Proposed complex-number research track
+
+[CX1 design for review](complex-numbers-cx1.md) can proceed alongside M1D
+verification. These milestones describe proposed work and confer no target support.
+
+| Stage | Evidence required |
+|---|---|
+| CX1 | Record representation, rounding, exceptional values and type decisions. |
+| CX2 | Verify scalar arithmetic with an independent numerical oracle. |
+| CX3 | Validate constructor syntax, type checking and diagnostics. |
+| CX4 | Specify typed TIR operations and test interpreter results. |
+| CX5 | Compare supported VM and NativeAOT scalar paths and test rejection elsewhere. |
+| CX6 | Approve multiword storage and verify array mutation, snapshots and rollback. |
+| CX7 | Define accuracy and branch conventions for magnitude, phase and transcendental functions. |
+| CX8 | Publish reproducible numerical workloads with correctness thresholds and separate cost metrics. |
 
 ## Shared completion rules
 

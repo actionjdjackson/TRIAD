@@ -28,5 +28,11 @@
           Link="d7e-4e3-architecture.json" TargetPath="d7e-4e3-architecture.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/d7e-4e4cd/vm_differential_workloads.json"
           Link="d7e-4e4cd-vm-differential.json" TargetPath="d7e-4e4cd-vm-differential.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1d-v1/guest_workloads.json"
+          Link="m1d-v1-guest_workloads.json" TargetPath="m1d-v1-guest_workloads.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1d-v1/source_workloads.json"
+          Link="m1d-v1-source_workloads.json" TargetPath="m1d-v1-source_workloads.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1d-v1/string_workload.json"
+          Link="m1d-v1-string_workload.json" TargetPath="m1d-v1-string_workload.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
