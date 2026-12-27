@@ -8,11 +8,15 @@ public sealed partial class ExpandedVmHeap
     // the authoritative protected ownership words and backing link.
     private const int IdentityWords = 2;
     private HashSet<ExpandedVmHandle>? arrayIdentities;
-    private enum IdentityBackingKind { String, Primitive }
+    internal enum IdentityBackingKind { String, Primitive, Complex }
     private Dictionary<ExpandedVmHandle, IdentityBackingKind>? identityStorage;
 
     private bool IsIdentityBacking(ExpandedVmHandle handle, IdentityBackingKind kind) =>
         identityStorage is not null && identityStorage.TryGetValue(handle, out var actual) && actual == kind;
+
+    private bool IsUnmanagedIdentityBacking(ExpandedVmHandle handle) =>
+        IsIdentityBacking(handle, IdentityBackingKind.Primitive) ||
+        IsIdentityBacking(handle, IdentityBackingKind.Complex);
 
     private void RegisterIdentityBacking(ExpandedVmHandle handle, IdentityBackingKind kind) =>
         (identityStorage ??= new()).Add(handle, kind);

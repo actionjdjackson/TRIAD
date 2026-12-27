@@ -70,7 +70,7 @@ target      := identifier [ "(" [ arguments ] ")" ]
 arguments   := value ("," value)*
 value       := "%" identifier
 type        := scalar-type | "buf" "<" scalar-type ">"
-scalar-type := "char" | "string" | "bool" | "trit" | "ti" "<" width ">" | "tf" "<" precision "," exponent-width ">"
+scalar-type := "char" | "string" | "bool" | "trit" | "complex" | "complexp" | "ti" "<" width ">" | "tf" "<" precision "," exponent-width ">"
 identifier  := [A-Za-z_][A-Za-z0-9_.]*
 integer     := [+-]?[0-9]+
 width       := [0-9]+  // numeric value 1 through 256
@@ -165,7 +165,7 @@ mem.store %items, %index, %value
 ```
 
 `mem.store` is the first instruction without a result assignment. All other operations
-retain explicit result types. Buffer elements may be bool, trit, ti<N>, tf<P,E>, char, or string; nested buffers are rejected. Float stores/loads preserve the exact value and require matching precision and exponent width.
+retain explicit result types. Buffer elements may be bool, trit, ti<N>, tf<P,E>, char, string, complex, or complexp; nested buffers are rejected. [CX6E1](docs/complex-cx6e1-source-tir.md) defines the two complex buffer formats and target boundaries. Float stores/loads preserve the exact value and require matching precision and exponent width.
 Counts/indices are `ti<N>` values; load/store types exactly match the element type.
 Function return types remain scalar. See [MEMORY.md](MEMORY.md) for aliasing,
 initialization, runtime bounds, and the `--max-cells` / `--max-allocations` options.
@@ -190,8 +190,32 @@ Both assembly backends represent bool as 0/1 and check the destination's lower b
 
 `tf<P,E>` constants, arithmetic, conversions, and NaN-aware predicates are now
 supported by the parser and interpreter. See [the complete float instruction
-reference](docs/tir-floats.md) and `examples/float-thirds.tir`. Float buffers and
-native emission are not yet supported.
+reference](docs/tir-floats.md) and `examples/float-thirds.tir`. Float
+buffer and native support depend on the [target and format](docs/targets.md).
+
+## Complex-number extension
+
+`complex` uses `tf<18,9>` components; `complexp` uses `tf<21,6>`.
+Each operation has an explicit result type:
+
+```text
+func @imaginary_square() -> complex {
+entry:
+    %zero: tf<18,9> = fconst 0, 1, evenrank
+    %one: tf<18,9> = fconst 1, 1, evenrank
+    %i: complex = cx.make %zero, %one
+    %square: complex = cx.mul %i, %i, evenrank
+    ret %square
+}
+```
+
+`cx.add/sub/mul/div` take two matching complex operands and a rounding mode;
+`cx.neg/conj/real/imag` take one operand; `cx.eq/ne` take two matching
+operands and return bool; `cx.abs2` takes one complex operand and a rounding
+mode and returns its component float type. No ordering is defined.
+See [CX3/CX4](docs/complex-cx3-cx4.md) for the full signatures and
+[CX6F](docs/complex-cx6f-acceptance.md) for typed arrays, target boundaries
+and acceptance evidence.
 
 
 ## Array copying and output
@@ -199,8 +223,8 @@ native emission are not yet supported.
 `mem.copy %buffer`, `mem.concat %left, %right`, and
 `mem.slice %buffer, %start, %count` produce a new typed `buf<T>` result. The
 buffer element types must match exactly; slice start/count must be integers.
-The experimental `%b: buf<string> = mem.snapshot %a` creates an independent
-string-array value, with eager fallback or lazy backing sharing depending on
+The experimental `%b: buf<T> = mem.snapshot %a` creates an independent
+array value for the registered primitive, string and complex types, with eager fallback or lazy backing sharing depending on
 the [target profile](docs/ternary-vm-v5-string-array-identity-compiler.md).
 `print %value` has no result and accepts a scalar or buffer. See
 [copying and output contracts](MEMORY.md#copy-concatenate-slice-and-print).

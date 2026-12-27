@@ -10,7 +10,7 @@ namespace Triad.Tir;
 /// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
 public static class NativeAotBackend
 {
-    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
+    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||validated.UsesComplex||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
     private static bool UsesText(ValidatedProgram validated)
     {
         static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
@@ -32,7 +32,7 @@ public static class NativeAotBackend
     public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        if(!withEntry)validated.RequireParameterlessEntry("NativeAOT");
+        if(!withEntry)validated.RequireParameterlessEntry("NativeAOT",allowComplex:true);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
@@ -71,9 +71,9 @@ public static class NativeAotBackend
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
-        if(!withEntry)program.RequireParameterlessEntry("NativeAOT");
+        if(!withEntry)program.RequireParameterlessEntry("NativeAOT",allowComplex:true);
         if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
-            throw new NotSupportedException("NativeAOT float builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
+            throw new NotSupportedException("NativeAOT builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
         output=Path.GetFullPath(output);
         string parent=Path.GetDirectoryName(output)!;
         if(!Directory.Exists(parent))throw new DirectoryNotFoundException(parent);
@@ -117,7 +117,7 @@ public static class NativeAotBackend
                     if (parameter.Type.Kind != "buf") inlineValues.Add(parameter.Name);
                 foreach (var op in block.Instructions)
                 {
-                    if (op.Dest is null || op is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp)
+                    if (op.Dest is null || op is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PopManyOp)
                         continue;
                     if (op is Select3Op selection && selection.ResultType.Kind == "buf") continue;
                     inlineValues.Add(op.Dest);
@@ -188,7 +188,7 @@ public static class NativeAotBackend
             if (n == long.MinValue) return "new BigInteger(long.MinValue)";
             return $"new BigInteger({n.ToString(CultureInfo.InvariantCulture)}L)";
         }
-        private static string T(TirType t)=>t.Kind switch {"tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
+        private static string T(TirType t)=>t.Kind switch {"complex"=>"TirType.Complex","complexp"=>"TirType.ComplexP","tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
         private static string Create(TirType t,string expression)=>$"TirValue.Create({T(t)}, {expression})";
         private void Step()=>Line("if(remaining-- == 0) throw new ExecutionLimitExceededException(limit);");
         private void Edge(BranchTarget target)
@@ -215,6 +215,7 @@ public static class NativeAotBackend
             TextCompareOp a=>$"TextOperations.Compare({S(a.Left)}, {S(a.Right)})",
             TextConstOp a=>$"TirValue.FromText({T(a.Value.Type)}, {System.Text.Json.JsonSerializer.Serialize(a.Value.Text!)})",
             ConstOp a=>Create(a.Value.Type,IntegerLiteral(a.Value.Number)),
+            ComplexOp a=>$"ComplexExecution.Run(new(\"\", {T(a.ResultType)}, ComplexKind.{a.Operation}, \"\", {(a.Right is null?"null":"\"\"")}, TieMode.{a.Rounding}), {S(a.Left)}, {(a.Right is null?"default":S(a.Right))})",
             FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",
             FloatSpecialOp a=>$"FloatExecution.Special(new(\"\", {T(a.ResultType)}, FloatKind.{a.Kind}))",
             FloatBinaryOp a=>$"FloatExecution.Binary(new(\"\", {T(a.ResultType)}, FloatBinaryKind.{a.Operation}, \"\", \"\", TieMode.{a.Rounding}), {F(a.Left)}, {F(a.Right)})",
@@ -308,10 +309,7 @@ public static class NativeAotBackend
                     else if(op is ReserveOp reserve)Line($"memory.Reserve({V(reserve.Buffer)}, {N(reserve.Minimum)});");
                     else if(op is PushAdaptiveOp adaptive)Line($"memory.PushAdaptive({V(adaptive.Buffer)}, {S(adaptive.Value)});");
                     else if(op is PushManyOp many)
-                    {
-                        string max=V(many.Buffer)+$".Buffer!.ElementType == TirType.String ? {Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity - 1} : {Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity}";
-                        Line($"memory.PushMany({V(many.Buffer)}, {V(many.Source)}, {many.Policy}, {max});");
-                    }
+                        Line($"memory.PushMany({V(many.Buffer)}, {V(many.Source)}, {many.Policy});");
                     else if(op is PushInPlaceOp push)Line($"{V(push.Buffer)}.Buffer!.PushInPlace({S(push.Value)});");
                     else if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
                     else Line($"{V(op.Dest!)} = {(Native(op.Dest!)?NativeInstruction(op):Instruction(op))};");

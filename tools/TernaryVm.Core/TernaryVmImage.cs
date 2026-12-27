@@ -1,6 +1,6 @@
 namespace Triad.TernaryVm;
 
-public enum TernaryVmResultFormat { Raw, F27, F27Range }
+public enum TernaryVmResultFormat { Raw, F27, F27Range, Complex, ComplexP }
 
 public sealed class TernaryVmImage
 {
@@ -10,10 +10,11 @@ public sealed class TernaryVmImage
         TernaryVmResultFormat resultFormat = TernaryVmResultFormat.Raw)
     {
         ArgumentNullException.ThrowIfNull(words);
-        if (version is not (1 or 2 or 3 or 4 or 5))
-            throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1, 2, 3, 4 and 5.");
+        if (version is not (1 or 2 or 3 or 4 or 5 or 6))
+            throw new ArgumentOutOfRangeException(nameof(version), "Supported image versions are 1, 2, 3, 4, 5 and 6.");
         if (!Enum.IsDefined(resultFormat) || (resultFormat == TernaryVmResultFormat.F27 && version < 2) ||
-            (resultFormat == TernaryVmResultFormat.F27Range && version < 4))
+            (resultFormat == TernaryVmResultFormat.F27Range && version < 4) ||
+            (resultFormat is TernaryVmResultFormat.Complex or TernaryVmResultFormat.ComplexP && version < 6))
             throw new ArgumentOutOfRangeException(nameof(resultFormat), "Float result display requires a compatible image version.");
         ResultFormat = resultFormat;
         Version = version;
@@ -30,7 +31,7 @@ public sealed class TernaryVmImage
         Words = Array.AsReadOnly(this.words);
     }
 
-    internal static int MaximumWords(int version) => version == 5
+    internal static int MaximumWords(int version) => version is 5 or 6
         ? ExpandedVmMemoryProfile.InstalledWords : TernaryVmMachine.RamWordCount;
 
     public TernaryVmResultFormat ResultFormat { get; }

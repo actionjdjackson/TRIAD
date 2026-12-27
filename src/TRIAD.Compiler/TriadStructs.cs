@@ -374,6 +374,7 @@ public static partial class TriadCompiler
         }
         private string ScalarEquals(string left,string right,TirType type,ref Block current)
         {
+            if(type.IsComplex)return Emit(current,TirType.Bool,$"cx.eq {left}, {right}");
             if(type.IsFloat)return Emit(current,TirType.Bool,$"fcmp.eq {left}, {right}");
             string comparison;
             if(type.IsText)

@@ -115,7 +115,7 @@ internal static class EntryBinding
     {
         var where = elementIndex is int e ? $"Argument {index}, element {e}" : $"Argument {index}";
         EntryArgumentException Error(string code, string message) => new(code, $"{where}: {message}", index, elementIndex);
-        if (value.Type != expected || !expected.IsValue)
+        if (value.Complex is not null || expected.IsComplex || value.Type != expected || !expected.IsValue)
             throw Error("ArgumentType", $"Expected {expected}, received {value.Type?.ToString() ?? "<missing type>"}.");
         if (expected.IsScalar)
         {

@@ -408,6 +408,17 @@ class IdentityAndBulkOperationTests(unittest.TestCase):
         self.assertEqual([], heap.identity_groups())
         self.assertEqual([], heap.backing_groups())
 
+    def test_snapshot_after_cow_detach_counts_all_identity_links(self):
+        heap = HeapModel()
+        heap.create_array("a", BOOL, [False])
+        heap.snapshot("first", "a")
+        heap.write("a", 0, True)
+        heap.snapshot("second", "a")
+        self.assertEqual(heap.backing_owner_count("a"), 2)
+        self.assertEqual(heap.read("first", 0), False)
+        self.assertEqual(heap.read("second", 0), True)
+        heap.check_invariants()
+
     def test_same_value_shared_writes_detach(self):
         heap = HeapModel()
         heap.create_array("a", BOOL, [False])

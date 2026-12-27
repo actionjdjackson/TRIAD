@@ -1,0 +1,7 @@
+// CX6E1/E2: default-copy source; use default TIR for v6 value-copy execution.
+var a: [complex] = [1 + 2i, 3 - 4i]
+var b: [complex] = a
+b[0] = 9i
+a.push(5 + 6i)
+let tail: complex = a.pop()
+return a[0] + tail

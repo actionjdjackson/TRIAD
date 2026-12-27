@@ -2,8 +2,11 @@
 
 The author approved this scalar design on December 26, 2026. The
 [CX2 reference implementation](../src/TRIAD.Float/TernaryComplex.cs)
-supports C# callers. Source syntax, TIR, VM instructions, the target ABI
-and protected complex arrays remain future work.
+supports C# callers. [CX3 and CX4](complex-cx3-cx4.md) support source and interpreted TIR.
+[CX5A](complex-cx5a-nativeaot.md) adds NativeAOT lowering; [CX5B3](complex-cx5b3-compiler.md)
+adds expanded-v6 scalar compiler lowering and [CX6E2](complex-cx6e2-compiler.md)
+adds protected complex arrays. [CX6F](complex-cx6f-acceptance.md)
+consolidates the implemented scope and verification. CX7–CX8 remain future work.
 
 ## Representation
 
@@ -21,12 +24,10 @@ heap identity. A mutable binding replaces the pair as a unit.
 
 ## Type rules
 
-Use an explicit constructor with two same-format components in the first
-prototype. Reserve the design names `complex` and `complexp` for CX3 discussion. An imaginary
-suffix such as `4.0i` requires separate lexer and ambiguity tests. Reject
-mixed formats and implicit component loss. Consider lifting a same-format
-real to (real, 0) after testing overload resolution. Keep integer conversion
-explicit. Evaluate operands once, left to right.
+Use `complex` and `complexp` with two matching components. An attached
+imaginary suffix such as `4.0i` is supported. Lift a matching real to (real, 0).
+Reject mixed formats and implicit component loss. Keep conversion of typed
+integers explicit. Evaluate operands once, left to right.
 
 Compare with component-wise floating equality and define inequality as its
 logical negation. A NaN component makes equality false, even for self-comparison.
@@ -91,5 +92,5 @@ by one. Avoid assuming distributivity after rounding.
 
 [CX2 verification](../verification/cx2/README.md) compares encoded components
 against a rational oracle. Separate tests cover special values and validation. CX3 adds positive and negative
-typing cases. CX4–CX5 compare observations per supported target. CX6 must
-check rollback between word writes before exposing arrays.
+typing cases. CX4–CX5 compare observations per supported target. CX6 verifies multiword storage and failed transactions before exposing arrays; see
+[CX6F](complex-cx6f-acceptance.md) for the acceptance evidence and remaining gates.

@@ -9,8 +9,11 @@ public sealed partial class ExpandedVmHeap
 
     private PrimitiveArrayCopySpan PrimitiveCopySpan(PrimitiveBacking array, int start, int length, int resultOffset = 0)
     {
-        int address = length == 0 ? 0 : handles.Resolve(array.Handle, PrimitiveBackingHeaderWords + start);
-        return new(address, length, resultOffset);
+        // Public indices, lengths and capacities are elements; the sparse
+        // projection and every destination offset are measured in words.
+        int width = array.ElementWords;
+        int address = length == 0 ? 0 : handles.Resolve(array.Handle, checked(PrimitiveBackingHeaderWords + start * width));
+        return new(address, checked(length * width), checked(resultOffset * width));
     }
 
     private IEnumerable<(int Index, TritNumber Value)> PrimitiveNonzeroCopySlots(
@@ -29,14 +32,17 @@ public sealed partial class ExpandedVmHeap
         int? capacity = null, long? signedTag = null)
     {
         result = Zero;
-        if (length < 0 || length > MaximumPrimitiveIdentityCapacity)
+        int maximum = MaximumIdentityCapacity(tag);
+        int width = ElementWords(tag);
+        if (length < 0 || length > maximum)
             return TernaryVmTrap.MemoryLimitExceeded;
         int resultCapacity = capacity ?? length;
         long resultTag = signedTag ?? tag;
-        if (resultCapacity < length || resultCapacity > MaximumPrimitiveIdentityCapacity ||
-            !IsSignedPrimitiveTag(resultTag))
+        if (resultCapacity < length || resultCapacity > maximum ||
+            Math.Abs(resultTag) != tag ||
+            !(IsSignedPrimitiveTag(resultTag) || ProtectedComplexElementCodec.IsAbsoluteTag(tag)))
             return TernaryVmTrap.InvalidAllocationSize;
-        int backingWords = PrimitiveBackingHeaderWords + resultCapacity;
+        int backingWords = checked(PrimitiveBackingHeaderWords + resultCapacity * width);
         if (!handles.TryPlanAllocations([backingWords, IdentityWords], out var starts))
             return TernaryVmTrap.MemoryLimitExceeded;
 
@@ -58,8 +64,8 @@ public sealed partial class ExpandedVmHeap
 
         foreach (var (index, value) in PrimitiveNonzeroCopySlots(first, second))
         {
-            if (index < 0 || index >= length) return TernaryVmTrap.InvalidEncoding;
-            if (ValidatePrimitiveWord(Math.Abs(resultTag), value) is { } invalid) return invalid;
+            if (index < 0 || index >= checked(length * width)) return TernaryVmTrap.InvalidEncoding;
+            if (ValidateUnmanagedStorageWord(tag, value) is { } invalid) return invalid;
             if (!Fits(backingStart + PrimitiveBackingHeaderWords + index))
                 return TernaryVmTrap.MemoryLimitExceeded;
         }
@@ -71,11 +77,17 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
-    internal TernaryVmTrap? CopyPrimitiveArrayIdentity(TritNumber reference, long expectedTag,
+    internal TernaryVmTrap? CopyPrimitiveArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result) =>
+        CopyUnmanagedArrayIdentity(reference, expectedTag, false, out result);
+
+    internal TernaryVmTrap? CopyComplexArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result) =>
+        CopyUnmanagedArrayIdentity(reference, expectedTag, true, out result);
+
+    private TernaryVmTrap? CopyUnmanagedArrayIdentity(TritNumber reference, long expectedTag, bool complex,
         out TritNumber result)
     {
         result = Zero;
-        if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var source) is { } fault)
+        if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out _, out var source) is { } fault)
             return fault;
         var span = PrimitiveCopySpan(source, 0, source.Length);
         var copyFault = CopyPrimitiveArrayIdentitySpans(expectedTag, source.Length, span, default,
@@ -84,7 +96,7 @@ public sealed partial class ExpandedVmHeap
         return copyFault;
     }
 
-    private static IEnumerable<int> PrimitiveBulkGrowthCandidates(int capacity, int required, long policy)
+    private static IEnumerable<int> PrimitiveBulkGrowthCandidates(int capacity, int required, long policy, int maximum)
     {
         if (required <= capacity)
         {
@@ -107,14 +119,14 @@ public sealed partial class ExpandedVmHeap
                 3 => 3L * capacity,
                 _ => required
             };
-            yield return (int)Math.Min(MaximumPrimitiveIdentityCapacity, Math.Max(required, geometric));
+            yield return (int)Math.Min(maximum, Math.Max(required, geometric));
             yield break;
         }
 
         var seen = new HashSet<int>();
         foreach (var (candidate, _) in AdaptiveArrayGrowth.Candidates(capacity))
         {
-            int next = Math.Min(MaximumPrimitiveIdentityCapacity, Math.Max(required, candidate));
+            int next = Math.Min(maximum, Math.Max(required, candidate));
             if (next > capacity && seen.Add(next)) yield return next;
         }
     }
@@ -127,18 +139,25 @@ public sealed partial class ExpandedVmHeap
         foreach (var slot in PrimitiveNonzeroCopySlots(prefix, append)) yield return slot;
     }
 
-    internal TernaryVmTrap? PushManyPrimitiveArrayIdentity(TritNumber reference, TritNumber source,
-        long expectedTag, long policy)
+    internal TernaryVmTrap? PushManyPrimitiveArrayIdentity(TritNumber reference, TritNumber source, long expectedTag, long policy) =>
+        PushManyUnmanagedArrayIdentity(reference, source, expectedTag, policy, complex: false);
+
+    internal TernaryVmTrap? PushManyComplexArrayIdentity(TritNumber reference, TritNumber source, long expectedTag, long policy) =>
+        PushManyUnmanagedArrayIdentity(reference, source, expectedTag, policy, complex: true);
+
+    private TernaryVmTrap? PushManyUnmanagedArrayIdentity(TritNumber reference, TritNumber source, long expectedTag, long policy, bool complex)
     {
         if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
-        if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var destination) is { } fault)
+        if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out var identity, out var destination) is { } fault)
             return fault;
-        if (DescribePrimitiveIdentity(source, expectedTag, out _, out var incoming) is { } bad)
+        if (DescribeUnmanagedIdentity(source, expectedTag, complex, out _, out var incoming) is { } bad)
             return bad;
         if (incoming.Length == 0) return null;
 
+        int width = destination.ElementWords;
+        int maximum = MaximumIdentityCapacity(expectedTag);
         long requiredLong = (long)destination.Length + incoming.Length;
-        if (requiredLong > MaximumPrimitiveIdentityCapacity)
+        if (requiredLong > maximum)
             return TernaryVmTrap.MemoryLimitExceeded;
         int required = (int)requiredLong;
         if (required > destination.Capacity && (destination.Tag < 0 || policy == 0))
@@ -147,22 +166,22 @@ public sealed partial class ExpandedVmHeap
         int overwrittenSpare = Math.Min(incoming.Length, destination.Capacity - destination.Length);
         if (overwrittenSpare != 0)
         {
-            int spareStart = handles.Resolve(destination.Handle, PrimitiveBackingHeaderWords + destination.Length);
-            if (PrimitiveNonzeroSpan(spareStart, overwrittenSpare, 0).Any())
+            int spareStart = handles.Resolve(destination.Handle, checked(PrimitiveBackingHeaderWords + destination.Length * width));
+            if (PrimitiveNonzeroSpan(spareStart, checked(overwrittenSpare * width), 0).Any())
                 return TernaryVmTrap.InvalidEncoding;
         }
 
         if (required <= destination.Capacity && IsExclusiveIdentityBacking(destination.Handle))
         {
             int incomingStart = handles.Resolve(incoming.Handle, PrimitiveBackingHeaderWords);
-            foreach (var (_, value) in PrimitiveNonzeroSpan(incomingStart, incoming.Length, 0))
-                if (ValidatePrimitiveWord(expectedTag, value) is { } invalid) return invalid;
+            foreach (var (_, value) in PrimitiveNonzeroSpan(incomingStart, checked(incoming.Length * width), 0))
+                if (ValidateUnmanagedStorageWord(expectedTag, value) is { } invalid) return invalid;
 
             int appendStart = handles.Resolve(destination.Handle,
-                PrimitiveBackingHeaderWords + destination.Length);
+                checked(PrimitiveBackingHeaderWords + destination.Length * width));
             int lengthAddress = handles.Resolve(destination.Handle, 1);
             var coldPages = new HashSet<int>();
-            for (int i = 0; i < incoming.Length; i++)
+            for (int i = 0; i < checked(incoming.Length * width); i++)
             {
                 int address = appendStart + i;
                 if (memory.Lookup(address).State != ExpandedVmPageState.Resident)
@@ -172,8 +191,8 @@ public sealed partial class ExpandedVmHeap
                 coldPages.Add(lengthAddress / Width);
             if (coldPages.Count > FreeFrames) return TernaryVmTrap.MemoryLimitExceeded;
 
-            for (int i = 0; i < incoming.Length; i++)
-                Write(destination.Handle, PrimitiveBackingHeaderWords + destination.Length + i,
+            for (int i = 0; i < checked(incoming.Length * width); i++)
+                Write(destination.Handle, checked(PrimitiveBackingHeaderWords + destination.Length * width) + i,
                     Read(incoming.Handle, PrimitiveBackingHeaderWords + i));
             Write(destination.Handle, 1, FromInt64(required));
             return null;
@@ -183,7 +202,7 @@ public sealed partial class ExpandedVmHeap
         if (required <= destination.Capacity)
             return ReplacePrimitiveBacking(identity, destination, required, destination.Capacity, slots);
 
-        foreach (int capacity in PrimitiveBulkGrowthCandidates(destination.Capacity, required, policy))
+        foreach (int capacity in PrimitiveBulkGrowthCandidates(destination.Capacity, required, policy, maximum))
         {
             var replacement = ReplacePrimitiveBacking(identity, destination, required, capacity, slots);
             if (replacement is null || replacement != TernaryVmTrap.MemoryLimitExceeded)
@@ -192,14 +211,21 @@ public sealed partial class ExpandedVmHeap
         return TernaryVmTrap.MemoryLimitExceeded;
     }
 
-    internal TernaryVmTrap? PopManyPrimitiveArrayIdentity(TritNumber reference, long count,
-        long expectedTag, out TritNumber result)
+    internal TernaryVmTrap? PopManyPrimitiveArrayIdentity(TritNumber reference, long count, long expectedTag, out TritNumber result) =>
+        PopManyUnmanagedArrayIdentity(reference, count, expectedTag, false, out result);
+
+    internal TernaryVmTrap? PopManyComplexArrayIdentity(TritNumber reference, long count, long expectedTag, out TritNumber result) =>
+        PopManyUnmanagedArrayIdentity(reference, count, expectedTag, true, out result);
+
+    private TernaryVmTrap? PopManyUnmanagedArrayIdentity(TritNumber reference, long count, long expectedTag,
+        bool complex, out TritNumber result)
     {
         result = Zero;
-        if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var source) is { } fault)
+        if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out var identity, out var source) is { } fault)
             return fault;
         if (count < 0 || count > source.Length) return TernaryVmTrap.IndexOutOfBounds;
 
+        int width = source.ElementWords;
         int suffixLength = (int)count;
         int remaining = source.Length - suffixLength;
         var suffix = PrimitiveCopySpan(source, remaining, suffixLength);
@@ -211,7 +237,7 @@ public sealed partial class ExpandedVmHeap
             if (CopyPrimitiveArrayIdentitySpans(expectedTag, suffixLength, suffix, default, out result) is { } copyFault)
                 return copyFault;
             foreach (var (index, _) in PrimitiveNonzeroCopySlots(suffix))
-                Write(source.Handle, PrimitiveBackingHeaderWords + remaining + index, Zero);
+                Write(source.Handle, checked(PrimitiveBackingHeaderWords + remaining * width + index), Zero);
             Write(source.Handle, 1, FromInt64(remaining));
             return null;
         }
@@ -221,8 +247,8 @@ public sealed partial class ExpandedVmHeap
         if (drop.Action != ExpandedVmOwnershipAction.Write)
             throw new InvalidOperationException("Shared primitive backing became exclusive.");
 
-        int prefixWords = PrimitiveBackingHeaderWords + source.Capacity;
-        int suffixWords = PrimitiveBackingHeaderWords + suffixLength;
+        int prefixWords = source.ExtentWords;
+        int suffixWords = checked(PrimitiveBackingHeaderWords + suffixLength * width);
         if (!handles.TryPlanAllocations([prefixWords, suffixWords, IdentityWords], out var starts))
             return TernaryVmTrap.MemoryLimitExceeded;
 
@@ -253,15 +279,15 @@ public sealed partial class ExpandedVmHeap
 
         foreach (var (index, value) in PrimitiveNonzeroCopySlots(prefix))
         {
-            if (index < 0 || index >= prefixLength) return TernaryVmTrap.InvalidEncoding;
-            if (ValidatePrimitiveWord(expectedTag, value) is { } invalid) return invalid;
+            if (index < 0 || index >= checked(prefixLength * width)) return TernaryVmTrap.InvalidEncoding;
+            if (ValidateUnmanagedStorageWord(expectedTag, value) is { } invalid) return invalid;
             if (!Fits(starts[0] + PrimitiveBackingHeaderWords + index))
                 return TernaryVmTrap.MemoryLimitExceeded;
         }
         foreach (var (index, value) in PrimitiveNonzeroCopySlots(suffix))
         {
-            if (index < 0 || index >= suffixLength) return TernaryVmTrap.InvalidEncoding;
-            if (ValidatePrimitiveWord(expectedTag, value) is { } invalid) return invalid;
+            if (index < 0 || index >= checked(suffixLength * width)) return TernaryVmTrap.InvalidEncoding;
+            if (ValidateUnmanagedStorageWord(expectedTag, value) is { } invalid) return invalid;
             if (!Fits(starts[1] + PrimitiveBackingHeaderWords + index))
                 return TernaryVmTrap.MemoryLimitExceeded;
         }
@@ -278,11 +304,17 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
-    internal TernaryVmTrap? SlicePrimitiveArrayIdentity(TritNumber reference, long start, long count,
-        long expectedTag, out TritNumber result)
+    internal TernaryVmTrap? SlicePrimitiveArrayIdentity(TritNumber reference, long start, long count, long expectedTag, out TritNumber result) =>
+        SliceUnmanagedArrayIdentity(reference, start, count, expectedTag, false, out result);
+
+    internal TernaryVmTrap? SliceComplexArrayIdentity(TritNumber reference, long start, long count, long expectedTag, out TritNumber result) =>
+        SliceUnmanagedArrayIdentity(reference, start, count, expectedTag, true, out result);
+
+    private TernaryVmTrap? SliceUnmanagedArrayIdentity(TritNumber reference, long start, long count,
+        long expectedTag, bool complex, out TritNumber result)
     {
         result = Zero;
-        if (DescribePrimitiveIdentity(reference, expectedTag, out _, out var source) is { } fault)
+        if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out _, out var source) is { } fault)
             return fault;
         if (start < 0 || count < 0 || start > source.Length || count > source.Length - start)
             return TernaryVmTrap.IndexOutOfBounds;
@@ -291,16 +323,22 @@ public sealed partial class ExpandedVmHeap
         return CopyPrimitiveArrayIdentitySpans(expectedTag, length, span, default, out result);
     }
 
-    internal TernaryVmTrap? ConcatPrimitiveArrayIdentities(TritNumber left, TritNumber right,
-        long expectedTag, out TritNumber result)
+    internal TernaryVmTrap? ConcatPrimitiveArrayIdentities(TritNumber left, TritNumber right, long expectedTag, out TritNumber result) =>
+        ConcatUnmanagedArrayIdentities(left, right, expectedTag, false, out result);
+
+    internal TernaryVmTrap? ConcatComplexArrayIdentities(TritNumber left, TritNumber right, long expectedTag, out TritNumber result) =>
+        ConcatUnmanagedArrayIdentities(left, right, expectedTag, true, out result);
+
+    private TernaryVmTrap? ConcatUnmanagedArrayIdentities(TritNumber left, TritNumber right, long expectedTag,
+        bool complex, out TritNumber result)
     {
         result = Zero;
-        if (DescribePrimitiveIdentity(left, expectedTag, out _, out var first) is { } leftFault)
+        if (DescribeUnmanagedIdentity(left, expectedTag, complex, out _, out var first) is { } leftFault)
             return leftFault;
-        if (DescribePrimitiveIdentity(right, expectedTag, out _, out var second) is { } rightFault)
+        if (DescribeUnmanagedIdentity(right, expectedTag, complex, out _, out var second) is { } rightFault)
             return rightFault;
         long total = (long)first.Length + second.Length;
-        if (total > MaximumPrimitiveIdentityCapacity) return TernaryVmTrap.MemoryLimitExceeded;
+        if (total > MaximumIdentityCapacity(expectedTag)) return TernaryVmTrap.MemoryLimitExceeded;
 
         var firstSpan = PrimitiveCopySpan(first, 0, first.Length);
         var secondSpan = PrimitiveCopySpan(second, 0, second.Length, first.Length);

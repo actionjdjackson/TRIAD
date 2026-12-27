@@ -122,7 +122,7 @@ public static class TernaryVmInstructionCodec
     public static TernaryVmInstruction Decode(TritNumber word, int imageVersion = 1)
     {
         ArgumentNullException.ThrowIfNull(word);
-        if (imageVersion is not (1 or 2 or 3 or 4)) throw new ArgumentOutOfRangeException(nameof(imageVersion));
+        if (imageVersion is not (1 or 2 or 3 or 4 or 6)) throw new ArgumentOutOfRangeException(nameof(imageVersion));
         if (word.Width != InstructionWidth)
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "VM instruction words must contain exactly 27 trits.");
 
@@ -184,9 +184,19 @@ public static class TernaryVmInstructionCodec
         return FormattableString.Invariant($"{mnemonic} r{instruction.Destination}, r{instruction.SourceA}, {instruction.FieldStart}, {instruction.FieldWidth}");
     }
 
-    private static bool FloatBinary(TernaryVmFloatFunction function) =>
+    internal static bool FloatBinary(TernaryVmFloatFunction function) =>
         function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
-            TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;
+            TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare or
+            TernaryVmFloatFunction.ComplexAdd or TernaryVmFloatFunction.ComplexSubtract or
+            TernaryVmFloatFunction.ComplexMultiply or TernaryVmFloatFunction.ComplexDivide or TernaryVmFloatFunction.ComplexCompare;
+
+    internal static bool IsComplexFunction(TernaryVmFloatFunction function) =>
+        function is >= TernaryVmFloatFunction.ComplexAdd and <= TernaryVmFloatFunction.ComplexCompare;
+
+    internal static bool IsPairBase(int register) => register is 0 or 2 or 4 or 6;
+
+    internal static bool HasPairDestination(TernaryVmFloatFunction function) =>
+        IsComplexFunction(function) && function is not (TernaryVmFloatFunction.ComplexAbsSquared or TernaryVmFloatFunction.ComplexCompare);
 
     private static void ValidateFloat(TernaryVmInstruction i)
     {
@@ -196,7 +206,10 @@ public static class TernaryVmInstructionCodec
         {
             TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
             TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or
-            TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.ConvertFormat => 1,
+            TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.ConvertFormat or
+            TernaryVmFloatFunction.ComplexAdd or TernaryVmFloatFunction.ComplexSubtract or
+            TernaryVmFloatFunction.ComplexMultiply or TernaryVmFloatFunction.ComplexDivide or
+            TernaryVmFloatFunction.ComplexAbsSquared or TernaryVmFloatFunction.ComplexCompare => 1,
             TernaryVmFloatFunction.Compare => 7,
             TernaryVmFloatFunction.Classify => 5,
             _ => 0
@@ -205,6 +218,10 @@ public static class TernaryVmInstructionCodec
             !FloatBinary(i.FloatFunction) && i.SourceB != 0 ||
             i.FloatFunction == TernaryVmFloatFunction.Check && i.Destination != 0)
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid float mode or unused operand.");
+        if (IsComplexFunction(i.FloatFunction) &&
+            (!IsPairBase(i.SourceA) || FloatBinary(i.FloatFunction) && !IsPairBase(i.SourceB) ||
+             HasPairDestination(i.FloatFunction) && !IsPairBase(i.Destination)))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid aligned complex register pair.");
     }
 
     private static TernaryVmInstruction DecodeFloat(string digits, int imageVersion)
@@ -214,6 +231,8 @@ public static class TernaryVmInstructionCodec
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, "Unknown float function.");
         if (imageVersion < 4 && function == TernaryVmFloatFunction.ConvertFormat)
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, "Float format conversion requires version 4.");
+        if (imageVersion < 6 && IsComplexFunction(function))
+            throw new TernaryVmDecodeException(TernaryVmTrap.InvalidOpcode, "Complex FLOAT requires version 6.");
         int formatId = 0;
         if (imageVersion < 4) RequireZero(digits, 14, 13);
         else

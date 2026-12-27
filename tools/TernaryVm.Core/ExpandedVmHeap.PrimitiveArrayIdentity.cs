@@ -6,7 +6,14 @@ namespace Triad.TernaryVm;
 public sealed partial class ExpandedVmHeap
 {
     private const int PrimitiveBackingHeaderWords = ArrayHeaderWords + 1;
-    private readonly record struct PrimitiveBacking(ExpandedVmHandle Handle, int Length, int Capacity, long Tag);
+    private readonly record struct PrimitiveBacking(ExpandedVmHandle Handle, int Length, int Capacity, long Tag)
+    {
+        public int ElementWords => ProtectedComplexElementCodec.IsAbsoluteTag(Math.Abs(Tag)) ? 2 : 1;
+        public int ExtentWords => checked(PrimitiveBackingHeaderWords + Capacity * ElementWords);
+    }
+
+    private static int ElementWords(long tag) => ProtectedComplexElementCodec.IsAbsoluteTag(Math.Abs(tag)) ? 2 : 1;
+    private static int MaximumIdentityCapacity(long tag) => MaximumPrimitiveIdentityCapacity / ElementWords(tag);
 
     // Single-word values, including both registered F27 formats, reuse
     // the protected-array namespace and the same backing extent.
@@ -22,15 +29,21 @@ public sealed partial class ExpandedVmHeap
     private static bool IsSignedPrimitiveTag(long tag) =>
         tag != 0 && IsPrimitiveTag(tag < 0 ? -tag : tag);
 
-    private TernaryVmTrap? DescribePrimitiveBacking(TritNumber reference, out PrimitiveBacking descriptor)
+    private TernaryVmTrap? DescribePrimitiveBacking(TritNumber reference, out PrimitiveBacking descriptor, bool complex = false)
     {
         descriptor = default;
         if (!TryGetLiveHandle(reference, out var handle, out int words)) return TernaryVmTrap.MemoryBounds;
-        if (!IsIdentityBacking(handle, IdentityBackingKind.Primitive)) return TernaryVmTrap.BufferTypeMismatch;
+        if (!IsIdentityBacking(handle, complex ? IdentityBackingKind.Complex : IdentityBackingKind.Primitive))
+            return TernaryVmTrap.BufferTypeMismatch;
+        if (complex && !enableComplexArrayIdentities) return TernaryVmTrap.InvalidSystemCall;
         if (words < PrimitiveBackingHeaderWords || !ExpandedVmOwnershipWord.IsLiveCount(Read(handle, 0)))
             return TernaryVmTrap.InvalidEncoding;
         long length = ToInt64(Read(handle, 1)), capacity = ToInt64(Read(handle, 2)), tag = ToInt64(Read(handle, 3));
-        if (!IsSignedPrimitiveTag(tag) || capacity != words - PrimitiveBackingHeaderWords || length < 0 || length > capacity)
+        bool validTag = complex ? ProtectedComplexElementCodec.IsAbsoluteTag(Math.Abs(tag)) : IsSignedPrimitiveTag(tag);
+        int elementWords = complex ? 2 : 1;
+        // Check before multiplication/narrowing: all header values are 27-trit words.
+        if (!validTag || capacity < 0 || capacity > (words - PrimitiveBackingHeaderWords) / elementWords ||
+            words != PrimitiveBackingHeaderWords + capacity * elementWords || length < 0 || length > capacity)
             return TernaryVmTrap.InvalidEncoding;
         descriptor = new(handle, (int)length, (int)capacity, tag);
         return null;
@@ -45,14 +58,29 @@ public sealed partial class ExpandedVmHeap
         if (!TryGetLiveHandle(backing, out storage, out _)) return TernaryVmTrap.MemoryBounds;
         if (IsIdentityBacking(storage, IdentityBackingKind.Primitive))
             return DescribePrimitiveBacking(backing, out _);
+        if (IsIdentityBacking(storage, IdentityBackingKind.Complex))
+            return DescribePrimitiveBacking(backing, out _, complex: true);
         return DescribeManagedStringArray(backing, out _, backing: true);
+    }
+
+    internal TernaryVmTrap? ClassifyArrayIdentity(TritNumber reference, out IdentityBackingKind kind)
+    {
+        kind = default;
+        if (DescribeAnyIdentity(reference, out _, out var storage) is { } fault) return fault;
+        // DescribeAnyIdentity has already validated the trusted kind and descriptor.
+        kind = IsIdentityBacking(storage, IdentityBackingKind.Complex) ? IdentityBackingKind.Complex
+            : IsIdentityBacking(storage, IdentityBackingKind.Primitive) ? IdentityBackingKind.Primitive
+            : IdentityBackingKind.String;
+        return null;
     }
 
     internal TernaryVmTrap? IsPrimitiveArrayIdentity(TritNumber reference, out bool isPrimitive)
     {
         isPrimitive = false;
-        if (DescribeAnyIdentity(reference, out _, out var storage) is { } fault) return fault;
-        isPrimitive = IsIdentityBacking(storage, IdentityBackingKind.Primitive);
+        if (ClassifyArrayIdentity(reference, out var kind) is { } fault) return fault;
+        // This legacy two-kind query must never reinterpret a multiword identity.
+        if (kind == IdentityBackingKind.Complex) return TernaryVmTrap.BufferTypeMismatch;
+        isPrimitive = kind == IdentityBackingKind.Primitive;
         return null;
     }
 
@@ -62,10 +90,16 @@ public sealed partial class ExpandedVmHeap
         result = Zero;
         if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
         if (!IsPrimitiveTag(tag)) return TernaryVmTrap.BufferTypeMismatch;
+        return CreateUnmanagedArrayIdentity(length, capacity, tag, fixedCapacity, out result);
+    }
+
+    private TernaryVmTrap? CreateUnmanagedArrayIdentity(long length, long capacity, long tag, bool fixedCapacity, out TritNumber result)
+    {
+        result = Zero;
         if (length < 0 || capacity < length) return TernaryVmTrap.InvalidAllocationSize;
-        if (capacity > MaximumPrimitiveIdentityCapacity)
+        if (capacity > MaximumIdentityCapacity(tag))
             return TernaryVmTrap.MemoryLimitExceeded;
-        int words = PrimitiveBackingHeaderWords + (int)capacity;
+        int words = checked(PrimitiveBackingHeaderWords + (int)capacity * ElementWords(tag));
         if (!handles.TryPlanAllocations([words, IdentityWords], out var starts)) return TernaryVmTrap.MemoryLimitExceeded;
         var cold = new HashSet<int>();
         bool Fits(int address) => memory.Lookup(address).State == ExpandedVmPageState.Resident ||
@@ -90,15 +124,30 @@ public sealed partial class ExpandedVmHeap
     // Typed heap-only access. A caller cannot reinterpret a backing by passing
     // a different expected tag, including trit versus ti<1>.
     private TernaryVmTrap? DescribePrimitiveIdentity(TritNumber reference, long expectedTag,
-        out ExpandedVmHandle identity, out PrimitiveBacking descriptor)
+        out ExpandedVmHandle identity, out PrimitiveBacking descriptor, bool complex = false)
     {
         identity = default;
         descriptor = default;
         if (managedStrings is null) return TernaryVmTrap.InvalidSystemCall;
         if (reference.Width != WordWidth) return TernaryVmTrap.InvalidEncoding;
         if (DescribeIdentityLink(reference, out identity, out var backing) is { } fault) return fault;
-        if (DescribePrimitiveBacking(backing, out descriptor) is { } bad) return bad;
+        if (DescribePrimitiveBacking(backing, out descriptor, complex) is { } bad) return bad;
         return Math.Abs(descriptor.Tag) == expectedTag ? null : TernaryVmTrap.BufferTypeMismatch;
+    }
+
+    // Shared width-aware transaction engines still enter through the typed
+    // scalar or complex descriptor gate; no legacy caller can widen a tag.
+    private TernaryVmTrap? DescribeUnmanagedIdentity(TritNumber reference, long expectedTag,
+        bool complex, out ExpandedVmHandle identity, out PrimitiveBacking backing) =>
+        complex ? DescribeComplexIdentity(reference, expectedTag, out identity, out backing) :
+            DescribePrimitiveIdentity(reference, expectedTag, out identity, out backing);
+
+    private static TernaryVmTrap? ValidateUnmanagedStorageWord(long tag, TritNumber value)
+    {
+        if (!ProtectedComplexElementCodec.IsAbsoluteTag(tag)) return ValidatePrimitiveWord(tag, value);
+        try { ProtectedComplexElementCodec.ForSignedTag(tag).ValidateStorageComponent(value); }
+        catch (TernaryVmDecodeException exception) { return exception.Trap; }
+        return null;
     }
 
     // Validate protected storage, not the scalar input word. Float zeros
@@ -218,13 +267,14 @@ public sealed partial class ExpandedVmHeap
 
     private ExpandedVmHandle AllocatePrimitiveBacking(int start, int length, int capacity, long signedTag)
     {
-        if (!TryAllocate(PrimitiveBackingHeaderWords + capacity, out var storage) || handles.Resolve(storage, 0) != start)
+        if (!TryAllocate(checked(PrimitiveBackingHeaderWords + capacity * ElementWords(signedTag)), out var storage) ||
+            handles.Resolve(storage, 0) != start)
             throw new InvalidOperationException("Primitive backing allocation diverged from preflight.");
         Write(storage, 0, ExpandedVmOwnershipWord.Initial);
         if (length != 0) Write(storage, 1, FromInt64(length));
         if (capacity != 0) Write(storage, 2, FromInt64(capacity));
         Write(storage, 3, FromInt64(signedTag));
-        RegisterIdentityBacking(storage, IdentityBackingKind.Primitive);
+        RegisterIdentityBacking(storage, ElementWords(signedTag) == 2 ? IdentityBackingKind.Complex : IdentityBackingKind.Primitive);
         return storage;
     }
 

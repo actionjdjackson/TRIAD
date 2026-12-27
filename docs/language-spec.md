@@ -1,5 +1,7 @@
 # TRIAD: implemented frontend subset
 
+CX3 adds complex scalars, imaginary literals and limited local type inference. See [complex scalars](complex-cx3-cx4.md). [CX6E1](complex-cx6e1-source-tir.md) adds explicitly typed homogeneous complex arrays for interpreter and NativeAOT execution; [CX6E2](complex-cx6e2-compiler.md) connects those arrays to the opt-in expanded-v6 VM capability. See [CX6F](complex-cx6f-acceptance.md) for a consolidated feature and verification matrix.
+
 **Implementation status, not the language contract.** The supplied [v0.3 working draft](triad-v0.3-working-draft.txt) defines the intended language. See the [conformance audit](v0.3-conformance.md) for missing features and current semantic differences. Restrictions below describe the current compiler, not decisions to remove features from TRIAD.
 
 This document describes the implemented frontend and its scalar foundation in `src/TRIAD.Compiler`, not the entire proposed TRIAD language. The separate `TRIAD.Float` reference implementation and the floating-point design discussed in “TRIAD Syntax Design” remain intact. The supported source float subset is documented in [source floats](source-floats.md).
@@ -159,7 +161,7 @@ See [array operations and bounds](arrays.md).
 zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
 `push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,
 arguments, and array-valued function returns copy storage; `let` prevents content
-mutation. Explicit primitive-array copies use `:=`, `::=`, `.copy()` or `.deepCopy()`; both copy modes produce independent storage. For `[string]`, `:=` and `.copy()` share immutable children in a new array. The deep forms `::=` and `.deepCopy()` also clone each distinct nonempty child once. See [array copies](arrays.md#managed-string-array-copies-d7d-b2). The experimental [identity source profile](ternary-vm-v5-string-array-identity-compiler.md) is an opt-in exception for named string-array bindings only. `for item in array` visits an immutable snapshot in order. `print(value);`
+mutation. Explicit primitive-array copies use `:=`, `::=`, `.copy()` or `.deepCopy()`; both copy modes produce independent storage. For `[string]`, `:=` and `.copy()` share immutable children in a new array. The deep forms `::=` and `.deepCopy()` also clone each distinct nonempty child once. See [array copies](arrays.md#managed-string-array-copies-d7d-b2). The experimental [identity source profile](ternary-vm-v5-string-array-identity-compiler.md) is an opt-in exception for named supported primitive/string-array bindings; CX6E1–E2 include complex arrays on host targets and explicitly identity-enabled expanded-v6. `for item in array` visits an immutable snapshot in order. `print(value);`
 writes scalars or bracketed array contents (struct formatting is documented separately). `main` returns a supported non-aggregate value or void.
 The CLI prints a value result after explicit output; void completion has no final result line. See [arrays and output](arrays.md)
 for the full contract, argument evaluation, budget costs, and native support.

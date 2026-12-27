@@ -4,9 +4,9 @@
     <ProjectReference Include="../TRIAD.Float/TRIAD.Float.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Ir.cs;Memory.cs;Tritwise.cs;FloatExecution.cs;EnumRuntime.cs;RuntimeTraps.cs;TextLiterals.cs;TextOperations.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Ir.cs;Memory.cs;Tritwise.cs;FloatExecution.cs;ComplexExecution.cs;EnumRuntime.cs;RuntimeTraps.cs;TextLiterals.cs;TextOperations.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../TRIAD.Architecture/ExpandedMemoryGeometry.cs;../TRIAD.Architecture/AdaptiveArrayGrowth.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../TRIAD.Float/FloatingPointTypes.cs;../TRIAD.Float/FloatRounder.cs;../TRIAD.Float/FloatArithmetic.cs;../TRIAD.Float/FloatDisplay.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../TRIAD.Float/TernaryComplex.cs;../TRIAD.Float/FloatingPointTypes.cs;../TRIAD.Float/FloatRounder.cs;../TRIAD.Float/FloatArithmetic.cs;../TRIAD.Float/FloatDisplay.cs" LogicalName="Triad.NativeRuntime.%(Filename)%(Extension)" />
     <EmbeddedResource Include="EntryArgument.cs;EntryValueFactory.cs;../TRIAD.Float/DecimalRational.cs;../TRIAD.Float/FloatEntryConversion.cs;../TIR.Text/EntryArgumentText.cs" LogicalName="Triad.NativeEntryRuntime.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

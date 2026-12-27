@@ -88,10 +88,10 @@ public sealed class ExpandedVmCliTests
         foreach (string option in new[] { "--profile", "--packed-allocator", "--" })
             Expect(2, "Expanded v5", "run", image, option);
         Expect(0, "HALT result=2 steps=", "run", image);
-        File.WriteAllText(image, original.Replace("TRIADVM 5", "TRIADVM 6"));
+        File.WriteAllText(image, original.Replace("TRIADVM 5", "TRIADVM 7"));
         Assert.AreEqual(2, Invoke("run", image).Code);
         Expect(0, "--expanded-v5", "--help");
-        Expect(0, "--image-version 1|2|3|4|5", "--help");
+        Expect(0, "--image-version 1|2|3|4|5|6", "--help");
     });
     [TestMethod]
     public void IdentityProfileIsExplicitAtCompileAndRun() => InDirectory(dir =>
@@ -121,7 +121,7 @@ public sealed class ExpandedVmCliTests
         Assert.AreEqual(original, File.ReadAllText(image));
         File.WriteAllText(source, "func main() -> ti<12> { return 7; }");
         Expect(0, "Compiled", "compile", source, "-o", image);
-        Expect(2, "requires a v5 image", "run", image, flag);
+        Expect(2, "requires a v5 or v6 image", "run", image, flag);
         Expect(0, "HALT result=7 steps=", "run", image);
     });
 

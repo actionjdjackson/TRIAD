@@ -34,13 +34,13 @@ public sealed class TernaryVmImageVersionTests
     public void UnknownOrMalformedVersionsAreRejected()
     {
         var words = new TernaryVmAssembler().Assemble("HALT").Words;
-        foreach (int version in new[] {-1,0,6,int.MaxValue})
+        foreach (int version in new[] {-1,0,7,int.MaxValue})
         {
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>new TernaryVmImage(words,version:version));
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>new TernaryVmAssembler().Assemble("HALT",version));
         }
         string text = TernaryVmImageCodec.Serialize(new TernaryVmImage(words));
-        foreach (string header in new[] {"TRIADVM 0","TRIADVM 6","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
+        foreach (string header in new[] {"TRIADVM 0","TRIADVM 7","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
             Assert.ThrowsExactly<FormatException>(()=>TernaryVmImageCodec.Parse(text.Replace("TRIADVM 1",header)));
     }
 
@@ -89,9 +89,12 @@ public sealed class TernaryVmImageVersionTests
             Assert.AreEqual(0,TernaryVmCli.MainEntry(["assemble",input,"-o",output,"--image-version","5"]));
             original = File.ReadAllText(output);
             Assert.AreEqual(5,TernaryVmImageCodec.Parse(original).Version);
+            Assert.AreEqual(0,TernaryVmCli.MainEntry(["assemble",input,"-o",output,"--image-version","6"]));
+            original = File.ReadAllText(output);
+            Assert.AreEqual(6,TernaryVmImageCodec.Parse(original).Version);
             foreach (var args in new string[][] {
                 ["assemble",input,"-o",output,"--image-version"],
-                ["assemble",input,"-o",output,"--image-version","6"],
+                ["assemble",input,"-o",output,"--image-version","7"],
                 ["assemble",input,"-o",output,"--version","2"]
             })
             {

@@ -51,6 +51,7 @@ public static class OwnershipAnalysis
         TextCopyOp a => [a.Operand],
         TextSliceOp a => [a.Operand, a.Start, a.Count], TextFormatOp a => [a.Operand],
         TextCountOp a => [a.Operand], TextAtOp a => [a.Operand, a.Index],
+        ComplexOp a => a.Right is null ? [a.Left] : [a.Left, a.Right],
         FloatBinaryOp a => [a.Left, a.Right], FloatCompareOp a => [a.Left, a.Right],
         FloatClassOp a => [a.Operand], FloatConvertOp a => [a.Operand], PrintOp a => [a.Value],
         _ => ScalarRegisterAllocator.Uses(op)

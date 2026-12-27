@@ -35,7 +35,10 @@ public sealed class ExpandedVmImageTests
         var expanded = new TernaryVmAssembler().Assemble("HALT", 5);
         Assert.AreEqual(5, expanded.Version);
         CollectionAssert.AreEqual(words.ToArray(), expanded.Words.ToArray());
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TernaryVmAssembler().Assemble("HALT", 6));
+        var v6 = new TernaryVmAssembler().Assemble("HALT", 6);
+        Assert.AreEqual(6, v6.Version);
+        CollectionAssert.AreEqual(words.ToArray(), v6.Words.ToArray());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TernaryVmAssembler().Assemble("HALT", 7));
     }
 
     [TestMethod]

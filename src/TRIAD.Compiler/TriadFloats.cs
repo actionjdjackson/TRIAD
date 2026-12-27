@@ -18,6 +18,7 @@ public static partial class TriadCompiler
         private Rational DecimalLiteral(Token token)
         {
             string text=token.Text;
+            if (text.EndsWith('i')) throw Error(token, "An imaginary literal requires complex context.");
             int exponentIndex=text.IndexOfAny(['e','E']);
             int exponent=0;
             if(exponentIndex>=0)

@@ -12,7 +12,13 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     public static TirType Char { get; } = new("char",0);
     public static TirType String { get; } = new("string",0);
     public bool IsText => Kind is "char" or "string" && Width==0 && ExponentWidth==0 && ElementType is null;
-    public bool IsValue => IsScalar || IsFloat || IsText;
+    public static TirType Complex { get; } = new("complex", 0);
+    public static TirType ComplexP { get; } = new("complexp", 0);
+    public bool IsComplex => Kind is "complex" or "complexp" && Width == 0 &&
+        ElementType is null && ExponentWidth == 0;
+    public TirType Component => !IsComplex ? throw new InvalidOperationException("Expected complex type.")
+        : Kind == "complex" ? Tf(18, 9) : Tf(21, 6);
+    public bool IsValue => IsScalar || IsFloat || IsText || IsComplex;
     public static TirType Bool { get; } = new("bool", 1);
     public static TirType Trit { get; } = new("trit", 1);
     private static class IntegerDescriptors
@@ -29,7 +35,7 @@ public sealed record TirType(string Kind, int Width, TirType? ElementType = null
     public static TirType Ti(int width) => width is >= 1 and <= 256
         ? IntegerDescriptors.All[width - 1] : throw new ArgumentOutOfRangeException(nameof(width));
     public static TirType Buffer(TirType element) => element is not null && element.IsValue
-        ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be scalar value types.", nameof(element));
+        ? new("buf", 0, element) : throw new ArgumentException("Buffer elements must be non-buffer value types.", nameof(element));
     public static TirType Tf(int precision,int exponentWidth) => precision is >=2 and <=256 && exponentWidth is >=2 and <=9
         ? new("tf",precision,null,exponentWidth) : throw new ArgumentOutOfRangeException(nameof(precision),"TIR float formats require P=2..256 and E=2..9.");
     public bool IsFloat => Kind=="tf" && ElementType is null && Width is >=2 and <=256 && ExponentWidth is >=2 and <=9;
@@ -64,7 +70,7 @@ public readonly record struct TirValue
     public TirType Type { get; init; }
     private readonly BigInteger number;
     public static TirValue Void => new(TirType.Void,0);
-    public BigInteger Number => Type!=TirType.Void && Float is null && Text is null ? number : throw new InvalidOperationException("Use Float or Text for a non-integer result.");
+    public BigInteger Number => Type!=TirType.Void && Complex is null && Float is null && Text is null ? number : throw new InvalidOperationException("Use Float, Complex or Text for a non-integer result.");
     public string? Text { get; private init; }
     public TernaryFloat? Float { get; private init; }
     public TirValue(TirType type,BigInteger number){Type=type;this.number=number;Float=null;Text=null;}
@@ -74,6 +80,14 @@ public readonly record struct TirValue
         if (number < type.MinValue || number > type.MaxValue)
             throw new OverflowException($"Value {number} does not fit {type}.");
         return new(type, number);
+    }
+    public TernaryComplex? Complex { get; private init; }
+    public static TirValue FromComplex(TirType type, TernaryComplex value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (type is not { IsComplex: true } || type.Component.FloatFormat != value.Format)
+            throw new ArgumentException("Complex components must match the result format.");
+        return new(type, 0) { Complex = value };
     }
     public static TirValue FromFloat(TirType type,TernaryFloat value)
     {
@@ -90,15 +104,26 @@ public readonly record struct TirValue
     {
         if(Type==TirType.Void)return "";
         if(Text is not null)return Text;
+        if (Complex is { } z)
+        {
+            string real = FromFloat(Type.Component, z.Real).DisplayValue(exact);
+            string imag = FromFloat(Type.Component, z.Imaginary).DisplayValue(exact);
+            return imag.StartsWith('-') ? $"{real} - {imag[1..]}i" : $"{real} + {imag.TrimStart('+')}i";
+        }
         if(Float is null)return Type==TirType.Bool?(number.IsZero?"false":"true"):number.ToString(CultureInfo.InvariantCulture);
         if(!exact)return FloatDisplay.Decimal(Float);
         if(Float.Kind!=FloatKind.Finite)return Float.Kind switch {FloatKind.NaN=>"nan",FloatKind.PositiveInfinity=>"+inf",_=>"-inf"};
         var q=Float.ToExactRational().Normalize();
         return q.Denominator.IsOne?q.Numerator.ToString(CultureInfo.InvariantCulture):$"{q.Numerator.ToString(CultureInfo.InvariantCulture)}/{q.Denominator.ToString(CultureInfo.InvariantCulture)}";
     }
-    public bool Equals(TirValue other)=>Type==other.Type && number==other.number && Text==other.Text &&
+    // Host equality compares encodings, including NaN, for round trips.
+    private static bool SameComponent(TernaryFloat? a, TernaryFloat? b) =>
+        a?.Kind == b?.Kind && a?.Significand == b?.Significand && a?.Exponent == b?.Exponent;
+    public bool Equals(TirValue other)=>SameComponent(Complex?.Real, other.Complex?.Real) &&
+        SameComponent(Complex?.Imaginary, other.Complex?.Imaginary) && Type==other.Type && number==other.number && Text==other.Text &&
         (Float is null?other.Float is null:other.Float is not null && Float.Kind==other.Float.Kind && Float.Significand==other.Float.Significand && Float.Exponent==other.Float.Exponent && Float.Format==other.Float.Format);
-    public override int GetHashCode()=>HashCode.Combine(Type,number,Float?.Kind,Float?.Significand,Float?.Exponent,Float?.Format,Text);
+    public override int GetHashCode()=>HashCode.Combine(Type,number,Float?.Kind,Float?.Significand,Float?.Exponent,Float?.Format,Text,
+        HashCode.Combine(Complex?.Real.Significand, Complex?.Imaginary.Significand));
     public override string ToString()=>Type==TirType.Void?"void":$"{DisplayValue()} : {Type}";
 }
 
@@ -184,12 +209,41 @@ public sealed class ValidatedProgram
         EntryParameters = Array.AsReadOnly(program.Blocks[program.Entry].Parameters.ToArray());
     }
 
-    internal void RequireParameterlessEntry(string target)
+    internal bool UsesComplex
     {
+        get
+        {
+            static bool Contains(TirType type) => type.IsComplex || type.ElementType?.IsComplex == true;
+            return Contains(Program.ReturnType) || Program.Blocks.Values.Any(b =>
+                b.Parameters.Any(p => Contains(p.Type)) || b.Instructions.Any(i => i switch
+                {
+                    ComplexOp => true,
+                    AllocOp a => Contains(a.ResultType),
+                    CapacityAllocOp a => Contains(a.ResultType),
+                    LoadOp a => Contains(a.ResultType),
+                    PopOp a => Contains(a.ResultType),
+                    _ => false
+                }));
+        }
+    }
+
+    internal void RejectComplex(string target)
+    {
+        if (UsesComplex)
+            throw new NotSupportedException($"{target} does not support complex values. Use the TIR interpreter or NativeAOT.");
+    }
+
+    internal void RequireParameterlessEntry(string target, bool allowComplex = false)
+    {
+        if (!allowComplex) RejectComplex(target);
         if (EntryParameters.Count != 0)
             throw new NotSupportedException($"UnsupportedEntryTarget: {target} does not yet support runtime entry arguments.");
     }
 }
+
+public enum ComplexKind { Make, Add, Sub, Mul, Div, Eq, Ne, Real, Imag, Conj, Abs2, Neg }
+public sealed record ComplexOp(string Dest, TirType ResultType, ComplexKind Operation,
+    string Left, string? Right = null, TieMode Rounding = TieMode.EvenRank) : TirInstruction(Dest);
 
 public enum FloatBinaryKind { Add, Subtract, Multiply, Divide }
 public enum FloatPredicate { Equal, NotEqual, Less, LessEqual, Greater, GreaterEqual, Ordered, Unordered }

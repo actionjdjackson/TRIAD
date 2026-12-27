@@ -7,8 +7,8 @@ public sealed class TernaryVmAssembler
     public TernaryVmImage Assemble(string source, int? imageVersion = null)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (imageVersion is not (null or 1 or 2 or 3 or 4 or 5))
-            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2, 3, 4 and 5.");
+        if (imageVersion is not (null or 1 or 2 or 3 or 4 or 5 or 6))
+            throw new ArgumentOutOfRangeException(nameof(imageVersion), "Supported image versions are 1, 2, 3, 4, 5 and 6.");
         var labels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var parsedLines = new List<ParsedLine>();
         int address = 0;
@@ -39,6 +39,8 @@ public sealed class TernaryVmAssembler
                     continue;
 
                 var parsed = new ParsedLine(lineNumber, address, tokens[0].ToUpperInvariant(), tokens[1..]);
+                if (FloatFunction(parsed.Mnemonic) is { } function && TernaryVmInstructionCodec.IsComplexFunction(function) && imageVersion != 6)
+                    throw Error(lineNumber, "Complex FLOAT instructions require explicit image version 6.");
                 if (parsed.Mnemonic is "TEXTRACT" or "TINSERT")
                 {
                     usesField = true;
@@ -233,6 +235,10 @@ public sealed class TernaryVmAssembler
         "FCLASS" => TernaryVmFloatFunction.Classify, "ITOF" => TernaryVmFloatFunction.FromInteger,
         "FCVT" => TernaryVmFloatFunction.ConvertFormat,
         "FTOI" => TernaryVmFloatFunction.ToInteger, "FCHK" => TernaryVmFloatFunction.Check,
+        "CADD" => TernaryVmFloatFunction.ComplexAdd, "CSUB" => TernaryVmFloatFunction.ComplexSubtract,
+        "CMUL" => TernaryVmFloatFunction.ComplexMultiply, "CDIV" => TernaryVmFloatFunction.ComplexDivide,
+        "CNEG" => TernaryVmFloatFunction.ComplexNegate, "CCONJ" => TernaryVmFloatFunction.ComplexConjugate,
+        "CABS2" => TernaryVmFloatFunction.ComplexAbsSquared, "CCMP" => TernaryVmFloatFunction.ComplexCompare,
         _ => null
     };
 
@@ -246,16 +252,18 @@ public sealed class TernaryVmAssembler
     private static void EmitFloat(ParsedLine line, TernaryVmFloatFunction function, List<TritNumber> words)
     {
         var operands = line.Operands;
-        bool binary = function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
-            TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;
+        bool binary = TernaryVmInstructionCodec.FloatBinary(function);
         int count = function == TernaryVmFloatFunction.Check ? 1 : binary ? 4 :
-            function is TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.Classify or TernaryVmFloatFunction.ConvertFormat ? 3 : 2;
+            function is TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.Classify or TernaryVmFloatFunction.ConvertFormat or TernaryVmFloatFunction.ComplexAbsSquared ? 3 : 2;
         RequireCount(line, count);
         int mode = function switch
         {
             TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or TernaryVmFloatFunction.Multiply or
-            TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.ConvertFormat =>
+            TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.FromInteger or TernaryVmFloatFunction.ConvertFormat or
+            TernaryVmFloatFunction.ComplexAdd or TernaryVmFloatFunction.ComplexSubtract or
+            TernaryVmFloatFunction.ComplexMultiply or TernaryVmFloatFunction.ComplexDivide or TernaryVmFloatFunction.ComplexAbsSquared =>
                 NamedMode(line, operands[^1], "EvenRank", "TowardZero"),
+            TernaryVmFloatFunction.ComplexCompare => NamedMode(line, operands[^1], "equal", "notEqual"),
             TernaryVmFloatFunction.Compare =>
                 NamedMode(line, operands[^1], "equal", "notEqual", "less", "lessEqual", "greater", "greaterEqual", "ordered", "unordered"),
             TernaryVmFloatFunction.Classify =>
@@ -264,8 +272,13 @@ public sealed class TernaryVmAssembler
         };
         int destination = function == TernaryVmFloatFunction.Check ? 0 : ParseRegister(line, operands[0]);
         int source = ParseRegister(line, operands[function == TernaryVmFloatFunction.Check ? 0 : 1]);
+        int sourceB = binary ? ParseRegister(line, operands[2]) : 0;
+        if (TernaryVmInstructionCodec.IsComplexFunction(function) &&
+            (!TernaryVmInstructionCodec.IsPairBase(source) || binary && !TernaryVmInstructionCodec.IsPairBase(sourceB) ||
+             TernaryVmInstructionCodec.HasPairDestination(function) && !TernaryVmInstructionCodec.IsPairBase(destination)))
+            throw Error(line.LineNumber, "Complex register pair bases must be r0, r2, r4 or r6.");
         Add(new(TernaryVmOpcode.Float, destination, source,
-            binary ? ParseRegister(line, operands[2]) : 0, FloatFunction: function, Mode: mode,
+            sourceB, FloatFunction: function, Mode: mode,
             FloatFormatId: line.Mnemonic.EndsWith(".R", StringComparison.Ordinal) ? 1 : 0), words);
     }
 

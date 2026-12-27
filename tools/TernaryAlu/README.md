@@ -64,6 +64,21 @@ extrema, carry chains, zero divisors, and mixed signs. It also checks each
 derived Boolean comparison. No packed representation or hardware execution is
 validated by this tool.
 
+## Standalone complex arithmetic
+
+The library's `BalancedTernaryComplexAlu` accepts immutable pairs of
+canonical F27 components in either supported format. Multiplication,
+division and squared magnitude retain exact digit intermediates and round
+only the final components. The [CX5B1 contract](../../docs/complex-cx5b1-alu.md)
+defines metrics and verification; use
+
+```sh
+dotnet test tests/TernaryAlu.Tests -c Release --filter FullyQualifiedName~TernaryComplexAluTests
+```
+
+This API is not exposed through the integer CLI; neither VM dispatch nor the
+hybrid runner's complex operation routing has changed.
+
 ## Hybrid TIR execution
 
 The separate `tools/TernaryAlu.Runner` command runs source TRIAD or validated

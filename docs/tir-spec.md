@@ -1,5 +1,7 @@
 # TRIAD Intermediate Representation (TIR) — implemented contract
 
+CX4 adds first-class complex scalar values with one step per executed complex instruction. See [complex scalars](complex-cx3-cx4.md). [CX6E1](complex-cx6e1-source-tir.md) admits both complex formats as homogeneous buffer elements; each executed memory instruction still costs one TIR step. [CX6F](complex-cx6f-acceptance.md) records the end-to-end and exact-budget checks.
+
 **Scope:** Phase 4E documentation consolidation, December 2026. This is an index and summary of the implemented typed SSA representation, not a new language or instruction-set revision. The normative behavior is shared by the IR model, parser, validator, reference interpreter and the linked operation contracts. Target-specific lowerings have additional restrictions.
 
 ## Representation and validation boundary
@@ -137,7 +139,7 @@ deep-copy service. See [target support](targets.md#string-array-copies).
 ### Experimental typed-array snapshots and identity profile (D7E-4B2/D7E-4E4E)
 
 `mem.snapshot` accepts matching buffers of registered primitive scalar types
-and strings. The result is independent, with the same length, capacity and
+and strings, and in CX6E1 both complex formats. The result is independent, with the same length, capacity and
 fixed/growable policy. The operation borrows the source and consumes one TIR
 step. It is an eager shallow copy in the interpreter and NativeAOT; the
 identity-enabled expanded VM initially shares backing through a separate
@@ -151,7 +153,7 @@ See the [compiler contract](ternary-vm-v5-string-array-identity-compiler.md).
 C4J-D7C-2B-2C1 adds `mem.push.many %destination,%incoming,policy`
 (an effect borrowing matching supported buffers) and
 `%suffix: buf<T> = mem.pop.many %source,%count` (a fresh suffix buffer).
-Primitive scalar buffers and strings are supported; see the [bulk TIR
+Registered primitive scalar buffers, strings, and (CX6E1) the two complex buffer types are supported; see the [bulk TIR
 contract](ternary-vm-v5-managed-string-array-bulk-tir.md) for checked
 policies, host budgets, target flags and ownership. Neither changes default
 source lowering.

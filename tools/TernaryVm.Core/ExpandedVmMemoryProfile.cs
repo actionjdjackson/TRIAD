@@ -15,7 +15,7 @@ public static class ExpandedVmMemoryProfile
     public const int LogicalWords = ExpandedMemoryGeometry.LogicalWords;
 
     public const int ArrayHeaderWords = ExpandedMemoryGeometry.ArrayHeaderWords;
-    // Absolute protected-array element tags; 30–80 are reserved for float formats.
+    // Scalar protected tags; v6 HIA tags 32–33 are defined by ProtectedComplexElementCodec.
     public const int TritArrayTag = 28;
     public const int BoolArrayTag = 29;
     public const int CharArrayTag = 81;

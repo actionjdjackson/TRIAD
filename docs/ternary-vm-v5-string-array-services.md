@@ -125,7 +125,10 @@ heap unchanged. No source compiler integration or new flags.
 The existing HIA identity selectors 3680–3694 now also accept the 32
 registered primitive element tags: `ti<1..27>` = 1–27, `trit` = 28,
 `bool` = 29, `tf<18,9>` = 30, `tf<21,6>` = 31, and `char` = 81.
-Tags 32–80 remain reserved and string tag 82 retains its existing behavior.
+In v5, tags 32–80 remain reserved and string tag 82 retains its existing behavior.
+The separate [CX6D v6 identity-gated extension](complex-cx6d-guest.md)
+assigns tags 32–33 and a complex-only r6 convention; it does not change
+this v5 ABI.
 No selector, image format, identity/backing header, or string ownership
 rule changed.
 

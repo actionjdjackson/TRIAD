@@ -28,10 +28,19 @@ internal sealed class RuntimeBuffer
         Length = length;
         FixedCapacity = fixedCapacity;
         Cells = new TirValue[capacity];
-        ZeroValue=elementType.IsText?TirValue.FromText(elementType,elementType==TirType.Char?"\0":""):elementType.IsFloat
+        ZeroValue=elementType.IsComplex
+            ? ComplexZero(elementType)
+            : elementType.IsText?TirValue.FromText(elementType,elementType==TirType.Char?"\0":""):elementType.IsFloat
             ? TirValue.FromFloat(elementType,TernaryFloat.Finite(elementType.FloatFormat,0,elementType.FloatFormat.Emin))
             : TirValue.Create(elementType,0);
         Array.Fill(Cells,ZeroValue);
+    }
+
+    private static TirValue ComplexZero(TirType type)
+    {
+        var format = type.Component.FloatFormat;
+        var zero = TernaryFloat.Finite(format, 0, format.Emin);
+        return TirValue.FromComplex(type, new TernaryComplex(zero, zero));
     }
 
     internal void Grow(int capacity)
@@ -73,9 +82,9 @@ internal sealed class RuntimeBuffer
             throw new MemoryTrapException("IndexOutOfBounds", "Cannot pop an empty buffer.");
         var result = Cells[Length - 1];
         Length--;
-        // The popped immutable string is returned, not kept alive by an
-        // inactive host slot. Scalar buffer behavior remains unchanged.
-        if (ElementType == TirType.String)
+        // Drop references in inactive string or complex slots. Existing
+        // one-word scalar buffer behavior is unchanged.
+        if (ElementType == TirType.String || ElementType.IsComplex)
             Cells[Length] = ZeroValue;
         return result;
     }
@@ -131,8 +140,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
             return;
         }
 
-        int maximum = Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
-        if (buffer.ElementType == TirType.String) maximum--;
+        int maximum = MaximumGrowthCapacity(buffer.ElementType);
         int previous = -1;
         foreach (var candidate in Triad.Architecture.AdaptiveArrayGrowth.Candidates(buffer.Cells.Length))
         {
@@ -146,6 +154,15 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         }
         throw new MemoryTrapException("MemoryLimitExceeded", "No adaptive replacement fits.");
     }
+
+    // Host budgets count logical cells, not physical guest words. Growth
+    // candidate clamping still uses the corresponding protected geometry.
+    internal static int MaximumGrowthCapacity(TirType element) =>
+        element.IsComplex ? (Triad.Architecture.ExpandedMemoryGeometry.LogicalWords - 6) / 2
+            : Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity - (element == TirType.String ? 1 : 0);
+
+    internal void PushMany(RuntimeValue receiver, RuntimeValue source, int policy) =>
+        PushMany(receiver, source, policy, MaximumGrowthCapacity(receiver.Buffer!.ElementType));
 
     internal void PushMany(RuntimeValue receiver, RuntimeValue source, int policy, int maximum)
     {

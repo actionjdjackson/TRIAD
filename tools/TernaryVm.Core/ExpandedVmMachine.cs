@@ -1,3 +1,5 @@
+using IdentityKind = Triad.TernaryVm.ExpandedVmHeap.IdentityBackingKind;
+
 namespace Triad.TernaryVm;
 
 /// <summary>Bounds are word addresses. StackBase is exclusive. One guard page precedes StackLimit.</summary>
@@ -40,12 +42,13 @@ public sealed record ExpandedVmSnapshot(TernaryVmState State, int ProgramCounter
     IReadOnlyList<TritNumber> Registers, ExpandedVmLayout Layout, int ImageFrames,
     int StackFrames, int HeapFrames, int FreeFrames, int ReservedTableEntries)
 {
+    public int ImageVersion { get; init; } = 5;
     public ExpandedVmAccessFault? AccessFault { get; init; }
     public int StackPages { get; init; }
     public int HeapPages { get; init; }
 }
 
-/// <summary>Opt-in v5 fetch, control flow and raw word access. No CLI or legacy machine dispatch.</summary>
+/// <summary>Opt-in v5/v6 expanded memory execution; complex FLOAT requires v6.</summary>
 public sealed class ExpandedVmMachine
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
@@ -56,11 +59,15 @@ public sealed class ExpandedVmMachine
     private readonly bool enableStringArrays;
     private readonly bool enableStringArrayBulkMutation;
     private readonly bool enableStringArrayIdentities;
+    private readonly bool enableComplexArrayIdentities;
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
     private TernaryFloatAluMetrics floatMetrics;
     public TernaryFloatAluMetrics FloatMetrics => floatMetrics;
+    private TernaryComplexAluMetrics complexMetrics;
+    public TernaryComplexAluMetrics ComplexMetrics => complexMetrics;
+    public int ImageVersion { get; }
     public ExpandedVmLayout Layout { get; }
     public int ProgramCounter { get; private set; }
     public int StackPointer { get; private set; }
@@ -93,8 +100,10 @@ public sealed class ExpandedVmMachine
         if (enableStringArrayIdentities && !enableStringArrays)
             throw new ArgumentException("Array identities require expanded string arrays.", nameof(enableStringArrayIdentities));
         this.enableStringArrayIdentities = enableStringArrayIdentities;
-        if (image.Version != 5)
-            throw new ArgumentException("Expected a TRIADVM 5 image.", nameof(image));
+        if (image.Version is not (5 or 6))
+            throw new ArgumentException("Expected a TRIADVM 5 or 6 image.", nameof(image));
+        ImageVersion = image.Version;
+        enableComplexArrayIdentities = ImageVersion == 6 && enableStringArrayIdentities;
 
         Layout = new(image.Words.Count, stackLimit, stackBase);
         TernaryVmImageCodec.ValidateBranchTargets(image.Words, image.Version);
@@ -105,7 +114,7 @@ public sealed class ExpandedVmMachine
             if (i % Page == 0) memory.Map(i);
             memory.Write(i, image.Words[i]);
         }
-        Heap = new(memory, Layout, enableStringOwnership);
+        Heap = new(memory, Layout, enableStringOwnership, enableComplexArrayIdentities);
         if (profileGrowth)
         {
             Heap.GrowthMetrics = new();
@@ -122,6 +131,7 @@ public sealed class ExpandedVmMachine
         Heap.ResidentPages,
         memory.FreeFrames, memory.ReservedTableEntries)
         {
+            ImageVersion = ImageVersion,
             AccessFault = this.AccessFault,
             StackPages = memory.MappedPages - Layout.HeapStart / Page - Heap.MappedPages,
             HeapPages = Heap.MappedPages
@@ -161,7 +171,7 @@ public sealed class ExpandedVmMachine
         TernaryVmInstruction op;
         try
         {
-            op = TernaryVmInstructionCodec.Decode(memory.Read(ProgramCounter), imageVersion: 4);
+            op = TernaryVmInstructionCodec.Decode(memory.Read(ProgramCounter), imageVersion: ImageVersion == 5 ? 4 : ImageVersion);
         }
         catch (TernaryVmDecodeException ex)
         {
@@ -172,8 +182,11 @@ public sealed class ExpandedVmMachine
         switch (op.Opcode)
         {
             case TernaryVmOpcode.Float:
-                if (TernaryVmFloatExecution.Execute(op, registers, ref floatMetrics) is { } floatFault)
-                    Fail(floatFault);
+                var floatFault = TernaryVmInstructionCodec.IsComplexFunction(op.FloatFunction)
+                    ? TernaryVmComplexExecution.Execute(op, registers, ref complexMetrics)
+                    : TernaryVmFloatExecution.Execute(op, registers, ref floatMetrics);
+                if (floatFault.HasValue)
+                    Fail(floatFault.Value);
                 else ProgramCounter++;
                 return;
             case TernaryVmOpcode.Halt:
@@ -320,9 +333,9 @@ public sealed class ExpandedVmMachine
         }
 
         long selector = TernaryVmInteger.ToInt64(registers[5]);
-        bool TryIdentityKind(TritNumber reference, out bool primitive)
+        bool TryIdentityKind(TritNumber reference, out IdentityKind kind)
         {
-            if (Heap.IsPrimitiveArrayIdentity(reference, out primitive) is not { } fault) return true;
+            if (Heap.ClassifyArrayIdentity(reference, out kind) is not { } fault) return true;
             Fail(fault);
             return false;
         }
@@ -614,6 +627,18 @@ public sealed class ExpandedVmMachine
                     registers[0] = newStringArrayIdentity;
                     break;
                 }
+                if (enableComplexArrayIdentities && ProtectedComplexElementCodec.IsAbsoluteTag(absoluteTag))
+                {
+                    if (Heap.CreateComplexArrayIdentity(TernaryVmInteger.ToInt64(registers[0]),
+                        TernaryVmInteger.ToInt64(registers[2]), absoluteTag, signedTagIdentity < 0,
+                        out var newComplexArrayIdentity) is { } complexCreateFault)
+                    {
+                        Fail(complexCreateFault);
+                        return;
+                    }
+                    registers[0] = newComplexArrayIdentity;
+                    break;
+                }
                 if (!IsPrimitiveIdentityTag(absoluteTag))
                 {
                     Fail(TernaryVmTrap.BufferTypeMismatch);
@@ -631,9 +656,12 @@ public sealed class ExpandedVmMachine
             }
             case 3681 when enableStringArrayIdentities: // HIAINFO
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 int identityLength, identityCapacity;
-                TernaryVmTrap? infoFault = primitive
+                TernaryVmTrap? infoFault = kind == IdentityKind.Complex
+                    ? Heap.ComplexArrayIdentitySize(registers[0], TernaryVmInteger.ToInt64(registers[4]),
+                        out identityLength, out identityCapacity)
+                    : kind == IdentityKind.Primitive
                     ? Heap.PrimitiveArrayIdentitySize(registers[0], TernaryVmInteger.ToInt64(registers[4]),
                         out identityLength, out identityCapacity)
                     : Heap.ArrayIdentitySize(registers[0], out identityLength, out identityCapacity);
@@ -648,9 +676,13 @@ public sealed class ExpandedVmMachine
             }
             case 3682 when enableStringArrayIdentities: // HIALOAD (owning result)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber loadedIdentity;
-                TernaryVmTrap? loadFault = primitive
+                TritNumber imaginary = registers[6];
+                TernaryVmTrap? loadFault = kind == IdentityKind.Complex
+                    ? Heap.LoadComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                        TernaryVmInteger.ToInt64(registers[4]), out loadedIdentity, out imaginary)
+                    : kind == IdentityKind.Primitive
                     ? Heap.LoadPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
                         TernaryVmInteger.ToInt64(registers[4]), out loadedIdentity)
                     : Heap.LoadArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]), out loadedIdentity);
@@ -660,12 +692,16 @@ public sealed class ExpandedVmMachine
                     return;
                 }
                 registers[3] = loadedIdentity;
+                if (kind == IdentityKind.Complex) registers[6] = imaginary;
                 break;
             }
             case 3683 when enableStringArrayIdentities: // HIASTORE (retain, then replace)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
-                TernaryVmTrap? storeFault = primitive
+                if (!TryIdentityKind(registers[0], out var kind)) return;
+                TernaryVmTrap? storeFault = kind == IdentityKind.Complex
+                    ? Heap.StoreComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                        TernaryVmInteger.ToInt64(registers[4]), registers[3], registers[6])
+                    : kind == IdentityKind.Primitive
                     ? Heap.StorePrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
                         TernaryVmInteger.ToInt64(registers[4]), registers[3])
                     : Heap.StoreArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]), registers[3]);
@@ -678,8 +714,10 @@ public sealed class ExpandedVmMachine
             }
             case 3684 when enableStringArrayIdentities: // HIAAPPEND (spare capacity only)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
-                TernaryVmTrap? appendFault = primitive
+                if (!TryIdentityKind(registers[0], out var kind)) return;
+                TernaryVmTrap? appendFault = kind == IdentityKind.Complex
+                    ? Heap.AppendComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), registers[2], registers[6])
+                    : kind == IdentityKind.Primitive
                     ? Heap.AppendPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), registers[2])
                     : Heap.AppendArrayIdentity(registers[0], registers[2]);
                 if (appendFault is { } arrayAppendFaultIdentity)
@@ -691,9 +729,12 @@ public sealed class ExpandedVmMachine
             }
             case 3685 when enableStringArrayIdentities: // HIAPOP (transfer removed owner)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber poppedIdentity;
-                TernaryVmTrap? popFault = primitive
+                TritNumber imaginary = registers[6];
+                TernaryVmTrap? popFault = kind == IdentityKind.Complex
+                    ? Heap.PopComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out poppedIdentity, out imaginary)
+                    : kind == IdentityKind.Primitive
                     ? Heap.PopPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out poppedIdentity)
                     : Heap.PopArrayIdentity(registers[0], out poppedIdentity);
                 if (popFault is { } arrayPopFaultIdentity)
@@ -702,12 +743,12 @@ public sealed class ExpandedVmMachine
                     return;
                 }
                 registers[3] = poppedIdentity;
+                if (kind == IdentityKind.Complex) registers[6] = imaginary;
                 break;
             }
             case 3686 when enableStringArrayIdentities: // HIARESERVE
             {
-                bool primitive;
-                if (Heap.IsPrimitiveArrayIdentity(registers[0], out primitive) is { } identityKindFault)
+                if (Heap.ClassifyArrayIdentity(registers[0], out var kind) is { } identityKindFault)
                 {
                     if (GrowthMetrics is { } invalidManagedGrowthIdentity)
                     {
@@ -717,14 +758,17 @@ public sealed class ExpandedVmMachine
                     Fail(identityKindFault);
                     return;
                 }
-                if (!primitive && GrowthMetrics is { } managedGrowthIdentity) managedGrowthIdentity.Requests++;
-                TernaryVmTrap? reserveFault = primitive
+                if (kind == IdentityKind.String && GrowthMetrics is { } managedGrowthIdentity) managedGrowthIdentity.Requests++;
+                TernaryVmTrap? reserveFault = kind == IdentityKind.Complex
+                    ? Heap.ReserveComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                        TernaryVmInteger.ToInt64(registers[4]))
+                    : kind == IdentityKind.Primitive
                     ? Heap.ReservePrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
                         TernaryVmInteger.ToInt64(registers[4]))
                     : Heap.ReserveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]));
                 if (reserveFault is { } arrayReserveFaultIdentity)
                 {
-                    if (!primitive && GrowthMetrics is { } failedManagedGrowthIdentity)
+                    if (kind == IdentityKind.String && GrowthMetrics is { } failedManagedGrowthIdentity)
                         failedManagedGrowthIdentity.Failures++;
                     Fail(arrayReserveFaultIdentity);
                     return;
@@ -733,8 +777,10 @@ public sealed class ExpandedVmMachine
             }
             case 3687 when enableStringArrayIdentities && enableAdaptivePush: // HIAPUSHADAPT
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
-                TernaryVmTrap? identityAdaptiveFault = primitive
+                if (!TryIdentityKind(registers[0], out var kind)) return;
+                TernaryVmTrap? identityAdaptiveFault = kind == IdentityKind.Complex
+                    ? Heap.PushAdaptiveComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), registers[2], registers[6])
+                    : kind == IdentityKind.Primitive
                     ? Heap.PushAdaptivePrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), registers[2])
                     : Heap.PushArrayIdentity(registers[0], registers[2]);
                 if (identityAdaptiveFault is { } arrayAdaptiveFaultIdentity)
@@ -746,9 +792,11 @@ public sealed class ExpandedVmMachine
             }
             case 3688 when enableStringArrayIdentities: // HIACOPY (owning result)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber copiedIdentity;
-                TernaryVmTrap? primitiveCopyFault = primitive
+                TernaryVmTrap? primitiveCopyFault = kind == IdentityKind.Complex
+                    ? Heap.CopyComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out copiedIdentity)
+                    : kind == IdentityKind.Primitive
                     ? Heap.CopyPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out copiedIdentity)
                     : Heap.CopyArrayIdentity(registers[0], false, out copiedIdentity);
                 if (primitiveCopyFault is { } arrayCopyFaultIdentity)
@@ -761,9 +809,11 @@ public sealed class ExpandedVmMachine
             }
             case 3689 when enableStringArrayIdentities: // HIADEEPCOPY (owning result)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber copiedIdentity;
-                TernaryVmTrap? deepCopyFault = primitive
+                TernaryVmTrap? deepCopyFault = kind == IdentityKind.Complex
+                    ? Heap.CopyComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out copiedIdentity)
+                    : kind == IdentityKind.Primitive
                     ? Heap.CopyPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out copiedIdentity)
                     : Heap.CopyArrayIdentity(registers[0], true, out copiedIdentity);
                 if (deepCopyFault is { } deepArrayCopyFaultIdentity)
@@ -784,8 +834,11 @@ public sealed class ExpandedVmMachine
                     Fail(TernaryVmTrap.InvalidSystemCall);
                     return;
                 }
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
-                TernaryVmTrap? primitiveBulkPushFault = primitive
+                if (!TryIdentityKind(registers[0], out var kind)) return;
+                TernaryVmTrap? primitiveBulkPushFault = kind == IdentityKind.Complex
+                    ? Heap.PushManyComplexArrayIdentity(registers[0], registers[2],
+                        TernaryVmInteger.ToInt64(registers[4]), bulkPolicyIdentity)
+                    : kind == IdentityKind.Primitive
                     ? Heap.PushManyPrimitiveArrayIdentity(registers[0], registers[2],
                         TernaryVmInteger.ToInt64(registers[4]), bulkPolicyIdentity)
                     : Heap.PushManyArrayIdentity(registers[0], registers[2], bulkPolicyIdentity);
@@ -798,9 +851,12 @@ public sealed class ExpandedVmMachine
             }
             case 3692 when enableStringArrayIdentities && enableStringArrayBulkMutation: // HIAPOPMANY (owning suffix)
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber primitiveBulkSuffix;
-                TernaryVmTrap? bulkPopIdentityFault = primitive
+                TernaryVmTrap? bulkPopIdentityFault = kind == IdentityKind.Complex
+                    ? Heap.PopManyComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                        TernaryVmInteger.ToInt64(registers[4]), out primitiveBulkSuffix)
+                    : kind == IdentityKind.Primitive
                     ? Heap.PopManyPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
                         TernaryVmInteger.ToInt64(registers[4]), out primitiveBulkSuffix)
                     : Heap.PopManyArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]), out primitiveBulkSuffix);
@@ -814,9 +870,11 @@ public sealed class ExpandedVmMachine
             }
             case 3690 when enableStringArrayIdentities: // HIASNAPSHOT
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber snapshot;
-                TernaryVmTrap? snapshotIdentityFault = primitive
+                TernaryVmTrap? snapshotIdentityFault = kind == IdentityKind.Complex
+                    ? Heap.SnapshotComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out snapshot)
+                    : kind == IdentityKind.Primitive
                     ? Heap.SnapshotPrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[4]), out snapshot)
                     : Heap.SnapshotArrayIdentity(registers[0], out snapshot);
                 if (snapshotIdentityFault is { } snapshotFault)
@@ -829,9 +887,12 @@ public sealed class ExpandedVmMachine
             }
             case 3693 when enableStringArrayIdentities: // HIASLICE
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber slice;
-                TernaryVmTrap? sliceIdentityFault = primitive
+                TernaryVmTrap? sliceIdentityFault = kind == IdentityKind.Complex
+                    ? Heap.SliceComplexArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
+                        TernaryVmInteger.ToInt64(registers[3]), TernaryVmInteger.ToInt64(registers[4]), out slice)
+                    : kind == IdentityKind.Primitive
                     ? Heap.SlicePrimitiveArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
                         TernaryVmInteger.ToInt64(registers[3]), TernaryVmInteger.ToInt64(registers[4]), out slice)
                     : Heap.SliceArrayIdentity(registers[0], TernaryVmInteger.ToInt64(registers[2]),
@@ -846,9 +907,12 @@ public sealed class ExpandedVmMachine
             }
             case 3694 when enableStringArrayIdentities: // HIACAT
             {
-                if (!TryIdentityKind(registers[0], out bool primitive)) return;
+                if (!TryIdentityKind(registers[0], out var kind)) return;
                 TritNumber concatenated;
-                TernaryVmTrap? concatIdentityFault = primitive
+                TernaryVmTrap? concatIdentityFault = kind == IdentityKind.Complex
+                    ? Heap.ConcatComplexArrayIdentities(registers[0], registers[2],
+                        TernaryVmInteger.ToInt64(registers[4]), out concatenated)
+                    : kind == IdentityKind.Primitive
                     ? Heap.ConcatPrimitiveArrayIdentities(registers[0], registers[2],
                         TernaryVmInteger.ToInt64(registers[4]), out concatenated)
                     : Heap.ConcatArrayIdentities(registers[0], registers[2], out concatenated);

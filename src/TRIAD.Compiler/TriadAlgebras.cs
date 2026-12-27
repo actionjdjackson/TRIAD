@@ -231,7 +231,7 @@ public static partial class TriadCompiler
         }
         private static bool Builtin(OperatorKey key)=>key.Arity==1
             ? key.Type==TirType.Trit&&key.Symbol=="!"
-            : (key.Type.IsFloat&&key.Symbol is "+" or "-" or "*" or "/") || (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
+            : ((key.Type.IsFloat||key.Type.IsComplex)&&key.Symbol is "+" or "-" or "*" or "/") || (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
         private (bool Found,Function? Function) Find(string? name,OperatorKey key)
         {
             while(name is not null)

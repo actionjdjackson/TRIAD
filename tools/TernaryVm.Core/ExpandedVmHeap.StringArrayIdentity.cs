@@ -44,7 +44,7 @@ public sealed partial class ExpandedVmHeap
         if (plan.Action == ExpandedVmOwnershipAction.Write) Write(id, 0, plan.Word!);
         if (plan.Action == ExpandedVmOwnershipAction.Reclaim)
         {
-            if (IsIdentityBacking(storage, IdentityBackingKind.Primitive))
+            if (IsUnmanagedIdentityBacking(storage))
             {
                 if (ReleasePrimitiveBacking(storage) is { } failure) return failure;
             }

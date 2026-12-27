@@ -75,6 +75,8 @@ public static class TirParser
         }
         private TirType ScalarType()
         {
+            if (Match("complex"))return TirType.Complex;
+            if (Match("complexp"))return TirType.ComplexP;
             if (Match("char"))return TirType.Char;
             if (Match("string"))return TirType.String;
             if (Match("bool")) return TirType.Bool;
@@ -225,6 +227,32 @@ public static class TirParser
                     return new TextConstOp(dest,TirValue.FromText(type,value));
                 }
                 catch(Exception e) when(e is FormatException or ArgumentException){throw new TirParseException(literal.Location,e.Message);}
+            }
+            if (op.Text.StartsWith("cx.", StringComparison.Ordinal))
+            {
+                var kind = op.Text switch
+                {
+                    "cx.make" => ComplexKind.Make, "cx.add" => ComplexKind.Add,
+                    "cx.sub" => ComplexKind.Sub, "cx.mul" => ComplexKind.Mul,
+                    "cx.div" => ComplexKind.Div, "cx.eq" => ComplexKind.Eq,
+                    "cx.ne" => ComplexKind.Ne, "cx.real" => ComplexKind.Real,
+                    "cx.imag" => ComplexKind.Imag, "cx.conj" => ComplexKind.Conj,
+                    "cx.abs2" => ComplexKind.Abs2, "cx.neg" => ComplexKind.Neg,
+                    _ => throw new TirParseException(op.Location, "Unknown complex operation.")
+                };
+                var first = ValueName();
+                string? second = null;
+                if (kind is not (ComplexKind.Real or ComplexKind.Imag or ComplexKind.Conj
+                    or ComplexKind.Abs2 or ComplexKind.Neg))
+                {
+                    Expect(","); second = ValueName();
+                }
+                var rounding = TieMode.EvenRank;
+                if (kind is ComplexKind.Add or ComplexKind.Sub or ComplexKind.Mul or ComplexKind.Div or ComplexKind.Abs2)
+                {
+                    Expect(","); rounding = Rounding();
+                }
+                return new ComplexOp(dest, type, kind, first, second, rounding);
             }
             if(op.Text=="fconst")
             {

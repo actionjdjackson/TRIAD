@@ -13,6 +13,8 @@ public static class TernaryVmImageCodec
         output.Append("entry ").AppendLine(image.EntryPoint.ToString(CultureInfo.InvariantCulture));
         if (image.ResultFormat == TernaryVmResultFormat.F27) output.AppendLine("result tf<21,6>");
         if (image.ResultFormat == TernaryVmResultFormat.F27Range) output.AppendLine("result tf<18,9>");
+        if (image.ResultFormat == TernaryVmResultFormat.Complex) output.AppendLine("result complex");
+        if (image.ResultFormat == TernaryVmResultFormat.ComplexP) output.AppendLine("result complexp");
         output.Append("words ").AppendLine(image.Words.Count.ToString(CultureInfo.InvariantCulture));
         foreach (TritNumber word in image.Words)
             output.AppendLine(word.ToString());
@@ -30,7 +32,8 @@ public static class TernaryVmImageCodec
             "TRIADVM 3" => 3,
             "TRIADVM 4" => 4,
             "TRIADVM 5" => 5,
-            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3' 'TRIADVM 4' or 'TRIADVM 5'.")
+            "TRIADVM 6" => 6,
+            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3', 'TRIADVM 4', 'TRIADVM 5' or 'TRIADVM 6'.")
         };
 
         string? entryLine = reader.ReadLine();
@@ -46,6 +49,8 @@ public static class TernaryVmImageCodec
             {
                 "result tf<21,6>" when version >= 2 => TernaryVmResultFormat.F27,
                 "result tf<18,9>" when version >= 4 => TernaryVmResultFormat.F27Range,
+                "result complex" when version == 6 => TernaryVmResultFormat.Complex,
+                "result complexp" when version == 6 => TernaryVmResultFormat.ComplexP,
                 _ => throw new FormatException("Unsupported float result metadata for this image version.")
             };
             wordsLine = reader.ReadLine();

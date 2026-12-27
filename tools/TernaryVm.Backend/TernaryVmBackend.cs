@@ -18,12 +18,12 @@ public static class TernaryVmBackend
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
     // Deliberately not a general interval analysis or a general wide arithmetic
-    // feature. Only string-array length minus a provably word-safe count is
-    // admitted. Work from the complete validated SSA definition map, not block
+    // feature. Only an admitted managed array length minus a provably
+    // word-safe count is admitted (string in v5, also complex in v6). Work from the complete validated SSA definition map, not block
     // enumeration order, and never infer a range from a mutable buffer's length
     // at some earlier program point.
     private static void ValidateManagedLengthSubtractions(TirProgram program,
-        IReadOnlyDictionary<string, TirType> types)
+        IReadOnlyDictionary<string, TirType> types, bool complexIdentities)
     {
         var instructions = program.Blocks.Values.SelectMany(block => block.Instructions).ToArray();
         var subtractions = instructions.OfType<SubOp>().Where(op => op.ResultType == TirType.Ti(40)).ToArray();
@@ -72,8 +72,12 @@ public static class TernaryVmBackend
         foreach (var subtraction in subtractions)
         {
             if (!definitions.TryGetValue(subtraction.Left, out var definition) ||
-                definition is not LengthOp length || types[length.Buffer].ElementType != TirType.String)
-                throw new NotSupportedException("Expanded v5 wide subtraction requires a managed string-array length.");
+                definition is not LengthOp length ||
+                (types[length.Buffer].ElementType != TirType.String &&
+                    !(complexIdentities && types[length.Buffer].ElementType!.IsComplex)))
+                throw new NotSupportedException(complexIdentities
+                    ? "Expanded v6 wide subtraction requires a managed string- or complex-array length."
+                    : "Expanded v5 wide subtraction requires a managed string-array length.");
             var (minimum, maximum) = CountRange(subtraction.Right);
             // For every length in [0, LogicalWords] and every possible
             // successful count, their difference must fit the signed word.
@@ -84,26 +88,37 @@ public static class TernaryVmBackend
         }
     }
 
-    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false) =>
-        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities);
+    public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
+        Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        if (!expandedV5 && validated.Program.Blocks.Values.SelectMany(b => b.Instructions).Any(op => op is BufferSnapshotOp))
+        if (expandedV5 && expandedV6)
+            throw new ArgumentException("Choose one expanded VM image profile.");
+        // V6's heap compiler is intentionally limited to the established
+        // identity profile. The separate raw-array static release pass must
+        // not release identity handles through the raw heap ABI.
+        if (expandedV6 && (expandedStaticReclamation || !enableStringArrayIdentities &&
+            (enableAdaptivePush || enableStringServices || enableStringOwnership ||
+             expandedStringLastUse || enableStringArrays || enableStringArrayBulkMutation)))
+            throw new NotSupportedException("Expanded v6 heap compilation requires array identities; raw static reclamation is unsupported.");
+        bool expanded = expandedV5 || expandedV6;
+        string expandedProfile = expandedV6 ? "Expanded v6" : "Expanded v5";
+        if (!expanded && validated.Program.Blocks.Values.SelectMany(b => b.Instructions).Any(op => op is BufferSnapshotOp))
             throw new NotSupportedException("mem.snapshot requires expanded v5.");
         if (enableStringArrayIdentities && !enableStringArrays)
             throw new ArgumentException("Array identities require expanded string arrays.");
-        if (!expandedV5 || !enableAdaptivePush) TirValidator.RejectAdaptivePush(validated);
-        if (!expandedV5 || !enableStringArrayBulkMutation) TirValidator.RejectBulkMutation(validated);
+        if (!expanded || !enableAdaptivePush) TirValidator.RejectAdaptivePush(validated);
+        if (!expanded || !enableStringArrayBulkMutation) TirValidator.RejectBulkMutation(validated);
         if (enableStringArrayBulkMutation && !enableStringArrays)
             throw new ArgumentException("Expanded bulk mutation requires string arrays.");
         if (enableStringArrayBulkMutation && !enableAdaptivePush &&
             validated.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<PushManyOp>().Any(op => op.Policy == -1))
             throw new NotSupportedException("Adaptive mem.push.many requires expanded adaptive push.");
-        if (enableAdaptivePush && !expandedV5)
+        if (enableAdaptivePush && !expanded)
             throw new ArgumentException("Adaptive push requires expanded v5.");
-        if (enableStringServices && !expandedV5)
+        if (enableStringServices && !expanded)
             throw new ArgumentException("Expanded string services require expanded v5.");
         if (enableStringOwnership && !enableStringServices)
             throw new ArgumentException("Expanded string ownership requires expanded string services.");
@@ -111,11 +126,12 @@ public static class TernaryVmBackend
             throw new ArgumentException("Expanded string arrays require expanded string ownership.");
         if (expandedStringLastUse && !enableStringOwnership)
             throw new ArgumentException("Expanded string last-use reclamation requires string ownership.");
-        if (expandedStaticReclamation && !expandedV5)
+        if (expandedStaticReclamation && !expanded)
             throw new ArgumentException("Static protected reclamation requires expanded v5.");
         if (monitorEntry && typedEntry) throw new ArgumentException("Choose one VM entry profile.");
         if (typedEntry)
         {
+            validated.RejectComplex("TernaryVM");
             static bool NumericWord(TirType type) => type.IsScalar && type.Width <= 27 ||
                 type.IsFloat && SupportedFloat(type.FloatFormat);
             if (validated.EntryParameters.Any(p => !(NumericWord(p.Type) || p.Type.IsText ||
@@ -124,33 +140,40 @@ public static class TernaryVmBackend
                 throw new NotSupportedException("UnsupportedEntryTarget: typed entry supports numeric, Boolean, trit and char arrays; string arrays require --compact-buffer.");
         }
         else if (monitorEntry) RegisterEntryAbi.Validate(validated, "TernaryVM monitor");
-        else validated.RequireParameterlessEntry("TernaryVM");
+        else validated.RequireParameterlessEntry("TernaryVM", allowComplex: expandedV6);
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
             throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program = validated.Program;
         static bool IsStringArray(TirType t) => t.Kind == "buf" && t.ElementType == TirType.String;
         bool IsIdentityArray(TirType t) => enableStringArrayIdentities && t.Kind == "buf";
         bool IsExpandedArrayOperation(TirType t) => enableStringArrays && (IsStringArray(t) || IsIdentityArray(t));
-        if (expandedV5)
+        if (expanded)
         {
             if (managedMemory || ownershipSlots || lastUseReclamation || optimizeOwnership || moveOwnership ||
                 optimizeEdges || reuseScalarSlots || reuseReferenceSlots || compactReferences || compactStaging ||
                 compactText || compactBuffer || monitorEntry || typedEntry)
-                throw new NotSupportedException("Expanded v5 scalar target does not support legacy backend profiles.");
+                throw new NotSupportedException($"{expandedProfile} scalar target does not support legacy backend profiles.");
             static bool IntegerScalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
             static bool Scalar(TirType t) => IntegerScalar(t) || t.IsFloat && SupportedFloat(t.FloatFormat) || t == TirType.Char;
-            bool Buffer(TirType t) => t.Kind == "buf" &&
-                (Scalar(t.ElementType!) || enableStringArrays && IsStringArray(t));
-            bool Value(TirType t) => Scalar(t) || enableStringServices && t == TirType.String;
-            if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType))
-                throw new NotSupportedException("Expanded v5 requires a scalar return type.");
+            bool Buffer(TirType t) => (!expandedV6 || enableStringArrayIdentities) && t.Kind == "buf" &&
+                (Scalar(t.ElementType!) || enableStringArrays && IsStringArray(t) ||
+                    expandedV6 && enableStringArrayIdentities && t.ElementType!.IsComplex);
+            bool Pair(TirType t) => expandedV6 && t.IsComplex;
+            bool Value(TirType t) => Scalar(t) || Pair(t) || enableStringServices && t == TirType.String;
+            if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType) && !Pair(program.ReturnType))
+                throw new NotSupportedException($"{expandedProfile} requires a scalar return type.");
             foreach (var block in program.Blocks.Values)
             {
                 if (block.Parameters.Any(p => !Value(p.Type) && !Buffer(p.Type)))
-                    throw new NotSupportedException("Expanded v5 requires scalar or supported buffer block parameters.");
+                    throw new NotSupportedException($"{expandedProfile} requires scalar or supported buffer block parameters.");
                 foreach (var op in block.Instructions)
                 {
-                    if (op is StoreOp or PushInPlaceOp or ReserveOp or PushAdaptiveOp or PushManyOp) continue; // validated buffer operands
+                    if (op is StoreOp or PushInPlaceOp or ReserveOp or PushAdaptiveOp or PushManyOp)
+                    {
+                        if (expandedV6 && !enableStringArrayIdentities)
+                            throw new NotSupportedException("Expanded v6 buffer operations require array identities.");
+                        continue;
+                    } // validated buffer operands
                     TirType type = op switch
                     {
                         ConstOp a => a.Value.Type,
@@ -164,6 +187,7 @@ public static class TernaryVmBackend
                         FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                         FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
                         FloatCompareOp or FloatClassOp => TirType.Bool,
+                        ComplexOp a when expandedV6 => a.ResultType,
                         AddOp a => a.ResultType, SubOp a => a.ResultType,
                         MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                         NegOp a => a.ResultType, ConvertOp a => a.ResultType,
@@ -176,7 +200,7 @@ public static class TernaryVmBackend
                         BufferDeepCopyOp a when enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
                         BufferConcatOp a when IsExpandedArrayOperation(a.ResultType) => a.ResultType,
                         BufferSliceOp a when IsExpandedArrayOperation(a.ResultType) => a.ResultType,
-                        _ => throw new NotSupportedException($"Expanded v5 does not support {op.GetType().Name}.")
+                        _ => throw new NotSupportedException($"{expandedProfile} does not support {op.GetType().Name}.")
                     };
                     // A managed length subtraction is only provisionally admitted here.
                     // Its exact word range is checked after collecting all SSA types.
@@ -188,7 +212,7 @@ public static class TernaryVmBackend
                             (IsIdentityArray(type) || enableStringArrays && IsStringArray(type)) ||
                         op is (BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) && IsExpandedArrayOperation(type);
                     if (!Value(type) && !boundedWide && !bufferResult)
-                        throw new NotSupportedException($"Expanded v5 does not support {type}.");
+                        throw new NotSupportedException($"{expandedProfile} does not support {type}.");
                 }
             }
         }
@@ -198,7 +222,8 @@ public static class TernaryVmBackend
             if (!type.IsScalar || type.Width > 27)
                 throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>/tf<18,9>, not {type}.");
         }
-        if (program.ReturnType != TirType.Void && !((typedEntry || expandedV5) && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
+        if (program.ReturnType != TirType.Void && !(expandedV6 && program.ReturnType.IsComplex) &&
+            !((typedEntry || expanded) && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
         bool usesRangeFloat = RangeFloat(program.ReturnType);
         bool usesBuffers = false;
@@ -206,22 +231,28 @@ public static class TernaryVmBackend
         var literals = new List<TextConstOp>();
         var types = new Dictionary<string, TirType>(StringComparer.Ordinal);
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
+        int nextHome = 0;
+        static int ValueWords(TirType type) => type.IsComplex ? 2 : 1;
         void Define(string name, TirType type, bool boundedWide = false)
         {
+            if (expandedV6 && !enableStringArrayIdentities && (type.Kind == "buf" || type == TirType.String))
+                throw new NotSupportedException("Expanded v6 heap compilation requires array identities.");
             if (type.Kind == "buf")
             {
-                if (!((typedEntry || expandedV5) && type.ElementType == TirType.Char ||
+                if (!((typedEntry || expanded) && type.ElementType == TirType.Char ||
                     typedEntry && compactBuffer && type.ElementType == TirType.String ||
-                    expandedV5 && enableStringArrays && IsStringArray(type)))
+                    expanded && enableStringArrays && IsStringArray(type) ||
+                    expandedV6 && enableStringArrayIdentities && type.ElementType!.IsComplex))
                     CheckType(type.ElementType!);
                 usesBuffers = true;
             }
             else if (type.IsText) usesStrings = true;
-            else if (!boundedWide) CheckType(type);
+            else if (!boundedWide && !(expandedV6 && type.IsComplex)) CheckType(type);
             usesFloat |= type.IsFloat || type.ElementType?.IsFloat == true;
             usesRangeFloat |= RangeFloat(type) || (type.ElementType is { } element && RangeFloat(element));
             types.Add(name, type);
-            slots.Add(name, slots.Count);
+            slots.Add(name, nextHome);
+            nextHome = checked(nextHome + ValueWords(type));
         }
         foreach (var block in program.Blocks.Values)
         {
@@ -230,31 +261,32 @@ public static class TernaryVmBackend
             {
                 if (instruction is PushInPlaceOp or ReserveOp or PushAdaptiveOp or PushManyOp)
                 {
-                    if (!expandedV5) throw new NotSupportedException("In-place push and reserve require expanded v5.");
+                    if (!expanded) throw new NotSupportedException("In-place push and reserve require expanded v5.");
                     continue;
                 }
                 if (instruction is StoreOp or PrintOp) continue;
                 TirType type = instruction switch
                 {
-                    CapacityAllocOp a when expandedV5 => a.ResultType,
-                    PopOp a when expandedV5 => a.ResultType,
-                    PopManyOp a when expandedV5 && enableStringArrayBulkMutation &&
+                    CapacityAllocOp a when expanded => a.ResultType,
+                    PopOp a when expanded => a.ResultType,
+                    PopManyOp a when expanded && enableStringArrayBulkMutation &&
                         (IsStringArray(a.ResultType) || IsIdentityArray(a.ResultType)) => a.ResultType,
-                    CapacityOp a when expandedV5 => a.ResultType,
+                    CapacityOp a when expanded => a.ResultType,
                     BufferSnapshotOp a => a.ResultType, BufferCopyOp a => a.ResultType, AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
-                    BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
-                    BufferConcatOp a when expandedV5 && IsExpandedArrayOperation(a.ResultType) => a.ResultType,
-                    BufferSliceOp a when expandedV5 && IsExpandedArrayOperation(a.ResultType) => a.ResultType,
+                    BufferDeepCopyOp a when expanded && enableStringArrays && IsStringArray(a.ResultType) => a.ResultType,
+                    BufferConcatOp a when expanded && IsExpandedArrayOperation(a.ResultType) => a.ResultType,
+                    BufferSliceOp a when expanded && IsExpandedArrayOperation(a.ResultType) => a.ResultType,
                     TextConstOp a => a.Value.Type,
                     TextCountOp a => a.ResultType,
                     TextAtOp => TirType.Char,
                     TextCompareOp => TirType.Trit,
                     TextConcatOp or TextSliceOp or TextFormatOp => TirType.String,
-                    TextCopyOp when expandedV5 && enableStringOwnership => TirType.String,
+                    TextCopyOp when expanded && enableStringOwnership => TirType.String,
                     ConstOp a => a.Value.Type,
                     FloatConstOp a => a.ResultType, FloatSpecialOp a => a.ResultType,
                     FloatBinaryOp a => a.ResultType, FloatConvertOp a => a.ResultType,
                     FloatCompareOp or FloatClassOp => TirType.Bool,
+                    ComplexOp a when expandedV6 => a.ResultType,
                     AddOp a => a.ResultType, SubOp a => a.ResultType,
                     MulOp a => a.ResultType, DivOp a => a.ResultType, RemOp a => a.ResultType,
                     NegOp a => a.ResultType, ConvertOp a => a.ResultType,
@@ -268,8 +300,8 @@ public static class TernaryVmBackend
                 {
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
                     LengthOp or CapacityOp or TextCountOp => true, // bounded by target logical memory
-                    ConvertOp when expandedV5 => true, // all admitted inputs fit one word
-                    SubOp when expandedV5 && enableStringArrays => true, // provisional, checked below
+                    ConvertOp when expanded => true, // all admitted inputs fit one word
+                    SubOp when expanded && enableStringArrays => true, // provisional, checked below
                     _ => false
                 });
                 Define(instruction.Dest!, type, boundedWide);
@@ -279,27 +311,32 @@ public static class TernaryVmBackend
                 throw new NotSupportedException("Unsupported Ternary VM terminator.");
         }
 
-        if (expandedV5)
+        if (expanded)
         {
             if (enableStringArrays)
-                ValidateManagedLengthSubtractions(program, types);
+                ValidateManagedLengthSubtractions(program, types, expandedV6 && enableStringArrayIdentities);
 
             foreach (var op in program.Blocks.Values.SelectMany(b => b.Instructions))
             {
                 if (!enableStringServices && op is TextCompareOp textCompare && types[textCompare.Left] == TirType.String)
-                    throw new NotSupportedException("Expanded v5 string comparison requires enabled string services.");
+                    throw new NotSupportedException($"{expandedProfile} string comparison requires enabled string services.");
                 // Wide values are admitted only as proven word-sized counts, or
                 // checked narrowing conversions. No general wide arithmetic.
                 if (op is ConvertOp conversion && conversion.ResultType == TirType.Bool && types[conversion.Operand].Width > 27)
-                    throw new NotSupportedException("Expanded v5 does not support wide-to-bool conversion.");
-                if (op is Cmp3Op cmp && (types[cmp.Left].Width > 27 || types[cmp.Right].Width > 27))
-                    throw new NotSupportedException("Expanded v5 does not support wide comparisons.");
+                    throw new NotSupportedException($"{expandedProfile} does not support wide-to-bool conversion.");
+                // In the identity-enabled v6 profile every admitted ti<40>
+                // home is already proven word-sized by Define and the
+                // subtraction audit above. CMP preserves its mathematical
+                // order without a narrowing conversion or overflow.
+                if (op is Cmp3Op cmp && (types[cmp.Left].Width > 27 || types[cmp.Right].Width > 27) &&
+                    !(expandedV6 && enableStringArrayIdentities))
+                    throw new NotSupportedException($"{expandedProfile} does not support wide comparisons.");
             }
         }
 
         bool usesExtendedMonitor = program.Blocks.Values.SelectMany(b => b.Instructions)
             .OfType<PrintOp>().Any(p => types[p.Value].Kind is "bool" or "buf");
-        int imageVersion = expandedV5 ? 5 : usesRangeFloat ? 4 : typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
+        int imageVersion = expandedV6 ? 6 : expanded ? 5 : usesRangeFloat ? 4 : typedEntry || usesFloat || usesExtendedMonitor || usesStrings ? 2 : 1;
 
         usesBuffers |= usesStrings;
         compactText |= compactBuffer;
@@ -329,7 +366,7 @@ public static class TernaryVmBackend
         bool hasManagedRoots = types.Values.Any(ManagedRootType);
         var managedLifetimes = expandedStringLastUse && hasManagedRoots
             ? OwnershipAnalysis.Analyze(validated) : null;
-        int homeWords = slots.Count;
+        int homeWords = nextHome;
         if (reuseScalarSlots)
             homeWords = ScalarSpillSlots.Assign(ownership!, program, slots, owned, reuseReferenceSlots && owned, compact ? 1 : 2);
         else if (owned)
@@ -345,22 +382,24 @@ public static class TernaryVmBackend
 
         // Reference homes remain permanent; scalar homes may be colored.
         // Edge staging implements simultaneous copies even on cyclic backedges.
-        int staging = program.Blocks.Values.Max(b => b.Parameters.Count);
+        int staging = program.Blocks.Values.Max(b => expandedV6
+            ? b.Parameters.Sum(p => ValueWords(p.Type)) : b.Parameters.Count);
         // Compact handles and scalars each fit in one word. Paired mode
         // and the Phase 3E.3 comparison mode keep their original stride.
         int stagingStride = owned && !(compact && compactStaging) ? 2 : 1;
         int scratch = checked(homeWords + staging * stagingStride);
-        int frame = checked(scratch + (owned || hasManagedRoots ? 1 : 0));
+        int frame = checked(scratch + (owned || hasManagedRoots
+            ? ValueWords(program.ReturnType) : 0));
         // Expanded strings reuse their permanent, unique literal SSA homes
         // as caches. Temporary staging is separate and exists only at a miss.
-        var expandedLiterals = expandedV5 && enableStringServices
+        var expandedLiterals = expanded && enableStringServices
             ? literals.ToDictionary(l => l.Dest!, l => Utf9TEncoding.Instance.Encode(l.Value.Text!), StringComparer.Ordinal)
             : new Dictionary<string, PackedTernaryText>(StringComparer.Ordinal);
         int maxLiteralStage = expandedLiterals.Count == 0 ? 0 :
             expandedLiterals.Values.Max(p => p.Words.Length);
         long peakStack = (long)frame + maxLiteralStage;
-        if (expandedV5 ? peakStack > ExpandedVmMemoryProfile.InstalledWords : frame >= TernaryVmMachine.RamWordCount)
-            throw new NotSupportedException(expandedV5 ? "Expanded v5 spill frame exceeds default stack window." : "Ternary VM spill frame leaves no room for code.");
+        if (expanded ? peakStack > ExpandedVmMemoryProfile.InstalledWords : frame >= TernaryVmMachine.RamWordCount)
+            throw new NotSupportedException(expanded ? $"{expandedProfile} spill frame exceeds default stack window." : "Ternary VM spill frame leaves no room for code.");
         var releases = expandedStaticReclamation
             ? ProtectedArrayLifetimeAnalysis.Analyze(validated).Values
                 .Where(a => a.ReleaseAfterInstruction.HasValue)
@@ -383,6 +422,16 @@ public static class TernaryVmBackend
             if (register == 2) { Line("MOV r2, r0"); Line("MOV r0, r6"); }
         }
         void Store(string name) => Line($"STSP r0, {slots[name]}");
+        void LoadPair(string name, int pairBase)
+        {
+            LoadRaw(name, pairBase);
+            Line($"LDSP r{pairBase + 1}, {slots[name] + 1}");
+        }
+        void StorePair(string name)
+        {
+            Store(name);
+            Line($"STSP r1, {slots[name] + 1}");
+        }
         // HREF preserves r0 and r6; r6 is free in the expanded profile
         // (the legacy heap uses it, but that profile cannot reach these paths).
         void ManagedRef(int operation)
@@ -512,6 +561,63 @@ public static class TernaryVmBackend
             EdgeLifetime? managedLifetime = null)
         {
             var parameters = program.Blocks[edge.Block].Parameters;
+            if (expandedV6)
+            {
+                // Word-addressed staging is also an owner for each nontrivial
+                // managed argument. Retain all incoming owners before any
+                // home can release its previous occupant, including aliases,
+                // cycles and duplicated arguments. Pairs occupy two words;
+                // a protected identity handle still occupies exactly one.
+                int stage = homeWords;
+                for (int i = 0; i < edge.Arguments.Count; i++)
+                {
+                    string argument = edge.Arguments[i];
+                    int width = ValueWords(types[argument]);
+                    if (OwnsManagedRoot(argument))
+                    {
+                        if (argument != parameters[i].Name)
+                        {
+                            LoadRaw(argument, 0); ManagedRef(1);
+                            Line($"STSP r0, {stage}");
+                        }
+                    }
+                    else for (int word = 0; word < width; word++)
+                    {
+                        Line($"LDSP r0, {slots[argument] + word}");
+                        Line($"STSP r0, {stage + word}");
+                    }
+                    stage += width;
+                }
+                stage = homeWords;
+                for (int i = 0; i < parameters.Count; i++)
+                {
+                    var parameter = parameters[i];
+                    int width = ValueWords(parameter.Type);
+                    if (OwnsManagedRoot(parameter.Name))
+                    {
+                        if (edge.Arguments[i] != parameter.Name)
+                        {
+                            Line($"LDSP r0, {stage}");
+                            InstallManagedRoot(parameter.Name, borrowed: false);
+                            Line("LI r0, 0"); Line($"STSP r0, {stage}");
+                        }
+                    }
+                    else for (int word = 0; word < width; word++)
+                    {
+                        Line($"LDSP r0, {stage + word}");
+                        Line($"STSP r0, {slots[parameter.Name] + word}");
+                    }
+                    stage += width;
+                }
+                if (managedLifetime is not null)
+                {
+                    var successors = parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+                    ClearLastManagedUses(managedLifetime.EndingNames.Where(n => !successors.Contains(n))
+                        .Concat(managedLifetimes!.Blocks[edge.Block].UnusedParameters));
+                }
+                Line($"BR {labels[edge.Block]}");
+                return;
+            }
             // A permutation of distinct reference homes preserves the complete
             // multiset of owners. Identity copies need no work, even on a
             // mixed edge: any additional destinations still retain their inputs.
@@ -630,6 +736,8 @@ public static class TernaryVmBackend
             "tf" when RangeFloat(element) => 30,
             "tf" when SupportedFloat(element.FloatFormat) => 31,
             "char" => ExpandedVmMemoryProfile.CharArrayTag,
+            "complex" => ProtectedComplexElementCodec.RangeFormatProtectedTag,
+            "complexp" => ProtectedComplexElementCodec.PrecisionFormatProtectedTag,
             _ => throw new NotSupportedException($"Unsupported protected array element {element}.")
         };
 
@@ -749,7 +857,7 @@ public static class TernaryVmBackend
         }
         void Allocate(AllocOp a)
         {
-            if (expandedV5) AllocateExpanded(a.ResultType, a.Count, a.Count, false);
+            if (expanded) AllocateExpanded(a.ResultType, a.Count, a.Count, false);
             else if (nativeBuffer)
             {
                 LoadRaw(a.Count, 0); Line($"LI r2, {ElementTag(a.ResultType.ElementType!)}"); CompactCall(1459);
@@ -792,7 +900,7 @@ public static class TernaryVmBackend
         }
         void CopyBuffer(BufferCopyOp a)
         {
-            if (expandedV5)
+            if (expanded)
             {
                 if (IsStringArray(a.ResultType))
                 {
@@ -874,7 +982,7 @@ public static class TernaryVmBackend
             Line($"LI r0, {TernaryVmMachine.RamWordCount - frame}");
             CompactCall(compact ? 2202 : 2194); Line("MOV r7, r3");
         }
-        else if (usesBuffers && !expandedV5)
+        else if (usesBuffers && !expanded)
         {
             Line("LI r7, 0 ; heap-start relocation");
             Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
@@ -889,7 +997,7 @@ public static class TernaryVmBackend
                 Store(name); if (!compact) Line($"STSP r0, {slots[name] + 1}");
             }
         }
-        else if (literals.Count != 0 && !expandedV5)
+        else if (literals.Count != 0 && !expanded)
         {
             Line("LI r0, 0");
             foreach (var literal in literals) Store(literal.Dest!);
@@ -1008,31 +1116,31 @@ public static class TernaryVmBackend
                         }
                         else CopyBuffer(new BufferCopyOp(a.Dest!, a.ResultType, a.Buffer));
                         break;
-                    case BufferDeepCopyOp a when expandedV5 && enableStringArrays && IsStringArray(a.ResultType):
+                    case BufferDeepCopyOp a when expanded && enableStringArrays && IsStringArray(a.ResultType):
                         LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3689 : 3675);
                         break;
-                    case BufferSliceOp a when expandedV5 && IsExpandedArrayOperation(a.ResultType):
+                    case BufferSliceOp a when expanded && IsExpandedArrayOperation(a.ResultType):
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Start, 2); LoadRaw(a.Count, 3);
                         if (!IsStringArray(a.ResultType))
                             Line($"LI r4, {ExpandedElementTag(a.ResultType.ElementType!)}");
                         CompactCall(enableStringArrayIdentities ? 3693 : 3673); // Fresh parent; guest retains child edges.
                         break;
-                    case BufferConcatOp a when expandedV5 && IsExpandedArrayOperation(a.ResultType):
+                    case BufferConcatOp a when expanded && IsExpandedArrayOperation(a.ResultType):
                         LoadRaw(a.Left, 0); LoadRaw(a.Right, 2);
                         if (!IsStringArray(a.ResultType))
                             Line($"LI r4, {ExpandedElementTag(a.ResultType.ElementType!)}");
                         CompactCall(enableStringArrayIdentities ? 3694 : 3674); // Fresh parent, including self-concat.
                         break;
                     case LengthOp a:
-                        if (expandedV5 && IsStringArray(types[a.Buffer]))
+                        if (expanded && IsStringArray(types[a.Buffer]))
                         { LoadRaw(a.Buffer, 0); CompactCall(enableStringArrayIdentities ? 3681 : 3665); Line("MOV r0, r2"); }
-                        else if (expandedV5 && IsIdentityArray(types[a.Buffer]))
+                        else if (expanded && IsIdentityArray(types[a.Buffer]))
                         {
                             LoadRaw(a.Buffer, 0);
                             Line($"LI r4, {ExpandedElementTag(types[a.Buffer].ElementType!)}");
                             CompactCall(3681); Line("MOV r0, r2");
                         }
-                        else if (expandedV5) { LoadRaw(a.Buffer, 0); Line("LI r2, 0"); CompactCall(3648); Line("MOV r0, r3"); }
+                        else if (expanded) { LoadRaw(a.Buffer, 0); Line("LI r2, 0"); CompactCall(3648); Line("MOV r0, r3"); }
                         else if (nativeBuffer) { CompactBufferOperand(a.Buffer); CompactCall(1461); }
                         else { BufferHeader(a.Buffer); Line("LD r0, r0, 0"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
@@ -1081,6 +1189,7 @@ public static class TernaryVmBackend
                         if (IsStringArray(types[a.Buffer])) CompactCall(enableStringArrayIdentities ? 3687 : 3671);
                         else if (IsIdentityArray(types[a.Buffer]))
                         {
+                            if (types[a.Value].IsComplex) Line($"LDSP r6, {slots[a.Value] + 1}");
                             Line($"LI r4, {ExpandedElementTag(types[a.Buffer].ElementType!)}");
                             CompactCall(3687);
                         }
@@ -1096,6 +1205,7 @@ public static class TernaryVmBackend
                         if (IsIdentityArray(types[a.Buffer]))
                         {
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Value, 2);
+                            if (types[a.Value].IsComplex) Line($"LDSP r6, {slots[a.Value] + 1}");
                             Line($"LI r4, {ExpandedElementTag(types[a.Buffer].ElementType!)}");
                             CompactCall(3684);
                             break;
@@ -1130,6 +1240,7 @@ public static class TernaryVmBackend
                             LoadRaw(a.Buffer, 0);
                             Line($"LI r4, {ExpandedElementTag(types[a.Buffer].ElementType!)}");
                             CompactCall(3685); Line("MOV r0, r3");
+                            if (a.ResultType.IsComplex) Line("MOV r1, r6");
                             break;
                         }
                         ExpandedBufferLength(a.Buffer);
@@ -1144,19 +1255,20 @@ public static class TernaryVmBackend
                         Line("MOV r0, r6");
                         break;
                     case LoadOp a:
-                        if (expandedV5 && IsStringArray(types[a.Buffer]))
+                        if (expanded && IsStringArray(types[a.Buffer]))
                         {
                             // HSALOAD already retains the child for this result.
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Index, 2);
                             CompactCall(enableStringArrayIdentities ? 3682 : 3666); Line("MOV r0, r3");
                         }
-                        else if (expandedV5 && IsIdentityArray(types[a.Buffer]))
+                        else if (expanded && IsIdentityArray(types[a.Buffer]))
                         {
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Index, 2);
                             Line($"LI r4, {ExpandedElementTag(types[a.Buffer].ElementType!)}");
                             CompactCall(3682); Line("MOV r0, r3");
+                            if (a.ResultType.IsComplex) Line("MOV r1, r6");
                         }
-                        else if (expandedV5)
+                        else if (expanded)
                         {
                             ExpandedBufferAddress(a.Buffer, a.Index); CompactCall(3648); Line("MOV r0, r3");
                             if (a.ResultType.IsFloat) DecodeExpandedFloatCell(a.ResultType);
@@ -1166,20 +1278,21 @@ public static class TernaryVmBackend
                         else { BufferAddress(a.Buffer, a.Index); Line("LD r0, r0, 0"); }
                         break;
                     case StoreOp a:
-                        if (expandedV5 && IsStringArray(types[a.Buffer]))
+                        if (expanded && IsStringArray(types[a.Buffer]))
                         {
                             // Borrow both existing homes; HSASTORE establishes
                             // the separate child edge, including self-store.
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Index, 2); LoadRaw(a.Value, 3);
                             CompactCall(enableStringArrayIdentities ? 3683 : 3667);
                         }
-                        else if (expandedV5 && IsIdentityArray(types[a.Buffer]))
+                        else if (expanded && IsIdentityArray(types[a.Buffer]))
                         {
                             LoadRaw(a.Buffer, 0); LoadRaw(a.Index, 2); LoadRaw(a.Value, 3);
+                            if (types[a.Value].IsComplex) Line($"LDSP r6, {slots[a.Value] + 1}");
                             Line($"LI r4, {ExpandedElementTag(types[a.Buffer].ElementType!)}");
                             CompactCall(3683);
                         }
-                        else if (expandedV5)
+                        else if (expanded)
                         {
                             ExpandedBufferAddress(a.Buffer, a.Index); LoadRaw(a.Value, 3);
                             if (types[a.Value].IsFloat) EncodeExpandedFloatCell(types[a.Value]);
@@ -1211,13 +1324,13 @@ public static class TernaryVmBackend
                         break;
                     case TextCompareOp a:
                         if (types[a.Left] == TirType.Char) Binary("CMP", a.Left, a.Right, null);
-                        else if (expandedV5)
+                        else if (expanded)
                         { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(3659); Line("MOV r0, r3"); }
                         else if (nativeText) { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(736); }
                         else { Load(a.Left, 0); Load(a.Right, 2); Line("MOV r3, r7"); Line("SYS 11"); }
                         break;
                     case TextSliceOp a:
-                        if (expandedV5)
+                        if (expanded)
                         { LoadRaw(a.Operand, 0); LoadRaw(a.Start, 2); LoadRaw(a.Count, 3); CompactCall(3661); break; }
                         if (nativeText)
                         { LoadRaw(a.Operand, 0); Load(a.Start, 2); Load(a.Count, 4); CompactCall(738); break; }
@@ -1242,7 +1355,7 @@ public static class TernaryVmBackend
                     case TextCopyOp a:
                         LoadRaw(a.Operand, 0); CompactCall(3662); break;
                     case TextConcatOp a:
-                        if (expandedV5)
+                        if (expanded)
                         { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(3660); break; }
                         if (nativeText)
                         { LoadRaw(a.Left, 0); LoadRaw(a.Right, 2); CompactCall(737); break; }
@@ -1251,18 +1364,18 @@ public static class TernaryVmBackend
                     case TextConstOp a when a.Value.Type == TirType.Char:
                         Line($"LI r0, {char.ConvertToUtf32(a.Value.Text!, 0)}"); break;
                     case TextCountOp a:
-                        if (expandedV5) { LoadRaw(a.Operand, 0); CompactCall(3657); Line("MOV r0, r3"); }
+                        if (expanded) { LoadRaw(a.Operand, 0); CompactCall(3657); Line("MOV r0, r3"); }
                         else if (nativeText) { LoadRaw(a.Operand, 0); CompactCall(734); }
                         else { Load(a.Operand, 0); Line("MOV r3, r7"); Line("SYS 8"); }
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case TextAtOp a:
-                        if (expandedV5)
+                        if (expanded)
                         { LoadRaw(a.Operand, 0); LoadRaw(a.Index, 2); CompactCall(3658); Line("MOV r0, r3"); break; }
                         if (nativeText)
                         { LoadRaw(a.Operand, 0); Load(a.Index, 2); CompactCall(735); break; }
                         Load(a.Operand, 0); Load(a.Index, 2); Line("MOV r3, r7"); Line("SYS 9"); break;
-                    case TextConstOp a when expandedV5:
+                    case TextConstOp a when expanded:
                     {
                         var packed = expandedLiterals[a.Dest!];
                         int payloadWords = packed.Words.Length;
@@ -1333,6 +1446,51 @@ public static class TernaryVmBackend
                             FloatKind.PositiveInfinity => TernaryFloat.PositiveInfinity(a.ResultType.FloatFormat),
                             _ => TernaryFloat.NegativeInfinity(a.ResultType.FloatFormat)
                         }); break;
+                    case ComplexOp a:
+                    {
+                        // Values in SSA homes are canonical F27 words, never
+                        // protected-array zero sentinels. Pair operations use
+                        // r0:r1 and r2:r3; r8 remains the TIR budget.
+                        if (a.Operation == ComplexKind.Make)
+                        {
+                            LoadRaw(a.Left, 0);
+                            LoadRaw(a.Right!, 1);
+                        }
+                        else if (a.Operation is ComplexKind.Real or ComplexKind.Imag)
+                        {
+                            Line($"LDSP r0, {slots[a.Left] + (a.Operation == ComplexKind.Imag ? 1 : 0)}");
+                        }
+                        else
+                        {
+                            LoadPair(a.Left, 0);
+                            string suffix = FloatSuffix(types[a.Left].Component);
+                            switch (a.Operation)
+                            {
+                                case ComplexKind.Add or ComplexKind.Sub or ComplexKind.Mul or ComplexKind.Div:
+                                    LoadPair(a.Right!, 2);
+                                    string mnemonic = a.Operation switch
+                                    {
+                                        ComplexKind.Add => "CADD", ComplexKind.Sub => "CSUB",
+                                        ComplexKind.Mul => "CMUL", _ => "CDIV"
+                                    };
+                                    Line($"{mnemonic}{suffix} r0, r0, r2, {a.Rounding}");
+                                    break;
+                                case ComplexKind.Neg:
+                                    Line($"CNEG{suffix} r0, r0"); break;
+                                case ComplexKind.Conj:
+                                    Line($"CCONJ{suffix} r0, r0"); break;
+                                case ComplexKind.Abs2:
+                                    Line($"CABS2{suffix} r0, r0, {a.Rounding}"); break;
+                                case ComplexKind.Eq or ComplexKind.Ne:
+                                    LoadPair(a.Right!, 2);
+                                    Line($"CCMP{suffix} r0, r0, r2, {(a.Operation == ComplexKind.Eq ? "equal" : "notEqual")}");
+                                    break;
+                                default:
+                                    throw new NotSupportedException($"Unsupported complex operation {a.Operation}.");
+                            }
+                        }
+                        break;
+                    }
                     case FloatBinaryOp a:
                         Load(a.Left, 0); Load(a.Right, 1);
                         string opcode = a.Operation switch
@@ -1372,7 +1530,7 @@ public static class TernaryVmBackend
                         Load(a.Operand, 0); Line("NEG r0, r0"); Line($"CHK r0, {a.ResultType.Width}"); break;
                     case ConvertOp a:
                         Load(a.Operand, 0);
-                        if (!expandedV5 || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        if (!expanded || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case Cmp3Op a: Binary("CMP", a.Left, a.Right, null); break;
                     case Select3Op a:
@@ -1381,7 +1539,8 @@ public static class TernaryVmBackend
                         Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
                         void LoadChoice(string name)
                         {
-                            if (IsReference(name)) LoadReference(name); else Load(name, 0);
+                            if (types[name].IsComplex) LoadPair(name, 0);
+                            else if (IsReference(name)) LoadReference(name); else Load(name, 0);
                         }
                         LoadChoice(a.Positive); Line($"BR {done}");
                         Line(negative + ":"); LoadChoice(a.Negative); Line($"BR {done}");
@@ -1425,6 +1584,7 @@ public static class TernaryVmBackend
                     }
                     // A literal miss already owns the result; a cache hit
                     // keeps that same root. Neither needs a count adjustment.
+                    else if (types[dest].IsComplex) StorePair(dest);
                     else Store(dest);
                 }
                 if (managedLifetimes is not null)
@@ -1449,7 +1609,9 @@ public static class TernaryVmBackend
             Step();
             switch (block.Terminator)
             {
-                case Return a: Load(a.Value, 0); Line("BR finish"); break;
+                case Return a:
+                    if (types[a.Value].IsComplex) LoadPair(a.Value, 0); else Load(a.Value, 0);
+                    Line("BR finish"); break;
                 case ReturnVoid: Line("LI r0, 0"); Line("BR finish"); break;
                 case Branch a: Edge(a.Target, early ? ownership!.Blocks[name].Edges[0] : null, state,
                     managedLifetimes?.Blocks[name].Edges[0]); break;
@@ -1468,12 +1630,13 @@ public static class TernaryVmBackend
         Line("finish:");
         if (hasManagedRoots)
         {
-            // All admitted results are scalars (or void). Return bits must
-            // survive HREF calls, including floating-point and Unicode values.
+            // Preserve both result words across HREF (which overwrites r1).
             Line($"STSP r0, {scratch}");
+            if (program.ReturnType.IsComplex) Line($"STSP r1, {scratch + 1}");
             foreach (string name in slots.Keys.Where(OwnsManagedRoot).OrderBy(n => slots[n]))
                 ClearManagedRoot(name);
             Line($"LDSP r0, {scratch}");
+            if (program.ReturnType.IsComplex) Line($"LDSP r1, {scratch + 1}");
         }
         if (owned)
         {
@@ -1518,7 +1681,7 @@ public static class TernaryVmBackend
         try
         {
             image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
-            if (usesBuffers && !managed && !expandedV5)
+            if (usesBuffers && !managed && !expanded)
             {
                 // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
                 assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",
@@ -1526,10 +1689,13 @@ public static class TernaryVmBackend
                 image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
             }
         }
-        catch (FormatException e) { throw new NotSupportedException(expandedV5 ? "Expanded v5 image cannot be encoded." : "VM image cannot be encoded within the 4096-word envelope.", e); }
-        if (!expandedV5 && image.Words.Count + frame > TernaryVmMachine.RamWordCount)
+        catch (FormatException e) { throw new NotSupportedException(expanded ? $"{expandedProfile} image cannot be encoded." : "VM image cannot be encoded within the 4096-word envelope.", e); }
+        if (!expanded && image.Words.Count + frame > TernaryVmMachine.RamWordCount)
             throw new NotSupportedException("VM code and spill frame exceed 4096 RAM words.");
-        if (program.ReturnType.IsFloat)
+        if (program.ReturnType.IsComplex)
+            image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version,
+                program.ReturnType == TirType.Complex ? TernaryVmResultFormat.Complex : TernaryVmResultFormat.ComplexP);
+        else if (program.ReturnType.IsFloat)
             image = new TernaryVmImage(image.Words, image.EntryPoint, image.Version, RangeFloat(program.ReturnType) ? TernaryVmResultFormat.F27Range : TernaryVmResultFormat.F27);
         return new(assembly, image, (int)peakStack);
     }

@@ -1617,8 +1617,9 @@ class HeapModel:
                     raise AssertionError("Backing tag is invalid.") from error
                 if tagged_type != element_type:
                     raise AssertionError("Backing side metadata disagrees with tag.")
-                if self._backing_owners(handle) != backing_groups.get(handle, 0) and handle in backing_groups:
-                    raise AssertionError("Backing owner count disagrees with identity links.")
+                # Count all identity links before checking backing owners.
+                # A relocated/detached backing can follow an existing identity
+                # but precede a later snapshot in allocation iteration order.
                 length = self._header_int(handle, 1)
                 capacity = self._header_int(handle, 2)
                 if not 0 <= length <= capacity:

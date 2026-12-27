@@ -14,6 +14,7 @@ public sealed partial class ExpandedVmHeap
     // Trusted allocation kind only, never a mirrored ownership count. The
     // modeled count word is authoritative; the raw profile has no kind set.
     private readonly HashSet<ExpandedVmHandle>? managedStrings;
+    private readonly bool enableComplexArrayIdentities;
     private readonly Dictionary<int, int> owners = new();
     internal ExpandedVmGrowthMetrics? GrowthMetrics { get; set; }
     public int LiveCount => handles.LiveCount;
@@ -29,14 +30,18 @@ public sealed partial class ExpandedVmHeap
         bool enableStringOwnership = false)
         : this(new ExpandedVmMemory(), start, endExclusive, identifierCount, generationLimit, enableStringOwnership) { }
 
-    internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout, bool enableStringOwnership = false)
+    internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout, bool enableStringOwnership = false,
+        bool enableComplexArrayIdentities = false)
         : this(memory, layout.HeapStart, layout.GuardStart,
-            ExpandedVmHandle.IdentifierCount, ExpandedVmHandle.MaximumGeneration, enableStringOwnership) { }
+            ExpandedVmHandle.IdentifierCount, ExpandedVmHandle.MaximumGeneration, enableStringOwnership, enableComplexArrayIdentities) { }
 
-    private ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit,
-        bool enableStringOwnership)
+    internal ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit,
+        bool enableStringOwnership, bool enableComplexArrayIdentities = false)
     {
+        if (enableComplexArrayIdentities && !enableStringOwnership)
+            throw new ArgumentException("Complex identities require protected ownership.", nameof(enableComplexArrayIdentities));
         this.memory = memory;
+        this.enableComplexArrayIdentities = enableComplexArrayIdentities;
         if (enableStringOwnership) managedStrings = new();
         handles = new(start, endExclusive, identifierCount, generationLimit);
     }
@@ -157,7 +162,7 @@ public sealed partial class ExpandedVmHeap
     // Shrink in place. A page containing any retained prefix still has
     // the same extent owner; clear only its freed suffix. Entire tail
     // pages lose one owner using the established range-release path.
-    private void ShrinkIdentityBacking(ExpandedVmHandle handle, int words)
+    private void ShrinkIdentityBacking(ExpandedVmHandle handle, int words, int elementWords = 1)
     {
         int old = sizes[handle];
         int start = handles.Resolve(handle, 0);
@@ -176,7 +181,7 @@ public sealed partial class ExpandedVmHeap
         if (tail < end) DetachRange(tail, end - tail);
         handles.Shrink(handle, words);
         sizes[handle] = words;
-        Write(handle, 2, TernaryVmInteger.FromInt64(words - (ArrayHeaderWords + 1)));
+        Write(handle, 2, TernaryVmInteger.FromInt64((words - (ArrayHeaderWords + 1)) / elementWords));
     }
 
     // HRESERVE validates the packed handle before entry. Null denotes success.

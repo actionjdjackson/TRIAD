@@ -1,6 +1,6 @@
 # TRIAD shared roadmap
 
-Updated December 26, 2026 (CX1 decisions and CX2 reference arithmetic). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
+Updated December 27, 2026 (CX6F complex-number acceptance candidate). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
 
 Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub is the live source for issue status; this document records the work breakdown and dependency order. Do not infer that an open issue is unstarted or that another contributor's branch is available to overwrite.
 
@@ -79,7 +79,7 @@ Phase 5 should use these measurements to motivate candidate field-routing, metad
 
 [CX1](complex-numbers-cx1.md) is approved. The CX2 scalar library and
 [verification vectors](../verification/cx2/README.md) can run alongside M1D.
-CX3–CX8 are planned. The source compiler does not yet accept complex types.
+[CX3 and CX4](complex-cx3-cx4.md) support source and interpreter execution. [CX5A](complex-cx5a-nativeaot.md) adds NativeAOT scalar lowering (author reported all Mac tests passed). [CX5B1](complex-cx5b1-alu.md) implements the standalone digit-level complex ALU. [CX5B2](complex-cx5b2-vm.md) implements raw complex arithmetic in explicitly versioned expanded-v6 images. [CX5B3](complex-cx5b3-compiler.md) lowers source/TIR complex scalars to explicit expanded-v6 images. [CX6A](complex-cx6a-storage-proposal.md) records the approved multiword array contract and model. [CX6B](complex-cx6b-protected-heap.md) implements protected heap pair storage, indexed mutation and snapshots with no guest exposure. [CX6C](complex-cx6c-mutations.md) completes width-aware heap growth, copying and bulk operations; [CX6D](complex-cx6d-guest.md) connects all existing HIA selectors to the protected pair heap under the v6 identity capability. [CX6E1](complex-cx6e1-source-tir.md) implements typed source/TIR complex arrays and interpreter/NativeAOT lowering. [CX6E2](complex-cx6e2-compiler.md) connects both source profiles to the protected v6 pair-storage ABI. [CX6F](complex-cx6f-acceptance.md) completes the bounded verification package; the final Apple Silicon run is the author-side acceptance gate. CX7–CX8 remain deferred.
 
 | Stage | Evidence required |
 |---|---|
@@ -87,10 +87,32 @@ CX3–CX8 are planned. The source compiler does not yet accept complex types.
 | CX2 | Verify scalar arithmetic with an independent numerical oracle. |
 | CX3 | Validate constructor syntax, type checking and diagnostics. |
 | CX4 | Specify typed TIR operations and test interpreter results. |
-| CX5 | Compare supported VM and NativeAOT scalar paths and test rejection elsewhere. |
-| CX6 | Approve multiword storage and verify array mutation, snapshots and rollback. |
+| CX5A | Compare exported NativeAOT scalar programs against the interpreter and independent oracle; verify actual Apple Silicon execution. |
+| CX5B1 | Implement and independently verify digit-level complex arithmetic, metrics and workspace bounds. |
+| CX5B2 | Approve then implement raw guest instruction capability, pair register contract and result metadata. |
+| CX5B3 | Integrate expanded-memory VM compiler lowering and differential execution. |
+| CX6A | Approved multiword storage/pair-service contract and independent model. |
+| CX6B | Width-aware protected heap allocation, load/store, snapshots, reclamation and direct heap differential. |
+| CX6C | Width-aware heap growth, reserve, push/pop, copies, slices/concat, bulk transactions and differential verification. |
+| CX6D | V6 identity-gated guest services, pair ABI and independent guest replay. |
+| CX6E1 | Typed source/TIR complex arrays, eager interpreter/NativeAOT snapshots and host budgets. |
+| CX6E2 | Expanded-v6 compiler lowering with protected pair storage and lifetime handling. |
+| CX6F | Independent generated source oracle, compiled resource/lifetime transactions, documentation; author-side Apple Silicon acceptance pending. |
+| M1 closure (recommended after CX6) | Resume outstanding M1A P2–P5 and H–J requirements and external simulator verification before CX7/CX8. |
 | CX7 | Define accuracy and branch conventions for magnitude, phase and transcendental functions. |
 | CX8 | Publish reproducible numerical workloads with correctness thresholds and separate cost metrics. |
+
+After CX6F acceptance, resume M1 closure at the
+[M1D V1 above-heap replay](../verification/m1d-v1/generate_workloads.py), which
+was added after the [Phase 4 report](../verification/m1d-completion/REPORT.md)
+and passed on the author’s Mac. Do not repeat that completed harness as if it
+were unimplemented. Inventory P2/P5 and H–J against the
+[frozen architecture contract](ternary-vm-m1a/contract.md), identify evidence
+gaps and prioritize the external simulator test, privilege/fault/service
+boundaries (P3), delegation/sharing/quotas (P4), and compatibility evidence
+(P5). Do not introduce new privilege selectors or ABI without approval.
+Keep OPT2 undefined until explicitly scoped and do not start OS development
+or CX7/CX8 by treating CX6F as completion of M1.
 
 ## Shared completion rules
 

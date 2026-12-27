@@ -7,9 +7,9 @@ public static partial class TriadCompiler
 {
     private static bool ProtectedFloatOrChar(TirType t) => t == TirType.Tf(18,9) || t == TirType.Tf(21,6) || t == TirType.Char;
     private static bool IdentityArrayElement(TirType t) =>
-        t is { IsScalar: true, Width: <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String;
+        t is { IsScalar: true, Width: <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String || t.IsComplex;
     private static bool LegacyAdaptiveArrayElement(TirType t) =>
-        t is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String;
+        t is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String || t.IsComplex;
     private static readonly TirType CountType=TirType.Ti(40);
     private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index" or "#range"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
     private sealed partial class Compiler
@@ -109,7 +109,7 @@ public static partial class TriadCompiler
                 return new(at,value.Type,"array-deep-copy",Left:value);
             if(value.Type.Kind=="buf")
                 return new(at,value.Type,"array-copy",Left:value);
-            if(value.Type.IsScalar||value.Type.IsFloat||value.Type==TirType.Char)return value;
+            if(value.Type.IsScalar||value.Type.IsComplex||value.Type.IsFloat||value.Type==TirType.Char)return value;
             throw Error(at,"Explicit copy currently supports scalar values, strings and arrays. Aggregate copies are deferred.");
         }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
@@ -187,7 +187,8 @@ public static partial class TriadCompiler
             string rounded=Emit(scale,growthCountType,$"tadd.checked {product}, {adjust}");
             string candidate=Emit(scale,growthCountType,$"tdiv.checked {rounded}, {den}");
             // Managed parents have one extra ownership header word.
-            int maximum=ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity-(elementType==TirType.String?1:0);
+            int maximum=elementType.IsComplex?(ExpandedMemoryGeometry.LogicalWords-6)/2:
+                ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity-(elementType==TirType.String?1:0);
             string max=Const(scale,growthCountType,maximum);
             string limit=Emit(scale,TirType.Trit,$"tcmp3 {candidate}, {max}");
             var normal=NewBlock();var clamp=NewBlock();
@@ -296,7 +297,7 @@ public static partial class TriadCompiler
                     Effect(current,$"mem.push.adaptive {source}, {argument}");
                     return source;
                 }
-                if(GrowthPolicy is { } policy && (argumentType.Kind=="ti" || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String))
+                if(GrowthPolicy is { } policy && (argumentType.Kind=="ti" || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String || argumentType.IsComplex))
                 {
                     source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
                     GrowingPush(source,argument!,argumentType,policy,ref current);
@@ -340,15 +341,22 @@ public static partial class TriadCompiler
             if(iterable.Type.Kind!="buf"&&iterable.Type!=TirType.String)throw Error(statement.At,"for-in requires an array or string.");
             string value=Value(iterable,env,ref current),snapshot=CopyAtBoundary(iterable,value,current);
             string id=Fresh(),arrayName="#array"+id,indexName="#index"+id;
-            var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(CountType,true,Const(current,CountType,0))};
+            // A complex-array snapshot has a fixed logical length during
+            // iteration. Every admitted host/guest buffer length fits ti<27>,
+            // including one-past-end, so the hidden index needs no wide SSA
+            // block parameters. The public .count expression stays ti<40>.
+            bool complexArray=iterable.Type.ElementType?.IsComplex==true;
+            TirType indexType=complexArray?TirType.Ti(27):CountType;
+            var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(indexType,true,Const(current,indexType,0))};
             Token At(string s)=>statement.At with {Text=s};
             Expr NameExpr(string s)=>new(At(s));
             var array=NameExpr(arrayName);var index=NameExpr(indexName);
             Expr length=new(At(".count"),Left:array);
-            if(iterable.Type==TirType.String)
+            if(iterable.Type==TirType.String||complexArray)
             {
                 string countName="#count"+id;
-                scoped[countName]=new(CountType,false,Emit(current,CountType,$"text.count {snapshot}"));
+                string op=complexArray?"mem.len":"text.count";
+                scoped[countName]=new(indexType,false,Emit(current,indexType,$"{op} {snapshot}"));
                 length=NameExpr(countName);
             }
             var condition=new Expr(At("<"),index,length);

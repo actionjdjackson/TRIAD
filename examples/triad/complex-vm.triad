@@ -1,0 +1,7 @@
+// CX5B3 · expanded-v6 scalar compiler and ternary VM.
+// This parameterless program returns a pair, not a formatted guest string.
+func main() -> complex {
+    let z: complex = 3 + 4i
+    let w: complex = 1 - 2i
+    return z * w
+}

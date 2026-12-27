@@ -29,12 +29,12 @@ dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.triad
 
 ## Types, mutability, and copies
 
-Elements may be `bool`, numerical `trit`, `ti<N>`, `tf<P,E>`, `char`, or `string`. The type of every
+Elements may be `bool`, numerical `trit`, `ti<N>`, `tf<P,E>`, `char`, `string`, `complex`, or `complexp`. [CX6E1](complex-cx6e1-source-tir.md) supports both complex formats in the interpreter and NativeAOT route; [CX6E2](complex-cx6e2-compiler.md) adds explicitly identity-enabled v6 VM compilation for both assignment profiles. See [CX6F](complex-cx6f-acceptance.md) for independent generated and resource tests. The type of every
 element must match exactly, including both float format parameters. An array
 literal uses its expected element type; `[]` is a valid empty initializer. In an
 unconstrained expression, typed elements infer the element type; otherwise the
 existing integer default `ti<12>` applies. Use typed locals for float literals
-when no other context supplies a format. Nested arrays are not supported.
+when no other context supplies a format. Complex array bindings use explicit array types (limited complex-expression inference is not array inference). Nested arrays are not supported.
 
 `var` permits assignment, indexed writes, `push`, and `pop`. `let` prohibits all
 of them; immutability includes array contents. Both `var` and `let` initialization
@@ -47,13 +47,13 @@ copy[0] = 9; // original remains [1, 2]
 ```
 
 Explicit `:=`, `::=`, `.copy()` and `.deepCopy()` are supported for primitive
-arrays (including char and float arrays). Both forms create independent storage
+arrays (including char, float and complex arrays). Both forms create independent storage
 using `mem.copy`; a direct local initializer or reassignment does not add a
 second implicit copy. String arrays also support all four forms, as described below.
 Ordinary `=` retains its existing value-copy semantics in the default compiler.
 The opt-in [D7E-4B2/D7E-4E4E array-identity profile](ternary-vm-v5-string-array-identity-compiler.md)
 extends named mutable aliases, immutable snapshots and `~=` to the 32
-registered primitive element types as well as strings. It does not change the
+registered primitive element types as well as strings; CX6E1–E2 add both complex element types for host and explicitly identity-enabled v6 execution. It does not change the
 default profile, managed-string behavior, or function and other value-copy
 boundaries.
 

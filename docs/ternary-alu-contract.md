@@ -139,6 +139,16 @@ digit comparisons, digitwise negations, division subtractions, shifted trit
 positions, and bounded exponent operations. These are algorithmic work counts,
 not target instructions, physical cycles, timing, switching, or energy.
 
+## Complex arithmetic extension (CX5B1)
+
+The standalone [complex ALU](complex-cx5b1-alu.md) supports pairs of
+canonical tf<18,9> or tf<21,6> components. It reuses the digit kernel
+but aligns and combines **unrounded** products before final normalization;
+division retains an exact squared norm and radix-3 remainder. It implements
+the [CX1 contract](complex-numbers-cx1.md), with separate complex work
+and maximum individual-vector metrics. The hybrid runner and VM have
+not been extended to route complex operations through this ALU.
+
 ## Full-adder rule
 
 For input trits `a`, `b`, and carry-in `c`, compute `t = a + b + c`. Select the

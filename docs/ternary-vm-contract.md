@@ -1036,3 +1036,26 @@ semantic control. The typed primitive extension uses r4 for the expected
 absolute element tag; managed-string operations ignore r4. See the [identity
 compiler contract](ternary-vm-v5-string-array-identity-compiler.md) and
 [guest service ABI](ternary-vm-v5-string-array-services.md).
+
+### CX5B2 opt-in version 6 complex FLOAT
+
+[CX5B2](complex-cx5b2-vm.md) extends the expanded memory engine with explicitly
+versioned TRIADVM 6 complex FLOAT functions 14–21 and pair result metadata.
+Version 5 and legacy decoding retain their earlier capabilities. No new primary
+opcodes, SYS selectors, protected element tags or compiler defaults are assigned.
+
+[CX5B3](complex-cx5b3-compiler.md) adds opt-in scalar source/TIR lowering
+to version 6 with word-counted pair homes and parallel edge staging.
+
+
+### CX6D opt-in version 6 complex HIA
+
+[CX6D](complex-cx6d-guest.md) adds protected pair storage to HIA 3680–3694
+and HREF 3663 only for v6 images with the existing identity runtime
+capability. Tags 32 and 33 hold real/imaginary F27 words; r4 remains the
+expected absolute tag and r6 is the imaginary component on the five
+single-element operations (clobbered on load/pop only). V5 and its
+reserved tags, all prior selectors/register contracts, and source
+compiler behavior remained unchanged at CX6D. See the linked ABI and guest
+differential tests. [CX6E2](complex-cx6e2-compiler.md) adds compiler lowering
+using this unchanged ABI. [CX6F](complex-cx6f-acceptance.md) verifies compiled pair-array results, normal-return reclamation and logical heap exhaustion at the guest service boundary.

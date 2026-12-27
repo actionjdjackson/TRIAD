@@ -18,6 +18,10 @@
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../tools/TernaryVm/TernaryVm.csproj" /></ItemGroup>
   <ItemGroup>
+    <None Include="../../verification/cx2/vectors.tsv" TargetPath="complex-oracle.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/cx6/heap_vectors.tsv" TargetPath="cx6-heap-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/cx6/guest_vectors.tsv" TargetPath="cx6-guest-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/cx6/mutation_vectors.tsv" TargetPath="cx6-mutation-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/d7e-4e2b/workloads_output.json"
           Link="d7e-4e2b-semantic.json" TargetPath="d7e-4e2b-semantic.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/d7e-4e2b/architectural_workloads_output.json"
@@ -34,5 +38,10 @@
           Link="m1d-v1-source_workloads.json" TargetPath="m1d-v1-source_workloads.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/m1d-v1/string_workload.json"
           Link="m1d-v1-string_workload.json" TargetPath="m1d-v1-string_workload.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="../Shared/ComplexArraySourceCases.cs" Link="ComplexArraySourceCases.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ComplexArrayAcceptanceCases.cs" Link="ComplexArrayAcceptanceCases.cs" />
+    <None Include="../../verification/cx6/source_vectors.json" TargetPath="cx6-source-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

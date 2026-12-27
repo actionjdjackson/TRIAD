@@ -78,10 +78,7 @@ public sealed class TirInterpreter
                 }
                 if (instruction is PushManyOp many)
                 {
-                    int maximum = Triad.Architecture.ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
-                    if (values[many.Buffer].Buffer!.ElementType == TirType.String) maximum--;
-                    memory.PushMany(values[many.Buffer], values[many.Source], many.Policy,
-                        maximum);
+                    memory.PushMany(values[many.Buffer], values[many.Source], many.Policy);
                     continue;
                 }
                 if (instruction is PushInPlaceOp push)
@@ -96,6 +93,8 @@ public sealed class TirInterpreter
                 }
                 values[instruction.Dest!] = instruction switch
                 {
+                    ComplexOp cx => ComplexExecution.Run(cx, values[cx.Left].Scalar,
+                        cx.Right is null ? default : values[cx.Right].Scalar),
                     FloatConstOp a=>FloatExecution.Constant(a),
                     FloatSpecialOp a=>FloatExecution.Special(a),
                     FloatBinaryOp a=>ExecuteFloatArithmetic(a,values[a.Left].Scalar,values[a.Right].Scalar),
