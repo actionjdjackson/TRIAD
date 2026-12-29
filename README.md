@@ -11,6 +11,8 @@ The long-term objective is a cohesive computing ecosystem that can execute on ph
 [Vision](VISION.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Language specification](docs/language-spec.md) · [Contributing](CONTRIBUTING.md)
 
 > **Complex-number checkpoint — December 27, 2026:** CX1–CX6 implement first-class complex numbers and homogeneous complex arrays in the interpreter, NativeAOT route and explicitly enabled expanded-v6 VM. See the [CX6F acceptance report](docs/complex-cx6f-acceptance.md) for evidence and platform gates. The remaining M1 architecture and external simulator requirements are not closed by this checkpoint.
+>
+> **Protected M1 research checkpoint — December 27, 2026:** The isolated [M1 runner](docs/ternary-vm-m1g-b2b.md) executes encoded integer and scalar floating-point programs with private paged memory, linear raw extent receipts, and owned reference-free word objects through its protected guest-service boundary. This is a distinct reference executable, not yet a TRIAD source compilation target or an operating system. Expanded-v5/v6, legacy support and the remaining M1 requirements are separate.
 
 ## Research pillars
 

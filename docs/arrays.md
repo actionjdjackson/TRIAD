@@ -27,6 +27,45 @@ array do not affect the other. Run the complete example:
 dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/arrays.triad
 ```
 
+## Starting an empty float array
+
+```triad
+var a: [float] = [];
+a.push(1.5);
+print(a.count); // 1
+```
+
+## Choosing length and capacity
+
+`.count` tells you how many elements you can access. `.capacity` tells
+you how many elements the current storage can hold. Both return `ti<40>`.
+The name comes first. For a reservation of 15, write
+`var a: float[15] = [];`. The type-first spelling `var float[15] a` is invalid.
+
+| Declaration | Initial count | Capacity | Can grow beyond it? |
+|---|---:|---:|---|
+| `var a: [float] = [];` | 0 | Automatic | Yes |
+| `var b: float[] = [1.5];` | 1 | Automatic | Yes |
+| `var c: float[15] = [1.5];` | 1 | 15 | Yes |
+| `var d: float[15!] = [1.5];` | 1 | 15 | No |
+| `var e: float[15=] = [1.5];` | 15 | 15 | No |
+
+Only `e[14]` is available immediately in the last three declarations.
+Its initial value is zero. Fixed length allows indexed writes on a
+mutable binding. A push or pop that changes the length traps. Fixed
+capacity allows both operations within the limit.
+
+```triad
+let capacity: ti<12> = 15;
+var readings: float[capacity] = [1.5, 2.6, 3.7];
+readings.reserve(30);
+print(readings.count);    // 3
+print(readings.capacity); // 30
+```
+
+See the [runnable example](../examples/triad/array-capacity.triad)
+and [ARRAY-CAP1 implementation boundaries](array-cap1.md).
+
 ## Types, mutability, and copies
 
 Elements may be `bool`, numerical `trit`, `ti<N>`, `tf<P,E>`, `char`, `string`, `complex`, or `complexp`. [CX6E1](complex-cx6e1-source-tir.md) supports both complex formats in the interpreter and NativeAOT route; [CX6E2](complex-cx6e2-compiler.md) adds explicitly identity-enabled v6 VM compilation for both assignment profiles. See [CX6F](complex-cx6f-acceptance.md) for independent generated and resource tests. The type of every
@@ -136,9 +175,9 @@ as before, so `return 0;` produces a final `0 : ti<12>` line.
 ## Implementation and native execution
 
 The compiler lowers arrays to typed TIR buffers plus fresh-copy operations:
-`mem.copy`, `mem.concat`, and `mem.slice`. Appending/removing creates replacement
-buffers and rebinds the source local. No capacity reuse or copy-on-write optimization
-is implemented yet; repeated pushes may take quadratic copying work. All allocated
+`mem.copy`, `mem.concat`, and `mem.slice`. In the original copy-based path, appending and removing create
+replacement buffers. Capacity-aware programs reuse spare cells for
+supported array elements and grow adaptively when necessary. All allocated
 cells count cumulatively toward the existing memory budgets, including copies,
 iteration snapshots, and temporary results. No cells are refunded during a run.
 An allocation/copy or output operation consumes one TIR execution step; internal

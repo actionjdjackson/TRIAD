@@ -74,8 +74,9 @@ public static partial class TriadCompiler
         BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
-        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
-    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, Expr? Capacity = null, string? Policy = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null,
+        string? FixedSize=null,string? FixedPolicy=null);
     private sealed class Block(string name)
     {
         public string Name = name;
@@ -86,6 +87,7 @@ public static partial class TriadCompiler
     private sealed partial class Compiler
     {
         internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
+        private bool capacitySyntax;
         internal bool AdaptivePush { get; init; }
         internal bool StringArrayBulkMutation { get; init; }
         internal bool ArrayIdentities { get; init; }
@@ -254,8 +256,26 @@ public static partial class TriadCompiler
                 bool mutable=at.Text=="var";string name=Name().Text;
                 EnumDefinition? nominal = null;
                 TirType? type = Match(":") ? Type(out nominal) : null;
+                Expr? capacity = null;
+                string? policy = null;
+                if(type is not null && Match("["))
+                {
+                    if(type.Kind=="buf" || type==TirType.Void || nominal is not null || IsStruct(type) || IsGenericType(type))
+                        throw Error(at,"Unsupported array element type.");
+                    type=TirType.Buffer(type);
+                    if(!Match("]"))
+                    {
+                        if(!IdentityArrayElement(type.ElementType!))
+                            throw Error(at,"Sized arrays require a supported adaptive array element type.");
+                        capacity=Expression();
+                        policy=Match("!")?"fixed":Match("=")?"length":"capacity";
+                        Expect("]");
+                        capacitySyntax=true;
+                    }
+                }
                 var update=Current.Text is ":=" or "::=" or "~="?Take():Expect("=");var value=Expression();EndStatement(header);
-                result=new(at,name,type,mutable,value,Update:update.Text=="="?null:update.Text,Nominal:nominal);
+                result=new(at,name,type,mutable,value,Update:update.Text=="="?null:update.Text,Nominal:nominal,
+                    Capacity:capacity,Policy:policy);
             }
             else if(Match("if")||Match("while"))
             {
@@ -440,6 +460,7 @@ public static partial class TriadCompiler
                 else
                 {
                     var member=Name();Expr[]? args=null;string[]? names=null;
+                    if(member.Text is "capacity" or "reserve")capacitySyntax=true;
                     if(member.Text=="toString")
                     {
                         Expect("(");string mode="decimal";
@@ -1041,6 +1062,16 @@ public static partial class TriadCompiler
                     case "#expression":
                     {
                         var syntax=QualifiedMember(s.Value!,env);
+                        if(syntax.At.Text==".reserve" && syntax.Left is { } receiver &&
+                            env.TryGetValue(receiver.At.Text,out var arrayBinding) && arrayBinding.Type.Kind=="buf")
+                        {
+                            if(receiver.Left is not null || receiver.Arguments is not null || !arrayBinding.Mutable ||
+                                syntax.Arguments is not {Length:1} || !IdentityArrayElement(arrayBinding.Type.ElementType!))
+                                throw Error(syntax.At,"Use mutableArray.reserve(integer) with a supported element type.");
+                            string minimum=Value(BindIndex(syntax.Arguments[0],env,0),env,ref active);
+                            Effect(active,$"mem.reserve {env[receiver.At.Text].Value}, {minimum}");
+                            current=active;break;
+                        }
                         var expression=Bind(syntax,env,allowVoid:true);
                         if(syntax.Arguments is null && expression.Operation is not ("array-push" or "array-pop" or "array-pop-many"))throw Error(s.At,"Only calls and push/pop may be used as expression statements.");
                         _=Value(expression,env,ref active);current=active;break;
@@ -1074,6 +1105,18 @@ public static partial class TriadCompiler
                         var initialBound=Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal,expectedConstraint:s.Constraint);
                         if (s.Type is null && !ComplexExpression(initialBound))
                             throw Error(s.At,"A type annotation is required outside complex expressions.");
+                        if(s.Capacity is not null)
+                        {
+                            if(initialBound.Operation!="array-literal" || s.Update is not null)
+                                throw Error(s.At,"A sized array declaration requires = followed by an array literal.");
+                            var size=BindIndex(s.Capacity,env,0);
+                            string cap=Value(size,env,ref active);
+                            string sized=ArrayLiteral(initialBound,env,ref active,cap,s.Policy);
+                            env.Add(s.Name!,new(initialBound.Type,s.Mutable,sized,
+                                FixedSize:s.Policy=="capacity"?null:cap,FixedPolicy:s.Policy));
+                            current=active;
+                            break;
+                        }
                         if(s.Update is ":=" or "::=")initialBound=ExplicitCopy(initialBound,s.At,s.Update=="::=");
                         string initial=Value(initialBound,env,ref active);
                         initial=BindArrayLocal(initialBound,initial,active,env,s.Mutable,s.Update);
@@ -1179,6 +1222,14 @@ public static partial class TriadCompiler
                     }
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];
+                        if(binding.FixedSize is { } limit && s.Update!="+=")
+                        {
+                            if(assignment.Operation!="array-literal" || s.Update!="=")
+                                throw Error(s.At,"A fixed array can only be rebound to a literal using =.");
+                            string replacement=ArrayLiteral(assignment,env,ref active,limit,binding.FixedPolicy);
+                            env[s.Name!]=binding with {Value=replacement};
+                            current=active;break;
+                        }
                         string assigned=Value(assignment,env,ref active);
                         // Bulk push already updated the receiver, including any mutable aliases.
                         if(s.Update=="+=" && binding.Type.Kind=="buf"){current=active;break;}

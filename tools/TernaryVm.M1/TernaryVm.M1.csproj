@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TernaryVm.M1.Core/TernaryVm.M1.Core.csproj" />
+  </ItemGroup>
+</Project>

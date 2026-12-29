@@ -40,19 +40,25 @@ Open decisions: reclamation strategy, growth policy measurement, packed element 
 
 ## Approved language direction and staged implementation
 
-Examples (planned syntax, not a claim of current parser support):
+[ARRAY-CAP1](array-cap1.md) implements name-first literal declarations
+in the source compiler and interpreter. Use `.count` for length.
 
 ```triad
-let capacity : ti<12> = 50;
-var float[capacity] values = [1.25, 2.5, 3.75];
-var float[50] other = [1.5, 2.8, 3.9, 4.5];
-var float[] more = [1.0, 1.5, 2.0];
-var float[15!] fixedValues = [1, 2, 3, 4, 5];
-var named : float[15!] = [1, 2, 3];
-print(values.len);      // 3
-print(values.capacity); // 50
-more.pop();             // length 2, capacity 3
+let capacity: ti<12> = 50;
+var values: float[capacity] = [1.25, 2.5, 3.75];
+var other: float[50] = [1.5, 2.8, 3.9, 4.5];
+var more: float[] = [1.0, 1.5, 2.0];
+var fixedValues: float[15!] = [1.0, 2.0, 3.0];
+var samples: float[15=] = [];
+print(values.count);      // 3
+print(values.capacity);   // 50
+print(samples.count);     // 15
 ```
+
+The following paragraphs preserve historical design goals. Type-first
+declarations, `.len`, `.clear()` and `.shrink()` are outside CAP1.
+[ARRAY-CAP2](array-cap2.md) uses a full fixed-capacity allocation
+and compiler-generated checks against shortening it in expanded VM code.
 
 `var` permits mutation and reassignment; `let` prohibits both, including scalar element mutation. Support type-first, name-first and inferred declarations. Empty brackets infer capacity from initializer length. A capacity expression is evaluated once, checked as an integer without narrowing, and must be at least the initializer length. A terminal `!` inside brackets selects fixed capacity, not fixed length; it is not a unary operator applied to the capacity expression. Parser work must preserve existing syntax and resolve any ambiguity with existing operators. Capacity is an allocation property, not a distinct element type. Fixed policy must survive value copies and reassignment into fixed declarations; incompatible capacity/policy assignments must be rejected rather than silently relaxing the constraint. Exact assignment conversion rules require frontend design tests.
 

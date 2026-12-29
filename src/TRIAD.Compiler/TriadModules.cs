@@ -116,6 +116,9 @@ public static partial class TriadCompiler
 
             }
             Visit(rootName,this,0);
+            // A sized buffer can flow across function and module boundaries.
+            if(all.Any(m=>m.capacitySyntax))
+                foreach(var module in all)module.capacitySyntax=true;
             return all;
         }
     }

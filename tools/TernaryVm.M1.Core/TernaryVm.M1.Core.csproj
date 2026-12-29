@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/TRIAD.Architecture/TRIAD.Architecture.csproj" />
+    <ProjectReference Include="../../src/TRIAD.Float/TRIAD.Float.csproj" />
+    <InternalsVisibleTo Include="TernaryVm.Tests" />
+    <InternalsVisibleTo Include="TernaryVm.M1" />
+  </ItemGroup>
+</Project>

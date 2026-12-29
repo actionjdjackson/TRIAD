@@ -116,7 +116,7 @@ public sealed class TirInterpreter
                     TextConstOp c=>c.Value,
                     ConstOp c => c.Value,
                     CapacityAllocOp a => memory.Allocate(a.ResultType, values[a.Length].Number,
-                        values[a.Capacity].Number, a.FixedCapacity),
+                        values[a.Capacity].Number, a.FixedCapacity, a.FixedLength),
                     CapacityOp a => TirValue.Create(a.ResultType, values[a.Buffer].Buffer!.Cells.Length),
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
                     PopOp a => values[a.Buffer].Buffer!.Pop(),

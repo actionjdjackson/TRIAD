@@ -122,11 +122,43 @@ On success, validate the saved context, restore it, apply only declared outputs,
 
 Use the existing extended-service mechanism for an eventual M1 binding. The current source routes service 13 via r5 and uses family 4 for typed entry. Treat family 5 as provisional, pending a collision check at implementation. Operation numbers, register assignments and calling convention require a separate binding review before M1H. The following names specify observable effects.
 
+**December 27, 2026 implementation decision:** Family 5 was found occupied.
+The author approved reserving family 6 (4374–5102), and separately approved
+CopyWords at selector 4375 using SYS 13/r5, r0 source, r2 destination,
+r3 positive count, with all registers preserved on success. Only the
+caller’s accessible numeric mappings are reachable, including dedicated
+shared buffers installed by the [M1I-A kernel](../ternary-vm-m1i-a.md). See [M1G-B1](../ternary-vm-m1g-b1.md).
+The author subsequently approved the eight additional bindings in
+[M1G-B2B](../ternary-vm-m1g-b2b.md): selectors 4376–4383 for
+RequestPages, ReleasePages, CreateObject, RetainObject, ReleaseObject,
+MoveOwner, ObjectLoad and ObjectStore. They share the protected local
+12/15-trit slot/generation namespace; raw extents are linear and cannot
+be retained. Only reference-free, 27-trit word object creation and scalar
+object access are exposed. Zero-span copies, other object layouts, guest
+ownership spills still need separate integration.
+On December 28 the author approved [M1H-B](../ternary-vm-m1h-b.md),
+SYS 13/r5 = 4384, r0 supervisor-local delegation ID, r2 absolute page
+limit. Success preserves all registers. Provisioning and withdrawal
+remain trusted kernel operations.
+[M1I-B](../ternary-vm-m1i-b.md) binds selectors 4385–4391. The approved
+guest interface splits Grant into an offer and recipient acceptance.
+Only acceptance installs the mapping and charges the recipient.
+
+The author approved [M1J-F](../ternary-vm-m1j-f.md) separately. SYS 13
+selector 4392 takes r0 delegation ID, r2 pages and r3 rights and returns
+an untagged supervisor audit receipt in r4. Placement immediately maps
+private pages in the target and charges its quota. Selector 4393 collects
+the existing target-local owner, base, count and rights in r0/r2/r3/r4.
+One uncollected placement is allowed per target. Withdrawal or supervisor
+exit preserves the target's placement.
+
 | Request | Successful effect |
 |---|---|
 | RequestPages(count, rights) | Return an owned extent token and page-aligned private base |
 | ReleasePages(token) | Release the complete owned extent after validation |
 | AssignQuota(target, amount) | Adjust a delegated process limit within the supervisor ceiling |
+| PlacePages(target, count, rights) | Reserve in the delegated root and return a non-authorizing receipt to the supervisor |
+| CollectPlacement() | Transfer the pending private owner into the caller's register bank |
 | CreateObject(type, length, placement) | Validate the arena, layout, ownership and nonoverlap, then return a tagged owner |
 | Retain / Release | Update validated local ownership and backing lifetime |
 | Grant(handle, recipient, rights) | Install a recipient-local handle and return a revocation token to the grantor |
@@ -192,6 +224,19 @@ Give the grantor and the kernel authority to revoke the named grant. A superviso
 Begin with one writer and multiple readers. Publish returns a monotonically increasing sequence for the object. Acquire succeeds when the requested sequence has been published. For a future sequence, Acquire returns a nonblocking pending result with no payload changes. A successful acquire orders earlier published writes before subsequent reads. It does not promise an immutable snapshot. Applications requiring a stable buffer must coordinate reuse. At the largest positive 27-trit value, reject another publish with ArithmeticOverflow and preserve the sequence.
 
 ### Metadata and evidence
+
+The author approved the [M1J-A layouts](../ternary-vm-m1j-a.md) for
+two-word page entries and three-word object descriptors. Their isolated
+codec and sparse store tests precede live integration and the stage J
+guest comparison below.
+[M1J-B](../ternary-vm-m1j-b.md) implements the approved region and backing
+records and runs the vector probe with modeled page metadata. [M1J-C1](../ternary-vm-m1j-c1.md)
+connects the descriptor codec and local ownership records.
+[M1J-C2](../ternary-vm-m1j-c2.md) adds control records for quotas,
+delegations, grants and publication. [M1J-C3](../ternary-vm-m1j-c3.md) adds
+processor state, service snapshots and protected stack tags. [M1J-D](../ternary-vm-m1j-d.md)
+compares the required vector and three supplemental traces. [M1J-E](../ternary-vm-m1j-e.md)
+exercises P5 without changing the following acceptance requirements.
 
 Use the same limits on logical table entries, tags and grants for both implementations. Require runs to record these limits and the backing-provider configuration. Start with the architectural page and handle limits per context. Limit live grants to available recipient slots, live page records to virtual page count and saved service frames to one per active context in the non-nested prototype. Enforce host resource limits separately and label host allocation failures. Metadata is outside the payload budget. A future hardware area model must include both.
 

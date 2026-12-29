@@ -157,6 +157,11 @@ and the ranges `[i...j]`, `[i..<j]`, `[i...]`, `[...j]` and `[..<j]`.
 Closed ranges include the upper endpoint. Half-open ranges exclude it.
 See [array operations and bounds](arrays.md).
 
+For local declarations with literal initializers, `T[]` also spells
+`[T]`. The suffixes `T[n]`, `T[n!]` and `T[n=]` select initial capacity,
+fixed capacity and fixed length respectively. Evaluate the integer n
+once before initializing elements. See [array rules](array-cap1.md).
+
 `[T]` declares a homogeneous array of any supported scalar type. Literals,
 zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
 `push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,

@@ -126,8 +126,9 @@ tests. Full Release regression on Linux:
 
 Seven native platform tests were skipped on Linux, and the external
 simulator test was skipped because `TRIAD_R2R_SIMULATOR` was unset.
-Final actual Apple Silicon execution of the expanded acceptance suite
-is required before marking CX6F accepted. No tag or commit is created
+The author subsequently reported that the full CX6F acceptance run on
+Apple Silicon passed (individual Mac counts were not supplied). CX6F is
+accepted for its bounded scope; see [M1 resumption](ternary-vm-m1e-a.md). No tag or commit is created
 by this package.
 
 ## Finish CX6, then resume M1

@@ -295,11 +295,12 @@ public static class TirParser
             if(op.Text=="mem.concat"){var firstBuffer=ValueName();Expect(",");return new BufferConcatOp(dest,type,firstBuffer,ValueName());}
             if(op.Text=="mem.slice"){var buffer=ValueName();Expect(",");var start=ValueName();Expect(",");return new BufferSliceOp(dest,type,buffer,start,ValueName());}
             if (op.Text == "mem.alloc") return new AllocOp(dest, type, ValueName());
-            if (op.Text is "mem.alloc.capacity" or "mem.alloc.fixed")
+            if (op.Text is "mem.alloc.capacity" or "mem.alloc.fixed" or "mem.alloc.length")
             {
                 var length = ValueName();
                 Expect(",");
-                return new CapacityAllocOp(dest, type, length, ValueName(), op.Text == "mem.alloc.fixed");
+                return new CapacityAllocOp(dest, type, length, ValueName(), op.Text != "mem.alloc.capacity")
+                    { FixedLength = op.Text == "mem.alloc.length" };
             }
             if (op.Text == "mem.capacity") return new CapacityOp(dest, type, ValueName());
             if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());

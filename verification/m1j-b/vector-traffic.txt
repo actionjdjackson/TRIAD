@@ -1,0 +1,1 @@
+walks=114692 mapReads=344076 mapWrites=0 backingReads=245790 backingWrites=22 mapPeak=72 backingPeak=70

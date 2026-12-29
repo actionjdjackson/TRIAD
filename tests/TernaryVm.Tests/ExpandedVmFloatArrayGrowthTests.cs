@@ -36,6 +36,18 @@ public sealed class ExpandedVmFloatArrayGrowthTests
     }
 
     [TestMethod]
+    public void ArrayCapacitySyntaxUsesProtectedFloatBuffers()
+    {
+        foreach(string suffix in new[]{"3", "3!"})
+        {
+            string source = "func main() -> float { var a: float["+suffix+"] = [1.5]; a.push(2.5); return a[1]; }";
+            Match(TriadCompiler.Compile(source).Validated,adaptive:true);
+        }
+        var fixedLength = TriadCompiler.Compile("func main() -> float { var a: float[3=] = []; return a[2]; }");
+        Match(fixedLength.Validated);
+    }
+
+    [TestMethod]
     public void BoundedPushPopPreserveCanonicalWordsAndSentinels()
     {
         foreach (var (type, _, tag, _) in Formats)

@@ -94,6 +94,10 @@ public static class TernaryVmBackend
     public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        bool fixedLengths = validated.Program.Blocks.Values.Any(b =>
+            b.Instructions.Any(op => op is CapacityAllocOp { FixedLength: true }));
+        if (fixedLengths && !expandedV5 && !expandedV6)
+            throw new NotSupportedException("Fixed-length arrays require an expanded VM profile.");
         if (expandedV5 && expandedV6)
             throw new ArgumentException("Choose one expanded VM image profile.");
         // V6's heap compiler is intentionally limited to the established
@@ -380,6 +384,20 @@ public static class TernaryVmBackend
         }
         if (managed) imageVersion = Math.Max(imageVersion, 2);
 
+        // Full fixed-capacity buffers already reject growth. Only programs
+        // that can shorten an array need a companion word per buffer SSA
+        // value. These are scalars, never roots or guest header fields.
+        bool trackLength = fixedLengths && program.Blocks.Values.Any(b =>
+            b.Instructions.Any(op => op is PopOp or PopManyOp));
+        var lengthFlags = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (trackLength)
+            foreach (var (name, type) in types)
+                if (type.Kind == "buf") lengthFlags.Add(name, checked(homeWords++));
+        int flagStage = homeWords;
+        if (trackLength)
+            homeWords = checked(homeWords + program.Blocks.Values.Max(b =>
+                b.Parameters.Count(p => p.Type.Kind == "buf")));
+
         // Reference homes remain permanent; scalar homes may be colored.
         // Edge staging implements simultaneous copies even on cyclic backedges.
         int staging = program.Blocks.Values.Max(b => expandedV6
@@ -561,6 +579,24 @@ public static class TernaryVmBackend
             EdgeLifetime? managedLifetime = null)
         {
             var parameters = program.Blocks[edge.Block].Parameters;
+            if (trackLength)
+            {
+                // Stage before overwriting any flag on a cyclic backedge.
+                int cursor = flagStage;
+                for (int i = 0; i < parameters.Count; i++)
+                    if (parameters[i].Type.Kind == "buf")
+                    {
+                        Line($"LDSP r0, {lengthFlags[edge.Arguments[i]]}");
+                        Line($"STSP r0, {cursor++}");
+                    }
+                cursor = flagStage;
+                foreach (var parameter in parameters)
+                    if (parameter.Type.Kind == "buf")
+                    {
+                        Line($"LDSP r0, {cursor++}");
+                        Line($"STSP r0, {lengthFlags[parameter.Name]}");
+                    }
+            }
             if (expandedV6)
             {
                 // Word-addressed staging is also an owner for each nontrivial
@@ -1086,8 +1122,31 @@ public static class TernaryVmBackend
                     instructionIndex++;
                     continue;
                 }
+                if (instruction.Dest is { } target && lengthFlags.TryGetValue(target, out int flag)
+                    && instruction is not Select3Op)
+                {
+                    string? source = instruction switch
+                    {
+                        BufferCopyOp copy => copy.Buffer,
+                        BufferDeepCopyOp deep => deep.Buffer,
+                        BufferSnapshotOp snapshot => snapshot.Buffer,
+                        _ => null
+                    };
+                    if (source is not null) Line($"LDSP r0, {lengthFlags[source]}");
+                    else if (instruction is CapacityAllocOp { FixedLength: true }) Line("LI r0, 1");
+                    else Line("LI r0, 0"); // slices, concatenations and popped suffixes are growable
+                    Line($"STSP r0, {flag}");
+                }
                 switch (instruction)
                 {
+                    case CapacityAllocOp a when a.FixedLength:
+                        // Validate the initializer prefix before using capacity
+                        // as the published length. Missing cells are demand-zero.
+                        LoadRaw(a.Length, 3); LoadRaw(a.Capacity, 0);
+                        Line("BRN r3, buffer_size_error");
+                        Line("CMP r2, r3, r0"); Line("BRP r2, buffer_size_error");
+                        AllocateExpanded(a.ResultType, a.Capacity, a.Capacity, true);
+                        break;
                     case CapacityAllocOp a:
                         AllocateExpanded(a.ResultType, a.Length, a.Capacity, a.FixedCapacity);
                         break;
@@ -1173,6 +1232,14 @@ public static class TernaryVmBackend
                         else throw new NotSupportedException("Primitive-array bulk mutation requires array identities.");
                         break;
                     case PopManyOp a:
+                        if (trackLength)
+                        {
+                            string allowed = Fresh();
+                            LoadRaw(a.Count, 0); Line($"BRZ r0, {allowed}");
+                            Line($"LDSP r0, {lengthFlags[a.Buffer]}");
+                            Line("BRP r0, buffer_index_error");
+                            Line(allowed + ":");
+                        }
                         LoadRaw(a.Buffer, 0); LoadRaw(a.Count, 2);
                         if (IsStringArray(types[a.Buffer]))
                             CompactCall(enableStringArrayIdentities ? 3692 : 3677);
@@ -1228,6 +1295,11 @@ public static class TernaryVmBackend
                         Line("ADDI r3, r4, 1"); Line("LI r2, 0"); CompactCall(3649);
                         break;
                     case PopOp a:
+                        if (trackLength)
+                        {
+                            Line($"LDSP r0, {lengthFlags[a.Buffer]}");
+                            Line("BRP r0, buffer_index_error");
+                        }
                         if (IsStringArray(types[a.Buffer]))
                         {
                             // The removed slot transfers its existing owner to r3.
@@ -1539,6 +1611,11 @@ public static class TernaryVmBackend
                         Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
                         void LoadChoice(string name)
                         {
+                            if (lengthFlags.TryGetValue(a.Dest!, out int choiceFlag))
+                            {
+                                Line($"LDSP r0, {lengthFlags[name]}");
+                                Line($"STSP r0, {choiceFlag}");
+                            }
                             if (types[name].IsComplex) LoadPair(name, 0);
                             else if (IsReference(name)) LoadReference(name); else Load(name, 0);
                         }

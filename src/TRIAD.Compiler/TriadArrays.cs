@@ -33,7 +33,7 @@ public static partial class TriadCompiler
                 return element is null?null:TirType.Buffer(element);
             }
             var receiver=Natural(e.Left!,env,nesting+1);
-            return e.At.Text switch {".count"=>CountType,"#index"=>receiver==TirType.String?TirType.Char:receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
+            return e.At.Text switch {".count" or ".capacity"=>CountType,"#index"=>receiver==TirType.String?TirType.Char:receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
         }
         private Bound BindIndex(Expr e,Dictionary<string,Binding> env,int nesting)
         {
@@ -73,6 +73,12 @@ public static partial class TriadCompiler
             }
             if(receiver.Type.Kind!="buf")throw Error(e.At,"Array operations require an array receiver.");
             if(e.At.Text=="#index")return new(e.At,receiver.Type.ElementType!,"array-index",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
+            if(e.At.Text==".capacity")
+            {
+                if(e.Arguments is not null)throw Error(e.At,"Use array.capacity without parentheses.");
+                capacitySyntax=true;
+                return new(e.At,CountType,"array-capacity",Left:receiver);
+            }
             if(e.At.Text==".count")
             {
                 if(e.Arguments is not null)throw Error(e.At,"Use array.count without parentheses.");
@@ -84,7 +90,7 @@ public static partial class TriadCompiler
                 return new(e.At,receiver.Type,"array-slice",Left:receiver,
                     Choices:e.Arguments.Select(a=>BindIndex(a,env,nesting)).ToArray());
             }
-            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, slice, push, or pop.");
+            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, capacity, slice, push, or pop.");
             if(receiver.Operation!="name"||!env[receiver.Name!].Mutable)throw Error(e.At,"push/pop require a named mutable array declared with var.");
             if(e.At.Text==".push")
             {
@@ -241,6 +247,19 @@ public static partial class TriadCompiler
             }
             return Emit(current,e.Type,$"{(text?"text.slice":"mem.slice")} {source}, {start}, {count}");
         }
+        private string ArrayLiteral(Bound e,Dictionary<string,Binding> env,ref Block current,
+            string? capacity=null,string? policy=null)
+        {
+            string length=Const(current,CountType,e.Choices!.Length);
+            string buffer=Emit(current,e.Type,capacity is null ? $"mem.alloc {length}"
+                : $"mem.alloc.{policy} {length}, {capacity}");
+            for(int i=0;i<e.Choices.Length;i++)
+            {
+                string value=Value(e.Choices[i],env,ref current),index=Const(current,CountType,i);
+                Effect(current,$"mem.store {buffer}, {index}, {value}");
+            }
+            return buffer;
+        }
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation is "array-concat" or "array-slice" or "array-range")
@@ -250,15 +269,11 @@ public static partial class TriadCompiler
                 string copySource=Value(e.Left!,env,ref current);
                 return Emit(current,e.Type,$"mem.copy {copySource}");
             }
-            if(e.Operation=="array-literal")
+            if(e.Operation=="array-literal")return ArrayLiteral(e,env,ref current);
+            if(e.Operation=="array-capacity")
             {
-                string length=Const(current,CountType,e.Choices!.Length),buffer=Emit(current,e.Type,$"mem.alloc {length}");
-                for(int i=0;i<e.Choices.Length;i++)
-                {
-                    string value=Value(e.Choices[i],env,ref current),index=Const(current,CountType,i);
-                    Effect(current,$"mem.store {buffer}, {index}, {value}");
-                }
-                return buffer;
+                string receiver=Value(e.Left!,env,ref current);
+                return Emit(current,CountType,$"mem.capacity {receiver}");
             }
             if(e.Operation is "array-count" or "array-index")
             {
@@ -273,13 +288,14 @@ public static partial class TriadCompiler
             string? argument=e.Right is null?null:Value(e.Right,env,ref current);
             var binding=env[e.Name!];string source=binding.Value;
             bool identity=ArrayIdentities && binding.Type.Kind=="buf";
+            bool sized=capacitySyntax && IdentityArrayElement(binding.Type.ElementType!);
             if(e.Operation=="array-push")
             {
                 var argumentType=e.Right!.Type;
-                if(((StringArrayBulkMutation && binding.Type.ElementType==TirType.String) || identity) &&
+                if(((StringArrayBulkMutation && binding.Type.ElementType==TirType.String) || identity || sized) &&
                     argumentType==binding.Type)
                 {
-                    int bulkPolicy=AdaptivePush || identity?-1:GrowthPolicy switch
+                    int bulkPolicy=AdaptivePush || identity || sized?-1:GrowthPolicy switch
                     {
                         ArrayGrowthPolicy.ThreeHalves=>1,
                         ArrayGrowthPolicy.Double=>2,
@@ -290,7 +306,7 @@ public static partial class TriadCompiler
                     Effect(current,$"mem.push.many {source}, {argument}, {bulkPolicy}");
                     return source;
                 }
-                if(((AdaptivePush && LegacyAdaptiveArrayElement(argumentType)) ||
+                if((sized && argumentType.Kind!="buf") || ((AdaptivePush && LegacyAdaptiveArrayElement(argumentType)) ||
                     (identity && IdentityArrayElement(argumentType))))
                 {
                     source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
@@ -311,13 +327,13 @@ public static partial class TriadCompiler
                 string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
                 env[e.Name!]=binding with {Value=combined};return combined;
             }
-            if(e.Operation=="array-pop" && ((GrowthPolicy is not null && LegacyAdaptiveArrayElement(e.Type)) ||
+            if(e.Operation=="array-pop" && (sized || (GrowthPolicy is not null && LegacyAdaptiveArrayElement(e.Type)) ||
                 ((AdaptivePush && LegacyAdaptiveArrayElement(e.Type)) || (identity && IdentityArrayElement(e.Type)))))
             {
                 source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
                 return Emit(current,e.Type,$"mem.pop {source}");
             }
-            if(((StringArrayBulkMutation && binding.Type.ElementType==TirType.String) || identity) &&
+            if(((StringArrayBulkMutation && binding.Type.ElementType==TirType.String) || identity || sized) &&
                 e.Operation=="array-pop-many")
             {
                 string bulkCount=e.Right!.Type==CountType?argument!:Emit(current,CountType,$"tconvert.checked {argument}");

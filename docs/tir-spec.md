@@ -157,3 +157,14 @@ Registered primitive scalar buffers, strings, and (CX6E1) the two complex buffer
 contract](ternary-vm-v5-managed-string-array-bulk-tir.md) for checked
 policies, host budgets, target flags and ownership. Neither changes default
 source lowering.
+
+## ARRAY-CAP1 fixed length
+
+`mem.alloc.length %initialized, %length` returns a typed buffer.
+Both operands are integers. Validate 0 ≤ initialized ≤ length before
+allocation. Allocate length cells, all initially live and defaulted.
+The frontend then stores the explicit prefix in source order. The
+capacity and length are both fixed. Copies carry both constraints.
+A nonempty push or nonzero pop traps with IndexOutOfBounds. A reserve
+above length also traps. Existing mem.alloc.fixed continues to allow
+length changes within capacity. See [ARRAY-CAP1](array-cap1.md).

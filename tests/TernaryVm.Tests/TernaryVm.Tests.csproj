@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../tools/TernaryVm.Core/TernaryVm.Core.csproj" />
+    <ProjectReference Include="../../tools/TernaryVm.M1.Core/TernaryVm.M1.Core.csproj" />
+    <ProjectReference Include="../../tools/TernaryVm.M1/TernaryVm.M1.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.0.2" />
     <PackageReference Include="MSTest.TestFramework" Version="4.0.2" />
@@ -18,6 +20,17 @@
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../tools/TernaryVm/TernaryVm.csproj" /></ItemGroup>
   <ItemGroup>
+    <None Include="../../verification/m1j-a/vectors.tsv" TargetPath="m1j-a-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1g-a/vectors.tsv" TargetPath="m1g-a-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1g-b1/vectors.tsv" TargetPath="m1g-b1-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1g-b2a/vectors.tsv" TargetPath="m1g-b2a-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1g-b2b/vectors.tsv" TargetPath="m1g-b2b-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1f-b2/vectors.tsv" TargetPath="m1f-b2-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1f-b1/vectors.tsv" TargetPath="m1f-b1-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1f/vectors.tsv" TargetPath="m1f-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1e-c/vectors.tsv" TargetPath="m1e-c-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1e-b/vectors.tsv" TargetPath="m1e-b-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../verification/m1e-a/vectors.tsv" TargetPath="m1e-a-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/cx2/vectors.tsv" TargetPath="complex-oracle.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/cx6/heap_vectors.tsv" TargetPath="cx6-heap-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../verification/cx6/guest_vectors.tsv" TargetPath="cx6-guest-vectors.tsv" CopyToOutputDirectory="PreserveNewest" />

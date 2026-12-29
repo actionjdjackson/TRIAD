@@ -21,6 +21,7 @@ internal sealed class RuntimeBuffer
     internal TirValue[] Cells { get; private set; }
     internal int Length { get; private set; }
     internal bool FixedCapacity { get; }
+    internal bool FixedLength { get; init; }
     internal TirValue ZeroValue { get; }
     internal RuntimeBuffer(TirType elementType, int length, int capacity, bool fixedCapacity)
     {
@@ -78,6 +79,7 @@ internal sealed class RuntimeBuffer
 
     internal TirValue Pop()
     {
+        if (FixedLength) throw new MemoryTrapException("IndexOutOfBounds", "Cannot shorten a fixed-length array.");
         if (Length == 0)
             throw new MemoryTrapException("IndexOutOfBounds", "Cannot pop an empty buffer.");
         var result = Cells[Length - 1];
@@ -98,7 +100,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     internal RuntimeValue Allocate(TirType bufferType, BigInteger count) =>
         Allocate(bufferType, count, count, false);
 
-    internal RuntimeValue Allocate(TirType bufferType, BigInteger length, BigInteger count, bool fixedCapacity)
+    internal RuntimeValue Allocate(TirType bufferType, BigInteger length, BigInteger count, bool fixedCapacity, bool fixedLength = false)
     {
         if (length.Sign < 0 || length > count)
             throw new MemoryTrapException("InvalidAllocationSize", "Expected 0 <= length <= capacity.");
@@ -107,7 +109,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
         if (count > Array.MaxLength)
             throw new MemoryTrapException("InvalidAllocationSize", "Allocation exceeds the host array length limit.");
         // No narrowing conversion occurs until mathematical bounds are checked.
-        var buffer = new RuntimeBuffer(bufferType.ElementType!, (int)length, (int)count, fixedCapacity);
+        var buffer = new RuntimeBuffer(bufferType.ElementType!, (int)(fixedLength ? count : length), (int)count, fixedCapacity) { FixedLength = fixedLength };
         allocations.Add(buffer); // Retain every allocation until the run ends.
         cells += (long)count;
         return new(default, buffer);
@@ -200,6 +202,8 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     internal RuntimeValue PopMany(RuntimeValue value, BigInteger count)
     {
         var source = value.Buffer!;
+        if (source.FixedLength && !count.IsZero)
+            throw new MemoryTrapException("IndexOutOfBounds", "Cannot shorten a fixed-length array.");
         if (count.Sign < 0 || count > source.Length)
             throw new MemoryTrapException("IndexOutOfBounds", "Bulk pop count exceeds source length.");
         var target = Allocate(TirType.Buffer(source.ElementType), count);
@@ -210,7 +214,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     internal RuntimeValue DeepCopy(RuntimeValue value)
     {
         var source = value.Buffer!;
-        var result = Allocate(TirType.Buffer(TirType.String), source.Length, source.Cells.Length, source.FixedCapacity);
+        var result = Allocate(TirType.Buffer(TirType.String), source.Length, source.Cells.Length, source.FixedCapacity, source.FixedLength);
         // Preserve repeated edges without merging equal but independently allocated strings.
         var clones = new Dictionary<string, TirValue>(ReferenceEqualityComparer.Instance);
         for (int i = 0; i < source.Length; i++)
@@ -230,7 +234,7 @@ internal sealed class MemoryState(long maxCells, long maxAllocations)
     internal RuntimeValue Copy(RuntimeValue value)
     {
         var source = value.Buffer!;
-        var result = Allocate(TirType.Buffer(source.ElementType), source.Length, source.Cells.Length, source.FixedCapacity);
+        var result = Allocate(TirType.Buffer(source.ElementType), source.Length, source.Cells.Length, source.FixedCapacity, source.FixedLength);
         Array.Copy(source.Cells, result.Buffer!.Cells, source.Length);
         return result;
     }

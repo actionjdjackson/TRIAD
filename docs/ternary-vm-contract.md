@@ -1059,3 +1059,57 @@ reserved tags, all prior selectors/register contracts, and source
 compiler behavior remained unchanged at CX6D. See the linked ABI and guest
 differential tests. [CX6E2](complex-cx6e2-compiler.md) adds compiler lowering
 using this unchanged ABI. [CX6F](complex-cx6f-acceptance.md) verifies compiled pair-array results, normal-return reclamation and logical heap exhaustion at the guest service boundary.
+
+### M1G-B1 isolated protected M1 profile
+
+This is distinct from expanded-v5 and expanded-v6. The strict
+`TRIADVM 5` / `profile M1` loader activates the private page-root/stack
+model. [M1G-B1](ternary-vm-m1g-b1.md) now executes encoded integer
+instructions in that isolated core, with protected context state
+and a single reviewed guest service: SYS 13, r5 = 4375 (CopyWords).
+No legacy or expanded executor fallback is allowed. See the
+[frozen M1A contract](ternary-vm-m1a/contract.md) for the full planned
+protection architecture. [M1G-B2A](ternary-vm-m1g-b2a.md) subsequently
+adds scalar FLOAT functions 1–11 in the two existing formats and the
+separately built TernaryVm.M1 runner. M1 uses exact rational host-reference
+arithmetic, independently checked against the digit-level VM ALU.
+[M1G-B2B](ternary-vm-m1g-b2b.md) binds eight further family-6 selectors
+(4376–4383) for linear raw extent receipts, reference-free word objects,
+retain/release, consuming owner moves and checked object load/store.
+Complex FLOAT in M1, guest graph layouts, ownership spills and compiler
+lowering remain unbound.
+
+[M1H-A](ternary-vm-m1h-a.md) adds local mapping quotas and supervisor
+ceilings enforced by the trusted M1 kernel. An allocation must fit both
+the process limit and the global capacity before publication. Existing
+SYS operations use those limits. [M1H-B](ternary-vm-m1h-b.md) binds SYS 13,
+r5 = 4384 for Supervisor AssignQuota. Register r0 supplies a local
+delegation identifier and r2 the new absolute page limit. Success
+preserves the register bank. The kernel controls delegation and withdrawal.
+
+[M1I-A](ternary-vm-m1i-a.md) implements dedicated shared buffers in the
+trusted kernel. Each mapping charges its local quota. The backing remains
+committed once until the last mapping closes. Recipient access survives
+grantor exit and can be revoked by the kernel. Existing numeric access
+checks include these mappings. [M1I-B](ternary-vm-m1i-b.md) binds SYS 13
+selectors 4385–4391. A read-only offer consumes recipient quota only on
+acceptance. Publish and Acquire order access to the shared payload.
+
+[M1J-A](ternary-vm-m1j-a.md) defines an isolated sparse store for
+protected 27-trit words, a two-word page entry and a three-word M1
+object descriptor. Guest handles and images are unchanged. [M1J-B](ternary-vm-m1j-b.md)
+binds the page codec to live translation, one-word region entries
+and two-word global backing records. The default is host paging.
+Modeled pages cover code, stack, raw, managed and shared mappings.
+[M1J-C1](ternary-vm-m1j-c1.md) adds protected slot, descriptor, pin and
+ownership records. [M1J-C2](ternary-vm-m1j-c2.md) models quotas, delegation,
+peer links, shared mappings and publication sequences. [M1J-C3](ternary-vm-m1j-c3.md)
+models the saved processor state, stack tags and one protected service
+frame per active caller. Host witnesses still authenticate identities.
+[M1J-D](ternary-vm-m1j-d.md) checks the architectural trace and measures
+metadata transfers, storage and host costs for four encoded guests.
+[M1J-E](ternary-vm-m1j-e.md) checks the P5 distribution boundary and
+replays the legacy baseline. Timing remains a separate review.
+[M1J-F](ternary-vm-m1j-f.md) implements private placement by a delegated
+supervisor. The subordinate alone receives the raw extent owner. The
+supervisor's numeric audit receipt conveys no payload or revocation rights.

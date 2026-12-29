@@ -266,7 +266,7 @@ public static class TirValidator
                         if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType||Use(a.Start,i).Kind!="ti"||Use(a.Count,i).Kind!="ti")Fail("TypeMismatch","mem.slice requires a matching buffer and integer start/count.");
                         break;
                     case CapacityAllocOp a:
-                        if (Use(a.Length, i).Kind != "ti" || Use(a.Capacity, i).Kind != "ti" || a.ResultType.Kind != "buf")
+                        if ((a.FixedLength && !a.FixedCapacity) || Use(a.Length, i).Kind != "ti" || Use(a.Capacity, i).Kind != "ti" || a.ResultType.Kind != "buf")
                             Fail("TypeMismatch", "Explicit allocation requires integer length and capacity and a buffer result.");
                         break;
                     case CapacityOp a:

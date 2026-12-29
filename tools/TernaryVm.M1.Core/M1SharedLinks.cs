@@ -1,0 +1,214 @@
+using static Triad.TernaryVm.M1.M1ExecutionStatus;
+using static Triad.TernaryVm.M1.M1Processor;
+
+namespace Triad.TernaryVm.M1;
+
+internal sealed partial class M1ContextMemory
+{
+    // Both endpoints have local names for this directed link. Each offer
+    // has a separate, never-recycled name scoped to the sender.
+    private sealed class Link(M1ContextMemory from, M1ContextMemory to, long send, long receive)
+    {
+        internal readonly M1ContextMemory From = from, To = to;
+        internal readonly long Send = send, Receive = receive;
+        private long hostPending;
+        private long Address => M1ControlMap.LinkAt(To.Incarnation.ProcessId);
+        internal void Check() => From.Control?.Expect(Address, [Send, Receive]);
+        internal void Open() => From.Control?.Write(Address, [Send, Receive, 0, 0]);
+        internal void Close() => From.Control?.Clear(Address, 4);
+        internal long Pending
+        {
+            get
+            {
+                if (From.Control is not { } map) return hostPending;
+                Check();
+                long id = map.Read(Address + 2);
+                if (id == 0)
+                {
+                    map.Expect(Address + 3, [0]);
+                    return 0;
+                }
+                if (!From.offers.TryGetValue(id, out var offer) || offer.Link != this ||
+                    offer.Accepted is not null || !From.TryMapping(offer.Source, out var mapping))
+                    throw new InvalidOperationException("Invalid protected pending grant.");
+                // A packed receipt can be negative even though the offer ID cannot.
+                map.Expect(Address + 3, [mapping.Owner.Word]);
+                return id;
+            }
+        }
+        internal void SetPending(long id, long source)
+        {
+            if (From.Control is { } map) map.Write(Address + 2, [id, source]);
+            else hostPending = id;
+        }
+    }
+    private sealed record Offer(Link Link, M1PageExtent Source, M1GrantToken? Accepted);
+    private readonly Dictionary<long,Link> peers = new();
+    private readonly Dictionary<long,Offer> offers = new();
+    private long hostPeer, hostOffer;
+    private long LastPeer
+    {
+        get => Control?.LastPeer ?? hostPeer;
+        set { if (Control is null) hostPeer = value; else Control.LastPeer = value; }
+    }
+    private long LastOffer
+    {
+        get => Control?.LastOffer ?? hostOffer;
+        set { if (Control is null) hostOffer = value; else Control.LastOffer = value; }
+    }
+
+    internal M1ExecutionStatus TryConnectShared(M1ContextMemory target, out long send, out long receive)
+    {
+        send = receive = 0;
+        if (kernel.ServiceActive) return PrivilegeViolation;
+        if (!kernel.IsLive(this) || !kernel.IsLive(target)) return InvalidHandle;
+        if (target == this) return AccessDenied;
+        foreach (var existing in peers.Values)
+            if (existing.To == target)
+            {
+                existing.Check();
+                send = existing.Send;
+                receive = existing.Receive;
+                return Success;
+            }
+        if (LastPeer == M1LocalHandle.MaximumWord || target.LastPeer == M1LocalHandle.MaximumWord)
+            return HandleLimitExceeded;
+        send = ++LastPeer;
+        receive = ++target.LastPeer;
+        var link = new Link(this,target,send,receive);
+        link.Open();
+        peers.Add(send,link);
+        target.peers.Add(receive,link);
+        return Success;
+    }
+
+    internal M1ExecutionStatus ApplyShared(M1ServiceTicket ticket, out M1ReferenceWord receipt, out long value)
+    {
+        receipt = default;
+        value = 0;
+        if (!kernel.Processor.ReadSharedFrame(ticket,this,out var request,out var source))
+            return PrivilegeViolation;
+        long first = request.Source, second = request.Destination;
+        switch (request.Kind)
+        {
+            case M1HostService.CreateShared:
+                return FromMemory(MapShared(second,first,M1DataRights.ReadWrite,null,null,out receipt,out _));
+            case M1HostService.Grant:
+                if (!Handles.TryInspectExtent(source,out var extent)) return InvalidHandle;
+                if (!TryMapping(extent!,out var mapping) || mapping.Grant is not null ||
+                    !peers.TryGetValue(second,out var link) || link.From != this) return AccessDenied;
+                if (link.Pending != 0) return ObjectBusy;
+                if (LastOffer == M1LocalHandle.MaximumWord) return HandleLimitExceeded;
+                value = ++LastOffer;
+                link.SetPending(value, source.Word);
+                offers.Add(value,new(link,extent!,null));
+                return Success;
+            case M1HostService.AcceptGrant:
+                if (!peers.TryGetValue(first,out var incoming) || incoming.To != this) return AccessDenied;
+                long pendingId = incoming.Pending;
+                if (pendingId == 0) return InvalidHandle;
+                var sender = incoming.From;
+                var pending = sender.offers[pendingId];
+                var buffer = sender.shared[pending.Source].Buffer;
+                var status = MapShared(second,pending.Source.Pages,M1DataRights.ReadOnly,
+                    buffer,sender.Incarnation,out receipt,out var accepted,pendingId);
+                if (status != M1MemoryStatus.Success) return FromMemory(status);
+                sender.offers[pendingId] = pending with { Accepted = accepted };
+                incoming.SetPending(0, 0);
+                value = pending.Source.Pages;
+                return Success;
+            case M1HostService.ReleaseShared:
+                if (!Handles.TryInspectExtent(source,out var local) ||
+                    !TryMapping(local!,out var held)) return InvalidHandle;
+                return FromMemory(DropShared(local!,held));
+            case M1HostService.Revoke:
+                if (!offers.TryGetValue(first,out var offer)) return InvalidHandle;
+                offer.Link.Check();
+                if (offer.Accepted is not { } token)
+                {
+                    if (offer.Link.Pending != first) throw new InvalidOperationException("Missing pending offer.");
+                    offer.Link.SetPending(0, 0);
+                    offers.Remove(first);
+                    return Success;
+                }
+                var recipient = offer.Link.To;
+                if (!recipient.TryMapping(token.Extent,out var granted) || granted.Grant != token || granted.OfferId != first)
+                    return InvalidHandle;
+                return FromMemory(recipient.DropShared(token.Extent,granted));
+            case M1HostService.Publish:
+            case M1HostService.Acquire:
+                return SharedSequence(source,request.Kind == M1HostService.Publish,second,out value);
+            default:
+                return PrivilegeViolation;
+        }
+    }
+
+    // Trusted scheduler only. Kernel revocation remains possible after
+    // sender exit or loss of the guest's last register borrow.
+    internal IEnumerable<M1GrantToken> ActiveGrants =>
+        shared.Values.Select(mapping => mapping.Grant).OfType<M1GrantToken>();
+
+    private void ForgetShared(M1PageExtent extent, SharedMapping mapping)
+    {
+        if (mapping.Grant is { } token)
+        {
+            foreach (var link in peers.Values)
+                if (link.To == this && link.From.Incarnation == token.Issuer)
+                {
+                    foreach (var (id,offer) in link.From.offers)
+                        if (offer.Accepted == token)
+                        {
+                            link.From.offers.Remove(id);
+                            return;
+                        }
+                }
+            return;
+        }
+        foreach (var link in peers.Values)
+            if (link.From == this && link.Pending != 0 && offers[link.Pending].Source == extent)
+            {
+                offers.Remove(link.Pending);
+                link.SetPending(0, 0);
+            }
+    }
+
+    private void CloseLinks()
+    {
+        foreach (var link in peers.Values)
+        {
+            link.Close();
+            if (link.From == this) link.To.peers.Remove(link.Receive);
+            else
+            {
+                link.From.peers.Remove(link.Send);
+                foreach (var (id,offer) in link.From.offers)
+                    if (offer.Link == link) link.From.offers.Remove(id);
+            }
+        }
+        peers.Clear();
+        offers.Clear();
+    }
+
+    internal void ValidateLinks()
+    {
+        foreach (var (id,link) in peers)
+            if (!kernel.IsLive(link.From) || !kernel.IsLive(link.To) ||
+                id <= 0 || id > LastPeer || link.From == link.To ||
+                !(link.From == this && link.Send == id || link.To == this && link.Receive == id) ||
+                link.From.peers.GetValueOrDefault(link.Send) != link ||
+                link.To.peers.GetValueOrDefault(link.Receive) != link ||
+                (link.Pending != 0 && (!link.From.offers.TryGetValue(link.Pending,out var offer) ||
+                    offer.Link != link || offer.Accepted is not null)))
+                throw new InvalidOperationException("Broken shared peer link.");
+        foreach (var (id,offer) in offers)
+        {
+            var link = offer.Link;
+            if (id <= 0 || id > LastOffer || link.From != this || peers.GetValueOrDefault(link.Send) != link ||
+                (offer.Accepted is { } token
+                    ? token.Issuer != Incarnation || token.Extent.Rights != M1DataRights.ReadOnly ||
+                      link.To.shared.GetValueOrDefault(token.Extent)?.Grant != token
+                    : link.Pending != id || !shared.ContainsKey(offer.Source)))
+                throw new InvalidOperationException("Invalid pending or accepted grant.");
+        }
+    }
+}

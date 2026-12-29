@@ -1,0 +1,17 @@
+// An initial reservation can grow.
+let capacity: ti<12> = 3;
+var readings: float[capacity] = [1.5, 2.6, 3.7];
+print(readings.capacity); // 3
+readings.push(4.5);
+print(readings.count);    // 4
+
+// A fixed capacity limits how many elements can be appended.
+var window: float[10!] = [1.5, 2.6, 3.7];
+print(window.count);      // 3
+print(window.capacity);   // 10
+
+// A fixed length makes every position available immediately.
+var samples: float[15=] = [1.5];
+print(samples.count);     // 15
+print(samples[14]);       // 0
+samples[14] = 2.5;

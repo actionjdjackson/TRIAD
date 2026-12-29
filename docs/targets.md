@@ -111,6 +111,46 @@ and the instruction subset below. Selecting a target never silently substitutes 
 approximate operation or suppresses an error. There is no mixed-target linking or
 automatic fallback to another architecture.
 
+### Isolated protected M1 research executable
+
+[M1G-B2A](ternary-vm-m1g-b2a.md) introduces a separate
+`tools/TernaryVm.M1` executable for encoded `TRIADVM 5` images with the
+exact `profile M1` marker. This is not an additional TRIAD source or
+TIR compilation target. It runs the isolated private paged-memory model,
+integer instructions, both existing scalar FLOAT formats, CopyWords and
+[M1G-B2B](ternary-vm-m1g-b2b.md) eight reviewed owned-page and
+reference-free word-object services, with checked budget and private-stack
+protection. The earlier expanded-v5/v6 and legacy routes remain distinct.
+The M1 processor uses exact host-reference arithmetic; digit-level
+arithmetic remains an independent comparison, not a dependency or timing
+model. Complex instructions in M1, guest graph layouts and ownership spills,
+M1 compiler lowering and a guest
+OS remain open. [M1H-A](ternary-vm-m1h-a.md) enforces local page quotas
+on existing mappings and allocations. The kernel and scheduling harness
+configure delegation. [M1H-B](ternary-vm-m1h-b.md) lets a scheduled
+Supervisor assign quotas to its named targets. The standalone runner
+admits a User and retains its default global limit.
+[M1I-A](ternary-vm-m1i-a.md) lets the trusted multi-context kernel
+share dedicated non-executable pages with per-mapping permissions.
+[M1I-B](ternary-vm-m1i-b.md) exposes consent-based one-writer sharing
+and sequence checks to guests over kernel-provisioned links.
+[M1J-A](ternary-vm-m1j-a.md) adds isolated protected metadata codecs
+and storage. [M1J-B](ternary-vm-m1j-b.md) adds optional live modeled
+paging via `--metadata modeled` and word counters via `--profile-metadata`.
+Host pages remain the default. [M1J-C1](ternary-vm-m1j-c1.md) extends
+modeled mode to handle slots, descriptors, owner counts, pins and owning fields.
+[M1J-C2](ternary-vm-m1j-c2.md) adds protected quota, delegation, shared
+mapping and publication records with separate control and sequence counters.
+[M1J-C3](ternary-vm-m1j-c3.md) adds execution counters for processor
+state, service frames and stack reference tags.
+[M1J-D](ternary-vm-m1j-d.md) measures execution separately from loading,
+observation and validation in an isolated test harness.
+[M1J-E](ternary-vm-m1j-e.md) publishes the M1 runner alone and with the
+optional legacy runner in a sibling directory. The M1 launch stays direct.
+[M1J-F](ternary-vm-m1j-f.md) adds delegated placement via SYS 13
+selectors 4392 and 4393. The CLI runs one user context. Provisioning a
+supervisor and a subordinate requires the kernel harness.
+
 ## Instruction coverage
 
 All three targets support these operations for scalar widths up to 12 trits:

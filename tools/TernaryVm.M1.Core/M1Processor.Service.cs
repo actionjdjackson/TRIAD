@@ -1,0 +1,158 @@
+namespace Triad.TernaryVm.M1;
+
+internal sealed partial class M1Processor
+{
+    // Saved caller state and protected continuation are never supplied by the
+    // guest, nor returned through a ticket. Memory is the private root identity.
+    private sealed class ServiceFrame(Context caller, M1HostRequest request)
+    {
+        internal Context Caller { get; } = caller;
+        internal M1ContextMemory Root { get; } = caller.Memory;
+        internal M1Incarnation Incarnation { get; } = caller.Memory.Incarnation;
+        internal M1ProcessorMode Mode { get; } = caller.Mode;
+        internal int Account { get; } = caller.Account;
+        internal long FaultPc { get; } = caller.Pc;
+        internal long Continuation { get; } = caller.Pc + 1;
+        internal int Sp { get; } = caller.Memory.StackPointer;
+        internal long Budget { get; } = caller.Budget;
+        internal long Steps { get; } = caller.Steps;
+        internal M1ReferenceWord[] Registers { get; } = caller.Registers.ToArray();
+        internal M1HostRequest Request { get; } = request;
+        internal M1ServiceTicket Ticket { get; } = new();
+
+        internal bool CheckSnapshot(bool install = false) =>
+            Root.Execution?.FrameMatches(install, Incarnation.ProcessId, Mode, Account, FaultPc,
+                Continuation, Sp, Budget, Steps, Request, Registers) ?? true;
+
+        internal void Leave()
+        {
+            Root.Execution?.Clear(M1ExecutionMap.Frame, M1ExecutionMap.FrameSize);
+            Root.Execution?.Write(M1ExecutionMap.Scheduled, [1]);
+        }
+    }
+
+    private bool FrameValid(ServiceFrame frame) =>
+        ReferenceEquals(current, frame.Caller) &&
+        kernel.IsLive(frame.Root) && frame.CheckSnapshot() &&
+        (frame.Root.Execution is null || frame.Root.Execution.Word(M1ExecutionMap.Scheduled) == 2) &&
+        ReferenceEquals(frame.Root, frame.Caller.Memory) &&
+        ReferenceEquals(frame.Incarnation, frame.Root.Incarnation) &&
+        frame.Caller.Mode == frame.Mode && frame.Caller.Account == frame.Account &&
+        frame.Caller.Pc == frame.FaultPc && frame.Caller.Fault is null && !frame.Caller.Halted &&
+        frame.Root.StackPointer == frame.Sp &&
+        frame.Caller.Budget == frame.Budget && frame.Caller.Steps == frame.Steps &&
+        frame.Registers.SequenceEqual(frame.Caller.Registers) &&
+        frame.Root.TryFetch(frame.Continuation, out _) == M1MemoryStatus.Success;
+
+    internal M1ExecutionStatus TryEnterService(M1HostRequest request, out M1ServiceTicket? ticket)
+    {
+        ticket = null;
+        var status = BeginAttempt(out var c);
+        if (status != M1ExecutionStatus.Success) return status;
+        return EnterAfterAttempt(c!, request, out ticket);
+    }
+
+    private M1ExecutionStatus EnterAfterAttempt(Context c, M1HostRequest request, out M1ServiceTicket? ticket)
+    {
+        ticket = null;
+        if (request.Kind is not (M1HostService.Probe or M1HostService.Copy) ||
+            (request.Kind == M1HostService.Probe && (request.Source != 0 || request.Destination != 0 || request.Count != 0)) ||
+            (request.Kind == M1HostService.Copy && request.Count < 0))
+            return FinishAttempt(c!, M1ExecutionStatus.InvalidSystemCall);
+        return EnterValidatedService(c, request, out ticket);
+    }
+
+    private M1ExecutionStatus EnterValidatedService(Context c, M1HostRequest request, out M1ServiceTicket? ticket)
+    {
+        ticket = null;
+        // The fixed trusted host vector refuses entry at a nonexecutable
+        // continuation. No service mutation can precede this check.
+        var status = FromMemory(c.Memory.TryFetch(c.Pc + 1, out _));
+        if (status != M1ExecutionStatus.Success) return FinishAttempt(c, status);
+        var frame = new ServiceFrame(c, request);
+        frame.CheckSnapshot(install: true);
+        c.Memory.Execution?.Write(M1ExecutionMap.Scheduled, [2]);
+        kernelStack.Push(frame);
+        ticket = frame.Ticket;
+        return M1ExecutionStatus.Success;
+    }
+
+    private M1ExecutionStatus BadReturn()
+    {
+        // Only the scheduled caller is affected. A foreign/fabricated ticket
+        // is never looked up or used to select another process.
+        if (kernelStack.TryPop(out var frame))
+        {
+            frame.Leave();
+            // The live bank was frozen, not swapped for a guest-controlled
+            // bank. The protected snapshot remains authoritative for valid
+            // fields; no input return state is applied.
+            return Stop(frame.Caller, M1ExecutionStatus.PrivilegeViolation, frame.Continuation);
+        }
+        if (current is null) return M1ExecutionStatus.NoContext;
+        if (current.Halted || current.Fault is not null) return M1ExecutionStatus.PrivilegeViolation;
+        return Stop(current, M1ExecutionStatus.PrivilegeViolation, null);
+    }
+
+    private bool ValidateReturn(M1ServiceTicket? ticket, out ServiceFrame frame)
+    {
+        if (kernelStack.TryPeek(out var saved) && ReferenceEquals(saved.Ticket, ticket) && FrameValid(saved))
+        {
+            frame = saved;
+            return true;
+        }
+        frame = null!;
+        return false;
+    }
+
+    // Test-only host Probe contract declares r0 as its single numeric output.
+    // Copy declares none; its guest ABI is bound only by the M1 decoder.
+    // Complete validates the ENTIRE return before dispatching the operation.
+    // No external effect callback is accepted and no arbitrary return state is
+    // supplied. Copy uses only the saved caller's private root.
+    internal M1ExecutionStatus TryCompleteService(M1ServiceTicket? ticket, ReadOnlySpan<M1RegisterOutput> outputs)
+    {
+        if (!ValidateReturn(ticket, out var frame)) return BadReturn();
+        if (frame.Request.Kind == M1HostService.Probe)
+        {
+            if (outputs.Length != 1 || outputs[0].Register != 0 || !WordValid(outputs[0].Word))
+                return BadReturn();
+            if (frame.Registers[0].Owner is not null)
+                return FinishService(frame, M1ExecutionStatus.OwnershipViolation);
+            frame.Caller.Registers[0] = M1ReferenceWord.Numeric(outputs[0].Word);
+            return FinishService(frame, M1ExecutionStatus.Success);
+        }
+
+        if (!outputs.IsEmpty) return BadReturn();
+        var request = frame.Request;
+        if (request.Kind is >= M1HostService.CreateShared and <= M1HostService.Acquire)
+            return FinishService(frame, CompleteShared(frame));
+        if (request.Kind is M1HostService.PlacePages or M1HostService.CollectPlacement)
+            return FinishService(frame, CompletePlacement(frame));
+        if (request.Kind == M1HostService.AssignQuota)
+            return FinishService(frame, kernel.AssignFromFrame(frame.Ticket));
+        var status = request.Kind == M1HostService.Copy
+            ? FromMemory(frame.Root.TryCopy(request.Source, request.Destination, request.Count))
+            : CompleteOwnershipService(frame);
+        return FinishService(frame, status);
+    }
+
+    // Trusted cancellation/denial, not a guest-selected fault or new PC.
+    internal M1ExecutionStatus TryDenyService(M1ServiceTicket? ticket)
+    {
+        if (!ValidateReturn(ticket, out var frame)) return BadReturn();
+        return FinishService(frame, M1ExecutionStatus.AccessDenied);
+    }
+
+    private M1ExecutionStatus FinishService(ServiceFrame frame, M1ExecutionStatus status)
+    {
+        if (!ReferenceEquals(kernelStack.Pop(), frame))
+            throw new InvalidOperationException("Kernel frame changed during serialized service.");
+        frame.Leave();
+        // All non-output registers, SP, roots, credentials and budget remain in
+        // their frozen process state. Success publishes only declared outputs.
+        if (status != M1ExecutionStatus.Success) return Stop(frame.Caller, status, frame.Continuation);
+        frame.Caller.Pc = frame.Continuation;
+        return M1ExecutionStatus.Success;
+    }
+}
