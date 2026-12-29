@@ -10,13 +10,13 @@ namespace Triad.Tir;
 /// <summary>Direct TIR control-flow lowering to C# for NativeAOT, with exact numeric runtime helpers.</summary>
 public static class NativeAotBackend
 {
-    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
+    public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||validated.UsesComplex||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
     private static bool UsesText(ValidatedProgram validated)
     {
         static bool TextType(TirType t)=>t.IsText||t.ElementType is {IsText:true};
         var p=validated.Program;
         return TextType(p.ReturnType)||p.Blocks.Values.Any(b=>b.Parameters.Any(p=>TextType(p.Type))||b.Instructions.Any(i=>i switch
-        {TextSliceOp or TextConstOp or TextConcatOp or TextFormatOp or TextCountOp or TextAtOp or TextCompareOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
+        {TextCopyOp or TextSliceOp or TextConstOp or TextConcatOp or TextFormatOp or TextCountOp or TextAtOp or TextCompareOp=>true,AllocOp a=>TextType(a.ResultType),LoadOp a=>TextType(a.ResultType),Select3Op a=>TextType(a.ResultType),_=>false}));
     }
     public static bool UsesFloats(ValidatedProgram validated)
     {
@@ -32,7 +32,7 @@ public static class NativeAotBackend
     public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        if(!withEntry)validated.RequireParameterlessEntry("NativeAOT");
+        if(!withEntry)validated.RequireParameterlessEntry("NativeAOT",allowComplex:true);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
@@ -71,9 +71,9 @@ public static class NativeAotBackend
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
-        if(!withEntry)program.RequireParameterlessEntry("NativeAOT");
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
-            throw new NotSupportedException("NativeAOT float builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
+        if(!withEntry)program.RequireParameterlessEntry("NativeAOT",allowComplex:true);
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
+            throw new NotSupportedException("NativeAOT builds require an ARM64 .NET 10 SDK on macOS and Xcode Command Line Tools.");
         output=Path.GetFullPath(output);
         string parent=Path.GetDirectoryName(output)!;
         if(!Directory.Exists(parent))throw new DirectoryNotFoundException(parent);
@@ -117,7 +117,7 @@ public static class NativeAotBackend
                     if (parameter.Type.Kind != "buf") inlineValues.Add(parameter.Name);
                 foreach (var op in block.Instructions)
                 {
-                    if (op.Dest is null || op is AllocOp or BufferCopyOp or BufferConcatOp or BufferSliceOp)
+                    if (op.Dest is null || op is AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PopManyOp)
                         continue;
                     if (op is Select3Op selection && selection.ResultType.Kind == "buf") continue;
                     inlineValues.Add(op.Dest);
@@ -143,7 +143,7 @@ public static class NativeAotBackend
                 }
                 foreach(var op in block.Instructions)
                 {
-                    if(op is PrintOp or StoreOp or AllocOp or BufferCopyOp or BufferConcatOp or BufferSliceOp) continue;
+                    if(op is PrintOp or StoreOp or AllocOp or CapacityAllocOp or BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp) continue;
                     if(op is Select3Op sel && sel.ResultType.Kind=="buf") continue;
                     TirType? t=op switch {
                         ConstOp a=>a.Value.Type, AddOp a=>a.ResultType, SubOp a=>a.ResultType,
@@ -188,7 +188,7 @@ public static class NativeAotBackend
             if (n == long.MinValue) return "new BigInteger(long.MinValue)";
             return $"new BigInteger({n.ToString(CultureInfo.InvariantCulture)}L)";
         }
-        private static string T(TirType t)=>t.Kind switch {"tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
+        private static string T(TirType t)=>t.Kind switch {"complex"=>"TirType.Complex","complexp"=>"TirType.ComplexP","tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
         private static string Create(TirType t,string expression)=>$"TirValue.Create({T(t)}, {expression})";
         private void Step()=>Line("if(remaining-- == 0) throw new ExecutionLimitExceededException(limit);");
         private void Edge(BranchTarget target)
@@ -202,16 +202,20 @@ public static class NativeAotBackend
         private string Instruction(TirInstruction op)=>op switch
         {
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
+            BufferSnapshotOp a=>$"memory.Copy({V(a.Buffer)})",
+            BufferDeepCopyOp a=>$"memory.DeepCopy({V(a.Buffer)})",
             BufferConcatOp a=>$"memory.Concat({V(a.Left)}, {V(a.Right)})",
             BufferSliceOp a=>$"memory.Slice({V(a.Buffer)}, {N(a.Start)}, {N(a.Count)})",
+            TextCopyOp a=>$"TextOperations.Copy({S(a.Operand)})",
             TextSliceOp a=>$"TextOperations.Slice({S(a.Operand)}, {N(a.Start)}, {N(a.Count)})",
             TextConcatOp a=>$"TextOperations.Concat({S(a.Left)}, {S(a.Right)})",
             TextFormatOp a=>$"TextOperations.Format({V(a.Operand)}, {(a.Exact?"true":"false")})",
             TextCountOp a=>$"TextOperations.Count({S(a.Operand)}, {T(a.ResultType)})",
             TextAtOp a=>$"TextOperations.At({S(a.Operand)}, {N(a.Index)})",
             TextCompareOp a=>$"TextOperations.Compare({S(a.Left)}, {S(a.Right)})",
-            TextConstOp a=>$"TirValue.FromText({T(a.Value.Type)}, {System.Text.Json.JsonSerializer.Serialize(a.Value.Text!)})",
+            TextConstOp a=>$"TirValue.FromText({T(a.Value.Type)}, \"{System.Text.Json.JsonEncodedText.Encode(a.Value.Text!)}\")",
             ConstOp a=>Create(a.Value.Type,IntegerLiteral(a.Value.Number)),
+            ComplexOp a=>$"ComplexExecution.Run(new(\"\", {T(a.ResultType)}, ComplexKind.{a.Operation}, \"\", {(a.Right is null?"null":"\"\"")}, TieMode.{a.Rounding}), {S(a.Left)}, {(a.Right is null?"default":S(a.Right))})",
             FloatConstOp a=>$"FloatExecution.Constant(new(\"\", {T(a.ResultType)}, new Rational({B(a.Value.Numerator)}, {B(a.Value.Denominator)}), TieMode.{a.Rounding}))",
             FloatSpecialOp a=>$"FloatExecution.Special(new(\"\", {T(a.ResultType)}, FloatKind.{a.Kind}))",
             FloatBinaryOp a=>$"FloatExecution.Binary(new(\"\", {T(a.ResultType)}, FloatBinaryKind.{a.Operation}, \"\", \"\", TieMode.{a.Rounding}), {F(a.Left)}, {F(a.Right)})",
@@ -219,8 +223,12 @@ public static class NativeAotBackend
             FloatClassOp a=>$"FloatExecution.Classify(FloatClass.{a.Class}, {F(a.Operand)})",
             FloatConvertOp a=>$"FloatExecution.Convert(new(\"\", {T(a.ResultType)}, FloatConversion.{a.Conversion}, \"\", TieMode.{a.Rounding}), {S(a.Operand)})",
             AllocOp a=>$"memory.Allocate({T(a.ResultType)}, {N(a.Count)})",
+            CapacityAllocOp a=>$"memory.Allocate({T(a.ResultType)}, {N(a.Length)}, {N(a.Capacity)}, {(a.FixedCapacity?"true":"false")}, {(a.FixedLength?"true":"false")})",
+            CapacityOp a=>$"TirValue.Create({T(a.ResultType)}, {V(a.Buffer)}.Buffer!.Cells.Length)",
             LengthOp a=>$"MemoryState.Length({V(a.Buffer)}, {T(a.ResultType)})",
             LoadOp a=>$"MemoryState.Load({V(a.Buffer)}, {N(a.Index)})",
+            PopOp a=>$"{V(a.Buffer)}.Buffer!.Pop()",
+            PopManyOp a=>$"memory.PopMany({V(a.Buffer)}, {N(a.Count)})",
             AddOp a=>Create(a.ResultType,$"{N(a.Left)} + {N(a.Right)}"),
             SubOp a=>Create(a.ResultType,$"{N(a.Left)} - {N(a.Right)}"),
             MulOp a=>Create(a.ResultType,$"{N(a.Left)} * {N(a.Right)}"),
@@ -298,6 +306,11 @@ public static class NativeAotBackend
                 {
                     Step();
                     if(op is PrintOp print)Line($"MemoryState.Print({(Native(print.Value)?S(print.Value):V(print.Value))}, Console.Out);");
+                    else if(op is ReserveOp reserve)Line($"memory.Reserve({V(reserve.Buffer)}, {N(reserve.Minimum)});");
+                    else if(op is PushAdaptiveOp adaptive)Line($"memory.PushAdaptive({V(adaptive.Buffer)}, {S(adaptive.Value)});");
+                    else if(op is PushManyOp many)
+                        Line($"memory.PushMany({V(many.Buffer)}, {V(many.Source)}, {many.Policy});");
+                    else if(op is PushInPlaceOp push)Line($"{V(push.Buffer)}.Buffer!.PushInPlace({S(push.Value)});");
                     else if(op is StoreOp store)Line($"MemoryState.Store({V(store.Buffer)}, {N(store.Index)}, {S(store.Value)});");
                     else Line($"{V(op.Dest!)} = {(Native(op.Dest!)?NativeInstruction(op):Instruction(op))};");
                 }

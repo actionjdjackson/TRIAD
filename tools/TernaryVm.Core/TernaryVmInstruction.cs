@@ -38,7 +38,9 @@ public enum TernaryVmFieldFunction
 public enum TernaryVmFloatFunction
 {
     Add = 1, Subtract = 2, Multiply = 3, Divide = 4, Negate = 5,
-    Compare = 6, Classify = 7, FromInteger = 8, ToInteger = 9, Check = 10, ConvertFormat = 11
+    Compare = 6, Classify = 7, FromInteger = 8, ToInteger = 9, Check = 10, ConvertFormat = 11,
+    ComplexAdd = 14, ComplexSubtract = 15, ComplexMultiply = 16, ComplexDivide = 17,
+    ComplexNegate = 18, ComplexConjugate = 19, ComplexAbsSquared = 20, ComplexCompare = 21
 }
 
 public enum TernaryVmTrap

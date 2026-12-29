@@ -23,7 +23,7 @@ public sealed partial class MacOSArm64BackendTests
     }
     private static void NativeHost()
     {
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("Native execution requires an ARM64 macOS host.");
         if(Run("/usr/bin/xcrun","--find","clang").Code!=0)Assert.Inconclusive("Apple Clang is unavailable.");
     }

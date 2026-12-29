@@ -1,0 +1,11 @@
+// CX3/CX4 · run with the TIR interpreter
+let z: complex = 3.0 + 4.0i
+let w: complex = complex(1, -2)
+
+print(z + w)
+print(z * w)
+print(z / w)
+print(z.conjugate())
+print(z.absSquared())
+
+return z * w == 11 - 2i

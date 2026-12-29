@@ -10,6 +10,27 @@ public static partial class TriadCompiler
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 
+    /// <summary>Compile an entry file and sibling modules with experimental growing push.</summary>
+    public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy) =>
+        CompileFileWithGrowingPush(path, policy, false);
+
+    public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy, bool enableStringArrayBulkMutation)
+    {
+        string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
+        return CompileWithGrowingPush(File.ReadAllText(fullPath),policy,enableStringArrayBulkMutation,fullPath,
+            name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
+    }
+
+    public static Compilation CompileFileWithAdaptivePush(string path) =>
+        CompileFileWithAdaptivePush(path, false);
+
+    public static Compilation CompileFileWithAdaptivePush(string path, bool enableStringArrayBulkMutation)
+    {
+        string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
+        return CompileWithAdaptivePush(File.ReadAllText(fullPath),enableStringArrayBulkMutation,fullPath,
+            name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
+    }
+
     private sealed partial class Compiler
     {
         private Compiler? activeModule;
@@ -75,7 +96,7 @@ public static partial class TriadCompiler
                         {throw module.Error(declaration,$"Cannot load module '{imported}': {error.Message}");}
                         if(text is null)throw module.Error(declaration,$"Cannot load module '{imported}'.");
                         string moduleSource=Path.Combine(Path.GetDirectoryName(source)??"",imported+".triad");
-                        dependency=new Compiler(text,moduleSource);loaded.Add(imported,dependency);
+                        dependency=new Compiler(text,moduleSource) { ArrayIdentities = ArrayIdentities };loaded.Add(imported,dependency);
                         Visit(imported,dependency,depth+1);
                     }
                     if(module.imports.ContainsKey(imported))
@@ -95,6 +116,9 @@ public static partial class TriadCompiler
 
             }
             Visit(rootName,this,0);
+            // A sized buffer can flow across function and module boundaries.
+            if(all.Any(m=>m.capacitySyntax))
+                foreach(var module in all)module.capacitySyntax=true;
             return all;
         }
     }

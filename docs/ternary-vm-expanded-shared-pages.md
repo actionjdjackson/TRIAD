@@ -1,0 +1,3 @@
+# M1C-D4: Shared-page correctness baseline
+
+Three tests extend D3: all six release permutations for three allocations sharing a page, a shared allocation crossing a directory boundary, and shared release/reuse under full physical pressure. Check values, stale handles, live words, residency, mapping counts and root-only metadata after reclamation. No production policy changes. The all-zero resident page optimization is deferred to a separate experiment; the conservative policy retains a shared frame until its last owner releases it. Run ExpandedVmSharedPageTests and the full Release suite. These tests do not establish correctness for every possible workload or measure native hardware performance.

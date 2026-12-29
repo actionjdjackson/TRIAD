@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 namespace Triad.Tir;
 
 // A definition's origin, not a proof of unique ownership or runtime identity.
-public enum ReferenceOrigin { Scalar, PinnedLiteral, FreshAllocation, ForwardedReference, Selection, BlockParameter, LoadedReference }
+public enum ReferenceOrigin { Scalar, PinnedLiteral, FreshAllocation, ForwardedReference, Selection, BlockParameter, LoadedReference, TransferredReference }
 public sealed record OwnershipValue(ReferenceOrigin Origin, TirType? ReferenceType)
 {
     public bool IsReference => ReferenceType is not null;
@@ -30,21 +30,28 @@ public static class OwnershipAnalysis
     private static OwnershipValue Definition(TirInstruction op) => op switch
     {
         TextConstOp a => Classify(a.Value.Type, ReferenceOrigin.PinnedLiteral),
-        TextConcatOp or TextSliceOp or TextFormatOp => Classify(TirType.String, ReferenceOrigin.FreshAllocation),
+        TextConcatOp or TextSliceOp or TextFormatOp or TextCopyOp => Classify(TirType.String, ReferenceOrigin.FreshAllocation),
+        CapacityAllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         AllocOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
+        BufferSnapshotOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
+        BufferDeepCopyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferConcatOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         BufferSliceOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
+        PopManyOp a => Classify(a.ResultType, ReferenceOrigin.FreshAllocation),
         Select3Op a => Classify(a.ResultType, ReferenceOrigin.Selection),
         LoadOp a => Classify(a.ResultType, ReferenceOrigin.LoadedReference),
+        PopOp a => Classify(a.ResultType, ReferenceOrigin.TransferredReference),
         _ => new(ReferenceOrigin.Scalar, null)
     };
-    private static IEnumerable<string> Uses(TirInstruction op) => op switch
+    internal static IEnumerable<string> Uses(TirInstruction op) => op switch
     {
         TextConstOp or FloatConstOp or FloatSpecialOp => [],
         TextConcatOp a => [a.Left, a.Right], TextCompareOp a => [a.Left, a.Right],
+        TextCopyOp a => [a.Operand],
         TextSliceOp a => [a.Operand, a.Start, a.Count], TextFormatOp a => [a.Operand],
         TextCountOp a => [a.Operand], TextAtOp a => [a.Operand, a.Index],
+        ComplexOp a => a.Right is null ? [a.Left] : [a.Left, a.Right],
         FloatBinaryOp a => [a.Left, a.Right], FloatCompareOp a => [a.Left, a.Right],
         FloatClassOp a => [a.Operand], FloatConvertOp a => [a.Operand], PrintOp a => [a.Value],
         _ => ScalarRegisterAllocator.Uses(op)

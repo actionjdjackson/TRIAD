@@ -4,6 +4,23 @@ namespace Triad.Tir;
 
 public static class TirValidator
 {
+    internal static void RejectAdaptivePush(ValidatedProgram validated)
+    {
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushAdaptiveOp)))
+            throw new NotSupportedException("mem.push.adaptive requires the TIR interpreter, NativeAOT, or expanded v5 with adaptive push enabled.");
+    }
+
+    internal static void RejectBulkMutation(ValidatedProgram validated)
+    {
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushManyOp or PopManyOp)))
+            throw new NotSupportedException("mem.push.many and mem.pop.many require the TIR interpreter, NativeAOT, or expanded v5 array-identity bulk mutation.");
+    }
+
+    private static bool ProtectedFloatCharStringOrComplex(TirType? t) =>
+        t == TirType.Tf(18, 9) || t == TirType.Tf(21, 6) || t == TirType.Char || t == TirType.String || t?.IsComplex == true;
+    private static bool SupportedArrayElement(TirType? t) =>
+        t is { IsScalar: true, Width: <= 27 } || ProtectedFloatCharStringOrComplex(t);
+
     private sealed record Definition(TirType Type, string Block, int Position);
     private static void Fail(string code, string message) => throw new TirValidationException(code, message);
     private static void Name(string? name, string context)
@@ -32,26 +49,36 @@ public static class TirValidator
                 if (!definitions.TryAdd(name, new(type, label, position)))
                     Fail("DuplicateDefinition", $"SSA name '{name}' is defined more than once.");
             }
-            foreach (var parameter in block.Parameters) Define(parameter.Name, parameter.Type, -1);
+            foreach (var parameter in block.Parameters)
+            {
+                Define(parameter.Name, parameter.Type, -1);
+                if (label == p.Entry && (parameter.Type.IsComplex || parameter.Type.ElementType?.IsComplex == true))
+                    Fail("UnsupportedEntryType", "Complex scalar and complex-array entry arguments have no external ABI.");
+            }
             for (int i = 0; i < block.Instructions.Count; i++)
             {
                 var op = block.Instructions[i];
-                if (op is StoreOp or PrintOp)
+                if (op is StoreOp or PushAdaptiveOp or PushInPlaceOp or PushManyOp or ReserveOp or PrintOp)
                 {
                     if (op.Dest is not null) Fail("InvalidDestination", "Effect instructions have no result.");
                     continue;
                 }
                 TirType type = op switch
                 {
+                    ComplexOp a=>a.ResultType,
                     FloatConstOp a=>a.ResultType,FloatSpecialOp a=>a.ResultType,FloatBinaryOp a=>a.ResultType,
                     FloatConvertOp a=>a.ResultType,FloatCompareOp or FloatClassOp=>TirType.Bool,
-                    BufferCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
-                    TextConcatOp or TextFormatOp or TextSliceOp=>TirType.String,TextCountOp a=>a.ResultType,
+                    BufferCopyOp a=>a.ResultType,BufferSnapshotOp a=>a.ResultType,BufferDeepCopyOp a=>a.ResultType,BufferConcatOp a=>a.ResultType,BufferSliceOp a=>a.ResultType,
+                    TextConcatOp or TextFormatOp or TextSliceOp or TextCopyOp=>TirType.String,TextCountOp a=>a.ResultType,
                     TextAtOp=>TirType.Char,TextCompareOp=>TirType.Trit,
                     TextConstOp c=>c.Value.Type,
                     ConstOp c => c.Value.Type,
+                    CapacityAllocOp a => a.ResultType,
+                    CapacityOp a => a.ResultType,
                     AllocOp a => a.ResultType,
                     LengthOp a => a.ResultType,
+                    PopOp a => a.ResultType,
+                    PopManyOp a => a.ResultType,
                     LoadOp a => a.ResultType,
                     AddOp a => a.ResultType,
                     SubOp a => a.ResultType,
@@ -76,7 +103,7 @@ public static class TirValidator
                     _ => throw new TirValidationException("UnknownInstruction", $"Unsupported instruction in {label}.")
                 };
                 Define(op.Dest!, type, i);
-                if (op is ConstOp cv && (!type.IsScalar || cv.Value.Float is not null || cv.Value.Text is not null)) Fail("TypeMismatch", "Constants must be scalar.");
+                if (op is ConstOp cv && (!type.IsScalar || cv.Value.Complex is not null || cv.Value.Float is not null || cv.Value.Text is not null)) Fail("TypeMismatch", "Constants must be scalar.");
                 if (op is ConstOp constant && (constant.Value.Number < type.MinValue || constant.Value.Number > type.MaxValue))
                     Fail("ConstantOutOfRange", $"Constant '{op.Dest}' does not fit {type}.");
             }
@@ -141,6 +168,29 @@ public static class TirValidator
             {
                 switch (block.Instructions[i])
                 {
+                    case ComplexOp cx:
+                    {
+                        var left = Use(cx.Left, i);
+                        var right = cx.Right is null ? null : Use(cx.Right, i);
+                        var result = cx.ResultType;
+                        bool validComplex = cx.Operation switch
+                        {
+                            ComplexKind.Make => result.IsComplex && left == result.Component && right == left,
+                            ComplexKind.Eq or ComplexKind.Ne => left.IsComplex && right == left && result == TirType.Bool,
+                            ComplexKind.Add or ComplexKind.Sub or ComplexKind.Mul or ComplexKind.Div =>
+                                left.IsComplex && right == left && result == left,
+                            ComplexKind.Conj or ComplexKind.Neg => left.IsComplex && right is null && result == left,
+                            ComplexKind.Real or ComplexKind.Imag or ComplexKind.Abs2 =>
+                                left.IsComplex && right is null && result == left.Component,
+                            _ => false
+                        };
+                        if (!validComplex) Fail("TypeMismatch", "Invalid complex operation, arity or format.");
+                        if (!Enum.IsDefined(cx.Rounding) || (cx.Rounding != TieMode.EvenRank &&
+                            cx.Operation is not (ComplexKind.Add or ComplexKind.Sub or ComplexKind.Mul
+                                or ComplexKind.Div or ComplexKind.Abs2)))
+                            Fail("InvalidRounding", "Invalid complex rounding mode.");
+                        break;
+                    }
                     case FloatConstOp a:
                         if(!a.ResultType.IsFloat)Fail("TypeMismatch","fconst requires a float result.");
                         if(a.Value.Denominator.IsZero)Fail("InvalidFloatConstant","Rational float constants require a nonzero denominator.");
@@ -174,6 +224,9 @@ public static class TirValidator
                         if(!valid)Fail("TypeMismatch","Invalid float conversion operand or destination type.");
                         if(!Enum.IsDefined(a.Rounding)||a.Conversion==FloatConversion.ToInteger&&a.Rounding!=TieMode.TowardZero)Fail("InvalidRounding","Float-to-integer truncates toward zero; other conversions require a valid tie policy.");
                         break;
+                    case TextCopyOp a:
+                        if(Use(a.Operand,i)!=TirType.String)Fail("TypeMismatch","text.copy requires a string.");
+                        break;
                     case TextSliceOp a:
                         if(Use(a.Operand,i)!=TirType.String||Use(a.Start,i).Kind!="ti"||Use(a.Count,i).Kind!="ti")Fail("TypeMismatch","text.slice requires string and integer start/count.");
                         break;
@@ -192,17 +245,33 @@ public static class TirValidator
                         if(!textType.IsText||Use(a.Right,i)!=textType)Fail("TypeMismatch","text.cmp3 requires matching char or string operands.");
                         break;
                     case TextConstOp a:
-                        if(!a.Value.Type.IsText||a.Value.Float is not null||!TextLiterals.IsValid(a.Value.Text,a.Value.Type==TirType.Char))Fail("InvalidTextConstant","Text constant must match its Unicode char/string type.");
+                        if(!a.Value.Type.IsText||a.Value.Complex is not null||a.Value.Float is not null||!TextLiterals.IsValid(a.Value.Text,a.Value.Type==TirType.Char))Fail("InvalidTextConstant","Text constant must match its Unicode char/string type.");
                         break;
                     case PrintOp a:Use(a.Value,i);break;
                     case BufferCopyOp a:
                         if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType)Fail("TypeMismatch","mem.copy requires a matching buffer type.");
+                        break;
+                    case BufferSnapshotOp a:
+                        if(a.ResultType.Kind!="buf"||!SupportedArrayElement(a.ResultType.ElementType)||Use(a.Buffer,i)!=a.ResultType)
+                            Fail("TypeMismatch","mem.snapshot requires a supported matching array operand and result.");
+                        break;
+                    case BufferDeepCopyOp a:
+                        if(a.ResultType!=TirType.Buffer(TirType.String)||Use(a.Buffer,i)!=a.ResultType)
+                            Fail("TypeMismatch","mem.deepcopy requires a buf<string> operand and result.");
                         break;
                     case BufferConcatOp a:
                         if(a.ResultType.Kind!="buf"||Use(a.Left,i)!=a.ResultType||Use(a.Right,i)!=a.ResultType)Fail("TypeMismatch","mem.concat requires two matching buffer types.");
                         break;
                     case BufferSliceOp a:
                         if(a.ResultType.Kind!="buf"||Use(a.Buffer,i)!=a.ResultType||Use(a.Start,i).Kind!="ti"||Use(a.Count,i).Kind!="ti")Fail("TypeMismatch","mem.slice requires a matching buffer and integer start/count.");
+                        break;
+                    case CapacityAllocOp a:
+                        if ((a.FixedLength && !a.FixedCapacity) || Use(a.Length, i).Kind != "ti" || Use(a.Capacity, i).Kind != "ti" || a.ResultType.Kind != "buf")
+                            Fail("TypeMismatch", "Explicit allocation requires integer length and capacity and a buffer result.");
+                        break;
+                    case CapacityOp a:
+                        if (Use(a.Buffer, i).Kind != "buf" || a.ResultType.Kind != "ti")
+                            Fail("TypeMismatch", "mem.capacity requires a buffer and a ti<N> result.");
                         break;
                     case AllocOp a:
                         if (Use(a.Count, i).Kind != "ti" || a.ResultType.Kind != "buf")
@@ -212,18 +281,55 @@ public static class TirValidator
                         if (Use(a.Buffer, i).Kind != "buf" || a.ResultType.Kind != "ti")
                             Fail("TypeMismatch", "mem.len requires a buffer and a ti<N> result.");
                         break;
+                    case ReserveOp a:
+                        var reserveType = Use(a.Buffer, i);
+                        if (reserveType.Kind != "buf" || (reserveType.ElementType is not { IsScalar: true, Width: <= 27 } && !ProtectedFloatCharStringOrComplex(reserveType.ElementType)) || Use(a.Minimum, i).Kind != "ti")
+                            Fail("TypeMismatch", "mem.reserve requires a supported array buffer and integer minimum.");
+                        break;
+                    case PushAdaptiveOp a:
+                        var adaptiveTarget = Use(a.Buffer, i);
+                        var adaptiveValue = Use(a.Value, i);
+                        if (adaptiveTarget.Kind != "buf" || !SupportedArrayElement(adaptiveValue)
+                            || adaptiveTarget.ElementType != adaptiveValue)
+                            Fail("TypeMismatch", "mem.push.adaptive requires a matching supported array element.");
+                        break;
+                    case PushInPlaceOp a:
+                        var target = Use(a.Buffer, i);
+                        var valueType = Use(a.Value, i);
+                        if (target.Kind != "buf" || (!valueType.IsScalar && !ProtectedFloatCharStringOrComplex(valueType)) || target.ElementType != valueType)
+                            Fail("TypeMismatch", "mem.push.inplace requires a buffer and a matching supported array element.");
+                        break;
+                    case PushManyOp a:
+                        var pushManyBuffer = Use(a.Buffer, i);
+                        var pushManySource = Use(a.Source, i);
+                        if (pushManyBuffer.Kind != "buf" || !SupportedArrayElement(pushManyBuffer.ElementType) ||
+                            pushManySource != pushManyBuffer)
+                            Fail("TypeMismatch", "mem.push.many requires matching supported array buffers.");
+                        if (a.Policy is < -1 or > 3)
+                            Fail("InvalidPolicy", "mem.push.many policy must be -1, 0, 1, 2 or 3.");
+                        break;
+                    case PopManyOp a:
+                        if (a.ResultType.Kind != "buf" || !SupportedArrayElement(a.ResultType.ElementType) ||
+                            Use(a.Buffer, i) != a.ResultType || Use(a.Count, i).Kind != "ti")
+                            Fail("TypeMismatch", "mem.pop.many requires a supported array, integer count and matching result.");
+                        break;
+                    case PopOp a:
+                        var source = Use(a.Buffer, i);
+                        if (source.Kind != "buf" || (!a.ResultType.IsScalar && !ProtectedFloatCharStringOrComplex(a.ResultType)) || source.ElementType != a.ResultType)
+                            Fail("TypeMismatch", "mem.pop requires a buffer and a matching supported array element result.");
+                        break;
                     case LoadOp a:
                         var loadBuffer = Use(a.Buffer, i);
                         var loadIndex = Use(a.Index, i);
                         if (loadBuffer.Kind != "buf" || loadBuffer.ElementType != a.ResultType || loadIndex.Kind != "ti")
-                            Fail("TypeMismatch", "mem.load requires a buffer, ti<N> index, and matching scalar result.");
+                            Fail("TypeMismatch", "mem.load requires a buffer, ti<N> index, and matching element result.");
                         break;
                     case StoreOp a:
                         var storeBuffer = Use(a.Buffer, i);
                         var storeIndex = Use(a.Index, i);
                         var storedValue = Use(a.Value, i);
                         if (storeBuffer.Kind != "buf" || storeBuffer.ElementType != storedValue || storeIndex.Kind != "ti")
-                            Fail("TypeMismatch", "mem.store requires a buffer, ti<N> index, and matching scalar value.");
+                            Fail("TypeMismatch", "mem.store requires a buffer, ti<N> index, and matching element value.");
                         break;
                     case AddOp a:
                         Binary(a.ResultType, a.Left, a.Right, "tadd.checked", a.Dest, i);

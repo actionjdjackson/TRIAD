@@ -13,6 +13,7 @@ public static class RegisterEntryAbi
     internal static void Validate(ValidatedProgram program, string target)
     {
         ArgumentNullException.ThrowIfNull(program);
+        program.RejectComplex(target);
         if (program.EntryParameters.Count > MaximumArguments ||
             program.EntryParameters.Any(p => !p.Type.IsScalar || p.Type.Width > MaximumIntegerWidth))
             throw new NotSupportedException($"UnsupportedEntryTarget: {target} experimental entry requires at most four bool, trit or ti<1..12> arguments.");

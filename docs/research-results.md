@@ -117,3 +117,12 @@ python3 scripts/benchmark-triad.py --allocator both --tiered enabled --warmup 15
 The [research suite](ternary-vm-research-suite.md) defines verification, output schema and failure handling. Preserve `environment.json`, `results.json`, `verification.json`, `status.json`, `summary.csv`, `trials.csv`, `metadata-operations.csv`, `report.md`, `source.diff`, images, build and logs in an archived experiment directory. Record SHA-256 checksums and retain all trials. Review local paths and sensitive information before sharing. Raw baseline artifacts are maintained separately from this source snapshot; this page does not imply they are checked into Git.
 
 Related contracts: [guest work](ternary-vm-work-profiling.md), [metadata memory](ternary-packed-allocator-memory-profile.md), [algorithm profile](ternary-packed-allocator-algorithm-profile.md), [ALU profile](ternary-packed-allocator-alu-profile.md), [research questions](research-questions.md).
+
+## Expanded v5 adaptive integer-array research (M1D C4G)
+
+The [C4G integer-array report](ternary-vm-v5-adaptive-results.md) consolidates
+the separate opt-in expanded v5 experiments A–D. It records 1,080 matched
+fixed-factor outcome pairs, 434 matched successful pairs, and 8,820
+unprofiled timing samples; it does not replace the Phase 4E baseline above.
+The report links a machine-readable summary, a figure, and an independently
+replayable archive audit.

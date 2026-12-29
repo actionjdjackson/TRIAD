@@ -13,6 +13,8 @@ public static class TernaryVmImageCodec
         output.Append("entry ").AppendLine(image.EntryPoint.ToString(CultureInfo.InvariantCulture));
         if (image.ResultFormat == TernaryVmResultFormat.F27) output.AppendLine("result tf<21,6>");
         if (image.ResultFormat == TernaryVmResultFormat.F27Range) output.AppendLine("result tf<18,9>");
+        if (image.ResultFormat == TernaryVmResultFormat.Complex) output.AppendLine("result complex");
+        if (image.ResultFormat == TernaryVmResultFormat.ComplexP) output.AppendLine("result complexp");
         output.Append("words ").AppendLine(image.Words.Count.ToString(CultureInfo.InvariantCulture));
         foreach (TritNumber word in image.Words)
             output.AppendLine(word.ToString());
@@ -29,7 +31,9 @@ public static class TernaryVmImageCodec
             "TRIADVM 2" => 2,
             "TRIADVM 3" => 3,
             "TRIADVM 4" => 4,
-            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3' or 'TRIADVM 4'.")
+            "TRIADVM 5" => 5,
+            "TRIADVM 6" => 6,
+            _ => throw new FormatException("Image header must be 'TRIADVM 1', 'TRIADVM 2', 'TRIADVM 3', 'TRIADVM 4', 'TRIADVM 5' or 'TRIADVM 6'.")
         };
 
         string? entryLine = reader.ReadLine();
@@ -45,14 +49,17 @@ public static class TernaryVmImageCodec
             {
                 "result tf<21,6>" when version >= 2 => TernaryVmResultFormat.F27,
                 "result tf<18,9>" when version >= 4 => TernaryVmResultFormat.F27Range,
+                "result complex" when version == 6 => TernaryVmResultFormat.Complex,
+                "result complexp" when version == 6 => TernaryVmResultFormat.ComplexP,
                 _ => throw new FormatException("Unsupported float result metadata for this image version.")
             };
             wordsLine = reader.ReadLine();
         }
+        int maximumWords = TernaryVmImage.MaximumWords(version);
         if (wordsLine is null || !wordsLine.StartsWith("words ", StringComparison.Ordinal) ||
             !int.TryParse(wordsLine.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int count) ||
-            count is < 1 or > TernaryVmMachine.RamWordCount)
-            throw new FormatException($"Image word count must be between 1 and {TernaryVmMachine.RamWordCount}.");
+            count < 1 || count > maximumWords)
+            throw new FormatException($"Image word count must be between 1 and {maximumWords}.");
 
         var words = new TritNumber[count];
         for (int i = 0; i < count; i++)
@@ -91,7 +98,7 @@ public static class TernaryVmImageCodec
             TernaryVmInstruction instruction;
             try
             {
-                instruction = TernaryVmInstructionCodec.Decode(words[address], version);
+                instruction = TernaryVmInstructionCodec.Decode(words[address], version == 5 ? 4 : version);
             }
             catch (TernaryVmDecodeException)
             {

@@ -35,7 +35,7 @@ public sealed class FormatAwareFloatTests
     [TestMethod]
     public void NewInstructionsAreVersionGatedAndLegacyWordsUnchanged()
     {
-        foreach (var function in Enum.GetValues<TernaryVmFloatFunction>())
+        foreach (var function in Enum.GetValues<TernaryVmFloatFunction>().Where(f => (int)f <= 11))
         {
             bool binary = function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
                 TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;

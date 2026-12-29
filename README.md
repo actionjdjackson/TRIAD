@@ -10,6 +10,10 @@ The long-term objective is a cohesive computing ecosystem that can execute on ph
 
 [Vision](VISION.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Language specification](docs/language-spec.md) · [Contributing](CONTRIBUTING.md)
 
+> **Complex-number checkpoint — December 27, 2026:** CX1–CX6 implement first-class complex numbers and homogeneous complex arrays in the interpreter, NativeAOT route and explicitly enabled expanded-v6 VM. See the [CX6F acceptance report](docs/complex-cx6f-acceptance.md) for evidence and platform gates. The remaining M1 architecture and external simulator requirements are not closed by this checkpoint.
+>
+> **Protected M1 research checkpoint — December 27, 2026:** The isolated [M1 runner](docs/ternary-vm-m1g-b2b.md) executes encoded integer and scalar floating-point programs with private paged memory, linear raw extent receipts, and owned reference-free word objects through its protected guest-service boundary. This is a distinct reference executable, not yet a TRIAD source compilation target or an operating system. Expanded-v5/v6, legacy support and the remaining M1 requirements are separate.
+
 ## Research pillars
 
 | Pillar | Focus |
@@ -51,8 +55,10 @@ The reference interpreter is a semantic oracle. The hybrid ALU runner routes sel
 ### Language and intermediate representation
 
 - Distinct `bool`, numerical `trit`, `ti<N>` (1–256 trits), and `tf<P,E>` types, with explicit checked conversions and documented rounding.
+- First-class `complex` (two `tf<18,9>` components) and `complexp` (two `tf<21,6>` components), imaginary literals, arithmetic, equality, conjugation, component access, squared magnitude and typed arrays; explicit backend capabilities apply.
 - Three-way comparison (`<=>`), polarity branching, lazy three-way source expressions, and lexical algebra selection.
 - Functions, modules, exported typed constants, nominal enums, arrays, immutable text, value structs, methods, and statically resolved protocols within the documented frontend subset.
+- Inclusive and half-open integer range loops and snapshot-based for-each loops; explicit shallow and deep copies of primitive arrays and string arrays via `:=`, `::=`, `.copy()` and `.deepCopy()`. Ordinary array assignment still copies storage.
 - Typed SSA TIR with control-flow, dominance, block-argument, type and operation validation; bounded reference execution and explicit runtime traps.
 - Compiler analyses for ownership, last use, moves, and spill-slot reuse on the applicable VM paths.
 
@@ -81,6 +87,8 @@ See [ALU contract](docs/ternary-alu-contract.md), [field operations](docs/ternar
 | Managed memory | Generation-tagged handles, reference counting, pinned allocations, reclamation and live-memory protection |
 | Allocation metadata | Optional packed allocator with 81-trit descriptors in separate protected modeled storage |
 | Research instrumentation | Guest counters, protected metadata memory traffic, allocator algorithms, logical ALU work and independent host timing |
+
+The table describes the original compact VM profile. Expanded-v5/v6 provide separately versioned managed memory; v6 additionally supports two-word complex arithmetic and protected pair arrays with an explicit array-identity capability. See [the VM contract](docs/ternary-vm-contract.md) and [complex VM compiler](docs/complex-cx6e2-compiler.md).
 
 The VM is headless and single-program. Monitor services currently implement runtime operations such as allocation, text and buffer handling; they are not a completed operating system or a physical hardware implementation.
 

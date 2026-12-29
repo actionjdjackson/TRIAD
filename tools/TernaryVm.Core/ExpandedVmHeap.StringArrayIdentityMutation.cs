@@ -1,0 +1,170 @@
+using static Triad.TernaryVm.TernaryVmInteger;
+
+namespace Triad.TernaryVm;
+
+public sealed partial class ExpandedVmHeap
+{
+    private bool Exclusive(ArrayIdentity id) =>
+        IsExclusiveIdentityBacking(id.Storage.Handle);
+
+    // All aliases observe one publication. The old backing retains at least
+    // one other identity, so dropping this link cannot release any children.
+    private TernaryVmTrap? Detach(ArrayIdentity id, Projection replacement, out TritNumber result,
+        Projection? suffix = null, TritNumber? popped = null)
+    {
+        result = Zero;
+        var old = id.Storage.Handle;
+        if (ExpandedVmOwnershipWord.Plan(Read(old, 0), -1, out var drop) is { } bad) return bad;
+        if (drop.Action != ExpandedVmOwnershipAction.Write)
+            throw new InvalidOperationException("Cannot detach exclusive storage.");
+        if (BuildStorage(replacement, out var next, out result, newIdentity: suffix is not null,
+            suffix: suffix, popped: popped) is { } failure) return failure;
+        PublishDetachedBacking(id.Handle, old, next, drop.Word!);
+        return null;
+    }
+
+    internal TernaryVmTrap? StoreArrayIdentity(TritNumber reference, long index, TritNumber value)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (Exclusive(id)) return StoreManagedStringElement(a, index, value);
+        if (index < 0 || index >= a.Length) return TernaryVmTrap.IndexOutOfBounds;
+        int i = (int)index;
+        var old = Read(a.Handle, ManagedStringArrayHeaderWords + i);
+        if (PlanStringEdge(old, 0, out _, out _) is { } fault) return fault;
+        if (value.Equals(old)) return null;
+        IEnumerable<(int, TritNumber)> Edited()
+        {
+            foreach (var slot in NonzeroCopySpan(CopySpan(a, 0, i), 0)) yield return slot;
+            if (!Zero.Equals(value)) yield return (i, value);
+            foreach (var slot in NonzeroCopySpan(CopySpan(a, i + 1, a.Length - i - 1), i + 1))
+                yield return slot;
+        }
+        return Detach(id, new(a.Length, a.Capacity, a.FixedCapacity, Edited()), out _);
+    }
+
+    internal TernaryVmTrap? ReserveArrayIdentity(TritNumber reference, long minimum)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (Exclusive(id) || minimum <= a.Capacity) return ReserveManagedStringArray(a, minimum);
+        if (a.FixedCapacity) return TernaryVmTrap.IndexOutOfBounds;
+        if (minimum > MaximumManagedStringArrayCapacity) return TernaryVmTrap.MemoryLimitExceeded;
+        return Detach(id, Project(a, a.Length) with { Capacity = (int)minimum }, out _);
+    }
+
+    internal TernaryVmTrap? AppendArrayIdentity(TritNumber reference, TritNumber value)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (a.Length == a.Capacity) return TernaryVmTrap.IndexOutOfBounds;
+        if (Exclusive(id)) return AppendManagedStringWithinCapacity(a, value);
+        if (PlanStringEdge(value, 0, out _, out _) is { } fault) return fault;
+        var slots = Project(a, a.Length).Slots;
+        if (!Zero.Equals(value)) slots = slots.Append((a.Length, value));
+        return AppendDetached(id, a.Length + 1L, slots, 0);
+    }
+
+    internal TernaryVmTrap? PushArrayIdentity(TritNumber reference, TritNumber value)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (Exclusive(id)) return PushManagedStringAdaptiveCore(a, value);
+        if (a.Length == a.Capacity && a.FixedCapacity) return TernaryVmTrap.IndexOutOfBounds;
+        if (PlanStringEdge(value, 0, out _, out _) is { } fault) return fault;
+        var slots = Project(a, a.Length).Slots;
+        if (!Zero.Equals(value)) slots = slots.Append((a.Length, value));
+        return AppendDetached(id, a.Length + 1L, slots, -1);
+    }
+
+    internal TernaryVmTrap? PushManyArrayIdentity(TritNumber reference, TritNumber source, long policy)
+    {
+        if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        if (DescribeIdentity(source, out var other) is { } fault) return fault;
+        var a = id.Storage;
+        var b = other.Storage;
+        if (b.Length == 0) return null;
+        if (Exclusive(id)) return PushManyManagedStrings(a, b, policy);
+        var slots = NonzeroCopySlots(CopySpan(a, 0, a.Length), CopySpan(b, 0, b.Length));
+        return AppendDetached(id, (long)a.Length + b.Length, slots, policy);
+    }
+
+    private TernaryVmTrap? AppendDetached(ArrayIdentity id, long length,
+        IEnumerable<(int, TritNumber)> slots, long policy)
+    {
+        var a = id.Storage;
+        if (length > a.Capacity && (a.FixedCapacity || policy == 0)) return TernaryVmTrap.IndexOutOfBounds;
+        if (length > MaximumManagedStringArrayCapacity) return TernaryVmTrap.MemoryLimitExceeded;
+        IEnumerable<int> capacities = length <= a.Capacity ? [a.Capacity] :
+            ManagedStringArrayBulkCandidates(a.Capacity, (int)length, policy);
+        foreach (int capacity in capacities)
+        {
+            var fault = Detach(id, new((int)length, capacity, a.FixedCapacity, slots), out _);
+            if (fault != TernaryVmTrap.MemoryLimitExceeded) return fault;
+        }
+        return TernaryVmTrap.MemoryLimitExceeded;
+    }
+
+    internal TernaryVmTrap? PopArrayIdentity(TritNumber reference, out TritNumber result)
+    {
+        result = Zero;
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (Exclusive(id)) return PopManagedStringElement(a, out result);
+        if (a.Length == 0) return TernaryVmTrap.IndexOutOfBounds;
+        var value = Read(a.Handle, ManagedStringArrayHeaderWords + a.Length - 1);
+        if (Detach(id, Project(a, a.Length - 1), out _, popped: value) is { } fault) return fault;
+        result = value;
+        return null;
+    }
+
+    internal TernaryVmTrap? ClearArrayIdentity(TritNumber reference)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (a.Length == 0) return null;
+        if (!Exclusive(id)) return Detach(id, new(0, a.Capacity, a.FixedCapacity, []), out _);
+
+        // Validate all duplicate child obligations before clearing any
+        // slot. Final child release cannot affect the parent extent.
+        var span = CopySpan(a, 0, a.Length);
+        if (PlanBulkEdges(span, false, out var counts) is { } fault) return fault;
+        foreach (var (index, _) in NonzeroCopySpan(span, 0))
+            Write(a.Handle, ManagedStringArrayHeaderWords + index, Zero);
+        Write(a.Handle, 1, Zero);
+        ReleaseBulkStringEdges(counts);
+        return null;
+    }
+
+    internal TernaryVmTrap? ShrinkArrayIdentity(TritNumber reference)
+    {
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (a.Length == a.Capacity) return null;
+        if (a.FixedCapacity) return TernaryVmTrap.IndexOutOfBounds;
+        if (!Exclusive(id)) return Detach(id, Project(a, a.Length) with { Capacity = a.Length }, out _);
+        ShrinkIdentityBacking(a.Handle, ManagedStringArrayHeaderWords + a.Length);
+        return null;
+    }
+
+    internal TernaryVmTrap? PopManyArrayIdentity(TritNumber reference, long count, out TritNumber result)
+    {
+        result = Zero;
+        if (DescribeIdentity(reference, out var id) is { } bad) return bad;
+        var a = id.Storage;
+        if (count < 0 || count > a.Length) return TernaryVmTrap.IndexOutOfBounds;
+        int n = (int)count, keep = a.Length - n;
+        if (n == 0) return CreateArrayIdentity(0, 0, false, out result);
+        var span = CopySpan(a, keep, n);
+        var suffix = new Projection(n, n, false, NonzeroCopySpan(span, 0));
+        if (!Exclusive(id)) return Detach(id, Project(a, keep), out result, suffix);
+
+        // No retain on a transfer, even when a child's count is saturated.
+        if (BuildStorage(suffix, out _, out result, newIdentity: true, transfer: true) is { } fault) return fault;
+        foreach (var (index, _) in suffix.Slots)
+            Write(a.Handle, ManagedStringArrayHeaderWords + keep + index, Zero);
+        Write(a.Handle, 1, FromInt64(keep));
+        return null;
+    }
+}

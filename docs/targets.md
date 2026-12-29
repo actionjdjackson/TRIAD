@@ -1,5 +1,7 @@
 # Compilation targets
 
+Complex scalars run on the TIR interpreter and have NativeAOT lowering (see [CX5A](complex-cx5a-nativeaot.md) for the execution evidence and platform boundary). C11, RV32I and direct REBEL6 paths still reject complex operations. [CX5B2](complex-cx5b2-vm.md) enables raw complex instructions in explicitly selected expanded-v6 images, and [CX5B3](complex-cx5b3-compiler.md) lowers parameterless complex scalar source/TIR to that profile. Default/v5 VM compilation still rejects complex operations; guest complex output remains deferred. [CX6D](complex-cx6d-guest.md) enables raw protected complex array guest operations under v6 plus the existing identity runtime flag; [CX6E1](complex-cx6e1-source-tir.md) supports typed source/TIR complex arrays in the interpreter and NativeAOT route; [CX6E2](complex-cx6e2-compiler.md) connects source/TIR complex arrays to expanded-v6 with the existing identity compiler/runtime capability. [CX5B1](complex-cx5b1-alu.md) supplies a standalone digit-level complex ALU; hybrid TIR execution still uses the reference interpreter for complex operations. [CX6F](complex-cx6f-acceptance.md) records independent generated cross-backend verification and the actual NativeAOT platform gate.
+
 A file can select one execution target before its function and algebra declarations:
 
 ```triad
@@ -30,6 +32,8 @@ another.
 | Scalars and control flow | **Executed**; source/TIR integer widths through `ti<256>`, bool, trit, and void | **Executed**; bool, trit, and integer widths through `ti<12>`; **Rejected** above `ti<12>` | **Executed**; integer widths through `ti<256>` and float-bearing programs within documented limits | **Executed**; basic scalar operations through `ti<19>`, software scalar operations through `ti<12>`; **Rejected** for wider operations/results; includes void returns | **Emitted only**; bool, trit, and `ti<1..12>` subset; **Rejected** above `ti<12>` |
 | Typed buffers and source arrays | **Executed**; TIR buffers and documented source-array subset | **Executed** for typed TIR buffers of bool, trit, and `ti<1..12>`; **Rejected** source-array lowering | **Executed**; source arrays, text/float arrays, and documented TIR buffer subset | **Executed**; buffers and source arrays of bool, trit, and `ti<1..19>`; counts/indices through `ti<40>` | **Rejected**; buffers and source-array copy/slice operations |
 | Ternary floating point | **Executed** | **Rejected** | **Executed** | **Rejected** | **Rejected** |
+| Complex scalars | **Executed** | **Rejected**; use NativeAOT | CX5A lowering; exported C# executed on .NET, native Apple Silicon evidence pending | **Rejected** | **Rejected** |
+| Complex arrays | **Executed**; CX6E1 | **Rejected**; use NativeAOT | CX6E1 generated C# lowering; see platform verification boundary | **Rejected** | **Rejected** |
 | Text and output | **Executed** | **Rejected** | **Executed** | **Rejected** | **Rejected** |
 | Value structs and statically resolved protocols | **Executed** | **Emitted only** when lowered operations fit the C11 subset | **Executed** when lowered operations fit the NativeAOT route | **Executed** when lowered operations fit the shared scalar subset | **Emitted only** when lowered operations fit the native scalar subset |
 | Machine execution status | **Executed** by definition | **Executed** on Apple Silicon | **Executed** on Apple Silicon | **Executed** through both pinned compatibility simulators when configured | **Unverified**; Workbench assembly/encoding checks are not execution |
@@ -107,6 +111,46 @@ and the instruction subset below. Selecting a target never silently substitutes 
 approximate operation or suppresses an error. There is no mixed-target linking or
 automatic fallback to another architecture.
 
+### Isolated protected M1 research executable
+
+[M1G-B2A](ternary-vm-m1g-b2a.md) introduces a separate
+`tools/TernaryVm.M1` executable for encoded `TRIADVM 5` images with the
+exact `profile M1` marker. This is not an additional TRIAD source or
+TIR compilation target. It runs the isolated private paged-memory model,
+integer instructions, both existing scalar FLOAT formats, CopyWords and
+[M1G-B2B](ternary-vm-m1g-b2b.md) eight reviewed owned-page and
+reference-free word-object services, with checked budget and private-stack
+protection. The earlier expanded-v5/v6 and legacy routes remain distinct.
+The M1 processor uses exact host-reference arithmetic; digit-level
+arithmetic remains an independent comparison, not a dependency or timing
+model. Complex instructions in M1, guest graph layouts and ownership spills,
+M1 compiler lowering and a guest
+OS remain open. [M1H-A](ternary-vm-m1h-a.md) enforces local page quotas
+on existing mappings and allocations. The kernel and scheduling harness
+configure delegation. [M1H-B](ternary-vm-m1h-b.md) lets a scheduled
+Supervisor assign quotas to its named targets. The standalone runner
+admits a User and retains its default global limit.
+[M1I-A](ternary-vm-m1i-a.md) lets the trusted multi-context kernel
+share dedicated non-executable pages with per-mapping permissions.
+[M1I-B](ternary-vm-m1i-b.md) exposes consent-based one-writer sharing
+and sequence checks to guests over kernel-provisioned links.
+[M1J-A](ternary-vm-m1j-a.md) adds isolated protected metadata codecs
+and storage. [M1J-B](ternary-vm-m1j-b.md) adds optional live modeled
+paging via `--metadata modeled` and word counters via `--profile-metadata`.
+Host pages remain the default. [M1J-C1](ternary-vm-m1j-c1.md) extends
+modeled mode to handle slots, descriptors, owner counts, pins and owning fields.
+[M1J-C2](ternary-vm-m1j-c2.md) adds protected quota, delegation, shared
+mapping and publication records with separate control and sequence counters.
+[M1J-C3](ternary-vm-m1j-c3.md) adds execution counters for processor
+state, service frames and stack reference tags.
+[M1J-D](ternary-vm-m1j-d.md) measures execution separately from loading,
+observation and validation in an isolated test harness.
+[M1J-E](ternary-vm-m1j-e.md) publishes the M1 runner alone and with the
+optional legacy runner in a sibling directory. The M1 launch stays direct.
+[M1J-F](ternary-vm-m1j-f.md) adds delegated placement via SYS 13
+selectors 4392 and 4393. The CLI runs one user context. Provisioning a
+supervisor and a subordinate requires the kernel harness.
+
 ## Instruction coverage
 
 All three targets support these operations for scalar widths up to 12 trits:
@@ -152,6 +196,26 @@ Native REBEL6 shares the allocator and parallel-copy scheduler, using 21 registe
 Neither spills. Native emission retains its 400-line cap; RV32I uses nearby conditional-branch stubs, a 64-block limit, and a 40,000-line
 jump-reach cap.
 See [RV32I consolidation](rv32-consolidation.md).
+
+### String-array copies
+
+The interpreter and NativeAOT C# emitter support `mem.deepcopy` on
+`buf<string>`. Expanded v5 requires string services, ownership and managed
+string arrays. It uses HSACOPY (3672) for shallow copies and HSADEEPCOPY
+(3675) for deep copies. Neither operation needs the bulk mutation option.
+Legacy VM, RV32I, R2R and native REBEL-6 reject managed deep copies.
+The [D7E-4B2 identity profile](ternary-vm-v5-string-array-identity-compiler.md)
+adds `mem.snapshot` (HIASNAPSHOT 3690, with an eager HSACOPY fallback).
+The interpreter and NativeAOT also implement this operation eagerly;
+pre-expanded VM, RV32I/R2R and native REBEL6 reject it.
+The D7E-4E4E extension admits all registered primitive arrays in the same
+opt-in source/TIR profile, including typed adaptive push and bulk push/pop.
+The interpreter and NativeAOT use eager value snapshots; expanded-v5 uses
+the protected HIA identity/COW services. This does not change default source
+assignment or add array-identity support to C11, RV32I/R2R or direct native
+REBEL6.
+
+### RV32I array storage
 
 The shared RV32I emitter supports `mem.alloc`, `mem.len`, `mem.load`, and
 `mem.store` for `buf<bool>`, `buf<trit>`, and `buf<ti<N>>` where `1 <= N <= 19`.

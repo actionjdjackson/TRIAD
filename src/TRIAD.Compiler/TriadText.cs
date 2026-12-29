@@ -117,6 +117,7 @@ public static partial class TriadCompiler
             }
             string operand=Value(e.Left!,env,ref current);
             if(e.Operation=="text-count")return Emit(current,e.Type,$"text.count {operand}");
+            if(e.Operation=="text-copy")return Emit(current,e.Type,$"text.copy {operand}");
             if(e.Operation=="text-slice")
             {
                 string start=Value(e.Choices![0],env,ref current),count=Value(e.Choices![1],env,ref current);

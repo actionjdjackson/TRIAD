@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 1,
+  "complete": true,
+  "metadata": [
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "paired",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "paired",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "compact-text",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "compact-text",
+      "allocator": "packed",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "compact-buffer",
+      "allocator": "original",
+      "status": "unmeasured"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "compact-buffer",
+      "allocator": "packed",
+      "status": "passed"
+    }
+  ],
+  "pairs": [
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "paired",
+      "imageSha256": "C025E11D81724D92068AA35D15C6D0F2CC8A8C41AAEBC744EEAC440A58D36AAB",
+      "status": "passed"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "compact-text",
+      "imageSha256": "132DBB686202AA6E48261FD69239EDD94C6F852AF595964E6487247FF7924D8B",
+      "status": "passed"
+    },
+    {
+      "workload": "reference-spill-reuse",
+      "mode": "compact-buffer",
+      "imageSha256": "132DBB686202AA6E48261FD69239EDD94C6F852AF595964E6487247FF7924D8B",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "paired",
+      "imageSha256": "E261653F70D91FCED520F6CF0A6A48B79A2E7571D9596C930152F4B49DF9CA0C",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "compact-text",
+      "imageSha256": "3B8C4BCACB9CB1D22DA6555164D96974EBE44B27C283477B0B075B5FA37FE570",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-move",
+      "mode": "compact-buffer",
+      "imageSha256": "3B8C4BCACB9CB1D22DA6555164D96974EBE44B27C283477B0B075B5FA37FE570",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "paired",
+      "imageSha256": "6B0E1ABF40109FDEE76E57D481FBE33597E8C164C6568655C8DDD714CC468018",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "compact-text",
+      "imageSha256": "3511BBB31B529395BB3E8C294FFDD09754894ABEA8F62D8FB0CEAE10EF9D859E",
+      "status": "passed"
+    },
+    {
+      "workload": "ownership-edges",
+      "mode": "compact-buffer",
+      "imageSha256": "3511BBB31B529395BB3E8C294FFDD09754894ABEA8F62D8FB0CEAE10EF9D859E",
+      "status": "passed"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "paired",
+      "imageSha256": "7C90F0B4E4832BA09412207D49FDCB8B7D452BAF49B04678437319EA7C338650",
+      "status": "passed"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "compact-text",
+      "imageSha256": "792A6C4553C88181E9BD895F9C3A910ADDCD687334CE577871424E2333913506",
+      "status": "passed"
+    },
+    {
+      "workload": "last-use-stress",
+      "mode": "compact-buffer",
+      "imageSha256": "792A6C4553C88181E9BD895F9C3A910ADDCD687334CE577871424E2333913506",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "paired",
+      "imageSha256": "4E495D5A871D017B3FCD68DB3CBFB236152A044E37A982A7A0470E4D523F2F5D",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "compact-text",
+      "imageSha256": "8F117B8BF9F2CC44D99EF024510DB8A477C8E3E2FCF617DF40BA6A99C8962FAC",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-traversal",
+      "mode": "compact-buffer",
+      "imageSha256": "BB096B8349E04B6AF52400EAA824C7B6EAF71ACF0E85965D1F7A0A8B94BAA7CB",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "paired",
+      "imageSha256": "9506879606F34924486152873D2F07BF9CC914FBA8C45ECEECD991E43280F037",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "compact-text",
+      "imageSha256": "EEEF0E791A742D3EEF1A61F0B561D8D80CF2BC0CE8FA43C44EF6E5EBACCD8ACD",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-vector-add",
+      "mode": "compact-buffer",
+      "imageSha256": "634BE15CCB09DBFFEDA7AE8DAE948ACA40C49A53BDE8D9E3B2753D31D29C7A2A",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "paired",
+      "imageSha256": "424163084D1E6D3738BE597ABC11EBD28B0BFCACE4FCED8A63F42F7DB9688285",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "compact-text",
+      "imageSha256": "E511DFFE4B7CE51F5945A3FCDC42BBF42E8E8D27E75AE0EE732FE23D5CBA6304",
+      "status": "passed"
+    },
+    {
+      "workload": "buffer-copy-stress",
+      "mode": "compact-buffer",
+      "imageSha256": "12C2A757CED80CCBEC97809B75A5F86C62904FDA1CD4550B9503841515A72C0D",
+      "status": "passed"
+    }
+  ]
+}

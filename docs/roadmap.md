@@ -1,6 +1,6 @@
 # TRIAD shared roadmap
 
-Updated December 12, 2026 (Phase 4E.5 documentation). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
+Updated December 28, 2026 (CX6F author acceptance; M1E-A author acceptance; M1E-B author acceptance; M1E-C owning graph foundation; OOP roadmap; M1F-A author acceptance; M1F-B1 author acceptance; M1F-B2 author acceptance; M1G-A author acceptance; M1G-B1 author acceptance; M1G-B2A author acceptance; M1G-B2B author acceptance; M1H-A local quotas and trusted delegation). Historical issue planning baseline: December 10, 2026, commit e1d3e5b. Priorities are recommended sequencing, not deadlines or language-version promises.
 
 Read [VISION.md](../VISION.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). GitHub is the live source for issue status; this document records the work breakdown and dependency order. Do not infer that an open issue is unstarted or that another contributor's branch is available to overwrite.
 
@@ -74,6 +74,102 @@ The standalone digit-level integer and floating-point ALU, hybrid TIR runner, an
 These are hypotheses, not approved implementation details or measured savings. Make one bounded change at a time, run relevant differential and VM integration tests, reconcile updated profiles, and preserve baseline artifacts. Revise verification identities explicitly if the representation changes. Do not infer physical cycles or energy from logical counts.
 
 Phase 5 should use these measurements to motivate candidate field-routing, metadata arithmetic and memory-control hardware. Evaluate device/circuit feasibility, timing, area, energy and architectural trade-offs separately. Heterogeneous targets require explicit capabilities and interoperation contracts, not implicit fallbacks.
+
+## Complex-number research track
+
+[CX1](complex-numbers-cx1.md) is approved. The CX2 scalar library and
+[verification vectors](../verification/cx2/README.md) can run alongside M1D.
+[CX3 and CX4](complex-cx3-cx4.md) support source and interpreter execution. [CX5A](complex-cx5a-nativeaot.md) adds NativeAOT scalar lowering (author reported all Mac tests passed). [CX5B1](complex-cx5b1-alu.md) implements the standalone digit-level complex ALU. [CX5B2](complex-cx5b2-vm.md) implements raw complex arithmetic in explicitly versioned expanded-v6 images. [CX5B3](complex-cx5b3-compiler.md) lowers source/TIR complex scalars to explicit expanded-v6 images. [CX6A](complex-cx6a-storage-proposal.md) records the approved multiword array contract and model. [CX6B](complex-cx6b-protected-heap.md) implements protected heap pair storage, indexed mutation and snapshots with no guest exposure. [CX6C](complex-cx6c-mutations.md) completes width-aware heap growth, copying and bulk operations; [CX6D](complex-cx6d-guest.md) connects all existing HIA selectors to the protected pair heap under the v6 identity capability. [CX6E1](complex-cx6e1-source-tir.md) implements typed source/TIR complex arrays and interpreter/NativeAOT lowering. [CX6E2](complex-cx6e2-compiler.md) connects both source profiles to the protected v6 pair-storage ABI. [CX6F](complex-cx6f-acceptance.md) completes the bounded verification package; the author reported a passing Apple Silicon acceptance run. CX7–CX8 remain deferred.
+
+| Stage | Evidence required |
+|---|---|
+| CX1 | Record representation, rounding, exceptional values and type decisions. |
+| CX2 | Verify scalar arithmetic with an independent numerical oracle. |
+| CX3 | Validate constructor syntax, type checking and diagnostics. |
+| CX4 | Specify typed TIR operations and test interpreter results. |
+| CX5A | Compare exported NativeAOT scalar programs against the interpreter and independent oracle; verify actual Apple Silicon execution. |
+| CX5B1 | Implement and independently verify digit-level complex arithmetic, metrics and workspace bounds. |
+| CX5B2 | Approve then implement raw guest instruction capability, pair register contract and result metadata. |
+| CX5B3 | Integrate expanded-memory VM compiler lowering and differential execution. |
+| CX6A | Approved multiword storage/pair-service contract and independent model. |
+| CX6B | Width-aware protected heap allocation, load/store, snapshots, reclamation and direct heap differential. |
+| CX6C | Width-aware heap growth, reserve, push/pop, copies, slices/concat, bulk transactions and differential verification. |
+| CX6D | V6 identity-gated guest services, pair ABI and independent guest replay. |
+| CX6E1 | Typed source/TIR complex arrays, eager interpreter/NativeAOT snapshots and host budgets. |
+| CX6E2 | Expanded-v6 compiler lowering with protected pair storage and lifetime handling. |
+| CX6F | Independent generated source oracle, compiled resource/lifetime transactions, documentation; author reported passing Mac acceptance. |
+| M1 closure (recommended after CX6) | Resume outstanding M1A P2–P5 and H–J requirements and external simulator verification before CX7/CX8. |
+| CX7 | Define accuracy and branch conventions for magnitude, phase and transcendental functions. |
+| CX8 | Publish reproducible numerical workloads with correctness thresholds and separate cost metrics. |
+
+After CX6F acceptance, resume M1 closure at the
+[M1D V1 above-heap replay](../verification/m1d-v1/generate_workloads.py), which
+was added after the [Phase 4 report](../verification/m1d-completion/REPORT.md)
+and passed on the author’s Mac. Do not repeat that completed harness as if it
+were unimplemented. Inventory P2/P5 and H–J against the
+[frozen architecture contract](ternary-vm-m1a/contract.md), identify evidence
+gaps and prioritize the external simulator test, privilege/fault/service
+boundaries (P3), delegation/sharing/quotas (P4), and compatibility evidence
+(P5). Do not introduce new privilege selectors or ABI without approval.
+Keep OPT2 undefined until explicitly scoped and do not start OS development
+or CX7/CX8 by treating CX6F as completion of M1.
+
+## M1 resumption — protected kernel foundation
+
+[M1E-A](ternary-vm-m1e-a.md) records the reconciled frozen-contract audit
+and implements the isolated P2 local-slot and provenance foundation. It
+preserves the current v1–v6 execution paths; the new assembly is not an
+executable M1 implementation. The author reported passing M1E-A.
+[M1E-B](ternary-vm-m1e-b.md) adds the private backing-lifetime arena, kernel
+pins, checked relocation and reclamation (author reported passing).
+[M1E-C](ternary-vm-m1e-c.md) adds protected owning fields, transactional
+retaining stores, acyclic graph checks and pin-aware cascading reclamation
+(author-side acceptance not separately reported).
+[M1F-A](ternary-vm-m1f-a.md) adds isolated private two-level address
+translation, rights, configurable global page commitments, demand-zero
+frames and atomic cross-page copies (author reported passing).
+[M1F-B1](ternary-vm-m1f-b1.md) connects protected managed lifetimes and
+scalar payloads to the same page root/global budget (author reported
+passing). [M1F-B2](ternary-vm-m1f-b2.md) adds protected stack/guard
+transactions, tagged spills and strict M1-only loader activation.
+[M1G-A](ternary-vm-m1g-a.md) adds protected modes, register banks,
+scheduling and non-nested precise service/fault frames.
+[M1G-B1](ternary-vm-m1g-b1.md) binds the existing integer instructions
+and the first approved family-6 service, CopyWords (4375). Family 5
+is occupied; family 6 is separate from earlier profiles.
+The author reported M1G-B1 passing on macOS.
+[M1G-B2A](ternary-vm-m1g-b2a.md) adds both scalar FLOAT formats and a
+standalone M1-only runner (author accepted and approved the next ABI).
+[M1G-B2B](ternary-vm-m1g-b2b.md) binds eight reviewed guest services
+for owned raw extents and reference-free word objects (author reported passing).
+[M1H-A](ternary-vm-m1h-a.md) enforces local mapping limits, explicit
+delegation and supervisor ceilings through trusted controls. The guest
+AssignQuota service is bound in [M1H-B](ternary-vm-m1h-b.md) at 4384. [M1I-A](ternary-vm-m1i-a.md) adds kernel-managed shared buffers.
+[M1I-B](ternary-vm-m1i-b.md) binds guest grant, acceptance, release,
+revocation and publication services (author reported passing).
+[M1J-A](ternary-vm-m1j-a.md) adds the sparse protected store and
+packed page and object codecs (author reported passing).
+[M1J-B](ternary-vm-m1j-b.md) adds selectable live modeled translation,
+backing lifetimes and page traffic checks. [M1J-C1](ternary-vm-m1j-c1.md)
+connects slots, descriptors, owner counts, pins and owning fields.
+[M1J-C2](ternary-vm-m1j-c2.md) adds quota, delegation, grant and sequence
+records. [M1J-C3](ternary-vm-m1j-c3.md) adds execution state, saved
+service frames and stack tags. [M1J-D](ternary-vm-m1j-d.md) compares
+four guest traces across both implementations and profiling settings.
+[M1J-E](ternary-vm-m1j-e.md) checks P5 executable isolation, legacy
+behavior and paired timing. [M1J-F](ternary-vm-m1j-f.md) implements
+supervisor-requested private placement and subordinate collection.
+The [final Mac run](ternary-vm-m1-acceptance.md) completes the M1
+research checkpoint. External simulator validation remains separate.
+
+## Object-oriented programming research track
+
+The author approved adding an [OOP roadmap](oop-roadmap.md). It builds on
+M1E-C's graph ownership foundation without changing the semantics of
+existing value types or requiring class support for the initial OS. OOP1–7
+are proposed design and implementation gates, not implemented language
+features. Source syntax, type identity, weak references, cycles, dispatch
+and inheritance need separate decisions.
 
 ## Shared completion rules
 

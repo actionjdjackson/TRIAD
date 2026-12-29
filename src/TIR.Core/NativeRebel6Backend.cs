@@ -19,6 +19,14 @@ public static class NativeRebel6Backend
     private static string EmitCore(ValidatedProgram validated, int maxInstructions, bool registerEntry)
     {
         ArgumentNullException.ThrowIfNull(validated);
+        TirValidator.RejectAdaptivePush(validated);
+        TirValidator.RejectBulkMutation(validated);
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is BufferSnapshotOp)))
+            throw new NotSupportedException("mem.snapshot requires the interpreter, NativeAOT or managed expanded v5.");
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is BufferDeepCopyOp)))
+            throw new NotSupportedException("mem.deepcopy requires the interpreter, NativeAOT or managed expanded v5.");
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))
+            throw new NotSupportedException("mem.reserve requires the interpreter or expanded v5.");
         if (registerEntry) RegisterEntryAbi.Validate(validated, "REBEL6");
         else validated.RequireParameterlessEntry("REBEL6");
         if (maxInstructions is < 1 or > 1_000_000) throw new ArgumentOutOfRangeException(nameof(maxInstructions));

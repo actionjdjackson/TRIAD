@@ -1,5 +1,7 @@
 # TRIAD: implemented frontend subset
 
+CX3 adds complex scalars, imaginary literals and limited local type inference. See [complex scalars](complex-cx3-cx4.md). [CX6E1](complex-cx6e1-source-tir.md) adds explicitly typed homogeneous complex arrays for interpreter and NativeAOT execution; [CX6E2](complex-cx6e2-compiler.md) connects those arrays to the opt-in expanded-v6 VM capability. See [CX6F](complex-cx6f-acceptance.md) for a consolidated feature and verification matrix.
+
 **Implementation status, not the language contract.** The supplied [v0.3 working draft](triad-v0.3-working-draft.txt) defines the intended language. See the [conformance audit](v0.3-conformance.md) for missing features and current semantic differences. Restrictions below describe the current compiler, not decisions to remove features from TRIAD.
 
 This document describes the implemented frontend and its scalar foundation in `src/TRIAD.Compiler`, not the entire proposed TRIAD language. The separate `TRIAD.Float` reference implementation and the floating-point design discussed in “TRIAD Syntax Design” remain intact. The supported source float subset is documented in [source floats](source-floats.md).
@@ -76,7 +78,7 @@ This yields 1 without overflowing. Only the selected arm executes; all arms are 
 
 Precedence, highest first: parentheses; prefix `!`, `-`, `+`; `*`, `/`, `%`; `+`, `-`; `<=>`, `<`, `<=`, `>`, `>=`; `==`, `!=`; trit `&`, `^`, `|`; Boolean `&&`; Boolean `||`; three-way selection. Ordinary binary operators associate left to right. Chained relational comparisons are rejected by type checking. Algebra scopes do not change precedence. Only trit `&` has a standard truth table in the current implementation.
 
-`else` is optional. Nest an `if` inside an `else` block for additional alternatives; `else if` shorthand is not implemented. `while` and counted `for (initializer; condition; update)` test before each iteration. Both header semicolons are required; the initializer variable is loop-local. See [loop rules](modules-and-statements.md#counted-for-loops). `break` exits the innermost loop; `continue` advances its next iteration, including the update for counted loops. See [loop control](loop-control.md). Statement `i++`/`i--` and compound assignment are now supported; see [update semantics](algebras.md#increment-and-compound-assignment). Return may occur inside branches/loops; every potentially falling-through value-returning function path must return a value. Void functions allow implicit completion and bare return; see [void and standalone calls](void-functions.md). Constant conditions do not prove termination or remove paths.
+`else` is optional. Nest an `if` inside an `else` block for additional alternatives; `else if` shorthand is not implemented. `while` and counted `for (initializer; condition; update)` test before each iteration. Both header semicolons are required; the initializer variable is loop-local. See [loop rules](modules-and-statements.md#counted-for-loops). Integer [range loops](modules-and-statements.md#integer-range-loops) use `for n in start...end` (inclusive) or `for n in start..<end` (exclusive upper bound), with immutable loop variables and bounds evaluated once. `break` exits the innermost loop; `continue` advances its next iteration, including the update for counted loops. See [loop control](loop-control.md). Statement `i++`/`i--` and compound assignment are now supported; see [update semantics](algebras.md#increment-and-compound-assignment). Return may occur inside branches/loops; every potentially falling-through value-returning function path must return a value. Void functions allow implicit completion and bare return; see [void and standalone calls](void-functions.md). Constant conditions do not prove termination or remove paths.
 
 ## Compilation and SSA
 
@@ -123,7 +125,9 @@ Unicode literals, escapes, functions, returns, control-flow values, and typed
 arrays. A char is exactly one Unicode scalar; strings preserve scalar sequences
 and embedded zero characters without normalization. Existing print supports both.
 See [text types and literal rules](text.md). [Interpolation and string operations](string-operations.md) now include `+`, `+=`,
-comparisons, Unicode-scalar count/indexing, and iteration. Explicit text conversions
+comparisons, Unicode-scalar count/indexing, and iteration. C4J-D3A adds
+[scalar copy operators and methods](string-operations.md#explicit-scalar-copies-c4j-d3a)
+without changing the existing array assignment contract. Explicit text conversions
 and advanced string APIs remain future work.
 
 ## Verification
@@ -147,11 +151,22 @@ The selected spelling is `@algebra(Name)`, including lexical blocks, function an
 
 ## Arrays, iteration, and print
 
+Matching arrays concatenate with `a + b`. A named mutable array accepts
+`a += b` as a bulk append. Strings and arrays support `.slice(start, count)`
+and the ranges `[i...j]`, `[i..<j]`, `[i...]`, `[...j]` and `[..<j]`.
+Closed ranges include the upper endpoint. Half-open ranges exclude it.
+See [array operations and bounds](arrays.md).
+
+For local declarations with literal initializers, `T[]` also spells
+`[T]`. The suffixes `T[n]`, `T[n!]` and `T[n=]` select initial capacity,
+fixed capacity and fixed length respectively. Evaluate the integer n
+once before initializing elements. See [array rules](array-cap1.md).
+
 `[T]` declares a homogeneous array of any supported scalar type. Literals,
 zero-based indexing and assignment, `.count: ti<40>`, `push(element)`,
 `push(array)`, scalar `.pop`, and suffix `.pop(n)` are implemented. Assignments,
 arguments, and array-valued function returns copy storage; `let` prevents content
-mutation. `for item in array` visits an immutable snapshot in order. `print(value);`
+mutation. Explicit primitive-array copies use `:=`, `::=`, `.copy()` or `.deepCopy()`; both copy modes produce independent storage. For `[string]`, `:=` and `.copy()` share immutable children in a new array. The deep forms `::=` and `.deepCopy()` also clone each distinct nonempty child once. See [array copies](arrays.md#managed-string-array-copies-d7d-b2). The experimental [identity source profile](ternary-vm-v5-string-array-identity-compiler.md) is an opt-in exception for named supported primitive/string-array bindings; CX6E1–E2 include complex arrays on host targets and explicitly identity-enabled expanded-v6. `for item in array` visits an immutable snapshot in order. `print(value);`
 writes scalars or bracketed array contents (struct formatting is documented separately). `main` returns a supported non-aggregate value or void.
 The CLI prints a value result after explicit output; void completion has no final result line. See [arrays and output](arrays.md)
 for the full contract, argument evaluation, budget costs, and native support.

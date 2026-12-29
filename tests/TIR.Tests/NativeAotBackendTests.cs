@@ -59,7 +59,7 @@ public sealed class NativeAotBackendTests
         try
         {
             NativeAotBackend.WriteProject(C("return 1.0;").Validated,dir);
-            foreach(string name in new[]{"Program.cs","Native.csproj","Ir.cs","Memory.cs","Tritwise.cs","FloatExecution.cs","RuntimeTraps.cs","FloatingPointTypes.cs","FloatRounder.cs","FloatArithmetic.cs"})
+            foreach(string name in new[]{"Program.cs","Native.csproj","Ir.cs","Memory.cs","Tritwise.cs","FloatExecution.cs","RuntimeTraps.cs","ExpandedMemoryGeometry.cs","AdaptiveArrayGrowth.cs","FloatingPointTypes.cs","FloatRounder.cs","FloatArithmetic.cs"})
                 Assert.IsTrue(File.Exists(Path.Combine(dir,name)),name);
             string project=File.ReadAllText(Path.Combine(dir,"Native.csproj"));
             Assert.DoesNotContain("ProjectReference",project);
@@ -72,7 +72,7 @@ public sealed class NativeAotBackendTests
     [TestCategory("NativeAOT")]
     public void NativeCorpusMatchesInterpreterIncludingSpecialsLoopsMemoryAndTraps()
     {
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
         var cases=new List<(ValidatedProgram Program,int Steps,long Cells,long Allocations)>();
         void Add(ValidatedProgram p,int steps=1000,long cells=1000,long allocations=100)=>cases.Add((p,steps,cells,allocations));
@@ -130,6 +130,7 @@ public sealed class NativeAotBackendTests
         cases.AddRange(FloatMemoryTests.NativeCases());
         foreach(int raw in new[]{-1,0,5,3})Add(VoidEnumIntegrationTests.CompileImported(raw).Validated);
         foreach(string source in LoopControlTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
+        foreach(var (source,_) in RangeLoopTests.Cases())Add(TriadCompiler.Compile(RangeLoopTests.Wrap(source)).Validated);
         foreach(string source in VoidFunctionTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TriadSyntaxModuleTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         Add(TriadSyntaxModuleTests.ModuleProgram().Validated);
@@ -140,6 +141,25 @@ public sealed class NativeAotBackendTests
         foreach(string source in TriadStructTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in StringOperationTests.NativePrograms)Add(TriadCompiler.Compile(source).Validated);
         foreach(string source in TextTests.NativePrograms())Add(TriadCompiler.Compile(source).Validated);
+        var identityTypes=Enumerable.Range(1,27)
+            .Select(width=>(Type:$"ti<{width}>",Before:width==1?"-1":"1",After:width==1?"1":"2"))
+            .Concat([
+                (Type:"trit",Before:"-1",After:"1"),
+                (Type:"bool",Before:"true",After:"false"),
+                (Type:"tf<18,9>",Before:"1.0",After:"2.0"),
+                (Type:"tf<21,6>",Before:"1.0",After:"2.0"),
+                (Type:"char",Before:"'A'",After:"'B'")
+            ]);
+        foreach(var (type,before,after) in identityTypes)
+            Add(TriadCompiler.CompileWithArrayIdentities($$"""
+                func main() -> bool {
+                    var a: [{{type}}] = [{{before}}];
+                    var alias: [{{type}}] = a;
+                    let saved: [{{type}}] = a;
+                    alias[0] = {{after}};
+                    return a[0] == {{after}} && saved[0] == {{before}};
+                }
+                """).Validated);
         foreach(string type in new[]{"char","string"})Add(P($"entry: %n: ti<1> = const 1 %z: ti<1> = const 0 %b: buf<{type}> = mem.alloc %n %v: {type} = mem.load %b, %z ret %v",type));
         Add(TriadCompiler.Compile("func copy(a: [ti<12>]) -> [ti<12>] { var b: [ti<12>] = a; b[0] = 9; return b; } "+TriadArrayTests.Source("let a: [ti<12>] = [1,2]; print(copy(a)); print(a);")).Validated);
         foreach(string body in TriadArrayTests.NativeBodies())Add(TriadCompiler.Compile(TriadArrayTests.Source(body)).Validated);
@@ -197,7 +217,7 @@ public sealed class NativeAotBackendTests
     [TestCategory("NativeAOT")]
     public void NativeAotTypedEntryBuildsAndAcceptsRuntimeFloatArguments()
     {
-        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=Architecture.Arm64)
+        if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
         var p=TriadCompiler.Compile("func main(a: float, b: float) -> float { return a + b; }").Validated;
         string dir=Path.Combine(Path.GetTempPath(),"triad-native-entry-"+Guid.NewGuid().ToString("N"));

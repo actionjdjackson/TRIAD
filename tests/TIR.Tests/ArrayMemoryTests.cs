@@ -71,4 +71,42 @@ public sealed class ArrayMemoryTests
         p=P("%n: ti<12> = const 1 %c: trit = const 0 switch3 %c, left, right, right left: %b: buf<ti<12>> = mem.alloc %n br done right: br done done: %copy: buf<ti<12>> = mem.copy %b ret %n");
         Assert.AreEqual("DominanceViolation",Assert.ThrowsExactly<TirValidationException>(()=>TirValidator.Validate(p)).Code);
     }
+
+    [TestMethod]
+    public void OnlyLiveElementsParticipateInPrintConcatAndSlice()
+    {
+        var p = P("""
+            %n: ti<12> = const 2 %c: ti<12> = const 15 %z: ti<12> = const 0
+            %a: buf<ti<12>> = mem.alloc.fixed %n,%c
+            mem.store %a,%z,%c
+            %b: buf<ti<12>> = mem.concat %a,%a
+            %s: buf<ti<12>> = mem.slice %b,%n,%n
+            print %a print %b print %s
+            %k: ti<12> = mem.capacity %b %l: ti<12> = mem.capacity %s
+            %r: ti<12> = tadd.checked %k,%l ret %r
+            """);
+        using var output = new StringWriter();
+        Assert.AreEqual(new BigInteger(6), new TirInterpreter().Run(p, maxCells: 21, output: output).Number);
+        Assert.AreEqual("[15, 0]\n[15, 0, 15, 0]\n[15, 0]\n", output.ToString().Replace("\r\n", "\n"));
+        var invalid = P("%n: ti<12> = const 2 %c: ti<12> = const 15 " +
+            "%a: buf<trit> = mem.alloc.capacity %n,%c %b: buf<trit> = mem.slice %a,%n,%n ret %n");
+        Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
+            () => new TirInterpreter().Run(invalid)).Code);
+    }
+
+    [TestMethod]
+    public void ExplicitCapacityRequiresIntegerSizesAndBufferOperands()
+    {
+        foreach (var instruction in new[] {
+            "%a: buf<trit> = mem.alloc.capacity %b,%n",
+            "%a: buf<trit> = mem.alloc.fixed %n,%b",
+            "%a: ti<12> = mem.alloc.fixed %n,%n",
+            "%a: ti<12> = mem.capacity %n",
+            "%a: trit = mem.capacity %b" })
+        {
+            var p = P(Setup + instruction + " ret %n");
+            Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
+                () => TirValidator.Validate(p)).Code);
+        }
+    }
 }

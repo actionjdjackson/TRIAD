@@ -125,6 +125,19 @@ they are not byte or BigInteger-work limits. Sharing immutable initial zero valu
 does not alias the mutable cells of separate buffers.
 
 
+## Complex buffers (CX6E1)
+
+`buf<complex>` and `buf<complexp>` contain immutable, exactly typed numerical
+pairs. New cells contain two canonical finite zeros in their declared component
+format. Copy, store, load and pop preserve both components without rounding.
+The interpreter and exported NativeAOT runtime count each pair as one logical
+cell, not two guest words; allocation, replacement staging and instruction
+budgets otherwise retain the established rules. Adaptive and geometric growth
+candidates use the protected two-word capacity limit. See the
+[CX6E1 contract](docs/complex-cx6e1-source-tir.md) for source semantics and
+target boundaries. [CX6E2](docs/complex-cx6e2-compiler.md) adds expanded-v6 protected guest lowering
+with two-word backing elements and one-word identity handles. [CX6F](docs/complex-cx6f-acceptance.md) checks host budgets, guest reclamation, and compiled logical-exhaustion transactions.
+
 ## Copy, concatenate, slice, and print
 
 Source arrays use these additional validated TIR operations:

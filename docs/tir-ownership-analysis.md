@@ -65,3 +65,13 @@ then `dotnet test TRIAD.slnx -c Release`. Tests cover straight-line last uses,
 forwarding, unused results, parallel argument multiplicity, branch-specific
 liveness, loop back edges, selection, reference-containing buffers, return
 escape, and actual frontend-generated interpolation/loop IR.
+
+### C4J-D7C-1 extension
+
+A string-valued `mem.pop` is classified as `TransferredReference`, not
+`LoadedReference` or `FreshAllocation`: the managed VM transfers the
+removed slot's existing obligation directly to the result. In contrast,
+a managed load retains a new obligation, a selection borrows, and
+slice/concat return fresh parents. Non-reference pop results remain
+`Scalar`. The analysis still provides origins and liveness, not a
+release schedule. See [compiler lowering](ternary-vm-v5-managed-string-array-growth-compiler.md).

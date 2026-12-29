@@ -14,12 +14,55 @@ public sealed record Compilation(TirProgram Program, ValidatedProgram Validated,
     public TriadTarget? Target { get; init; }
 }
 
+public enum ArrayGrowthPolicy { ThreeHalves, Double, Triple }
+
 public static partial class TriadCompiler
 {
     public static Compilation Compile(string text, string source = "<input>", Func<string,string>? moduleResolver = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         return new Compiler(text, source).Compile(moduleResolver);
+    }
+
+    // Experimental expanded-VM lowering; ordinary Compile retains legacy semantics.
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source = "<input>") =>
+        CompileWithGrowingPush(text, policy, source, null);
+
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source, Func<string,string>? moduleResolver) =>
+        CompileWithGrowingPush(text, policy, false, source, moduleResolver);
+
+    // Keep the previous copy-based bulk path available as a research control.
+    public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, bool enableStringArrayBulkMutation,
+        string source = "<input>", Func<string,string>? moduleResolver = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (!Enum.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(policy));
+        return new Compiler(text, source) { GrowthPolicy = policy, StringArrayBulkMutation = enableStringArrayBulkMutation }.Compile(moduleResolver);
+    }
+
+    // Experimental adaptive policy; keep fixed-factor research policies unchanged.
+    public static Compilation CompileWithAdaptivePush(string text, string source = "<input>", Func<string,string>? moduleResolver = null) =>
+        CompileWithAdaptivePush(text, false, source, moduleResolver);
+
+    public static Compilation CompileWithAdaptivePush(string text, bool enableStringArrayBulkMutation,
+        string source = "<input>", Func<string,string>? moduleResolver = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new Compiler(text, source) { AdaptivePush = true, StringArrayBulkMutation = enableStringArrayBulkMutation }.Compile(moduleResolver);
+    }
+
+    // Backward-compatible entry point for the experimental array identity profile.
+    public static Compilation CompileWithStringArrayIdentities(string text, string source = "<input>",
+        Func<string,string>? moduleResolver = null) =>
+        CompileWithArrayIdentities(text, source, moduleResolver);
+
+    // Opt-in source semantics for named array bindings.
+    // Other array types and interprocedural boundaries retain value copies.
+    public static Compilation CompileWithArrayIdentities(string text, string source = "<input>",
+        Func<string,string>? moduleResolver = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return new Compiler(text, source) { ArrayIdentities = true }.Compile(moduleResolver);
     }
 
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
@@ -31,8 +74,9 @@ public static partial class TriadCompiler
         BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
-        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
-    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+        Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, Expr? Capacity = null, string? Policy = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+    private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null,
+        string? FixedSize=null,string? FixedPolicy=null);
     private sealed class Block(string name)
     {
         public string Name = name;
@@ -42,6 +86,11 @@ public static partial class TriadCompiler
     }
     private sealed partial class Compiler
     {
+        internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
+        private bool capacitySyntax;
+        internal bool AdaptivePush { get; init; }
+        internal bool StringArrayBulkMutation { get; init; }
+        internal bool ArrayIdentities { get; init; }
         private readonly string source;
         private readonly List<Token> tokens = [];
         private int position, depth, serial, delimiters;
@@ -67,7 +116,7 @@ public static partial class TriadCompiler
             if(text.Length>100_000)throw new TriadException(source,1,1,"Source exceeds 100,000 characters.");
             int line=startLine,column=startColumn;
             // Polarity labels precede numbers and signs: 0=> is one token.
-            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|->|<=|>=|==|!=|&&|\|\||\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
+            var pattern=new Regex(@"\G(\s+|//[^\r\n]*|-=>|0=>|\+=>|<=>|::=|:=|~=|->|<=|>=|==|!=|&&|\|\||\.\.\.|\.\.<|\+\+|--|[+*/%&|^\-]=|[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?i?|[\[\]{}();:,.@&|^+*/%<>=!\-])");
             for(int i=0;i<text.Length;)
             {
                 if(text[i] is '\'' or '"')
@@ -113,7 +162,7 @@ public static partial class TriadCompiler
         private Token Name()
         {
             var t=Take();
-            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","Trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","break","continue","struct","protocol","mutating","self","static","init"}.Contains(t.Text))
+            if(!Regex.IsMatch(t.Text,@"^[A-Za-z_][A-Za-z_0-9]*$")||new[]{"func","let","var","if","else","while","return","trit","Trit","bool","ti","tf","char","string","true","false","algebra","extends","for","in","print","override","infix","prefix","import","public","const","enum","void","float","floatp","complex","complexp","break","continue","struct","protocol","mutating","self","static","init"}.Contains(t.Text))
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
@@ -136,7 +185,10 @@ public static partial class TriadCompiler
             if(Match("char"))return TirType.Char;
             if(Match("string"))return TirType.String;
             if(Match("trit"))return TirType.Trit;
+            if(Match("complex"))return TirType.Complex;
+            if(Match("complexp"))return TirType.ComplexP;
             if(Match("float"))return TirType.Tf(18,9);
+            if(Match("floatp"))return TirType.Tf(21,6);
             if(Match("bool"))return TirType.Bool;
             if(Match("tf"))
             {
@@ -201,8 +253,29 @@ public static partial class TriadCompiler
             }
             else if(Match("let")||Match("var"))
             {
-                bool mutable=at.Text=="var";string name=Name().Text;Expect(":");var type=Type(out var nominal);Expect("=");var value=Expression();EndStatement(header);
-                result=new(at,name,type,mutable,value,Nominal:nominal);
+                bool mutable=at.Text=="var";string name=Name().Text;
+                EnumDefinition? nominal = null;
+                TirType? type = Match(":") ? Type(out nominal) : null;
+                Expr? capacity = null;
+                string? policy = null;
+                if(type is not null && Match("["))
+                {
+                    if(type.Kind=="buf" || type==TirType.Void || nominal is not null || IsStruct(type) || IsGenericType(type))
+                        throw Error(at,"Unsupported array element type.");
+                    type=TirType.Buffer(type);
+                    if(!Match("]"))
+                    {
+                        if(!IdentityArrayElement(type.ElementType!))
+                            throw Error(at,"Sized arrays require a supported adaptive array element type.");
+                        capacity=Expression();
+                        policy=Match("!")?"fixed":Match("=")?"length":"capacity";
+                        Expect("]");
+                        capacitySyntax=true;
+                    }
+                }
+                var update=Current.Text is ":=" or "::=" or "~="?Take():Expect("=");var value=Expression();EndStatement(header);
+                result=new(at,name,type,mutable,value,Update:update.Text=="="?null:update.Text,Nominal:nominal,
+                    Capacity:capacity,Policy:policy);
             }
             else if(Match("if")||Match("while"))
             {
@@ -235,7 +308,7 @@ public static partial class TriadCompiler
                     Statement? initializer=null,step=null;
                     if(!Match(";"))
                     {
-                        if(Current.Text is not ("let" or "var") && tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("=" or "."))
+                        if(Current.Text is not ("let" or "var") && tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("=" or ":=" or "::=" or "~=" or "."))
                             throw Error(Current,"Counted for initializer requires a declaration or assignment.");
                         initializer=ParseStatement(header:true);
                         if(initializer.Destination is not null&&initializer.Update!="=")throw Error(initializer.At,"Counted for initializer requires assignment.");
@@ -243,14 +316,24 @@ public static partial class TriadCompiler
                     Expr condition=Current.Text==";"?new(at with {Text="true"}):Expression();Expect(";");
                     if(Current.Text!=")")
                     {
-                        if(tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("." or "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--"))
+                        if(tokens[Math.Min(position+1,tokens.Count-1)].Text is not ("." or "=" or ":=" or "::=" or "~=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--"))
                             throw Error(Current,"Counted for update requires assignment or increment/decrement.");
                         step=ParseStatement(header:true,updateClause:true);
                         if(step.Update is null)throw Error(step.At,"Counted for update requires assignment or increment/decrement.");
                     }
                     Expect(")");result=new(at with {Text="#for-count"},Value:condition,Body:Body(),Initializer:initializer,Step:step);
                 }
-                else {var name=Name();Expect("in");var iterable=Expression();result=new(at,name.Text,Value:iterable,Body:Body());}
+                else
+                {
+                    var name=Name();Expect("in");var iterable=Expression();
+                    // Ranges are loop-header syntax, not first-class expressions.
+                    if(Current.Text is "..." or "..<")
+                    {
+                        var range=Take();
+                        iterable=new(range,Left:iterable,Right:Expression());
+                    }
+                    result=new(at,name.Text,Value:iterable,Body:Body());
+                }
             }
             else if(Match("print"))
             {
@@ -259,6 +342,8 @@ public static partial class TriadCompiler
             else if(Current.Text is not ("<eof>" or "return") && tokens[Math.Min(position+1,tokens.Count-1)].Text is "." or "[" or "(")
             {
                 var destination=Expression();
+                if(Current.Text is ":=" or "::=" or "~=")
+                    throw Error(Current,"Explicit copy/snapshot assignment currently requires a named binding; indexed and member destinations are deferred.");
                 if(Current.Text is "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "++" or "--")
                 {
                     var update=Take();
@@ -285,13 +370,15 @@ public static partial class TriadCompiler
                     value=new(new(update.Text=="++"?"+":"-",update.Line,update.Column),new(name),new(new("1",update.Line,update.Column)));
                 else
                 {
-                    if(update.Text is not ("=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^="))
+                    if(update.Text is not ("=" or ":=" or "::=" or "~=" or "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^="))
                         throw Error(update,"Expected assignment, compound assignment, or statement increment/decrement.");
                     value=Expression();
-                    if(update.Text!="=")value=new(new(update.Text[..^1],update.Line,update.Column),new(name),value);
+                    if(update.Text is not ("=" or ":=" or "::=" or "~="))value=new(new(update.Text[..^1],update.Line,update.Column),new(name),value);
                 }
                 if(!updateClause)EndStatement(header);result=new(at,name.Text,Value:value,Update:update.Text);
             }
+            if(result.Update=="~=" && !ArrayIdentities)
+                throw Error(at,"Snapshot assignment requires the experimental array identity source profile.");
             depth--;return result;
         }
         private static int Precedence(string op)=>op switch
@@ -307,7 +394,18 @@ public static partial class TriadCompiler
                 if(!Match("]")){do {elements.Add(Expression());}while(Match(","));Expect("]");}
                 left=new(at with {Text="#array"},Arguments:elements.ToArray());
             }
-            else if(Current.Text=="tf")
+            else if(Current.Text is "complex" or "complexp")
+            {
+                var at = Current;
+                var type = Type();
+                Expect("(");
+                var real = Expression();
+                Expect(",");
+                var imaginary = Expression();
+                Expect(")");
+                left = new(at, Arguments:[real, imaginary], ExplicitType:type);
+            }
+            else if(Current.Text is "tf" or "float" or "floatp")
             {
                 var at=Current;var type=Type();
                 if(Match("."))
@@ -332,7 +430,7 @@ public static partial class TriadCompiler
             else
             {
                 var t=Take();
-                if(!IsTextLiteral(t)&&!Regex.IsMatch(t.Text,@"^([0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
+                if(!IsTextLiteral(t)&&!Regex.IsMatch(t.Text,@"^([0-9]+(?:\.[0-9]+)?(?:[eE][+\-]?[0-9]+)?i?|[A-Za-z_][A-Za-z_0-9]*)$"))throw Error(t,"Expected an expression.");
                 left=IsTextLiteral(t)&&t.Text[0]=='"'?StringExpression(t):new(t);
                 if(Current.Text=="("&&Continues)
                 {
@@ -344,10 +442,25 @@ public static partial class TriadCompiler
             while(Continues && Current.Text is "[" or ".")
             {
                 var at=Take();
-                if(at.Text=="["){var index=Expression();Expect("]");left=new(at with {Text="#index"},Left:left,Right:index);}
+                if(at.Text=="[")
+                {
+                    Expr? lower=Current.Text is "..." or "..<"?null:Expression();
+                    if(Current.Text is "..." or "..<")
+                    {
+                        var range=Take();
+                        Expr? upper=Current.Text=="]"?null:Expression();
+                        if(upper is null && (lower is null || range.Text=="..<"))
+                            throw Error(range,"Expected a range endpoint.");
+                        left=new(at with {Text="#range"},Left:left,Right:lower,
+                            Choices:upper is null?[]:[upper],Text:range.Text);
+                    }
+                    else left=new(at with {Text="#index"},Left:left,Right:lower);
+                    Expect("]");
+                }
                 else
                 {
                     var member=Name();Expr[]? args=null;string[]? names=null;
+                    if(member.Text is "capacity" or "reserve")capacitySyntax=true;
                     if(member.Text=="toString")
                     {
                         Expect("(");string mode="decimal";
@@ -388,6 +501,8 @@ public static partial class TriadCompiler
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            if (ImaginaryLiteral(e)) return TirType.Complex;
+            if (ComplexMember(e, env, nesting) is { } memberType) return memberType;
             // rawValue is a property of an enum value, not a module symbol.
             if(e.At.Text==".rawValue" && e.Left is not null)
                 return Natural(e.Left,env,nesting+1);
@@ -414,12 +529,36 @@ public static partial class TriadCompiler
             if(e.At.Text=="<=>")return TirType.Trit;
             if(Comparison(e.At.Text)||e.At.Text is "true" or "false" or "&&" or "||")return TirType.Bool;
             if(e.Left is null&&e.Right is null)return env.TryGetValue(e.At.Text,out var v)?v.Type:null;
-            return (e.Left is null?null:Natural(e.Left,env,nesting+1))??Natural(e.Right!,env,nesting+1);
+            var lhs = e.Left is null ? null : Natural(e.Left,env,nesting+1);
+            if (e.Right is null || lhs is { IsFloat:false, IsComplex:false }) return lhs;
+            return NumericContext(lhs, Natural(e.Right,env,nesting+1));
         }
         private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false,
             EnumDefinition? expectedNominal=null,ProtocolDefinition? expectedConstraint=null)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
+            // Lift a real subtree only after binding it at the component format.
+            // In particular (a / b) stays a real operation in (a / b) + z.
+            if (expected is { IsComplex:true } && !ImaginaryLiteral(e) &&
+                Natural(e, env, nesting)?.IsComplex != true && e.Choices is null)
+            {
+                var real = Bind(e, env, expected.Component, nesting + 1);
+                return Pair(e.At, expected, real, Zero(e.At, expected.Component));
+            }
+            if (ComplexMember(e, env, nesting) is { } memberType)
+            {
+                if (expected is not null && expected != memberType)
+                    throw Error(e.At, $"Expected {expected}, found {memberType}.");
+                bool isMethod = e.At.Text is ".conjugate" or ".absSquared";
+                if (isMethod ? e.Arguments is not { Length:0 } : e.Arguments is not null)
+                    throw Error(e.At, isMethod ? "Expected a zero-argument complex method." : "Use a read-only component without parentheses.");
+                string op = e.At.Text switch
+                {
+                    ".real" => "cx.real", ".imag" => "cx.imag",
+                    ".conjugate" => "cx.conj", _ => "cx.abs2"
+                };
+                return new(e.At, memberType, op, Left:Bind(e.Left!, env, nesting:nesting+1));
+            }
             // Handle the enum-value property before qualified-name flattening.
             if(e.At.Text==".rawValue" && e.Left is not null)
             {
@@ -471,7 +610,17 @@ public static partial class TriadCompiler
                 if(n<type.MinValue||n>type.MaxValue)throw Error(e.At,$"Literal does not fit {type}.");
                 return new(e.At,type,"const",Number:n);
             }
-            if(e.At.Text=="#format"&&IsStruct(Natural(e.Left!,env)))
+            if (ImaginaryLiteral(e))
+            {
+                var type = expected ?? TirType.Complex;
+                if (!type.IsComplex || e.Arguments is not null)
+                    throw Error(e.At, "Imaginary literals require a complex type.");
+                var scalar = new Expr(e.At with { Text = e.At.Text[..^1] });
+                result = Pair(e.At, type, Zero(e.At, type.Component), Child(scalar, type.Component));
+            }
+            else if (e.ExplicitType is { IsComplex:true } ctor)
+                result = Pair(e.At, ctor, Child(e.Arguments![0], ctor.Component), Child(e.Arguments[1], ctor.Component));
+            else if(e.At.Text=="#format"&&IsStruct(Natural(e.Left!,env)))
             {
                 if(e.Text!="decimal")throw Error(e.At,"Struct toString does not accept a formatting mode.");
                 result=new(e.At,TirType.String,"struct-string",Left:Child(e.Left!));
@@ -583,7 +732,7 @@ public static partial class TriadCompiler
                 {
                     var operand=Child(e.Right!,Context());
                     if(operand.Nominal is not null)throw Error(e.At,"Unary operators on enum values require explicit conversion.");
-                    if(e.At.Text=="!" ? operand.Type!=TirType.Bool&&operand.Type!=TirType.Trit : !operand.Type.IsNumeric&&!operand.Type.IsFloat)
+                    if(e.At.Text=="!" ? operand.Type!=TirType.Bool&&operand.Type!=TirType.Trit : !operand.Type.IsNumeric&&!operand.Type.IsFloat&&!operand.Type.IsComplex)
                         throw Error(e.At,"! requires bool or trit; unary +/- requires a numeric value.");
                     var implementation=e.At.Text=="!"&&operand.Type==TirType.Trit?Resolve(e.At,operand.Type,1):null;
                     result=implementation is null?new(e.At,operand.Type,e.At.Text,Right:operand):new(e.At,operand.Type,"call",Choices:[operand],Function:implementation);
@@ -597,7 +746,9 @@ public static partial class TriadCompiler
             }
             else if(Comparison(e.At.Text))
             {
-                var operandType=Natural(e.Left,env)??Natural(e.Right!,env)??TirType.Ti(12);
+                var operandType=NumericContext(Natural(e.Left,env),Natural(e.Right!,env))??TirType.Ti(12);
+                if (operandType.IsComplex && e.At.Text is not ("==" or "!="))
+                    throw Error(e.At, "Complex values support equality and inequality only.");
                 // Preserve nominal identity in enum equality rather than contextually
                 // erasing both operands to the shared integer backing type.
                 bool enumComparison = EnumOfExpression(e.Left,env) is not null || EnumOfExpression(e.Right!,env) is not null;
@@ -625,8 +776,11 @@ public static partial class TriadCompiler
             }
             else
             {
-                var type=Context();
-                if(type==TirType.String&&e.At.Text=="+")
+                var type=e.At.Text=="+" && expected is null && HasArrayLiteralReceiver(e)
+                    ? Natural(e,env)??TirType.Buffer(TirType.Ti(12)) : Context();
+                if(type.Kind=="buf" && e.At.Text=="+")
+                    result=new(e.At,type,"array-concat",Left:Child(e.Left,type),Right:Child(e.Right!,type));
+                else if(type==TirType.String&&e.At.Text=="+")
                     result=new(e.At,type,"text-concat",Left:Child(e.Left,type),Right:Child(e.Right!,type));
                 else
                 {
@@ -670,9 +824,16 @@ public static partial class TriadCompiler
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
+            if (e.Operation.StartsWith("cx.", StringComparison.Ordinal))
+            {
+                string first = Value(e.Left!, env, ref current);
+                string operands = e.Right is null ? first : $"{first}, {Value(e.Right, env, ref current)}";
+                string mode = e.Operation == "cx.abs2" ? $", {activeRounding}" : "";
+                return Emit(current, e.Type, $"{e.Operation} {operands}{mode}");
+            }
             if(e.Operation is "struct-new" or "struct-init" or "struct-field")return StructValue(e,env,ref current);
             if(e.Operation is "struct-eq" or "struct-ne")return StructEqualityValue(e,env,ref current);
-            if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat" or "text-slice")return TextValue(e,env,ref current);
+            if(e.Operation is "text-interpolation" or "text-count" or "text-at" or "text-concat" or "text-slice" or "text-copy")return TextValue(e,env,ref current);
             if(e.Operation is "format-exact" or "format-decimal")
             {
                 string operand=Value(e.Left!,env,ref current);
@@ -684,6 +845,11 @@ public static partial class TriadCompiler
                 return StructStringValue(receiver,e.Left!.Type,ref current);
             }
             if(e.Operation=="text-const")return Emit(current,e.Type,$"text.const {TextLiterals.Quote(e.Text!,e.Type==TirType.Char)}");
+            if(e.Operation=="array-deep-copy")
+            {
+                string operand=Value(e.Left!,env,ref current);
+                return Emit(current,e.Type,$"mem.deepcopy {operand}");
+            }
             if(e.Operation.StartsWith("array-",StringComparison.Ordinal))return ArrayValue(e,env,ref current);
             if(e.Operation=="special")return Emit(current,e.Type,$"fconst {e.Name}");
             if(e.Operation is "fconvert" or "itof" or "ftoi.checked" or "classify")
@@ -714,7 +880,7 @@ public static partial class TriadCompiler
             if(e.Operation=="call")
             {
                 var values=new List<string>();
-                foreach(var arg in e.Choices!){string value=Value(arg,env,ref current);values.Add(CopyIfArray(arg.Type,value,current));}
+                foreach(var arg in e.Choices!){string value=Value(arg,env,ref current);values.Add(CopyAtBoundary(arg,value,current));}
                 return Inline(e.Function!,values.ToArray(),ref current);
             }
             if(e.Operation is "&&" or "||")
@@ -761,6 +927,7 @@ public static partial class TriadCompiler
             {
                 string v=Value(e.Right!,env,ref current);
                 if(e.Operation=="+")return v;
+                if(e.Type.IsComplex)return Emit(current,e.Type,$"cx.neg {v}");
                 if(e.Type.IsFloat)
                 {
                     string zero=Const(current,e.Type,0);
@@ -780,6 +947,15 @@ public static partial class TriadCompiler
                 return Emit(current,e.Type,$"tneg.checked {v}");
             }
             string a=Value(e.Left,env,ref current),b=Value(e.Right!,env,ref current);
+            if (e.Left.Type.IsComplex)
+            {
+                string cxOp = e.Operation switch
+                {
+                    "+" => "add", "-" => "sub", "*" => "mul", "/" => "div",
+                    "==" => "eq", "!=" => "ne", _ => throw Error(e.At, "Unknown complex operation.")
+                };
+                return Emit(current, e.Type, $"cx.{cxOp} {a}, {b}" + (Comparison(e.Operation) ? "" : $", {activeRounding}"));
+            }
             if(e.Left.Type.IsFloat)
             {
                 string operation=e.Operation switch {"+"=>"fadd","-"=>"fsub","*"=>"fmul","/"=>"fdiv","=="=>"fcmp.eq","!="=>"fcmp.ne","<"=>"fcmp.lt","<="=>"fcmp.le",">"=>"fcmp.gt",">="=>"fcmp.ge",_=>throw new InvalidOperationException("Unknown float operation.")};
@@ -841,7 +1017,12 @@ public static partial class TriadCompiler
             if(!env.TryGetValue(statement.Name!,out var binding))throw Error(statement.At,$"Unknown variable '{statement.Name}'.");
             if(!binding.Mutable)throw Error(statement.At,$"Variable '{statement.Name}' is immutable; declare it with 'var'.");
             if(statement.Update is "++" or "--" && binding.Type.Kind!="ti")throw Error(statement.At,"Statement increment/decrement requires a mutable ti<N> variable.");
-            return Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
+            var value=Bind(statement.Value!,env,binding.Type,expectedNominal:binding.Nominal,expectedConstraint:binding.Constraint);
+            if(statement.Update=="+=" && binding.Type.Kind=="buf")
+                return value with {Operation="array-push",Name=statement.Name};
+            if(statement.Update=="~=" && (!ArrayIdentities || binding.Type.Kind!="buf"))
+                throw Error(statement.At,"Snapshot assignment requires the experimental array identity source profile.");
+            return statement.Update is ":=" or "::="?ExplicitCopy(value,statement.At,statement.Update=="::="):value;
         }
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
         {
@@ -872,7 +1053,7 @@ public static partial class TriadCompiler
                         // including quoted char/string elements. Do not materialize a
                         // text.format result for plain array printing. Structs still
                         // use their own stringification path.
-                        string value=printed.Type.IsScalar || printed.Type.IsFloat || printed.Type == TirType.Char ||
+                        string value=printed.Type.IsScalar || printed.Type.IsComplex || printed.Type.IsFloat || printed.Type == TirType.Char ||
                             printed.Type.Kind == "buf"
                             ? Value(printed,env,ref active)
                             : Stringify(printed,env,ref active);
@@ -881,6 +1062,16 @@ public static partial class TriadCompiler
                     case "#expression":
                     {
                         var syntax=QualifiedMember(s.Value!,env);
+                        if(syntax.At.Text==".reserve" && syntax.Left is { } receiver &&
+                            env.TryGetValue(receiver.At.Text,out var arrayBinding) && arrayBinding.Type.Kind=="buf")
+                        {
+                            if(receiver.Left is not null || receiver.Arguments is not null || !arrayBinding.Mutable ||
+                                syntax.Arguments is not {Length:1} || !IdentityArrayElement(arrayBinding.Type.ElementType!))
+                                throw Error(syntax.At,"Use mutableArray.reserve(integer) with a supported element type.");
+                            string minimum=Value(BindIndex(syntax.Arguments[0],env,0),env,ref active);
+                            Effect(active,$"mem.reserve {env[receiver.At.Text].Value}, {minimum}");
+                            current=active;break;
+                        }
                         var expression=Bind(syntax,env,allowVoid:true);
                         if(syntax.Arguments is null && expression.Operation is not ("array-push" or "array-pop" or "array-pop-many"))throw Error(s.At,"Only calls and push/pop may be used as expression statements.");
                         _=Value(expression,env,ref active);current=active;break;
@@ -894,8 +1085,10 @@ public static partial class TriadCompiler
                             throw Error(s.At,"Indexed assignment requires a named array.");
                         if(!array.Mutable)throw Error(s.At,"Cannot modify an immutable array.");
                         var bound=Bind(destination,env);
-                        string buffer=Value(bound.Left!,env,ref active),index=Value(bound.Right!,env,ref active);
-                        string value=Value(Bind(s.Value!,env,array.Type.ElementType!),env,ref active);
+                        string buffer=Value(bound.Left!,env,ref active);
+                        bool captured=array.Type.ElementType==TirType.String;
+                        string index=ValueWithCapturedStringArray(bound.Right!,env,ref active,captured);
+                        string value=ValueWithCapturedStringArray(Bind(s.Value!,env,array.Type.ElementType!),env,ref active,captured);
                         Effect(active,$"mem.store {buffer}, {index}, {value}");current=active;break;
                     }
                     case "for":current=LowerFor(s,env,active);break;
@@ -910,9 +1103,24 @@ public static partial class TriadCompiler
                     case "let":case "var":
                         if(env.ContainsKey(s.Name!))throw Error(s.At,$"Variable '{s.Name}' is already declared; shadowing is not supported.");
                         var initialBound=Bind(s.Value!,env,s.Type!,expectedNominal:s.Nominal,expectedConstraint:s.Constraint);
+                        if (s.Type is null && !ComplexExpression(initialBound))
+                            throw Error(s.At,"A type annotation is required outside complex expressions.");
+                        if(s.Capacity is not null)
+                        {
+                            if(initialBound.Operation!="array-literal" || s.Update is not null)
+                                throw Error(s.At,"A sized array declaration requires = followed by an array literal.");
+                            var size=BindIndex(s.Capacity,env,0);
+                            string cap=Value(size,env,ref active);
+                            string sized=ArrayLiteral(initialBound,env,ref active,cap,s.Policy);
+                            env.Add(s.Name!,new(initialBound.Type,s.Mutable,sized,
+                                FixedSize:s.Policy=="capacity"?null:cap,FixedPolicy:s.Policy));
+                            current=active;
+                            break;
+                        }
+                        if(s.Update is ":=" or "::=")initialBound=ExplicitCopy(initialBound,s.At,s.Update=="::=");
                         string initial=Value(initialBound,env,ref active);
-                        initial=CopyIfArray(s.Type!,initial,active);
-                        env.Add(s.Name!,new(s.Type!,s.Mutable,initial,s.Nominal,s.Constraint??initialBound.Constraint));current=active;break;
+                        initial=BindArrayLocal(initialBound,initial,active,env,s.Mutable,s.Update);
+                        env.Add(s.Name!,new(initialBound.Type,s.Mutable,initial,s.Nominal,s.Constraint??initialBound.Constraint));current=active;break;
                     case "break":case "continue":
                         if(loopContext is null)throw Error(s.At,$"{s.At.Text} requires an enclosing loop in this function.");
                         (s.At.Text=="break"?loopContext.Breaks:loopContext.Continues).Add((active,new(env)));
@@ -952,8 +1160,8 @@ public static partial class TriadCompiler
                             active.Terminator=returnJoin is null?"ret":"br "+Target(returnJoin,ReturnValues(null,env));current=null;break;
                         }
                         if(s.Value is null)throw Error(s.At,"A value-returning function requires a return value on the same line as return.");
-                        string returned=Value(Bind(s.Value!,env,returnType,expectedNominal:returnNominal,expectedConstraint:returnConstraint),env,ref active);
-                        returned=CopyIfArray(returnType,returned,active);
+                        var returnExpression=Bind(s.Value!,env,returnType,expectedNominal:returnNominal,expectedConstraint:returnConstraint);
+                        string returned=CopyAtBoundary(returnExpression,Value(returnExpression,env,ref active),active);
                         active.Terminator=returnJoin is null?"ret "+returned:"br "+Target(returnJoin,ReturnValues(returned,env));current=null;break;
                     case "if":
                     {
@@ -1014,8 +1222,18 @@ public static partial class TriadCompiler
                     }
                     default:
                         var assignment=Assignment(s,env);var binding=env[s.Name!];
+                        if(binding.FixedSize is { } limit && s.Update!="+=")
+                        {
+                            if(assignment.Operation!="array-literal" || s.Update!="=")
+                                throw Error(s.At,"A fixed array can only be rebound to a literal using =.");
+                            string replacement=ArrayLiteral(assignment,env,ref active,limit,binding.FixedPolicy);
+                            env[s.Name!]=binding with {Value=replacement};
+                            current=active;break;
+                        }
                         string assigned=Value(assignment,env,ref active);
-                        assigned=CopyIfArray(binding.Type,assigned,active);
+                        // Bulk push already updated the receiver, including any mutable aliases.
+                        if(s.Update=="+=" && binding.Type.Kind=="buf"){current=active;break;}
+                        assigned=BindArrayLocal(assignment,assigned,active,env,binding.Mutable,s.Update);
                         env[s.Name!]=binding with {Value=assigned};current=active;break;
                 }
             }
@@ -1046,7 +1264,7 @@ public static partial class TriadCompiler
                 if(main.TypeParameters.Length!=0)throw Error(main.At,"A nongeneric main function is required.");
                 // Reject source-only identity before enum erasure or struct flattening.
                 foreach(var parameter in main.Parameters)
-                    if(parameter.Nominal is not null||parameter.Constraint is not null||!parameter.Type.IsValid)
+                    if(parameter.Nominal is not null||parameter.Constraint is not null||!parameter.Type.IsValid||parameter.Type.ElementType?.IsComplex==true)
                         throw Error(main.At,$"UnsupportedEntryType: main parameter '{parameter.Name}' must be a numeric, text, or one-dimensional value array type; found {parameter.Nominal?.At.Text??parameter.Type.ToString()}.");
                 if(IsStruct(main.ReturnType))throw Error(main.At,"main cannot return a struct; return or print its fields.");
                 if(main.ReturnType.Kind=="buf")throw Error(main.At,"main must return a scalar; use print(array) to display an array.");

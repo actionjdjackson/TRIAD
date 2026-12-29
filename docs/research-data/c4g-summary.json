@@ -1,0 +1,101 @@
+{
+  "aggregate_time_reduction_percent": 30.41623195,
+  "archives": [
+    {
+      "controlled_traps": 154,
+      "filename": "TRIAD-C4G-A-pilot.zip",
+      "recorded_revision": "96cb05a01802b7a427df4d7f11d226be1d158ee8",
+      "rows": 180,
+      "sha256": "a1c2803782da2c6404d2d54179e06abdbe556b3e4a395c77d02be13cc90806dd",
+      "successes": 26
+    },
+    {
+      "controlled_traps": 974,
+      "filename": "TRIAD-C4G-B-expanded.zip",
+      "recorded_revision": "4d8837524cdbd54d7b9586fc991f37df883f9228",
+      "rows": 1800,
+      "sha256": "4846791a815b7dd36911b05d71fece4d5a63d2b8b58c7108bcf6016e0d1c4638",
+      "successes": 826
+    },
+    {
+      "controlled_traps": 1620,
+      "filename": "TRIAD-C4G-C-comparison.zip",
+      "recorded_revision": "9540a3d015f62f7a28c784fb568e28d1d614bdae",
+      "rows": 2880,
+      "sha256": "c9221394de9aa722f4438aa043bc6a2f32448623e26271a864387829e94d517e",
+      "successes": 1260
+    },
+    {
+      "controlled_traps": 1620,
+      "filename": "TRIAD-C4G-D-timing.zip",
+      "recorded_revision": "4944550d9e7526d7896e00df3071edecf7264403",
+      "rows": 2880,
+      "sha256": "eb42c3ab90834e340d84d1dea556ac4a4cf57528fe9b4c0a58610412cc1b0aa3",
+      "successes": 1260
+    }
+  ],
+  "by_factor": {
+    "double": {
+      "fused_median_ms_sum": 3923.2942,
+      "legacy_median_ms_sum": 5726.408,
+      "median_speedup": 1.49747912,
+      "median_step_reduction_percent": 34.53770956,
+      "pairs": 202
+    },
+    "three-halves": {
+      "fused_median_ms_sum": 1699.5465,
+      "legacy_median_ms_sum": 2489.5248,
+      "median_speedup": 1.47668649,
+      "median_step_reduction_percent": 34.77650413,
+      "pairs": 91
+    },
+    "triple": {
+      "fused_median_ms_sum": 2412.8757,
+      "legacy_median_ms_sum": 3332.33,
+      "median_speedup": 1.38242304,
+      "median_step_reduction_percent": 29.46670052,
+      "pairs": 141
+    }
+  },
+  "documented_warmup_runs": 2520,
+  "expanded_adaptive_vs_double": {
+    "both_succeed": 150,
+    "first_only": 53,
+    "neither": 105,
+    "second_only": 52
+  },
+  "expanded_configurations": 360,
+  "expanded_oracle_successes": 259,
+  "expanded_policy_successes": {
+    "adaptive": 203,
+    "direct": 189,
+    "double": 202,
+    "three-halves": 91,
+    "triple": 141
+  },
+  "expanded_reclamation_off_vs_on": {
+    "both_succeed": 393,
+    "first_only": 11,
+    "neither": 467,
+    "second_only": 29
+  },
+  "expanded_rejections": {
+    "AppendRejects": 12,
+    "LogicalRejects": 1582,
+    "StagingRejects": 298
+  },
+  "fused_faster_pairs": 434,
+  "fused_median_ms_sum": 8035.7164,
+  "fused_steps": 48194163,
+  "legacy_median_ms_sum": 11548.2628,
+  "legacy_steps": 70467404,
+  "matched_fixed_outcome_pairs": 1080,
+  "matched_successful_pairs": 434,
+  "median_code_word_reduction_all_pairs_percent": 43.17966903,
+  "median_code_word_reduction_successful_pairs_percent": 39.30885529,
+  "median_paired_speedup": 1.44712413,
+  "median_sample_range_over_median_percent": 18.01255455,
+  "step_reduction_percent": 31.60786369,
+  "timing_rows": 1260,
+  "timing_samples": 8820
+}

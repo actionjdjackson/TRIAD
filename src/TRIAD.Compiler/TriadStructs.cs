@@ -314,7 +314,7 @@ public static partial class TriadCompiler
                 foreach(var argument in e.Choices!)
                 {
                     string value=Value(argument,env,ref current);
-                    arguments.Add(CopyIfArray(argument.Type,value,current));
+                    arguments.Add(CopyAtBoundary(argument,value,current));
                 }
                 var initialValues=new string[initialFields.Count];
                 for(int i=0;i<initialFields.Count;i++)
@@ -341,7 +341,7 @@ public static partial class TriadCompiler
             for(int i=0;i<names.Length;i++)
             {
                 int index=fields.FindIndex(f=>f.Name==names[i]);
-                values[index]=CopyIfArray(fields[index].Type,Value(e.Choices![i],env,ref current),current);
+                values[index]=CopyAtBoundary(e.Choices![i],Value(e.Choices[i],env,ref current),current);
             }
             return Pack(values);
         }
@@ -374,6 +374,7 @@ public static partial class TriadCompiler
         }
         private string ScalarEquals(string left,string right,TirType type,ref Block current)
         {
+            if(type.IsComplex)return Emit(current,TirType.Bool,$"cx.eq {left}, {right}");
             if(type.IsFloat)return Emit(current,TirType.Bool,$"fcmp.eq {left}, {right}");
             string comparison;
             if(type.IsText)
@@ -493,7 +494,7 @@ public static partial class TriadCompiler
         {
             if(!TryStructField(statement.Destination!,env,out _))return false;
             var (path,bound)=BindFieldUpdate(statement,env);
-            string value=CopyIfArray(bound.Type,Value(bound,env,ref current),current);
+            string value=CopyAtBoundary(bound,Value(bound,env,ref current),current);
             WriteReceiver(path,value,env);return true;
         }
     }

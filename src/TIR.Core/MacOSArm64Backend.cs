@@ -11,11 +11,15 @@ public static class MacOSArm64Backend
     public static string EmitC(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
-        validated.RequireParameterlessEntry("MacOS_ARM64");
+        validated.RequireParameterlessEntry("MacOS_ARM64",allowComplex:true);
+        TirValidator.RejectAdaptivePush(validated);
+        TirValidator.RejectBulkMutation(validated);
+        if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is ReserveOp)))
+            throw new NotSupportedException("mem.reserve requires the interpreter or expanded v5.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
         ArgumentOutOfRangeException.ThrowIfNegative(maxCells);
         ArgumentOutOfRangeException.ThrowIfNegative(maxAllocations);
-        if(NativeAotBackend.RequiresNativeAot(validated))throw new NotSupportedException("MacOS_ARM64 float/text/array/output programs use NativeAOT: use build or emit-csharp. C/LLVM/Clang assembly emission supports integer/bool programs only.");
+        if(NativeAotBackend.RequiresNativeAot(validated))throw new NotSupportedException("MacOS_ARM64 float/complex/text/array/output programs use NativeAOT: use build or emit-csharp. C/LLVM/Clang assembly emission supports integer/bool programs only.");
         return new Emitter(validated.Program,maxInstructions,maxCells,maxAllocations).Emit();
     }
     public static string EmitLlvm(ValidatedProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>CompileText(EmitC(program,maxInstructions,maxCells,maxAllocations),true);
@@ -33,7 +37,7 @@ public static class MacOSArm64Backend
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
-        if(!withEntry)program.RequireParameterlessEntry("MacOS_ARM64");
+        if(!withEntry)program.RequireParameterlessEntry("MacOS_ARM64",allowComplex:true);
         if(withEntry||NativeAotBackend.RequiresNativeAot(program))
         {
             NativeAotBackend.Build(program,output,maxInstructions,maxCells,maxAllocations,withEntry);return;

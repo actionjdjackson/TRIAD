@@ -1009,3 +1009,107 @@ Earlier statements about unsupported text, memory management, or buffer operatio
 The original allocator remains the default. `--packed-allocator` on `run` and `benchmark` (not compilation) selects the alternative implementation; guest heap initialization creates it. Its protected metadata storage is separate from the 4,096 guest RAM words. The same image runs with either allocator; no new guest ABI is implied. Packed handles still require allocation identity checks, and raw guest addresses do not acquire universal generation protection. Monitor operations are atomic at VM instruction boundaries, not hardware transactions.
 
 Optional profiling exposes detached guest and packed [memory](ternary-packed-allocator-memory-profile.md), [algorithm](ternary-packed-allocator-algorithm-profile.md) and [ALU](ternary-packed-allocator-alu-profile.md) snapshots. External inspection is excluded from packed counters. Conventional allocator metadata is unmeasured, not zero. The [Phase 4E baseline](research-results.md) verifies all 21 same-image allocator pairs at the parsed guest-profile level; it does not prove universal program equivalence or hardware performance.
+
+### M1C-A2 experimental version 5 container (execution deferred)
+
+`TRIADVM 5` retains the version-4 text envelope and result metadata. Its
+contiguous initial image is limited to 1–531,441 words, with the entry point
+inside that image. The expanded profile defines an unsigned 18-trit logical
+word address and 729-word pages; the image limit is not the logical address
+limit. Branch validation uses the version-4 instruction encoding rules.
+The legacy machine explicitly rejects version 5; assembler and compiler
+emission remain unchanged. Paging, residency, permissions and the expanded
+execution ABI are not implemented by this container change. The initial image
+cap is a conservative staging constraint, not a permanent loader policy.
+
+### M1D-E3 opt-in execution subset
+
+The [v5 execution contract](ternary-vm-v5-execution-proposal.md) describes the separate ExpandedVmMachine API, unified frame budget and configurable stack bounds. It supports instruction fetch, load-immediate, direct branches, halt and checked raw LD/ST. Guest loads may read installed image words. ADJSP grows or shrinks the demand-zero stack. LDSP/STSP and raw LD/ST share active stack words. The protected heap shares the machine frame pool internally. SYS 13 selectors 3646 and 3647 allocate and release protected blocks. Selectors 3648 and 3649 read and write a word through a live handle. Selector 3651 reserves capacity for a protected scalar array while preserving the handle. Selector 3650 remains invalid. Raw heap access remains denied. Legacy execution still rejects v5.
+
+### M1D D7E-4 experimental identity services
+
+See the [D7E-3 heap design](string-array-storage-decision.md) and
+[D7E-4 identity compiler profile](ternary-vm-v5-string-array-identity-compiler.md).
+This profile uses SYS 13 selectors 3680–3694 and HREF 3663 for managed-string
+and registered primitive-array identities, retaining eager execution as the
+semantic control. The typed primitive extension uses r4 for the expected
+absolute element tag; managed-string operations ignore r4. See the [identity
+compiler contract](ternary-vm-v5-string-array-identity-compiler.md) and
+[guest service ABI](ternary-vm-v5-string-array-services.md).
+
+### CX5B2 opt-in version 6 complex FLOAT
+
+[CX5B2](complex-cx5b2-vm.md) extends the expanded memory engine with explicitly
+versioned TRIADVM 6 complex FLOAT functions 14–21 and pair result metadata.
+Version 5 and legacy decoding retain their earlier capabilities. No new primary
+opcodes, SYS selectors, protected element tags or compiler defaults are assigned.
+
+[CX5B3](complex-cx5b3-compiler.md) adds opt-in scalar source/TIR lowering
+to version 6 with word-counted pair homes and parallel edge staging.
+
+
+### CX6D opt-in version 6 complex HIA
+
+[CX6D](complex-cx6d-guest.md) adds protected pair storage to HIA 3680–3694
+and HREF 3663 only for v6 images with the existing identity runtime
+capability. Tags 32 and 33 hold real/imaginary F27 words; r4 remains the
+expected absolute tag and r6 is the imaginary component on the five
+single-element operations (clobbered on load/pop only). V5 and its
+reserved tags, all prior selectors/register contracts, and source
+compiler behavior remained unchanged at CX6D. See the linked ABI and guest
+differential tests. [CX6E2](complex-cx6e2-compiler.md) adds compiler lowering
+using this unchanged ABI. [CX6F](complex-cx6f-acceptance.md) verifies compiled pair-array results, normal-return reclamation and logical heap exhaustion at the guest service boundary.
+
+### M1G-B1 isolated protected M1 profile
+
+This is distinct from expanded-v5 and expanded-v6. The strict
+`TRIADVM 5` / `profile M1` loader activates the private page-root/stack
+model. [M1G-B1](ternary-vm-m1g-b1.md) now executes encoded integer
+instructions in that isolated core, with protected context state
+and a single reviewed guest service: SYS 13, r5 = 4375 (CopyWords).
+No legacy or expanded executor fallback is allowed. See the
+[frozen M1A contract](ternary-vm-m1a/contract.md) for the full planned
+protection architecture. [M1G-B2A](ternary-vm-m1g-b2a.md) subsequently
+adds scalar FLOAT functions 1–11 in the two existing formats and the
+separately built TernaryVm.M1 runner. M1 uses exact rational host-reference
+arithmetic, independently checked against the digit-level VM ALU.
+[M1G-B2B](ternary-vm-m1g-b2b.md) binds eight further family-6 selectors
+(4376–4383) for linear raw extent receipts, reference-free word objects,
+retain/release, consuming owner moves and checked object load/store.
+Complex FLOAT in M1, guest graph layouts, ownership spills and compiler
+lowering remain unbound.
+
+[M1H-A](ternary-vm-m1h-a.md) adds local mapping quotas and supervisor
+ceilings enforced by the trusted M1 kernel. An allocation must fit both
+the process limit and the global capacity before publication. Existing
+SYS operations use those limits. [M1H-B](ternary-vm-m1h-b.md) binds SYS 13,
+r5 = 4384 for Supervisor AssignQuota. Register r0 supplies a local
+delegation identifier and r2 the new absolute page limit. Success
+preserves the register bank. The kernel controls delegation and withdrawal.
+
+[M1I-A](ternary-vm-m1i-a.md) implements dedicated shared buffers in the
+trusted kernel. Each mapping charges its local quota. The backing remains
+committed once until the last mapping closes. Recipient access survives
+grantor exit and can be revoked by the kernel. Existing numeric access
+checks include these mappings. [M1I-B](ternary-vm-m1i-b.md) binds SYS 13
+selectors 4385–4391. A read-only offer consumes recipient quota only on
+acceptance. Publish and Acquire order access to the shared payload.
+
+[M1J-A](ternary-vm-m1j-a.md) defines an isolated sparse store for
+protected 27-trit words, a two-word page entry and a three-word M1
+object descriptor. Guest handles and images are unchanged. [M1J-B](ternary-vm-m1j-b.md)
+binds the page codec to live translation, one-word region entries
+and two-word global backing records. The default is host paging.
+Modeled pages cover code, stack, raw, managed and shared mappings.
+[M1J-C1](ternary-vm-m1j-c1.md) adds protected slot, descriptor, pin and
+ownership records. [M1J-C2](ternary-vm-m1j-c2.md) models quotas, delegation,
+peer links, shared mappings and publication sequences. [M1J-C3](ternary-vm-m1j-c3.md)
+models the saved processor state, stack tags and one protected service
+frame per active caller. Host witnesses still authenticate identities.
+[M1J-D](ternary-vm-m1j-d.md) checks the architectural trace and measures
+metadata transfers, storage and host costs for four encoded guests.
+[M1J-E](ternary-vm-m1j-e.md) checks the P5 distribution boundary and
+replays the legacy baseline. Timing remains a separate review.
+[M1J-F](ternary-vm-m1j-f.md) implements private placement by a delegated
+supervisor. The subordinate alone receives the raw extent owner. The
+supervisor's numeric audit receipt conveys no payload or revocation rights.

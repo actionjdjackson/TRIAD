@@ -75,6 +75,8 @@ public static class TirParser
         }
         private TirType ScalarType()
         {
+            if (Match("complex"))return TirType.Complex;
+            if (Match("complexp"))return TirType.ComplexP;
             if (Match("char"))return TirType.Char;
             if (Match("string"))return TirType.String;
             if (Match("bool")) return TirType.Bool;
@@ -146,7 +148,7 @@ public static class TirParser
                 }
                 Expect(":");
                 List<TirInstruction> instructions = [];
-                while (At("%") || At("mem.store") || At("print")) instructions.Add(Instruction());
+                while (At("%") || At("mem.store") || At("mem.push.adaptive") || At("mem.push.inplace") || At("mem.push.many") || At("mem.reserve") || At("print")) instructions.Add(Instruction());
                 var terminator = Terminator();
                 blocks.Add(name, new(parameters, instructions, terminator));
             }
@@ -157,6 +159,29 @@ public static class TirParser
         private TirInstruction Instruction()
         {
             if (Match("print"))return new PrintOp(ValueName());
+            if (Match("mem.reserve"))
+            {
+                var buffer = ValueName(); Expect(",");
+                return new ReserveOp(buffer, ValueName());
+            }
+            if (Match("mem.push.adaptive"))
+            {
+                var buffer = ValueName(); Expect(",");
+                return new PushAdaptiveOp(buffer, ValueName());
+            }
+            if (Match("mem.push.many"))
+            {
+                var buffer = ValueName(); Expect(","); var source = ValueName(); Expect(",");
+                if (!int.TryParse(Current.Text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int policy))
+                    throw Error("Expected a signed integer bulk growth policy.");
+                Take();
+                return new PushManyOp(buffer, source, policy);
+            }
+            if (Match("mem.push.inplace"))
+            {
+                var buffer = ValueName(); Expect(",");
+                return new PushInPlaceOp(buffer, ValueName());
+            }
             if (Match("mem.store"))
             {
                 var buffer = ValueName(); Expect(","); var index = ValueName(); Expect(",");
@@ -176,6 +201,11 @@ public static class TirParser
                 return new TextFormatOp(dest,ValueName(),op.Text=="text.format.exact");
             }
             if(op.Text=="text.count")return new TextCountOp(dest,type,ValueName());
+            if(op.Text=="text.copy")
+            {
+                if(type!=TirType.String)throw Error("text.copy must return string.");
+                return new TextCopyOp(dest,ValueName());
+            }
             if(op.Text=="text.slice")
             {
                 if(type!=TirType.String)throw Error("text.slice must return string.");
@@ -197,6 +227,32 @@ public static class TirParser
                     return new TextConstOp(dest,TirValue.FromText(type,value));
                 }
                 catch(Exception e) when(e is FormatException or ArgumentException){throw new TirParseException(literal.Location,e.Message);}
+            }
+            if (op.Text.StartsWith("cx.", StringComparison.Ordinal))
+            {
+                var kind = op.Text switch
+                {
+                    "cx.make" => ComplexKind.Make, "cx.add" => ComplexKind.Add,
+                    "cx.sub" => ComplexKind.Sub, "cx.mul" => ComplexKind.Mul,
+                    "cx.div" => ComplexKind.Div, "cx.eq" => ComplexKind.Eq,
+                    "cx.ne" => ComplexKind.Ne, "cx.real" => ComplexKind.Real,
+                    "cx.imag" => ComplexKind.Imag, "cx.conj" => ComplexKind.Conj,
+                    "cx.abs2" => ComplexKind.Abs2, "cx.neg" => ComplexKind.Neg,
+                    _ => throw new TirParseException(op.Location, "Unknown complex operation.")
+                };
+                var first = ValueName();
+                string? second = null;
+                if (kind is not (ComplexKind.Real or ComplexKind.Imag or ComplexKind.Conj
+                    or ComplexKind.Abs2 or ComplexKind.Neg))
+                {
+                    Expect(","); second = ValueName();
+                }
+                var rounding = TieMode.EvenRank;
+                if (kind is ComplexKind.Add or ComplexKind.Sub or ComplexKind.Mul or ComplexKind.Div or ComplexKind.Abs2)
+                {
+                    Expect(","); rounding = Rounding();
+                }
+                return new ComplexOp(dest, type, kind, first, second, rounding);
             }
             if(op.Text=="fconst")
             {
@@ -234,10 +290,26 @@ public static class TirParser
                 return new FloatClassOp(dest,classification,ValueName());
             }
             if(op.Text=="mem.copy")return new BufferCopyOp(dest,type,ValueName());
+            if(op.Text=="mem.snapshot")return new BufferSnapshotOp(dest,type,ValueName());
+            if(op.Text=="mem.deepcopy")return new BufferDeepCopyOp(dest,type,ValueName());
             if(op.Text=="mem.concat"){var firstBuffer=ValueName();Expect(",");return new BufferConcatOp(dest,type,firstBuffer,ValueName());}
             if(op.Text=="mem.slice"){var buffer=ValueName();Expect(",");var start=ValueName();Expect(",");return new BufferSliceOp(dest,type,buffer,start,ValueName());}
             if (op.Text == "mem.alloc") return new AllocOp(dest, type, ValueName());
+            if (op.Text is "mem.alloc.capacity" or "mem.alloc.fixed" or "mem.alloc.length")
+            {
+                var length = ValueName();
+                Expect(",");
+                return new CapacityAllocOp(dest, type, length, ValueName(), op.Text != "mem.alloc.capacity")
+                    { FixedLength = op.Text == "mem.alloc.length" };
+            }
+            if (op.Text == "mem.capacity") return new CapacityOp(dest, type, ValueName());
             if (op.Text == "mem.len") return new LengthOp(dest, type, ValueName());
+            if (op.Text == "mem.pop") return new PopOp(dest, type, ValueName());
+            if (op.Text == "mem.pop.many")
+            {
+                var buffer = ValueName(); Expect(",");
+                return new PopManyOp(dest, type, buffer, ValueName());
+            }
             if (op.Text == "mem.load")
             {
                 var buffer = ValueName(); Expect(",");

@@ -1,13 +1,26 @@
+using Triad.Architecture;
 using Triad.Tir;
 
 namespace Triad.Language;
 
 public static partial class TriadCompiler
 {
+    private static bool ProtectedFloatOrChar(TirType t) => t == TirType.Tf(18,9) || t == TirType.Tf(21,6) || t == TirType.Char;
+    private static bool IdentityArrayElement(TirType t) =>
+        t is { IsScalar: true, Width: <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String || t.IsComplex;
+    private static bool LegacyAdaptiveArrayElement(TirType t) =>
+        t is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String || t.IsComplex;
     private static readonly TirType CountType=TirType.Ti(40);
-    private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
+    private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index" or "#range"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
     private sealed partial class Compiler
     {
+        // Preserve contextual element widths for unconstrained integer literals.
+        private static bool HasArrayLiteralReceiver(Expr expression)
+        {
+            while(expression.Left is { } left && expression.At.Text is "+" or "#range" or ".slice" or ".copy" or ".deepCopy")
+                expression=left;
+            return expression.At.Text=="#array";
+        }
         private TirType? ArrayNatural(Expr e,Dictionary<string,Binding> env,int nesting)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
@@ -20,7 +33,7 @@ public static partial class TriadCompiler
                 return element is null?null:TirType.Buffer(element);
             }
             var receiver=Natural(e.Left!,env,nesting+1);
-            return e.At.Text switch {".count"=>CountType,"#index"=>receiver==TirType.String?TirType.Char:receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
+            return e.At.Text switch {".count" or ".capacity"=>CountType,"#index"=>receiver==TirType.String?TirType.Char:receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
         }
         private Bound BindIndex(Expr e,Dictionary<string,Binding> env,int nesting)
         {
@@ -36,28 +49,54 @@ public static partial class TriadCompiler
                 if(type.Kind!="buf")throw Error(e.At,"An array literal requires an array type.");
                 return new(e.At,type,"array-literal",Choices:e.Arguments!.Select(a=>Bind(a,env,type.ElementType,nesting)).ToArray());
             }
-            var receiver=Bind(e.Left!,env,null,nesting);
+            bool copying=e.At.Text is ".copy" or ".deepCopy";
+            var receiver=Bind(e.Left!,env,(copying || e.At.Text is "#range" or ".slice") && expected?.Kind=="buf"?expected:null,nesting);
+            if(copying)
+            {
+                if(e.Arguments is not {Length:0})throw Error(e.At,"Explicit copy methods require parentheses and no arguments.");
+                return ExplicitCopy(receiver,e.At,e.At.Text==".deepCopy");
+            }
+            if(e.At.Text=="#range")
+            {
+                if(receiver.Type.Kind!="buf" && receiver.Type!=TirType.String)
+                    throw Error(e.At,"A range requires an array or string.");
+                return new(e.At,receiver.Type,"array-range",Left:receiver,
+                    Right:e.Right is null?null:BindIndex(e.Right,env,nesting),
+                    Choices:e.Choices!.Select(a=>BindIndex(a,env,nesting)).ToArray(),Text:e.Text);
+            }
             if(receiver.Type==TirType.String)
             {
                 if(e.At.Text=="#index")return new(e.At,TirType.Char,"text-at",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
                 if(e.At.Text==".count"&&e.Arguments is null)return new(e.At,CountType,"text-count",Left:receiver);
                 if(e.At.Text==".slice"&&e.Arguments is {Length:2})return new(e.At,TirType.String,"text-slice",Left:receiver,Choices:e.Arguments.Select(a=>BindIndex(a,env,nesting)).ToArray());
-                throw Error(e.At,"Strings are immutable; supported access is string.count, string[index], and string.slice(start, count).");
+                throw Error(e.At,"Strings are immutable; supported access is string.count, string[index], string.slice(start, count), string.copy(), and string.deepCopy().");
             }
             if(receiver.Type.Kind!="buf")throw Error(e.At,"Array operations require an array receiver.");
             if(e.At.Text=="#index")return new(e.At,receiver.Type.ElementType!,"array-index",Left:receiver,Right:BindIndex(e.Right!,env,nesting));
+            if(e.At.Text==".capacity")
+            {
+                if(e.Arguments is not null)throw Error(e.At,"Use array.capacity without parentheses.");
+                capacitySyntax=true;
+                return new(e.At,CountType,"array-capacity",Left:receiver);
+            }
             if(e.At.Text==".count")
             {
                 if(e.Arguments is not null)throw Error(e.At,"Use array.count without parentheses.");
                 return new(e.At,CountType,"array-count",Left:receiver);
             }
-            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, push, or pop.");
+            if(e.At.Text==".slice")
+            {
+                if(e.Arguments is not {Length:2})throw Error(e.At,"Expected array.slice(start, count).");
+                return new(e.At,receiver.Type,"array-slice",Left:receiver,
+                    Choices:e.Arguments.Select(a=>BindIndex(a,env,nesting)).ToArray());
+            }
+            if(e.At.Text is not (".push" or ".pop"))throw Error(e.At,"Unknown array member; expected count, capacity, slice, push, or pop.");
             if(receiver.Operation!="name"||!env[receiver.Name!].Mutable)throw Error(e.At,"push/pop require a named mutable array declared with var.");
             if(e.At.Text==".push")
             {
                 if(e.Arguments is not {Length:1})throw Error(e.At,"push expects one element or matching array.");
                 var argument=e.Arguments[0];var type=Natural(argument,env,nesting);
-                bool array=argument.At.Text=="#array"||type?.Kind=="buf";
+                bool array=type?.Kind=="buf" || (type is null && HasArrayLiteralReceiver(argument));
                 var value=Bind(argument,env,array?receiver.Type:receiver.Type.ElementType,nesting);
                 return new(e.At,receiver.Type,"array-push",Name:receiver.Name,Left:receiver,Right:value);
             }
@@ -66,42 +105,240 @@ public static partial class TriadCompiler
             return new(e.At,many?receiver.Type:receiver.Type.ElementType!,many?"array-pop-many":"array-pop",Name:receiver.Name,Left:receiver,
                 Right:many?BindIndex(e.Arguments![0],env,nesting):null);
         }
+        // Strings are leaves, so shallow and deep copies have the same
+        // allocation effect. Primitive value scalars already copy by value.
+        // Array assignment/mutability and graph copies are separate contracts.
+        private Bound ExplicitCopy(Bound value,Token at,bool deep)
+        {
+            if(value.Type==TirType.String)return new(at,TirType.String,"text-copy",Left:value);
+            if(deep && value.Type==TirType.Buffer(TirType.String))
+                return new(at,value.Type,"array-deep-copy",Left:value);
+            if(value.Type.Kind=="buf")
+                return new(at,value.Type,"array-copy",Left:value);
+            if(value.Type.IsScalar||value.Type.IsComplex||value.Type.IsFloat||value.Type==TirType.Char)return value;
+            throw Error(at,"Explicit copy currently supports scalar values, strings and arrays. Aggregate copies are deferred.");
+        }
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
+        private string CopyAtBoundary(Bound expression,string value,Block current)=>
+            expression.Operation is "array-copy" or "array-deep-copy" or "array-range" or "array-slice" or "array-concat"?value:CopyIfArray(expression.Type,value,current);
+        // Same-SSA mutable aliases need no additional VM home. If control flow
+        // forwards an alias into a distinct home, normal HREF ownership handles it.
+        // Do not treat temporary expression results or interprocedural boundaries
+        // as named source bindings.
+        private string BindArrayLocal(Bound expression,string value,Block current,
+            Dictionary<string,Binding> env,bool mutable,string? update)
+        {
+            bool identity=ArrayIdentities && expression.Type.Kind=="buf";
+            if(update=="~=")
+            {
+                if(!identity)throw Error(expression.At,"Snapshot assignment requires the experimental array identity source profile.");
+                return Emit(current,expression.Type,$"mem.snapshot {value}");
+            }
+            if(identity && (update is null or "=") && expression.Operation=="name")
+            {
+                if(mutable && env[expression.Name!].Mutable)return value;
+                return Emit(current,expression.Type,$"mem.snapshot {value}");
+            }
+            return CopyAtBoundary(expression,value,current);
+        }
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
+        // Legacy growth profiles preserve the old parent across evaluation
+        // of the index and RHS. Track lexical scope across SSA merges.
+        // The identity profile already captures the receiver SSA value before
+        // those operands. Nested mutations must follow that same identity,
+        // including when the heap replaces its backing during a detach.
+        private int capturedStringArrayDepth;
+        private string ValueWithCapturedStringArray(Bound e,Dictionary<string,Binding> env,
+            ref Block current,bool captured)
+        {
+            if(ArrayIdentities || !captured)return Value(e,env,ref current);
+            capturedStringArrayDepth++;
+            try{return Value(e,env,ref current);}
+            finally{capturedStringArrayDepth--;}
+        }
+        private string DetachCapturedStringReceiver(string name,Binding binding,
+            Dictionary<string,Binding> env,Block current)
+        {
+            if(capturedStringArrayDepth==0||binding.Type.ElementType!=TirType.String)return binding.Value;
+            // Preserve capacity/fixed policy as well as live contents; the
+            // protected shallow copy retains each child edge independently.
+            string copy=Emit(current,binding.Type,$"mem.copy {binding.Value}");
+            env[name]=binding with {Value=copy};
+            return copy;
+        }
+        private void GrowingPush(string source, string argument, TirType elementType, ArrayGrowthPolicy policy, ref Block current)
+        {
+            var growthCountType = TirType.Ti(ExpandedMemoryGeometry.WordTrits);
+            var (numerator, denominator) = policy switch
+            {
+                ArrayGrowthPolicy.ThreeHalves => (3, 2),
+                ArrayGrowthPolicy.Double => (2, 1),
+                ArrayGrowthPolicy.Triple => (3, 1),
+                _ => throw new ArgumentOutOfRangeException(nameof(policy))
+            };
+            string len=Emit(current,growthCountType,$"mem.len {source}"), cap=Emit(current,growthCountType,$"mem.capacity {source}");
+            string space=Emit(current,TirType.Trit,$"tcmp3 {len}, {cap}");
+            var grow=NewBlock();var append=NewBlock();
+            current.Terminator=$"switch3 {space}, {append.Name}, {grow.Name}, {grow.Name}";
+            string zero=Const(grow,growthCountType,0),one=Const(grow,growthCountType,1);
+            string empty=Emit(grow,TirType.Trit,$"tcmp3 {cap}, {zero}");
+            var first=NewBlock();var scale=NewBlock();var reserve=NewBlock();
+            grow.Terminator=$"switch3 {empty}, {first.Name}, {first.Name}, {scale.Name}";
+            first.Terminator=$"br {reserve.Name}({one})";
+            string num=Const(scale,growthCountType,numerator),den=Const(scale,growthCountType,denominator);
+            string product=Emit(scale,growthCountType,$"tmul.checked {cap}, {num}");
+            string adjust=Const(scale,growthCountType,denominator-1);
+            string rounded=Emit(scale,growthCountType,$"tadd.checked {product}, {adjust}");
+            string candidate=Emit(scale,growthCountType,$"tdiv.checked {rounded}, {den}");
+            // Managed parents have one extra ownership header word.
+            int maximum=elementType.IsComplex?(ExpandedMemoryGeometry.LogicalWords-6)/2:
+                ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity-(elementType==TirType.String?1:0);
+            string max=Const(scale,growthCountType,maximum);
+            string limit=Emit(scale,TirType.Trit,$"tcmp3 {candidate}, {max}");
+            var normal=NewBlock();var clamp=NewBlock();
+            scale.Terminator=$"switch3 {limit}, {normal.Name}, {normal.Name}, {clamp.Name}";
+            normal.Terminator=$"br {reserve.Name}({candidate})";
+            clamp.Terminator=$"br {reserve.Name}({max})";
+            string minimum=Fresh();reserve.Parameters.Add($"{minimum}: {growthCountType}");
+            Effect(reserve,$"mem.reserve {source}, {minimum}");
+            reserve.Terminator=$"br {append.Name}";
+            Effect(append,$"mem.push.inplace {source}, {argument}");
+            current=append;
+        }
+        private string SliceOrConcat(Bound e,Dictionary<string,Binding> env,ref Block current)
+        {
+            string source=Value(e.Left!,env,ref current);
+            bool captured=e.Type==TirType.Buffer(TirType.String);
+            if(e.Operation=="array-concat")
+            {
+                string other=ValueWithCapturedStringArray(e.Right!,env,ref current,captured);
+                return Emit(current,e.Type,$"mem.concat {source}, {other}");
+            }
+            if(e.Operation=="array-slice")
+            {
+                string first=ValueWithCapturedStringArray(e.Choices![0],env,ref current,captured);
+                string size=ValueWithCapturedStringArray(e.Choices![1],env,ref current,captured);
+                return Emit(current,e.Type,$"mem.slice {source}, {first}, {size}");
+            }
+
+            // Endpoints execute once in source order. Use checked word arithmetic
+            // so the expanded target needs no general ti<40> arithmetic.
+            var word=TirType.Ti(ExpandedMemoryGeometry.WordTrits);
+            string Endpoint(Bound bound,ref Block block)
+            {
+                string value=ValueWithCapturedStringArray(bound,env,ref block,captured);
+                return bound.Type==word?value:Emit(block,word,$"tconvert.checked {value}");
+            }
+            bool text=e.Type==TirType.String;
+            string start=e.Right is null?Const(current,word,0):Endpoint(e.Right,ref current);
+            bool suffix=e.Choices!.Length==0;
+            string end=suffix?Emit(current,word,$"{(text?"text.count":"mem.len")} {source}")
+                :Endpoint(e.Choices![0],ref current);
+            string count=Emit(current,word,$"tsub.checked {end}, {start}");
+            if(!suffix && e.Text=="...")
+            {
+                // A reversed closed range (even 2...1) must trap, never become empty.
+                string zero=Const(current,word,0),one=Const(current,word,1);
+                string sign=Emit(current,TirType.Trit,$"tcmp3 {count}, {zero}");
+                string inclusive=Emit(current,word,$"tadd.checked {count}, {one}");
+                count=Emit(current,word,$"tselect3 {sign}, {count}, {inclusive}, {inclusive}");
+            }
+            return Emit(current,e.Type,$"{(text?"text.slice":"mem.slice")} {source}, {start}, {count}");
+        }
+        private string ArrayLiteral(Bound e,Dictionary<string,Binding> env,ref Block current,
+            string? capacity=null,string? policy=null)
+        {
+            string length=Const(current,CountType,e.Choices!.Length);
+            string buffer=Emit(current,e.Type,capacity is null ? $"mem.alloc {length}"
+                : $"mem.alloc.{policy} {length}, {capacity}");
+            for(int i=0;i<e.Choices.Length;i++)
+            {
+                string value=Value(e.Choices[i],env,ref current),index=Const(current,CountType,i);
+                Effect(current,$"mem.store {buffer}, {index}, {value}");
+            }
+            return buffer;
+        }
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
-            if(e.Operation=="array-literal")
+            if(e.Operation is "array-concat" or "array-slice" or "array-range")
+                return SliceOrConcat(e,env,ref current);
+            if(e.Operation=="array-copy")
             {
-                string length=Const(current,CountType,e.Choices!.Length),buffer=Emit(current,e.Type,$"mem.alloc {length}");
-                for(int i=0;i<e.Choices.Length;i++)
-                {
-                    string value=Value(e.Choices[i],env,ref current),index=Const(current,CountType,i);
-                    Effect(current,$"mem.store {buffer}, {index}, {value}");
-                }
-                return buffer;
+                string copySource=Value(e.Left!,env,ref current);
+                return Emit(current,e.Type,$"mem.copy {copySource}");
+            }
+            if(e.Operation=="array-literal")return ArrayLiteral(e,env,ref current);
+            if(e.Operation=="array-capacity")
+            {
+                string receiver=Value(e.Left!,env,ref current);
+                return Emit(current,CountType,$"mem.capacity {receiver}");
             }
             if(e.Operation is "array-count" or "array-index")
             {
                 string buffer=Value(e.Left!,env,ref current);
                 if(e.Operation=="array-count")return Emit(current,CountType,$"mem.len {buffer}");
-                string index=Value(e.Right!,env,ref current);
+                string index=ValueWithCapturedStringArray(e.Right!,env,ref current,
+                    e.Left!.Type.ElementType==TirType.String);
                 return Emit(current,e.Type,$"mem.load {buffer}, {index}");
             }
             // Arguments execute first. A nested pop/push updates the receiver before
             // this mutation, so a.push(a.pop) removes and then re-appends its last item.
             string? argument=e.Right is null?null:Value(e.Right,env,ref current);
             var binding=env[e.Name!];string source=binding.Value;
+            bool identity=ArrayIdentities && binding.Type.Kind=="buf";
+            bool sized=capacitySyntax && IdentityArrayElement(binding.Type.ElementType!);
             if(e.Operation=="array-push")
             {
-                if(e.Right!.Type.Kind!="buf")
+                var argumentType=e.Right!.Type;
+                if(((StringArrayBulkMutation && binding.Type.ElementType==TirType.String) || identity || sized) &&
+                    argumentType==binding.Type)
+                {
+                    int bulkPolicy=AdaptivePush || identity || sized?-1:GrowthPolicy switch
+                    {
+                        ArrayGrowthPolicy.ThreeHalves=>1,
+                        ArrayGrowthPolicy.Double=>2,
+                        ArrayGrowthPolicy.Triple=>3,
+                        _=>throw new InvalidOperationException("Bulk mutation requires an experimental growth policy.")
+                    };
+                    source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                    Effect(current,$"mem.push.many {source}, {argument}, {bulkPolicy}");
+                    return source;
+                }
+                if((sized && argumentType.Kind!="buf") || ((AdaptivePush && LegacyAdaptiveArrayElement(argumentType)) ||
+                    (identity && IdentityArrayElement(argumentType))))
+                {
+                    source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                    Effect(current,$"mem.push.adaptive {source}, {argument}");
+                    return source;
+                }
+                if(GrowthPolicy is { } policy && (argumentType.Kind=="ti" || ProtectedFloatOrChar(argumentType) || argumentType==TirType.String || argumentType.IsComplex))
+                {
+                    source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                    GrowingPush(source,argument!,argumentType,policy,ref current);
+                    return source;
+                }
+                if(argumentType.Kind!="buf")
                 {
                     string one=Const(current,CountType,1),single=Emit(current,binding.Type,$"mem.alloc {one}"),zero=Const(current,CountType,0);
                     Effect(current,$"mem.store {single}, {zero}, {argument}");argument=single;
                 }
                 string combined=Emit(current,binding.Type,$"mem.concat {source}, {argument}");
                 env[e.Name!]=binding with {Value=combined};return combined;
+            }
+            if(e.Operation=="array-pop" && (sized || (GrowthPolicy is not null && LegacyAdaptiveArrayElement(e.Type)) ||
+                ((AdaptivePush && LegacyAdaptiveArrayElement(e.Type)) || (identity && IdentityArrayElement(e.Type)))))
+            {
+                source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                return Emit(current,e.Type,$"mem.pop {source}");
+            }
+            if(((StringArrayBulkMutation && binding.Type.ElementType==TirType.String) || identity || sized) &&
+                e.Operation=="array-pop-many")
+            {
+                string bulkCount=e.Right!.Type==CountType?argument!:Emit(current,CountType,$"tconvert.checked {argument}");
+                source=DetachCapturedStringReceiver(e.Name!,binding,env,current);
+                return Emit(current,binding.Type,$"mem.pop.many {source}, {bulkCount}");
             }
             string lengthValue=Emit(current,CountType,$"mem.len {source}");
             string count=argument is null?Const(current,CountType,1):e.Right!.Type==CountType?argument:Emit(current,CountType,$"tconvert.checked {argument}");
@@ -115,19 +352,27 @@ public static partial class TriadCompiler
         private Block? LowerFor(Statement statement,Dictionary<string,Binding> env,Block current)
         {
             if(env.ContainsKey(statement.Name!))throw Error(statement.At,"Loop variable cannot shadow an existing name.");
+            if(statement.Value!.At.Text is "..." or "..<")return LowerRangeFor(statement,env,current);
             var iterable=Bind(statement.Value!,env);
             if(iterable.Type.Kind!="buf"&&iterable.Type!=TirType.String)throw Error(statement.At,"for-in requires an array or string.");
-            string value=Value(iterable,env,ref current),snapshot=CopyIfArray(iterable.Type,value,current);
+            string value=Value(iterable,env,ref current),snapshot=CopyAtBoundary(iterable,value,current);
             string id=Fresh(),arrayName="#array"+id,indexName="#index"+id;
-            var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(CountType,true,Const(current,CountType,0))};
+            // A complex-array snapshot has a fixed logical length during
+            // iteration. Every admitted host/guest buffer length fits ti<27>,
+            // including one-past-end, so the hidden index needs no wide SSA
+            // block parameters. The public .count expression stays ti<40>.
+            bool complexArray=iterable.Type.ElementType?.IsComplex==true;
+            TirType indexType=complexArray?TirType.Ti(27):CountType;
+            var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(indexType,true,Const(current,indexType,0))};
             Token At(string s)=>statement.At with {Text=s};
             Expr NameExpr(string s)=>new(At(s));
             var array=NameExpr(arrayName);var index=NameExpr(indexName);
             Expr length=new(At(".count"),Left:array);
-            if(iterable.Type==TirType.String)
+            if(iterable.Type==TirType.String||complexArray)
             {
                 string countName="#count"+id;
-                scoped[countName]=new(CountType,false,Emit(current,CountType,$"text.count {snapshot}"));
+                string op=complexArray?"mem.len":"text.count";
+                scoped[countName]=new(indexType,false,Emit(current,indexType,$"{op} {snapshot}"));
                 length=NameExpr(countName);
             }
             var condition=new Expr(At("<"),index,length);

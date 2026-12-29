@@ -66,6 +66,26 @@ public sealed class TirInterpreter
             {
                 CountStep();
                 if(instruction is PrintOp print){MemoryState.Print(values[print.Value],output??Console.Out);continue;}
+                if (instruction is ReserveOp reserve)
+                {
+                    memory.Reserve(values[reserve.Buffer], values[reserve.Minimum].Number);
+                    continue;
+                }
+                if (instruction is PushAdaptiveOp adaptive)
+                {
+                    PushAdaptive(memory, values[adaptive.Buffer], values[adaptive.Value].Scalar);
+                    continue;
+                }
+                if (instruction is PushManyOp many)
+                {
+                    memory.PushMany(values[many.Buffer], values[many.Source], many.Policy);
+                    continue;
+                }
+                if (instruction is PushInPlaceOp push)
+                {
+                    values[push.Buffer].Buffer!.PushInPlace(values[push.Value].Scalar);
+                    continue;
+                }
                 if (instruction is StoreOp store)
                 {
                     MemoryState.Store(values[store.Buffer], values[store.Index].Number, values[store.Value].Scalar);
@@ -73,6 +93,8 @@ public sealed class TirInterpreter
                 }
                 values[instruction.Dest!] = instruction switch
                 {
+                    ComplexOp cx => ComplexExecution.Run(cx, values[cx.Left].Scalar,
+                        cx.Right is null ? default : values[cx.Right].Scalar),
                     FloatConstOp a=>FloatExecution.Constant(a),
                     FloatSpecialOp a=>FloatExecution.Special(a),
                     FloatBinaryOp a=>ExecuteFloatArithmetic(a,values[a.Left].Scalar,values[a.Right].Scalar),
@@ -80,8 +102,11 @@ public sealed class TirInterpreter
                     FloatClassOp a=>FloatExecution.Classify(a.Class,values[a.Operand].Scalar.Float!),
                     FloatConvertOp a=>FloatExecution.Convert(a,values[a.Operand].Scalar),
                     BufferCopyOp a=>memory.Copy(values[a.Buffer]),
+                    BufferSnapshotOp a=>memory.Copy(values[a.Buffer]), // eager reference semantics
+                    BufferDeepCopyOp a=>memory.DeepCopy(values[a.Buffer]),
                     BufferConcatOp a=>memory.Concat(values[a.Left],values[a.Right]),
                     BufferSliceOp a=>memory.Slice(values[a.Buffer],values[a.Start].Number,values[a.Count].Number),
+                    TextCopyOp a=>TextOperations.Copy(values[a.Operand].Scalar),
                     TextSliceOp a=>TextOperations.Slice(values[a.Operand].Scalar,values[a.Start].Number,values[a.Count].Number),
                     TextConcatOp a=>TextOperations.Concat(values[a.Left].Scalar,values[a.Right].Scalar),
                     TextFormatOp a=>TextOperations.Format(values[a.Operand],a.Exact),
@@ -90,7 +115,12 @@ public sealed class TirInterpreter
                     TextCompareOp a=>TextOperations.Compare(values[a.Left].Scalar,values[a.Right].Scalar),
                     TextConstOp c=>c.Value,
                     ConstOp c => c.Value,
+                    CapacityAllocOp a => memory.Allocate(a.ResultType, values[a.Length].Number,
+                        values[a.Capacity].Number, a.FixedCapacity, a.FixedLength),
+                    CapacityOp a => TirValue.Create(a.ResultType, values[a.Buffer].Buffer!.Cells.Length),
                     AllocOp a => memory.Allocate(a.ResultType, values[a.Count].Number),
+                    PopOp a => values[a.Buffer].Buffer!.Pop(),
+                    PopManyOp a => memory.PopMany(values[a.Buffer], values[a.Count].Number),
                     LoadOp a => MemoryState.Load(values[a.Buffer], values[a.Index].Number),
                     LengthOp a => MemoryState.Length(values[a.Buffer], a.ResultType),
                     AddOp a => ExecuteArithmetic(TirArithmeticOperation.Add, a.ResultType, values[a.Left].Scalar, values[a.Right].Scalar),
@@ -184,4 +214,7 @@ public sealed class TirInterpreter
         if (minimum.Number > maximum.Number) throw new InvalidRangeException();
         return TirValue.Create(TirType.Trit, value.Number < minimum.Number ? -1 : value.Number > maximum.Number ? 1 : 0);
     }
+
+    internal static void PushAdaptive(MemoryState memory, RuntimeValue receiver, TirValue element)
+        => memory.PushAdaptive(receiver, element);
 }

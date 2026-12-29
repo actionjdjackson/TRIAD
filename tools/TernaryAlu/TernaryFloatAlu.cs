@@ -184,7 +184,7 @@ public readonly record struct TernaryFloatAluMetrics(
 
 public sealed record TernaryFloatAluOutcome(TernaryFloatValue Value, TernaryFloatAluMetrics Metrics);
 
-public static class BalancedTernaryFloatAlu
+public static partial class BalancedTernaryFloatAlu
 {
     private static readonly TernaryDigitInteger One = TernaryDigitInteger.FromTritNumber(TritNumber.Parse("+"));
     private static readonly TernaryDigitInteger Two = TernaryDigitInteger.FromTritNumber(TritNumber.Parse("+-"));
@@ -542,6 +542,7 @@ public static class BalancedTernaryFloatAlu
             return (TernaryDigitInteger.Zero, dividend);
 
         int highestPosition = dividend.Length - divisor.Length;
+        metrics.ObserveVector(highestPosition + 1);
         var rawDigits = new sbyte[highestPosition + 1];
         var remainder = dividend;
         for (int position = highestPosition; position >= 0; position--)
@@ -559,6 +560,7 @@ public static class BalancedTernaryFloatAlu
             rawDigits[position] = (sbyte)quotientDigit;
         }
 
+        metrics.ObserveVector(rawDigits.Length + 1);
         var balancedDigits = new sbyte[rawDigits.Length + 1];
         int carry = 0;
         for (int i = 0; i < rawDigits.Length; i++)
@@ -614,6 +616,20 @@ public static class BalancedTernaryFloatAlu
         public long DivisionSubtractions;
         public long TritShiftPositions;
         public long ExponentOperations;
+
+        // Only the new complex API requests the single-vector workspace
+        // audit. Existing scalar outcomes and counter definitions are unchanged.
+        public int VectorLimit;
+        public int LargestVector;
+        public int LargestExactCoefficient;
+
+        public void ObserveVector(int width)
+        {
+            if (VectorLimit == 0) return;
+            if (width > VectorLimit)
+                throw new InvalidOperationException("Complex digit workspace exceeded its format bound.");
+            LargestVector = Math.Max(LargestVector, width);
+        }
 
         public TernaryFloatAluMetrics ToMetrics() => new(
             FullAdderSteps,
@@ -681,6 +697,7 @@ public static class BalancedTernaryFloatAlu
         public TernaryDigitInteger Add(TernaryDigitInteger other, FloatMetricsBuilder? metrics)
         {
             int width = Math.Max(digits.Length, other.digits.Length);
+            metrics?.ObserveVector(width + 1);
             var sum = new sbyte[width + 1];
             sbyte carry = 0;
             for (int i = 0; i < width; i++)
@@ -698,7 +715,9 @@ public static class BalancedTernaryFloatAlu
 
         public TernaryDigitInteger Multiply(TernaryDigitInteger other, FloatMetricsBuilder metrics)
         {
-            var product = new sbyte[checked(digits.Length + other.digits.Length + 1)];
+            int width = checked(digits.Length + other.digits.Length + 1);
+            metrics.ObserveVector(width);
+            var product = new sbyte[width];
             for (int i = 0; i < digits.Length; i++)
             for (int j = 0; j < other.digits.Length; j++)
             {
@@ -726,6 +745,7 @@ public static class BalancedTernaryFloatAlu
 
         public TernaryDigitInteger Negate(FloatMetricsBuilder? metrics)
         {
+            metrics?.ObserveVector(digits.Length);
             var result = new sbyte[digits.Length];
             for (int i = 0; i < result.Length; i++)
                 result[i] = (sbyte)-digits[i];
@@ -741,7 +761,9 @@ public static class BalancedTernaryFloatAlu
             if (positions == 0 || IsZero)
                 return this;
             metrics.TritShiftPositions = checked(metrics.TritShiftPositions + positions);
-            var result = new sbyte[checked(digits.Length + positions)];
+            int width = checked(digits.Length + positions);
+            metrics.ObserveVector(width);
+            var result = new sbyte[width];
             Array.Copy(digits, 0, result, positions, digits.Length);
             return new(result);
         }

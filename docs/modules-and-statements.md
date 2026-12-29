@@ -1,4 +1,4 @@
-# Statement endings, counted loops, and modules
+# Statement endings, loops, and modules
 
 ## Optional end-of-line semicolons
 
@@ -43,7 +43,57 @@ The result is 55. Both header semicolons are mandatory, even across line breaks.
 
 The initializer permits a typed `let`/`var` declaration or assignment to an existing local. The update permits assignment, compound assignment, or statement increment/decrement on a local. Header clauses may be omitted: an absent condition means `true`. Body-local variables are unavailable to the update. Initializer declarations remain scoped to the loop; changes to pre-existing variables survive the loop. Shadowing is still rejected. All clauses are type-checked, including an update after an always-returning body.
 
-`for item in arrayOrString` keeps its snapshot iteration semantics. Both forms support [break and continue](loop-control.md). The compiler still conservatively requires a return after a potentially falling-through loop, including `for (;;)`, rather than proving nontermination.
+`for item in arrayOrString` keeps its snapshot iteration semantics. These forms support [break and continue](loop-control.md). The compiler still conservatively requires a return after a potentially falling-through loop, including `for (;;)`, rather than proving nontermination.
+
+## Integer range loops
+
+```triad
+for n in 1...24 {
+    print(n);
+}
+
+for n in 1..<24 {
+    print(n);
+}
+```
+
+The closed range `start...end` includes both endpoints. The half-open range
+`start..<end` excludes the upper endpoint. Both advance by one in ascending
+numerical order. If the start exceeds the end, the loop is empty. Equal endpoints
+give one iteration for a closed range and none for a half-open range.
+
+Bounds can be runtime expressions. They evaluate exactly once, from left to
+right, before the first iteration, following ordinary expression and algebra
+rules. Subsequent changes to the variables used as bounds do not affect the
+iteration. The loop variable is immutable and local to its body, and cannot
+shadow an existing name.
+
+Bounds require a matching non-nominal `ti<N>` type, with the same contextual
+width inference as ordinary integer comparisons. A typed bound supplies the
+width for an untyped literal; if neither bound supplies a type, the default is
+`ti<12>`. Different concrete widths require an explicit conversion. Other
+types, including trit, bool, floats and enum values, are rejected.
+
+Range iteration itself uses standard checked integer comparison and increment,
+independent of custom algebra operators. On the final inclusive value, the loop
+exits without incrementing, including when the upper bound is the largest
+representable integer. `continue` advances exactly once or exits at that final
+value. `break` and `return` exit without advancing.
+
+These forms are specific to the `for ... in ...` header. Standalone range
+values, descending ranges and custom strides are outside this feature.
+Existing counted loops and array/string snapshot loops are unchanged.
+
+The frontend lowers ranges to ordinary TIR blocks, scalar block parameters,
+`tcmp3`, `switch3` and checked addition. No intermediate array is allocated,
+and no new TIR operation or VM instruction is required. Existing backend
+width and instruction restrictions still apply.
+
+Run [the example](../examples/triad/range-loops.triad) with:
+
+```sh
+dotnet run --project src/TRIAD.Cli -c Release -- run examples/triad/range-loops.triad
+```
 
 ## Explicit imports and exports
 

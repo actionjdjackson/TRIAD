@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 550" role="img" aria-labelledby="title desc">
+<title id="title">C4G integer-array experiments</title>
+<desc id="desc">Five policy completion counts and two matched fused versus original comparisons.</desc>
+<rect width="850" height="550" rx="12" fill="#ffffff"/>
+<g font-family="system-ui,sans-serif" fill="#172b42">
+<text x="30" y="39" font-size="23" font-weight="700">Integer-array pressure and instruction fusion</text>
+<text x="30" y="77" font-size="17" font-weight="600">C4G-B: completions out of 360 configurations per policy</text>
+<text x="30" y="118" font-size="14">Adaptive 3→2→1.5</text>
+<rect x="225" y="101" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="101" width="287.58" height="23" rx="4" fill="#126b86"/>
+<text x="747" y="118" font-size="14">203/360</text>
+<text x="30" y="156" font-size="14">Fixed 3×</text>
+<rect x="225" y="139" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="139" width="199.75" height="23" rx="4" fill="#778ca0"/>
+<text x="747" y="156" font-size="14">141/360</text>
+<text x="30" y="194" font-size="14">Fixed 2×</text>
+<rect x="225" y="177" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="177" width="286.17" height="23" rx="4" fill="#778ca0"/>
+<text x="747" y="194" font-size="14">202/360</text>
+<text x="30" y="232" font-size="14">Fixed 1.5×</text>
+<rect x="225" y="215" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="215" width="128.92" height="23" rx="4" fill="#778ca0"/>
+<text x="747" y="232" font-size="14">91/360</text>
+<text x="30" y="270" font-size="14">Direct 3→1.5</text>
+<rect x="225" y="253" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="253" width="267.75" height="23" rx="4" fill="#778ca0"/>
+<text x="747" y="270" font-size="14">189/360</text>
+<text x="30" y="322" font-size="17" font-weight="600">C4G-C/D: aggregate work in 434 matched successful pairs</text>
+<text x="30" y="346" font-size="13" fill="#52667a">Original fixed policy = 100%; fused fixed policy uses the identical growth factor.</text>
+<text x="30" y="384" font-size="14">Guest VM steps</text>
+<rect x="225" y="367" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="367" width="348.80" height="23" rx="4" fill="#126b86"/>
+<text x="747" y="384" font-size="14">31.6% less</text>
+<text x="225" y="406" font-size="12" fill="#52667a">Fused (blue) versus original (full bar)</text>
+<text x="30" y="445" font-size="14">Host run time</text>
+<rect x="225" y="428" width="510" height="23" rx="4" fill="#e8edf1"/>
+<rect x="225" y="428" width="354.88" height="23" rx="4" fill="#126b86"/>
+<text x="747" y="445" font-size="14">30.4% less</text>
+<text x="225" y="467" font-size="12" fill="#52667a">Fused (blue) versus original (full bar)</text>
+<text x="30" y="521" font-size="12" fill="#52667a">Host: .NET 10.0.15 on macOS Arm64; seven unprofiled samples per successful case.</text>
+</g></svg>

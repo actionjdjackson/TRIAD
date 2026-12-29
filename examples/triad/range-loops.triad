@@ -1,0 +1,15 @@
+// Closed range includes 24.
+var inclusive: ti<12> = 0;
+for n in 1...24 {
+    inclusive += n;
+}
+print(inclusive); // 300
+
+// Half-open range excludes the upper bound.
+let start: ti<12> = 1;
+let end: ti<12> = 24;
+var exclusive: ti<12> = 0;
+for n in start..<end {
+    exclusive += n;
+}
+print(exclusive); // 276

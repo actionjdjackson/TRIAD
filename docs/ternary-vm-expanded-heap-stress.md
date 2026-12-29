@@ -1,0 +1,7 @@
+# M1C-D5: integrated heap differential verification
+
+Two tests exercise 20,000 and 1,000,000 randomized operations respectively. The extended test uses seeds 17, 729, 2026 and 531441, each with 250,000 iterations. Setup, audits and cleanup are additional operations, not included in those counts.
+
+The reference model uses sorted live ranges, per-allocation sparse word dictionaries, independent identifier generation counters and dense page occupancy/residency arrays. It does not invoke the production allocator or page table. The bounded 740-page arena crosses two directory boundaries and permits physical exhaustion. Each seed begins with a deterministic full-frame exhaustion and recovery scenario. Random requests include page-boundary sizes, oversize failures, zero writes, stale/null handles and invalid offsets. Nominal operation weights are 20/15/25/25/15 percent for allocation/release/write/read/invalid access; empty heaps force allocation. Every 4096 iterations and at completion, all live words and directory metadata counts are audited. Aggregate counts are compared every iteration. Cleanup must return all frames and leaves.
+
+This is a bounded, single-threaded experiment with 64 handle slots and no generation retirement in the random workload; D2 covers retirement separately. It does not establish unforgeability, concurrency safety, or correctness over every possible address or workload. All-zero frame reclamation is not enabled. Runtime and results must be recorded after executing the tests.

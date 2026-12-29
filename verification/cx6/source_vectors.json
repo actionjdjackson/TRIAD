@@ -1,0 +1,837 @@
+{
+  "seed": 20261231,
+  "cases": [
+    {
+      "name": "complex-copy-0",
+      "type": "complex",
+      "identity": false,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-1, -1), complex(-9, 5)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(-1, -8)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-1, -1) { return complex(-9999, 2) }\n  if a[1] != complex(-9, 5) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-1, -1) { return complex(-9999, 5) }\n  if saved[1] != complex(-9, 5) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complex(-9999, 7) }\n  if b[0] != complex(-1, -8) { return complex(-9999, 8) }\n  if b[1] != complex(-9, 5) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-1, -1) { return complex(-9999, 11) }\n  if suffix[1] != complex(-9, 5) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-1, -1) { return complex(-9999, 14) }\n  if a[1] != complex(-9, 5) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-1, 1) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b = c.copy()\n  let p0: complex = c.pop()\n  if p0 != complex(2, -3) { return complex(-9999, 19) }\n  sum = sum + p0\n  if c.count != 3 { return complex(-9999, 20) }\n  if c[0] != complex(-1, 1) { return complex(-9999, 21) }\n  if c[2] != complex(-9, 5) { return complex(-9999, 22) }\n  a = a.slice(0, 0)\n  if a.count != 0 { return complex(-9999, 23) }\n  a.push(complex(2, 7))\n  if a.count != 1 { return complex(-9999, 24) }\n  if a[0] != complex(2, 7) { return complex(-9999, 25) }\n  c[0] = c[0] * complex(0, 2)\n  if c.count != 3 { return complex(-9999, 26) }\n  if c[0] != complex(-2, -2) { return complex(-9999, 27) }\n  if c[2] != complex(-9, 5) { return complex(-9999, 28) }\n  a[0] = a[0] * complex(-2, 1)\n  if a.count != 1 { return complex(-9999, 29) }\n  if a[0] != complex(-11, -12) { return complex(-9999, 30) }\n  a.push(complex(8, -9))\n  if a.count != 2 { return complex(-9999, 31) }\n  if a[0] != complex(-11, -12) { return complex(-9999, 32) }\n  if a[1] != complex(8, -9) { return complex(-9999, 33) }\n  b.push(complex(-3, 2))\n  if b.count != 5 { return complex(-9999, 34) }\n  if b[0] != complex(-1, 1) { return complex(-9999, 35) }\n  if b[4] != complex(-3, 2) { return complex(-9999, 36) }\n  let p7: complex = b.pop()\n  if p7 != complex(-3, 2) { return complex(-9999, 37) }\n  sum = sum + p7\n  if b.count != 4 { return complex(-9999, 38) }\n  if b[0] != complex(-1, 1) { return complex(-9999, 39) }\n  if b[3] != complex(2, -3) { return complex(-9999, 40) }\n  if a.count != 2 { return complex(-9999, 41) }\n  if a[0] != complex(-11, -12) { return complex(-9999, 42) }\n  if a[1] != complex(8, -9) { return complex(-9999, 43) }\n  for item in a { sum = sum + item }\n  if b.count != 4 { return complex(-9999, 44) }\n  if b[0] != complex(-1, 1) { return complex(-9999, 45) }\n  if b[1] != complex(-1, -1) { return complex(-9999, 46) }\n  if b[2] != complex(-9, 5) { return complex(-9999, 47) }\n  if b[3] != complex(2, -3) { return complex(-9999, 48) }\n  for item in b { sum = sum + item }\n  if c.count != 3 { return complex(-9999, 49) }\n  if c[0] != complex(-2, -2) { return complex(-9999, 50) }\n  if c[1] != complex(-1, -1) { return complex(-9999, 51) }\n  if c[2] != complex(-9, 5) { return complex(-9999, 52) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 53) }\n  if saved[0] != complex(-1, -1) { return complex(-9999, 54) }\n  if saved[1] != complex(-9, 5) { return complex(-9999, 55) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -35,
+        -14
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "pop",
+        "slice",
+        "push",
+        "mul",
+        "mul",
+        "push",
+        "push",
+        "pop"
+      ],
+      "checks": 55
+    },
+    {
+      "name": "complex-copy-1",
+      "type": "complex",
+      "identity": false,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-9, 9), complex(0, -3)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(-3, -8)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-9, 9) { return complex(-9999, 2) }\n  if a[1] != complex(0, -3) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-9, 9) { return complex(-9999, 5) }\n  if saved[1] != complex(0, -3) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complex(-9999, 7) }\n  if b[0] != complex(-3, -8) { return complex(-9999, 8) }\n  if b[1] != complex(0, -3) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-9, 9) { return complex(-9999, 11) }\n  if suffix[1] != complex(0, -3) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-9, 9) { return complex(-9999, 14) }\n  if a[1] != complex(0, -3) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-9, -9) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b = c.copy()\n  a = c.deepCopy()\n  if a.count != 4 { return complex(-9999, 19) }\n  if a[0] != complex(-9, -9) { return complex(-9999, 20) }\n  if a[3] != complex(2, -3) { return complex(-9999, 21) }\n  let p1: complex = b.pop()\n  if p1 != complex(2, -3) { return complex(-9999, 22) }\n  sum = sum + p1\n  if b.count != 3 { return complex(-9999, 23) }\n  if b[0] != complex(-9, -9) { return complex(-9999, 24) }\n  if b[2] != complex(0, -3) { return complex(-9999, 25) }\n  a = a.slice(4, 0)\n  if a.count != 0 { return complex(-9999, 26) }\n  b = a\n  if b.count != 0 { return complex(-9999, 27) }\n  a.push(complex(-4, -2))\n  if a.count != 1 { return complex(-9999, 28) }\n  if a[0] != complex(-4, -2) { return complex(-9999, 29) }\n  b.push(complex(-8, -9))\n  if b.count != 1 { return complex(-9999, 30) }\n  if b[0] != complex(-8, -9) { return complex(-9999, 31) }\n  b[0] = complex(5, 2)\n  if b.count != 1 { return complex(-9999, 32) }\n  if b[0] != complex(5, 2) { return complex(-9999, 33) }\n  let p7: complex = a.pop()\n  if p7 != complex(-4, -2) { return complex(-9999, 34) }\n  sum = sum + p7\n  if a.count != 0 { return complex(-9999, 35) }\n  if a.count != 0 { return complex(-9999, 36) }\n  for item in a { sum = sum + item }\n  if b.count != 1 { return complex(-9999, 37) }\n  if b[0] != complex(5, 2) { return complex(-9999, 38) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complex(-9999, 39) }\n  if c[0] != complex(-9, -9) { return complex(-9999, 40) }\n  if c[1] != complex(-9, 9) { return complex(-9999, 41) }\n  if c[2] != complex(0, -3) { return complex(-9999, 42) }\n  if c[3] != complex(2, -3) { return complex(-9999, 43) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 44) }\n  if saved[0] != complex(-9, 9) { return complex(-9999, 45) }\n  if saved[1] != complex(0, -3) { return complex(-9999, 46) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -22,
+        -3
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "copy",
+        "pop",
+        "slice",
+        "alias",
+        "push",
+        "push",
+        "store",
+        "pop"
+      ],
+      "checks": 46
+    },
+    {
+      "name": "complex-copy-2",
+      "type": "complex",
+      "identity": false,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-4, 9), complex(-1, 0)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(9, -1)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-4, 9) { return complex(-9999, 2) }\n  if a[1] != complex(-1, 0) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-4, 9) { return complex(-9999, 5) }\n  if saved[1] != complex(-1, 0) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complex(-9999, 7) }\n  if b[0] != complex(9, -1) { return complex(-9999, 8) }\n  if b[1] != complex(-1, 0) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-4, 9) { return complex(-9999, 11) }\n  if suffix[1] != complex(-1, 0) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-4, 9) { return complex(-9999, 14) }\n  if a[1] != complex(-1, 0) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-4, -9) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b = c.copy()\n  a = c.deepCopy()\n  if a.count != 4 { return complex(-9999, 19) }\n  if a[0] != complex(-4, -9) { return complex(-9999, 20) }\n  if a[3] != complex(2, -3) { return complex(-9999, 21) }\n  a = b\n  if a.count != 4 { return complex(-9999, 22) }\n  if a[0] != complex(-4, -9) { return complex(-9999, 23) }\n  if a[3] != complex(2, -3) { return complex(-9999, 24) }\n  c = saved.deepCopy()\n  if c.count != 2 { return complex(-9999, 25) }\n  if c[0] != complex(-4, 9) { return complex(-9999, 26) }\n  if c[1] != complex(-1, 0) { return complex(-9999, 27) }\n  c[0] = complex(-9, -7)\n  if c.count != 2 { return complex(-9999, 28) }\n  if c[0] != complex(-9, -7) { return complex(-9999, 29) }\n  if c[1] != complex(-1, 0) { return complex(-9999, 30) }\n  b = saved\n  if b.count != 2 { return complex(-9999, 31) }\n  if b[0] != complex(-4, 9) { return complex(-9999, 32) }\n  if b[1] != complex(-1, 0) { return complex(-9999, 33) }\n  b.push(complex(4, -8))\n  if b.count != 3 { return complex(-9999, 34) }\n  if b[0] != complex(-4, 9) { return complex(-9999, 35) }\n  if b[2] != complex(4, -8) { return complex(-9999, 36) }\n  b = b.slice(1, 0)\n  if b.count != 0 { return complex(-9999, 37) }\n  a = a.slice(3, 1)\n  if a.count != 1 { return complex(-9999, 38) }\n  if a[0] != complex(2, -3) { return complex(-9999, 39) }\n  if a.count != 1 { return complex(-9999, 40) }\n  if a[0] != complex(2, -3) { return complex(-9999, 41) }\n  for item in a { sum = sum + item }\n  if b.count != 0 { return complex(-9999, 42) }\n  for item in b { sum = sum + item }\n  if c.count != 2 { return complex(-9999, 43) }\n  if c[0] != complex(-9, -7) { return complex(-9999, 44) }\n  if c[1] != complex(-1, 0) { return complex(-9999, 45) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 46) }\n  if saved[0] != complex(-4, 9) { return complex(-9999, 47) }\n  if saved[1] != complex(-1, 0) { return complex(-9999, 48) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -13,
+        -1
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "copy",
+        "alias",
+        "copy",
+        "store",
+        "alias",
+        "push",
+        "slice",
+        "slice"
+      ],
+      "checks": 48
+    },
+    {
+      "name": "complex-copy-3",
+      "type": "complex",
+      "identity": false,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-9, -3), complex(7, -2)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(-9, 5)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-9, -3) { return complex(-9999, 2) }\n  if a[1] != complex(7, -2) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-9, -3) { return complex(-9999, 5) }\n  if saved[1] != complex(7, -2) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complex(-9999, 7) }\n  if b[0] != complex(-9, 5) { return complex(-9999, 8) }\n  if b[1] != complex(7, -2) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-9, -3) { return complex(-9999, 11) }\n  if suffix[1] != complex(7, -2) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-9, -3) { return complex(-9999, 14) }\n  if a[1] != complex(7, -2) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-9, 3) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b = c.copy()\n  let p0: complex = a.pop()\n  if p0 != complex(7, -2) { return complex(-9999, 19) }\n  sum = sum + p0\n  if a.count != 1 { return complex(-9999, 20) }\n  if a[0] != complex(-9, -3) { return complex(-9999, 21) }\n  b.push(complex(-9, -1))\n  if b.count != 5 { return complex(-9999, 22) }\n  if b[0] != complex(-9, 3) { return complex(-9999, 23) }\n  if b[4] != complex(-9, -1) { return complex(-9999, 24) }\n  let p2: complex = b.pop()\n  if p2 != complex(-9, -1) { return complex(-9999, 25) }\n  sum = sum + p2\n  if b.count != 4 { return complex(-9999, 26) }\n  if b[0] != complex(-9, 3) { return complex(-9999, 27) }\n  if b[3] != complex(2, -3) { return complex(-9999, 28) }\n  a[0] = complex(6, -5)\n  if a.count != 1 { return complex(-9999, 29) }\n  if a[0] != complex(6, -5) { return complex(-9999, 30) }\n  c[1] = complex(-6, 0)\n  if c.count != 4 { return complex(-9999, 31) }\n  if c[0] != complex(-9, 3) { return complex(-9999, 32) }\n  if c[3] != complex(2, -3) { return complex(-9999, 33) }\n  c.push(complex(3, 5))\n  if c.count != 5 { return complex(-9999, 34) }\n  if c[0] != complex(-9, 3) { return complex(-9999, 35) }\n  if c[4] != complex(3, 5) { return complex(-9999, 36) }\n  c[3] = complex(9, -5)\n  if c.count != 5 { return complex(-9999, 37) }\n  if c[0] != complex(-9, 3) { return complex(-9999, 38) }\n  if c[4] != complex(3, 5) { return complex(-9999, 39) }\n  b = a.deepCopy()\n  if b.count != 1 { return complex(-9999, 40) }\n  if b[0] != complex(6, -5) { return complex(-9999, 41) }\n  if a.count != 1 { return complex(-9999, 42) }\n  if a[0] != complex(6, -5) { return complex(-9999, 43) }\n  for item in a { sum = sum + item }\n  if b.count != 1 { return complex(-9999, 44) }\n  if b[0] != complex(6, -5) { return complex(-9999, 45) }\n  for item in b { sum = sum + item }\n  if c.count != 5 { return complex(-9999, 46) }\n  if c[0] != complex(-9, 3) { return complex(-9999, 47) }\n  if c[1] != complex(-6, 0) { return complex(-9999, 48) }\n  if c[2] != complex(7, -2) { return complex(-9999, 49) }\n  if c[3] != complex(9, -5) { return complex(-9999, 50) }\n  if c[4] != complex(3, 5) { return complex(-9999, 51) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 52) }\n  if saved[0] != complex(-9, -3) { return complex(-9999, 53) }\n  if saved[1] != complex(7, -2) { return complex(-9999, 54) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        12,
+        -17
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "pop",
+        "push",
+        "pop",
+        "store",
+        "store",
+        "push",
+        "store",
+        "copy"
+      ],
+      "checks": 54
+    },
+    {
+      "name": "complex-copy-4",
+      "type": "complex",
+      "identity": false,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-1, -8), complex(0, 8)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(-8, 0)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-1, -8) { return complex(-9999, 2) }\n  if a[1] != complex(0, 8) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-1, -8) { return complex(-9999, 5) }\n  if saved[1] != complex(0, 8) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complex(-9999, 7) }\n  if b[0] != complex(-8, 0) { return complex(-9999, 8) }\n  if b[1] != complex(0, 8) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-1, -8) { return complex(-9999, 11) }\n  if suffix[1] != complex(0, 8) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-1, -8) { return complex(-9999, 14) }\n  if a[1] != complex(0, 8) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-1, 8) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b = c.copy()\n  c = b\n  if c.count != 4 { return complex(-9999, 19) }\n  if c[0] != complex(-1, 8) { return complex(-9999, 20) }\n  if c[3] != complex(2, -3) { return complex(-9999, 21) }\n  a.push(complex(1, -1))\n  if a.count != 3 { return complex(-9999, 22) }\n  if a[0] != complex(-1, -8) { return complex(-9999, 23) }\n  if a[2] != complex(1, -1) { return complex(-9999, 24) }\n  c[1] = complex(-5, -8)\n  if c.count != 4 { return complex(-9999, 25) }\n  if c[0] != complex(-1, 8) { return complex(-9999, 26) }\n  if c[3] != complex(2, -3) { return complex(-9999, 27) }\n  b[2] = complex(4, 2)\n  if b.count != 4 { return complex(-9999, 28) }\n  if b[0] != complex(-1, 8) { return complex(-9999, 29) }\n  if b[3] != complex(2, -3) { return complex(-9999, 30) }\n  b = b.deepCopy()\n  if b.count != 4 { return complex(-9999, 31) }\n  if b[0] != complex(-1, 8) { return complex(-9999, 32) }\n  if b[3] != complex(2, -3) { return complex(-9999, 33) }\n  a.push(complex(-5, -3))\n  if a.count != 4 { return complex(-9999, 34) }\n  if a[0] != complex(-1, -8) { return complex(-9999, 35) }\n  if a[3] != complex(-5, -3) { return complex(-9999, 36) }\n  a = c.deepCopy()\n  if a.count != 4 { return complex(-9999, 37) }\n  if a[0] != complex(-1, 8) { return complex(-9999, 38) }\n  if a[3] != complex(2, -3) { return complex(-9999, 39) }\n  b[0] = b[0] * complex(1, -1)\n  if b.count != 4 { return complex(-9999, 40) }\n  if b[0] != complex(7, 9) { return complex(-9999, 41) }\n  if b[3] != complex(2, -3) { return complex(-9999, 42) }\n  if a.count != 4 { return complex(-9999, 43) }\n  if a[0] != complex(-1, 8) { return complex(-9999, 44) }\n  if a[1] != complex(-5, -8) { return complex(-9999, 45) }\n  if a[2] != complex(0, 8) { return complex(-9999, 46) }\n  if a[3] != complex(2, -3) { return complex(-9999, 47) }\n  for item in a { sum = sum + item }\n  if b.count != 4 { return complex(-9999, 48) }\n  if b[0] != complex(7, 9) { return complex(-9999, 49) }\n  if b[1] != complex(-1, -8) { return complex(-9999, 50) }\n  if b[2] != complex(4, 2) { return complex(-9999, 51) }\n  if b[3] != complex(2, -3) { return complex(-9999, 52) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complex(-9999, 53) }\n  if c[0] != complex(-1, 8) { return complex(-9999, 54) }\n  if c[1] != complex(-5, -8) { return complex(-9999, 55) }\n  if c[2] != complex(0, 8) { return complex(-9999, 56) }\n  if c[3] != complex(2, -3) { return complex(-9999, 57) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 58) }\n  if saved[0] != complex(-1, -8) { return complex(-9999, 59) }\n  if saved[1] != complex(0, 8) { return complex(-9999, 60) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        3,
+        10
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "alias",
+        "push",
+        "store",
+        "store",
+        "copy",
+        "push",
+        "copy",
+        "mul"
+      ],
+      "checks": 60
+    },
+    {
+      "name": "complex-copy-5",
+      "type": "complex",
+      "identity": false,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(6, -7), complex(7, 7)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(2, 1)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(6, -7) { return complex(-9999, 2) }\n  if a[1] != complex(7, 7) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(6, -7) { return complex(-9999, 5) }\n  if saved[1] != complex(7, 7) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complex(-9999, 7) }\n  if b[0] != complex(2, 1) { return complex(-9999, 8) }\n  if b[1] != complex(7, 7) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(6, -7) { return complex(-9999, 11) }\n  if suffix[1] != complex(7, 7) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(6, -7) { return complex(-9999, 14) }\n  if a[1] != complex(7, 7) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(6, 7) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b = c.copy()\n  a[1] = a[1] * complex(2, -2)\n  if a.count != 2 { return complex(-9999, 19) }\n  if a[0] != complex(6, -7) { return complex(-9999, 20) }\n  if a[1] != complex(28, 0) { return complex(-9999, 21) }\n  b[1] = complex(1, 0)\n  if b.count != 4 { return complex(-9999, 22) }\n  if b[0] != complex(6, 7) { return complex(-9999, 23) }\n  if b[3] != complex(2, -3) { return complex(-9999, 24) }\n  let p2: complex = c.pop()\n  if p2 != complex(2, -3) { return complex(-9999, 25) }\n  sum = sum + p2\n  if c.count != 3 { return complex(-9999, 26) }\n  if c[0] != complex(6, 7) { return complex(-9999, 27) }\n  if c[2] != complex(7, 7) { return complex(-9999, 28) }\n  let p3: complex = a.pop()\n  if p3 != complex(28, 0) { return complex(-9999, 29) }\n  sum = sum + p3\n  if a.count != 1 { return complex(-9999, 30) }\n  if a[0] != complex(6, -7) { return complex(-9999, 31) }\n  a = c.deepCopy()\n  if a.count != 3 { return complex(-9999, 32) }\n  if a[0] != complex(6, 7) { return complex(-9999, 33) }\n  if a[2] != complex(7, 7) { return complex(-9999, 34) }\n  a = a.deepCopy()\n  if a.count != 3 { return complex(-9999, 35) }\n  if a[0] != complex(6, 7) { return complex(-9999, 36) }\n  if a[2] != complex(7, 7) { return complex(-9999, 37) }\n  let p6: complex = a.pop()\n  if p6 != complex(7, 7) { return complex(-9999, 38) }\n  sum = sum + p6\n  if a.count != 2 { return complex(-9999, 39) }\n  if a[0] != complex(6, 7) { return complex(-9999, 40) }\n  if a[1] != complex(6, -7) { return complex(-9999, 41) }\n  b = a\n  if b.count != 2 { return complex(-9999, 42) }\n  if b[0] != complex(6, 7) { return complex(-9999, 43) }\n  if b[1] != complex(6, -7) { return complex(-9999, 44) }\n  if a.count != 2 { return complex(-9999, 45) }\n  if a[0] != complex(6, 7) { return complex(-9999, 46) }\n  if a[1] != complex(6, -7) { return complex(-9999, 47) }\n  for item in a { sum = sum + item }\n  if b.count != 2 { return complex(-9999, 48) }\n  if b[0] != complex(6, 7) { return complex(-9999, 49) }\n  if b[1] != complex(6, -7) { return complex(-9999, 50) }\n  for item in b { sum = sum + item }\n  if c.count != 3 { return complex(-9999, 51) }\n  if c[0] != complex(6, 7) { return complex(-9999, 52) }\n  if c[1] != complex(6, -7) { return complex(-9999, 53) }\n  if c[2] != complex(7, 7) { return complex(-9999, 54) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 55) }\n  if saved[0] != complex(6, -7) { return complex(-9999, 56) }\n  if saved[1] != complex(7, 7) { return complex(-9999, 57) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        93,
+        11
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "mul",
+        "store",
+        "pop",
+        "pop",
+        "copy",
+        "copy",
+        "pop",
+        "alias"
+      ],
+      "checks": 57
+    },
+    {
+      "name": "complex-copy-load-oob",
+      "type": "complex",
+      "identity": false,
+      "source": "var a: [complex] = [complex(1, 2)]\nreturn a[1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-copy-empty-pop",
+      "type": "complex",
+      "identity": false,
+      "source": "var a: [complex] = []\nreturn a.pop()\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-copy-bad-pop-many",
+      "type": "complex",
+      "identity": false,
+      "source": "var a: [complex] = [complex(3, -2)]\nlet b: [complex] = a.pop(2)\nreturn b[0]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-copy-negative-index",
+      "type": "complex",
+      "identity": false,
+      "source": "var a: [complex] = [complex(1, 2)]\nreturn a[-1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-identity-0",
+      "type": "complex",
+      "identity": true,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(4, -1), complex(7, 3)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(4, -3)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(4, -3) { return complex(-9999, 2) }\n  if a[1] != complex(7, 3) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(4, -1) { return complex(-9999, 5) }\n  if saved[1] != complex(7, 3) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complex(-9999, 7) }\n  if b[0] != complex(4, -3) { return complex(-9999, 8) }\n  if b[3] != complex(7, 3) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(4, -3) { return complex(-9999, 11) }\n  if suffix[1] != complex(7, 3) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(4, -3) { return complex(-9999, 14) }\n  if a[1] != complex(7, 3) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(4, 3) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b ~= c\n  c = c\n  if c.count != 4 { return complex(-9999, 19) }\n  if c[0] != complex(4, 3) { return complex(-9999, 20) }\n  if c[3] != complex(2, -3) { return complex(-9999, 21) }\n  c[1] = c[1] * complex(1, -1)\n  if c.count != 4 { return complex(-9999, 22) }\n  if c[0] != complex(4, 3) { return complex(-9999, 23) }\n  if c[3] != complex(2, -3) { return complex(-9999, 24) }\n  let p2: complex = c.pop()\n  if p2 != complex(2, -3) { return complex(-9999, 25) }\n  sum = sum + p2\n  if c.count != 3 { return complex(-9999, 26) }\n  if c[0] != complex(4, 3) { return complex(-9999, 27) }\n  if c[2] != complex(7, 3) { return complex(-9999, 28) }\n  a = a\n  if a.count != 2 { return complex(-9999, 29) }\n  if a[0] != complex(4, -3) { return complex(-9999, 30) }\n  if a[1] != complex(7, 3) { return complex(-9999, 31) }\n  b = b.slice(1, 3)\n  if b.count != 3 { return complex(-9999, 32) }\n  if b[0] != complex(4, -3) { return complex(-9999, 33) }\n  if b[2] != complex(2, -3) { return complex(-9999, 34) }\n  let p5: complex = b.pop()\n  if p5 != complex(2, -3) { return complex(-9999, 35) }\n  sum = sum + p5\n  if b.count != 2 { return complex(-9999, 36) }\n  if b[0] != complex(4, -3) { return complex(-9999, 37) }\n  if b[1] != complex(7, 3) { return complex(-9999, 38) }\n  c.push(complex(-5, -1))\n  if c.count != 4 { return complex(-9999, 39) }\n  if c[0] != complex(4, 3) { return complex(-9999, 40) }\n  if c[3] != complex(-5, -1) { return complex(-9999, 41) }\n  c[3] = complex(1, -4)\n  if c.count != 4 { return complex(-9999, 42) }\n  if c[0] != complex(4, 3) { return complex(-9999, 43) }\n  if c[3] != complex(1, -4) { return complex(-9999, 44) }\n  if a.count != 2 { return complex(-9999, 45) }\n  if a[0] != complex(4, -3) { return complex(-9999, 46) }\n  if a[1] != complex(7, 3) { return complex(-9999, 47) }\n  for item in a { sum = sum + item }\n  if b.count != 2 { return complex(-9999, 48) }\n  if b[0] != complex(4, -3) { return complex(-9999, 49) }\n  if b[1] != complex(7, 3) { return complex(-9999, 50) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complex(-9999, 51) }\n  if c[0] != complex(4, 3) { return complex(-9999, 52) }\n  if c[1] != complex(1, -7) { return complex(-9999, 53) }\n  if c[2] != complex(7, 3) { return complex(-9999, 54) }\n  if c[3] != complex(1, -4) { return complex(-9999, 55) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 56) }\n  if saved[0] != complex(4, -1) { return complex(-9999, 57) }\n  if saved[1] != complex(7, 3) { return complex(-9999, 58) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        50,
+        -9
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "alias",
+        "mul",
+        "pop",
+        "alias",
+        "slice",
+        "pop",
+        "push",
+        "store"
+      ],
+      "checks": 58
+    },
+    {
+      "name": "complex-identity-1",
+      "type": "complex",
+      "identity": true,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-7, -7), complex(9, -9)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(-5, 0)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-5, 0) { return complex(-9999, 2) }\n  if a[1] != complex(9, -9) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-7, -7) { return complex(-9999, 5) }\n  if saved[1] != complex(9, -9) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complex(-9999, 7) }\n  if b[0] != complex(-5, 0) { return complex(-9999, 8) }\n  if b[3] != complex(9, -9) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-5, 0) { return complex(-9999, 11) }\n  if suffix[1] != complex(9, -9) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-5, 0) { return complex(-9999, 14) }\n  if a[1] != complex(9, -9) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-5, 0) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b ~= c\n  a[0] = a[0] * complex(-2, 1)\n  if a.count != 2 { return complex(-9999, 19) }\n  if a[0] != complex(10, -5) { return complex(-9999, 20) }\n  if a[1] != complex(9, -9) { return complex(-9999, 21) }\n  b = saved.deepCopy()\n  if b.count != 2 { return complex(-9999, 22) }\n  if b[0] != complex(-7, -7) { return complex(-9999, 23) }\n  if b[1] != complex(9, -9) { return complex(-9999, 24) }\n  b[0] = b[0] * complex(0, -1)\n  if b.count != 2 { return complex(-9999, 25) }\n  if b[0] != complex(-7, 7) { return complex(-9999, 26) }\n  if b[1] != complex(9, -9) { return complex(-9999, 27) }\n  b = a.deepCopy()\n  if b.count != 2 { return complex(-9999, 28) }\n  if b[0] != complex(10, -5) { return complex(-9999, 29) }\n  if b[1] != complex(9, -9) { return complex(-9999, 30) }\n  c[0] = complex(8, 5)\n  if c.count != 4 { return complex(-9999, 31) }\n  if c[0] != complex(8, 5) { return complex(-9999, 32) }\n  if c[3] != complex(2, -3) { return complex(-9999, 33) }\n  c[0] = complex(-8, 5)\n  if c.count != 4 { return complex(-9999, 34) }\n  if c[0] != complex(-8, 5) { return complex(-9999, 35) }\n  if c[3] != complex(2, -3) { return complex(-9999, 36) }\n  let p6: complex = a.pop()\n  if p6 != complex(9, -9) { return complex(-9999, 37) }\n  sum = sum + p6\n  if a.count != 1 { return complex(-9999, 38) }\n  if a[0] != complex(10, -5) { return complex(-9999, 39) }\n  b.push(complex(7, 6))\n  if b.count != 3 { return complex(-9999, 40) }\n  if b[0] != complex(10, -5) { return complex(-9999, 41) }\n  if b[2] != complex(7, 6) { return complex(-9999, 42) }\n  if a.count != 1 { return complex(-9999, 43) }\n  if a[0] != complex(10, -5) { return complex(-9999, 44) }\n  for item in a { sum = sum + item }\n  if b.count != 3 { return complex(-9999, 45) }\n  if b[0] != complex(10, -5) { return complex(-9999, 46) }\n  if b[1] != complex(9, -9) { return complex(-9999, 47) }\n  if b[2] != complex(7, 6) { return complex(-9999, 48) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complex(-9999, 49) }\n  if c[0] != complex(-8, 5) { return complex(-9999, 50) }\n  if c[1] != complex(-5, 0) { return complex(-9999, 51) }\n  if c[2] != complex(9, -9) { return complex(-9999, 52) }\n  if c[3] != complex(2, -3) { return complex(-9999, 53) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 54) }\n  if saved[0] != complex(-7, -7) { return complex(-9999, 55) }\n  if saved[1] != complex(9, -9) { return complex(-9999, 56) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        45,
+        -45
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "mul",
+        "copy",
+        "mul",
+        "copy",
+        "store",
+        "store",
+        "pop",
+        "push"
+      ],
+      "checks": 56
+    },
+    {
+      "name": "complex-identity-2",
+      "type": "complex",
+      "identity": true,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(0, -7), complex(5, 3)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(2, 8)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(2, 8) { return complex(-9999, 2) }\n  if a[1] != complex(5, 3) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(0, -7) { return complex(-9999, 5) }\n  if saved[1] != complex(5, 3) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complex(-9999, 7) }\n  if b[0] != complex(2, 8) { return complex(-9999, 8) }\n  if b[3] != complex(5, 3) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(2, 8) { return complex(-9999, 11) }\n  if suffix[1] != complex(5, 3) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(2, 8) { return complex(-9999, 14) }\n  if a[1] != complex(5, 3) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(2, -8) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b ~= c\n  c[3] = c[3] * complex(-1, 2)\n  if c.count != 4 { return complex(-9999, 19) }\n  if c[0] != complex(2, -8) { return complex(-9999, 20) }\n  if c[3] != complex(4, 7) { return complex(-9999, 21) }\n  let p1: complex = b.pop()\n  if p1 != complex(2, -3) { return complex(-9999, 22) }\n  sum = sum + p1\n  if b.count != 3 { return complex(-9999, 23) }\n  if b[0] != complex(2, -8) { return complex(-9999, 24) }\n  if b[2] != complex(5, 3) { return complex(-9999, 25) }\n  c.push(complex(6, -3))\n  if c.count != 5 { return complex(-9999, 26) }\n  if c[0] != complex(2, -8) { return complex(-9999, 27) }\n  if c[4] != complex(6, -3) { return complex(-9999, 28) }\n  b = b.slice(3, 0)\n  if b.count != 0 { return complex(-9999, 29) }\n  a = saved\n  if a.count != 2 { return complex(-9999, 30) }\n  if a[0] != complex(0, -7) { return complex(-9999, 31) }\n  if a[1] != complex(5, 3) { return complex(-9999, 32) }\n  c[4] = c[4] * complex(-2, 1)\n  if c.count != 5 { return complex(-9999, 33) }\n  if c[0] != complex(2, -8) { return complex(-9999, 34) }\n  if c[4] != complex(-9, 12) { return complex(-9999, 35) }\n  c = c.deepCopy()\n  if c.count != 5 { return complex(-9999, 36) }\n  if c[0] != complex(2, -8) { return complex(-9999, 37) }\n  if c[4] != complex(-9, 12) { return complex(-9999, 38) }\n  a.push(complex(-1, 5))\n  if a.count != 3 { return complex(-9999, 39) }\n  if a[0] != complex(0, -7) { return complex(-9999, 40) }\n  if a[2] != complex(-1, 5) { return complex(-9999, 41) }\n  if a.count != 3 { return complex(-9999, 42) }\n  if a[0] != complex(0, -7) { return complex(-9999, 43) }\n  if a[1] != complex(5, 3) { return complex(-9999, 44) }\n  if a[2] != complex(-1, 5) { return complex(-9999, 45) }\n  for item in a { sum = sum + item }\n  if b.count != 0 { return complex(-9999, 46) }\n  for item in b { sum = sum + item }\n  if c.count != 5 { return complex(-9999, 47) }\n  if c[0] != complex(2, -8) { return complex(-9999, 48) }\n  if c[1] != complex(2, 8) { return complex(-9999, 49) }\n  if c[2] != complex(5, 3) { return complex(-9999, 50) }\n  if c[3] != complex(4, 7) { return complex(-9999, 51) }\n  if c[4] != complex(-9, 12) { return complex(-9999, 52) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 53) }\n  if saved[0] != complex(0, -7) { return complex(-9999, 54) }\n  if saved[1] != complex(5, 3) { return complex(-9999, 55) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        15,
+        16
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "mul",
+        "pop",
+        "push",
+        "slice",
+        "alias",
+        "mul",
+        "copy",
+        "push"
+      ],
+      "checks": 55
+    },
+    {
+      "name": "complex-identity-3",
+      "type": "complex",
+      "identity": true,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(5, -4), complex(8, 8)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(7, -1)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(7, -1) { return complex(-9999, 2) }\n  if a[1] != complex(8, 8) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(5, -4) { return complex(-9999, 5) }\n  if saved[1] != complex(8, 8) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complex(-9999, 7) }\n  if b[0] != complex(7, -1) { return complex(-9999, 8) }\n  if b[3] != complex(8, 8) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(7, -1) { return complex(-9999, 11) }\n  if suffix[1] != complex(8, 8) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(7, -1) { return complex(-9999, 14) }\n  if a[1] != complex(8, 8) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(7, 1) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b ~= c\n  a = c\n  if a.count != 4 { return complex(-9999, 19) }\n  if a[0] != complex(7, 1) { return complex(-9999, 20) }\n  if a[3] != complex(2, -3) { return complex(-9999, 21) }\n  c[0] = c[0] * complex(-2, 0)\n  if c.count != 4 { return complex(-9999, 22) }\n  if c[0] != complex(-14, -2) { return complex(-9999, 23) }\n  if c[3] != complex(2, -3) { return complex(-9999, 24) }\n  a[3] = complex(-1, 1)\n  if a.count != 4 { return complex(-9999, 25) }\n  if a[0] != complex(-14, -2) { return complex(-9999, 26) }\n  if a[3] != complex(-1, 1) { return complex(-9999, 27) }\n  a = saved.deepCopy()\n  if a.count != 2 { return complex(-9999, 28) }\n  if a[0] != complex(5, -4) { return complex(-9999, 29) }\n  if a[1] != complex(8, 8) { return complex(-9999, 30) }\n  a = a.deepCopy()\n  if a.count != 2 { return complex(-9999, 31) }\n  if a[0] != complex(5, -4) { return complex(-9999, 32) }\n  if a[1] != complex(8, 8) { return complex(-9999, 33) }\n  let p5: complex = a.pop()\n  if p5 != complex(8, 8) { return complex(-9999, 34) }\n  sum = sum + p5\n  if a.count != 1 { return complex(-9999, 35) }\n  if a[0] != complex(5, -4) { return complex(-9999, 36) }\n  a[0] = complex(-4, 1)\n  if a.count != 1 { return complex(-9999, 37) }\n  if a[0] != complex(-4, 1) { return complex(-9999, 38) }\n  let p7: complex = b.pop()\n  if p7 != complex(2, -3) { return complex(-9999, 39) }\n  sum = sum + p7\n  if b.count != 3 { return complex(-9999, 40) }\n  if b[0] != complex(7, 1) { return complex(-9999, 41) }\n  if b[2] != complex(8, 8) { return complex(-9999, 42) }\n  if a.count != 1 { return complex(-9999, 43) }\n  if a[0] != complex(-4, 1) { return complex(-9999, 44) }\n  for item in a { sum = sum + item }\n  if b.count != 3 { return complex(-9999, 45) }\n  if b[0] != complex(7, 1) { return complex(-9999, 46) }\n  if b[1] != complex(7, -1) { return complex(-9999, 47) }\n  if b[2] != complex(8, 8) { return complex(-9999, 48) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complex(-9999, 49) }\n  if c[0] != complex(-14, -2) { return complex(-9999, 50) }\n  if c[1] != complex(7, -1) { return complex(-9999, 51) }\n  if c[2] != complex(8, 8) { return complex(-9999, 52) }\n  if c[3] != complex(-1, 1) { return complex(-9999, 53) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 54) }\n  if saved[0] != complex(5, -4) { return complex(-9999, 55) }\n  if saved[1] != complex(8, 8) { return complex(-9999, 56) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        41,
+        24
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "alias",
+        "mul",
+        "store",
+        "copy",
+        "copy",
+        "pop",
+        "store",
+        "pop"
+      ],
+      "checks": 56
+    },
+    {
+      "name": "complex-identity-4",
+      "type": "complex",
+      "identity": true,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(-2, 9), complex(-2, 0)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(2, 3)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(2, 3) { return complex(-9999, 2) }\n  if a[1] != complex(-2, 0) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(-2, 9) { return complex(-9999, 5) }\n  if saved[1] != complex(-2, 0) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complex(-9999, 7) }\n  if b[0] != complex(2, 3) { return complex(-9999, 8) }\n  if b[3] != complex(-2, 0) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(2, 3) { return complex(-9999, 11) }\n  if suffix[1] != complex(-2, 0) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(2, 3) { return complex(-9999, 14) }\n  if a[1] != complex(-2, 0) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(2, -3) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b ~= c\n  a = a.slice(0, 0)\n  if a.count != 0 { return complex(-9999, 19) }\n  a.push(complex(-4, -8))\n  if a.count != 1 { return complex(-9999, 20) }\n  if a[0] != complex(-4, -8) { return complex(-9999, 21) }\n  a = b\n  if a.count != 4 { return complex(-9999, 22) }\n  if a[0] != complex(2, -3) { return complex(-9999, 23) }\n  if a[3] != complex(2, -3) { return complex(-9999, 24) }\n  a = c\n  if a.count != 4 { return complex(-9999, 25) }\n  if a[0] != complex(2, -3) { return complex(-9999, 26) }\n  if a[3] != complex(2, -3) { return complex(-9999, 27) }\n  b = b.deepCopy()\n  if b.count != 4 { return complex(-9999, 28) }\n  if b[0] != complex(2, -3) { return complex(-9999, 29) }\n  if b[3] != complex(2, -3) { return complex(-9999, 30) }\n  b = a\n  if b.count != 4 { return complex(-9999, 31) }\n  if b[0] != complex(2, -3) { return complex(-9999, 32) }\n  if b[3] != complex(2, -3) { return complex(-9999, 33) }\n  let p6: complex = a.pop()\n  if p6 != complex(2, -3) { return complex(-9999, 34) }\n  sum = sum + p6\n  if a.count != 3 { return complex(-9999, 35) }\n  if a[0] != complex(2, -3) { return complex(-9999, 36) }\n  if a[2] != complex(-2, 0) { return complex(-9999, 37) }\n  a = saved.deepCopy()\n  if a.count != 2 { return complex(-9999, 38) }\n  if a[0] != complex(-2, 9) { return complex(-9999, 39) }\n  if a[1] != complex(-2, 0) { return complex(-9999, 40) }\n  if a.count != 2 { return complex(-9999, 41) }\n  if a[0] != complex(-2, 9) { return complex(-9999, 42) }\n  if a[1] != complex(-2, 0) { return complex(-9999, 43) }\n  for item in a { sum = sum + item }\n  if b.count != 3 { return complex(-9999, 44) }\n  if b[0] != complex(2, -3) { return complex(-9999, 45) }\n  if b[1] != complex(2, 3) { return complex(-9999, 46) }\n  if b[2] != complex(-2, 0) { return complex(-9999, 47) }\n  for item in b { sum = sum + item }\n  if c.count != 3 { return complex(-9999, 48) }\n  if c[0] != complex(2, -3) { return complex(-9999, 49) }\n  if c[1] != complex(2, 3) { return complex(-9999, 50) }\n  if c[2] != complex(-2, 0) { return complex(-9999, 51) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 52) }\n  if saved[0] != complex(-2, 9) { return complex(-9999, 53) }\n  if saved[1] != complex(-2, 0) { return complex(-9999, 54) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -2,
+        15
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "slice",
+        "push",
+        "alias",
+        "alias",
+        "copy",
+        "alias",
+        "pop",
+        "copy"
+      ],
+      "checks": 54
+    },
+    {
+      "name": "complex-identity-5",
+      "type": "complex",
+      "identity": true,
+      "source": "func twist(items: [complex]) -> [complex] {\n  var out: [complex] = items\n  out[0] = out[0].conjugate()\n  out.push(complex(2, -3))\n  return out\n}\nfunc main() -> complex {\n  var a: [complex] = [complex(7, 3), complex(-8, 0)]\n  var b: [complex] = a\n  let saved: [complex] = a\n  var c: [complex] := a\n  var sum: complex = 0\n  b[0] = complex(-1, -6)\n  if a.count != 2 { return complex(-9999, 1) }\n  if a[0] != complex(-1, -6) { return complex(-9999, 2) }\n  if a[1] != complex(-8, 0) { return complex(-9999, 3) }\n  if saved.count != 2 { return complex(-9999, 4) }\n  if saved[0] != complex(7, 3) { return complex(-9999, 5) }\n  if saved[1] != complex(-8, 0) { return complex(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complex(-9999, 7) }\n  if b[0] != complex(-1, -6) { return complex(-9999, 8) }\n  if b[3] != complex(-8, 0) { return complex(-9999, 9) }\n  let suffix: [complex] = a.pop(2)\n  if suffix.count != 2 { return complex(-9999, 10) }\n  if suffix[0] != complex(-1, -6) { return complex(-9999, 11) }\n  if suffix[1] != complex(-8, 0) { return complex(-9999, 12) }\n  if a.count != 2 { return complex(-9999, 13) }\n  if a[0] != complex(-1, -6) { return complex(-9999, 14) }\n  if a[1] != complex(-8, 0) { return complex(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complex(-9999, 16) }\n  if c[0] != complex(-1, 6) { return complex(-9999, 17) }\n  if c[3] != complex(2, -3) { return complex(-9999, 18) }\n  b ~= c\n  a = b.deepCopy()\n  if a.count != 4 { return complex(-9999, 19) }\n  if a[0] != complex(-1, 6) { return complex(-9999, 20) }\n  if a[3] != complex(2, -3) { return complex(-9999, 21) }\n  b[3] = b[3] * complex(1, 1)\n  if b.count != 4 { return complex(-9999, 22) }\n  if b[0] != complex(-1, 6) { return complex(-9999, 23) }\n  if b[3] != complex(5, -1) { return complex(-9999, 24) }\n  let p2: complex = a.pop()\n  if p2 != complex(2, -3) { return complex(-9999, 25) }\n  sum = sum + p2\n  if a.count != 3 { return complex(-9999, 26) }\n  if a[0] != complex(-1, 6) { return complex(-9999, 27) }\n  if a[2] != complex(-8, 0) { return complex(-9999, 28) }\n  b = b.slice(0, 3)\n  if b.count != 3 { return complex(-9999, 29) }\n  if b[0] != complex(-1, 6) { return complex(-9999, 30) }\n  if b[2] != complex(-8, 0) { return complex(-9999, 31) }\n  c[1] = c[1] * complex(0, 0)\n  if c.count != 4 { return complex(-9999, 32) }\n  if c[0] != complex(-1, 6) { return complex(-9999, 33) }\n  if c[3] != complex(2, -3) { return complex(-9999, 34) }\n  b = b.slice(2, 1)\n  if b.count != 1 { return complex(-9999, 35) }\n  if b[0] != complex(-8, 0) { return complex(-9999, 36) }\n  b = b\n  if b.count != 1 { return complex(-9999, 37) }\n  if b[0] != complex(-8, 0) { return complex(-9999, 38) }\n  c[0] = complex(-3, 5)\n  if c.count != 4 { return complex(-9999, 39) }\n  if c[0] != complex(-3, 5) { return complex(-9999, 40) }\n  if c[3] != complex(2, -3) { return complex(-9999, 41) }\n  if a.count != 3 { return complex(-9999, 42) }\n  if a[0] != complex(-1, 6) { return complex(-9999, 43) }\n  if a[1] != complex(-1, -6) { return complex(-9999, 44) }\n  if a[2] != complex(-8, 0) { return complex(-9999, 45) }\n  for item in a { sum = sum + item }\n  if b.count != 1 { return complex(-9999, 46) }\n  if b[0] != complex(-8, 0) { return complex(-9999, 47) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complex(-9999, 48) }\n  if c[0] != complex(-3, 5) { return complex(-9999, 49) }\n  if c[1] != complex(0, 0) { return complex(-9999, 50) }\n  if c[2] != complex(-8, 0) { return complex(-9999, 51) }\n  if c[3] != complex(2, -3) { return complex(-9999, 52) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complex(-9999, 53) }\n  if saved[0] != complex(7, 3) { return complex(-9999, 54) }\n  if saved[1] != complex(-8, 0) { return complex(-9999, 55) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -26,
+        2
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "copy",
+        "mul",
+        "pop",
+        "slice",
+        "mul",
+        "slice",
+        "alias",
+        "store"
+      ],
+      "checks": 55
+    },
+    {
+      "name": "complex-identity-load-oob",
+      "type": "complex",
+      "identity": true,
+      "source": "var a: [complex] = [complex(1, 2)]\nreturn a[1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-identity-empty-pop",
+      "type": "complex",
+      "identity": true,
+      "source": "var a: [complex] = []\nreturn a.pop()\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-identity-bad-pop-many",
+      "type": "complex",
+      "identity": true,
+      "source": "var a: [complex] = [complex(3, -2)]\nlet b: [complex] = a.pop(2)\nreturn b[0]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complex-identity-negative-index",
+      "type": "complex",
+      "identity": true,
+      "source": "var a: [complex] = [complex(1, 2)]\nreturn a[-1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-copy-0",
+      "type": "complexp",
+      "identity": false,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-2, -2), complexp(-1, 8)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(5, 7)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-2, -2) { return complexp(-9999, 2) }\n  if a[1] != complexp(-1, 8) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-2, -2) { return complexp(-9999, 5) }\n  if saved[1] != complexp(-1, 8) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complexp(-9999, 7) }\n  if b[0] != complexp(5, 7) { return complexp(-9999, 8) }\n  if b[1] != complexp(-1, 8) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-2, -2) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(-1, 8) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-2, -2) { return complexp(-9999, 14) }\n  if a[1] != complexp(-1, 8) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-2, 2) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b = c.copy()\n  c[3] = c[3] * complexp(2, 2)\n  if c.count != 4 { return complexp(-9999, 19) }\n  if c[0] != complexp(-2, 2) { return complexp(-9999, 20) }\n  if c[3] != complexp(10, -2) { return complexp(-9999, 21) }\n  b = saved.deepCopy()\n  if b.count != 2 { return complexp(-9999, 22) }\n  if b[0] != complexp(-2, -2) { return complexp(-9999, 23) }\n  if b[1] != complexp(-1, 8) { return complexp(-9999, 24) }\n  c = saved.deepCopy()\n  if c.count != 2 { return complexp(-9999, 25) }\n  if c[0] != complexp(-2, -2) { return complexp(-9999, 26) }\n  if c[1] != complexp(-1, 8) { return complexp(-9999, 27) }\n  b[1] = complexp(8, -4)\n  if b.count != 2 { return complexp(-9999, 28) }\n  if b[0] != complexp(-2, -2) { return complexp(-9999, 29) }\n  if b[1] != complexp(8, -4) { return complexp(-9999, 30) }\n  b[0] = complexp(2, -8)\n  if b.count != 2 { return complexp(-9999, 31) }\n  if b[0] != complexp(2, -8) { return complexp(-9999, 32) }\n  if b[1] != complexp(8, -4) { return complexp(-9999, 33) }\n  let p5: complexp = c.pop()\n  if p5 != complexp(-1, 8) { return complexp(-9999, 34) }\n  sum = sum + p5\n  if c.count != 1 { return complexp(-9999, 35) }\n  if c[0] != complexp(-2, -2) { return complexp(-9999, 36) }\n  b = b.slice(0, 2)\n  if b.count != 2 { return complexp(-9999, 37) }\n  if b[0] != complexp(2, -8) { return complexp(-9999, 38) }\n  if b[1] != complexp(8, -4) { return complexp(-9999, 39) }\n  c[0] = complexp(6, 8)\n  if c.count != 1 { return complexp(-9999, 40) }\n  if c[0] != complexp(6, 8) { return complexp(-9999, 41) }\n  if a.count != 2 { return complexp(-9999, 42) }\n  if a[0] != complexp(-2, -2) { return complexp(-9999, 43) }\n  if a[1] != complexp(-1, 8) { return complexp(-9999, 44) }\n  for item in a { sum = sum + item }\n  if b.count != 2 { return complexp(-9999, 45) }\n  if b[0] != complexp(2, -8) { return complexp(-9999, 46) }\n  if b[1] != complexp(8, -4) { return complexp(-9999, 47) }\n  for item in b { sum = sum + item }\n  if c.count != 1 { return complexp(-9999, 48) }\n  if c[0] != complexp(6, 8) { return complexp(-9999, 49) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 50) }\n  if saved[0] != complexp(-2, -2) { return complexp(-9999, 51) }\n  if saved[1] != complexp(-1, 8) { return complexp(-9999, 52) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        9,
+        16
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "mul",
+        "copy",
+        "copy",
+        "store",
+        "store",
+        "pop",
+        "slice",
+        "store"
+      ],
+      "checks": 52
+    },
+    {
+      "name": "complexp-copy-1",
+      "type": "complexp",
+      "identity": false,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-8, -9), complexp(2, 1)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-1, 4)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-8, -9) { return complexp(-9999, 2) }\n  if a[1] != complexp(2, 1) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-8, -9) { return complexp(-9999, 5) }\n  if saved[1] != complexp(2, 1) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complexp(-9999, 7) }\n  if b[0] != complexp(-1, 4) { return complexp(-9999, 8) }\n  if b[1] != complexp(2, 1) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-8, -9) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(2, 1) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-8, -9) { return complexp(-9999, 14) }\n  if a[1] != complexp(2, 1) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-8, 9) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b = c.copy()\n  let p0: complexp = a.pop()\n  if p0 != complexp(2, 1) { return complexp(-9999, 19) }\n  sum = sum + p0\n  if a.count != 1 { return complexp(-9999, 20) }\n  if a[0] != complexp(-8, -9) { return complexp(-9999, 21) }\n  b.push(complexp(3, 8))\n  if b.count != 5 { return complexp(-9999, 22) }\n  if b[0] != complexp(-8, 9) { return complexp(-9999, 23) }\n  if b[4] != complexp(3, 8) { return complexp(-9999, 24) }\n  c = a.deepCopy()\n  if c.count != 1 { return complexp(-9999, 25) }\n  if c[0] != complexp(-8, -9) { return complexp(-9999, 26) }\n  c = c.slice(1, 0)\n  if c.count != 0 { return complexp(-9999, 27) }\n  c.push(complexp(9, 0))\n  if c.count != 1 { return complexp(-9999, 28) }\n  if c[0] != complexp(9, 0) { return complexp(-9999, 29) }\n  b[2] = b[2] * complexp(-1, 2)\n  if b.count != 5 { return complexp(-9999, 30) }\n  if b[0] != complexp(-8, 9) { return complexp(-9999, 31) }\n  if b[4] != complexp(3, 8) { return complexp(-9999, 32) }\n  let p6: complexp = b.pop()\n  if p6 != complexp(3, 8) { return complexp(-9999, 33) }\n  sum = sum + p6\n  if b.count != 4 { return complexp(-9999, 34) }\n  if b[0] != complexp(-8, 9) { return complexp(-9999, 35) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 36) }\n  a = a.slice(0, 0)\n  if a.count != 0 { return complexp(-9999, 37) }\n  if a.count != 0 { return complexp(-9999, 38) }\n  for item in a { sum = sum + item }\n  if b.count != 4 { return complexp(-9999, 39) }\n  if b[0] != complexp(-8, 9) { return complexp(-9999, 40) }\n  if b[1] != complexp(-8, -9) { return complexp(-9999, 41) }\n  if b[2] != complexp(-4, 3) { return complexp(-9999, 42) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 43) }\n  for item in b { sum = sum + item }\n  if c.count != 1 { return complexp(-9999, 44) }\n  if c[0] != complexp(9, 0) { return complexp(-9999, 45) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 46) }\n  if saved[0] != complexp(-8, -9) { return complexp(-9999, 47) }\n  if saved[1] != complexp(2, 1) { return complexp(-9999, 48) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -10,
+        1
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "pop",
+        "push",
+        "copy",
+        "slice",
+        "push",
+        "mul",
+        "pop",
+        "slice"
+      ],
+      "checks": 48
+    },
+    {
+      "name": "complexp-copy-2",
+      "type": "complexp",
+      "identity": false,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-3, 1), complexp(-3, 6)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-1, -7)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-3, 1) { return complexp(-9999, 2) }\n  if a[1] != complexp(-3, 6) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-3, 1) { return complexp(-9999, 5) }\n  if saved[1] != complexp(-3, 6) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complexp(-9999, 7) }\n  if b[0] != complexp(-1, -7) { return complexp(-9999, 8) }\n  if b[1] != complexp(-3, 6) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-3, 1) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(-3, 6) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-3, 1) { return complexp(-9999, 14) }\n  if a[1] != complexp(-3, 6) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-3, -1) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b = c.copy()\n  b[3] = complexp(-8, 9)\n  if b.count != 4 { return complexp(-9999, 19) }\n  if b[0] != complexp(-3, -1) { return complexp(-9999, 20) }\n  if b[3] != complexp(-8, 9) { return complexp(-9999, 21) }\n  b[1] = complexp(5, 3)\n  if b.count != 4 { return complexp(-9999, 22) }\n  if b[0] != complexp(-3, -1) { return complexp(-9999, 23) }\n  if b[3] != complexp(-8, 9) { return complexp(-9999, 24) }\n  b[2] = complexp(8, -1)\n  if b.count != 4 { return complexp(-9999, 25) }\n  if b[0] != complexp(-3, -1) { return complexp(-9999, 26) }\n  if b[3] != complexp(-8, 9) { return complexp(-9999, 27) }\n  b[1] = b[1] * complexp(-1, 2)\n  if b.count != 4 { return complexp(-9999, 28) }\n  if b[0] != complexp(-3, -1) { return complexp(-9999, 29) }\n  if b[3] != complexp(-8, 9) { return complexp(-9999, 30) }\n  b.push(complexp(2, -4))\n  if b.count != 5 { return complexp(-9999, 31) }\n  if b[0] != complexp(-3, -1) { return complexp(-9999, 32) }\n  if b[4] != complexp(2, -4) { return complexp(-9999, 33) }\n  b[0] = b[0] * complexp(2, 1)\n  if b.count != 5 { return complexp(-9999, 34) }\n  if b[0] != complexp(-5, -5) { return complexp(-9999, 35) }\n  if b[4] != complexp(2, -4) { return complexp(-9999, 36) }\n  b = b\n  if b.count != 5 { return complexp(-9999, 37) }\n  if b[0] != complexp(-5, -5) { return complexp(-9999, 38) }\n  if b[4] != complexp(2, -4) { return complexp(-9999, 39) }\n  c = c.slice(4, 0)\n  if c.count != 0 { return complexp(-9999, 40) }\n  if a.count != 2 { return complexp(-9999, 41) }\n  if a[0] != complexp(-3, 1) { return complexp(-9999, 42) }\n  if a[1] != complexp(-3, 6) { return complexp(-9999, 43) }\n  for item in a { sum = sum + item }\n  if b.count != 5 { return complexp(-9999, 44) }\n  if b[0] != complexp(-5, -5) { return complexp(-9999, 45) }\n  if b[1] != complexp(-11, 7) { return complexp(-9999, 46) }\n  if b[2] != complexp(8, -1) { return complexp(-9999, 47) }\n  if b[3] != complexp(-8, 9) { return complexp(-9999, 48) }\n  if b[4] != complexp(2, -4) { return complexp(-9999, 49) }\n  for item in b { sum = sum + item }\n  if c.count != 0 { return complexp(-9999, 50) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 51) }\n  if saved[0] != complexp(-3, 1) { return complexp(-9999, 52) }\n  if saved[1] != complexp(-3, 6) { return complexp(-9999, 53) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -26,
+        20
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "store",
+        "store",
+        "store",
+        "mul",
+        "push",
+        "mul",
+        "alias",
+        "slice"
+      ],
+      "checks": 53
+    },
+    {
+      "name": "complexp-copy-3",
+      "type": "complexp",
+      "identity": false,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-1, -6), complexp(-7, -3)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-3, -8)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-1, -6) { return complexp(-9999, 2) }\n  if a[1] != complexp(-7, -3) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-1, -6) { return complexp(-9999, 5) }\n  if saved[1] != complexp(-7, -3) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complexp(-9999, 7) }\n  if b[0] != complexp(-3, -8) { return complexp(-9999, 8) }\n  if b[1] != complexp(-7, -3) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-1, -6) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(-7, -3) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-1, -6) { return complexp(-9999, 14) }\n  if a[1] != complexp(-7, -3) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-1, 6) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b = c.copy()\n  b = a.deepCopy()\n  if b.count != 2 { return complexp(-9999, 19) }\n  if b[0] != complexp(-1, -6) { return complexp(-9999, 20) }\n  if b[1] != complexp(-7, -3) { return complexp(-9999, 21) }\n  c[0] = complexp(-6, -2)\n  if c.count != 4 { return complexp(-9999, 22) }\n  if c[0] != complexp(-6, -2) { return complexp(-9999, 23) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 24) }\n  b[1] = b[1] * complexp(-2, 2)\n  if b.count != 2 { return complexp(-9999, 25) }\n  if b[0] != complexp(-1, -6) { return complexp(-9999, 26) }\n  if b[1] != complexp(20, -8) { return complexp(-9999, 27) }\n  c[2] = complexp(1, 8)\n  if c.count != 4 { return complexp(-9999, 28) }\n  if c[0] != complexp(-6, -2) { return complexp(-9999, 29) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 30) }\n  b.push(complexp(7, -8))\n  if b.count != 3 { return complexp(-9999, 31) }\n  if b[0] != complexp(-1, -6) { return complexp(-9999, 32) }\n  if b[2] != complexp(7, -8) { return complexp(-9999, 33) }\n  a[1] = complexp(-9, -5)\n  if a.count != 2 { return complexp(-9999, 34) }\n  if a[0] != complexp(-1, -6) { return complexp(-9999, 35) }\n  if a[1] != complexp(-9, -5) { return complexp(-9999, 36) }\n  b.push(complexp(9, -7))\n  if b.count != 4 { return complexp(-9999, 37) }\n  if b[0] != complexp(-1, -6) { return complexp(-9999, 38) }\n  if b[3] != complexp(9, -7) { return complexp(-9999, 39) }\n  a = a.slice(0, 0)\n  if a.count != 0 { return complexp(-9999, 40) }\n  if a.count != 0 { return complexp(-9999, 41) }\n  for item in a { sum = sum + item }\n  if b.count != 4 { return complexp(-9999, 42) }\n  if b[0] != complexp(-1, -6) { return complexp(-9999, 43) }\n  if b[1] != complexp(20, -8) { return complexp(-9999, 44) }\n  if b[2] != complexp(7, -8) { return complexp(-9999, 45) }\n  if b[3] != complexp(9, -7) { return complexp(-9999, 46) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complexp(-9999, 47) }\n  if c[0] != complexp(-6, -2) { return complexp(-9999, 48) }\n  if c[1] != complexp(-1, -6) { return complexp(-9999, 49) }\n  if c[2] != complexp(1, 8) { return complexp(-9999, 50) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 51) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 52) }\n  if saved[0] != complexp(-1, -6) { return complexp(-9999, 53) }\n  if saved[1] != complexp(-7, -3) { return complexp(-9999, 54) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        23,
+        -41
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "copy",
+        "store",
+        "mul",
+        "store",
+        "push",
+        "store",
+        "push",
+        "slice"
+      ],
+      "checks": 54
+    },
+    {
+      "name": "complexp-copy-4",
+      "type": "complexp",
+      "identity": false,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-8, -1), complexp(9, 9)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-3, 7)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-8, -1) { return complexp(-9999, 2) }\n  if a[1] != complexp(9, 9) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-8, -1) { return complexp(-9999, 5) }\n  if saved[1] != complexp(9, 9) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complexp(-9999, 7) }\n  if b[0] != complexp(-3, 7) { return complexp(-9999, 8) }\n  if b[1] != complexp(9, 9) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-8, -1) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(9, 9) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-8, -1) { return complexp(-9999, 14) }\n  if a[1] != complexp(9, 9) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-8, 1) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b = c.copy()\n  b[1] = complexp(-7, 0)\n  if b.count != 4 { return complexp(-9999, 19) }\n  if b[0] != complexp(-8, 1) { return complexp(-9999, 20) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 21) }\n  a[0] = a[0] * complexp(-1, 2)\n  if a.count != 2 { return complexp(-9999, 22) }\n  if a[0] != complexp(10, -15) { return complexp(-9999, 23) }\n  if a[1] != complexp(9, 9) { return complexp(-9999, 24) }\n  c = c.slice(3, 1)\n  if c.count != 1 { return complexp(-9999, 25) }\n  if c[0] != complexp(2, -3) { return complexp(-9999, 26) }\n  c = b\n  if c.count != 4 { return complexp(-9999, 27) }\n  if c[0] != complexp(-8, 1) { return complexp(-9999, 28) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 29) }\n  c[0] = c[0] * complexp(-1, -1)\n  if c.count != 4 { return complexp(-9999, 30) }\n  if c[0] != complexp(9, 7) { return complexp(-9999, 31) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 32) }\n  let p5: complexp = b.pop()\n  if p5 != complexp(2, -3) { return complexp(-9999, 33) }\n  sum = sum + p5\n  if b.count != 3 { return complexp(-9999, 34) }\n  if b[0] != complexp(-8, 1) { return complexp(-9999, 35) }\n  if b[2] != complexp(9, 9) { return complexp(-9999, 36) }\n  c = saved\n  if c.count != 2 { return complexp(-9999, 37) }\n  if c[0] != complexp(-8, -1) { return complexp(-9999, 38) }\n  if c[1] != complexp(9, 9) { return complexp(-9999, 39) }\n  a.push(complexp(3, 5))\n  if a.count != 3 { return complexp(-9999, 40) }\n  if a[0] != complexp(10, -15) { return complexp(-9999, 41) }\n  if a[2] != complexp(3, 5) { return complexp(-9999, 42) }\n  if a.count != 3 { return complexp(-9999, 43) }\n  if a[0] != complexp(10, -15) { return complexp(-9999, 44) }\n  if a[1] != complexp(9, 9) { return complexp(-9999, 45) }\n  if a[2] != complexp(3, 5) { return complexp(-9999, 46) }\n  for item in a { sum = sum + item }\n  if b.count != 3 { return complexp(-9999, 47) }\n  if b[0] != complexp(-8, 1) { return complexp(-9999, 48) }\n  if b[1] != complexp(-7, 0) { return complexp(-9999, 49) }\n  if b[2] != complexp(9, 9) { return complexp(-9999, 50) }\n  for item in b { sum = sum + item }\n  if c.count != 2 { return complexp(-9999, 51) }\n  if c[0] != complexp(-8, -1) { return complexp(-9999, 52) }\n  if c[1] != complexp(9, 9) { return complexp(-9999, 53) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 54) }\n  if saved[0] != complexp(-8, -1) { return complexp(-9999, 55) }\n  if saved[1] != complexp(9, 9) { return complexp(-9999, 56) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        20,
+        22
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "store",
+        "mul",
+        "slice",
+        "alias",
+        "mul",
+        "pop",
+        "alias",
+        "push"
+      ],
+      "checks": 56
+    },
+    {
+      "name": "complexp-copy-5",
+      "type": "complexp",
+      "identity": false,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-1, -5), complexp(1, 4)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-3, -2)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-1, -5) { return complexp(-9999, 2) }\n  if a[1] != complexp(1, 4) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-1, -5) { return complexp(-9999, 5) }\n  if saved[1] != complexp(1, 4) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 2 { return complexp(-9999, 7) }\n  if b[0] != complexp(-3, -2) { return complexp(-9999, 8) }\n  if b[1] != complexp(1, 4) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-1, -5) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(1, 4) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-1, -5) { return complexp(-9999, 14) }\n  if a[1] != complexp(1, 4) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-1, 5) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b = c.copy()\n  c = c.slice(0, 1)\n  if c.count != 1 { return complexp(-9999, 19) }\n  if c[0] != complexp(-1, 5) { return complexp(-9999, 20) }\n  c = a\n  if c.count != 2 { return complexp(-9999, 21) }\n  if c[0] != complexp(-1, -5) { return complexp(-9999, 22) }\n  if c[1] != complexp(1, 4) { return complexp(-9999, 23) }\n  b = b.deepCopy()\n  if b.count != 4 { return complexp(-9999, 24) }\n  if b[0] != complexp(-1, 5) { return complexp(-9999, 25) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 26) }\n  c[1] = c[1] * complexp(1, 2)\n  if c.count != 2 { return complexp(-9999, 27) }\n  if c[0] != complexp(-1, -5) { return complexp(-9999, 28) }\n  if c[1] != complexp(-7, 6) { return complexp(-9999, 29) }\n  c[0] = complexp(-5, 9)\n  if c.count != 2 { return complexp(-9999, 30) }\n  if c[0] != complexp(-5, 9) { return complexp(-9999, 31) }\n  if c[1] != complexp(-7, 6) { return complexp(-9999, 32) }\n  b = c\n  if b.count != 2 { return complexp(-9999, 33) }\n  if b[0] != complexp(-5, 9) { return complexp(-9999, 34) }\n  if b[1] != complexp(-7, 6) { return complexp(-9999, 35) }\n  c = c.slice(2, 0)\n  if c.count != 0 { return complexp(-9999, 36) }\n  c.push(complexp(9, 9))\n  if c.count != 1 { return complexp(-9999, 37) }\n  if c[0] != complexp(9, 9) { return complexp(-9999, 38) }\n  if a.count != 2 { return complexp(-9999, 39) }\n  if a[0] != complexp(-1, -5) { return complexp(-9999, 40) }\n  if a[1] != complexp(1, 4) { return complexp(-9999, 41) }\n  for item in a { sum = sum + item }\n  if b.count != 2 { return complexp(-9999, 42) }\n  if b[0] != complexp(-5, 9) { return complexp(-9999, 43) }\n  if b[1] != complexp(-7, 6) { return complexp(-9999, 44) }\n  for item in b { sum = sum + item }\n  if c.count != 1 { return complexp(-9999, 45) }\n  if c[0] != complexp(9, 9) { return complexp(-9999, 46) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 47) }\n  if saved[0] != complexp(-1, -5) { return complexp(-9999, 48) }\n  if saved[1] != complexp(1, 4) { return complexp(-9999, 49) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -3,
+        22
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "copy",
+        "slice",
+        "alias",
+        "copy",
+        "mul",
+        "store",
+        "alias",
+        "slice",
+        "push"
+      ],
+      "checks": 49
+    },
+    {
+      "name": "complexp-copy-load-oob",
+      "type": "complexp",
+      "identity": false,
+      "source": "var a: [complexp] = [complexp(1, 2)]\nreturn a[1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-copy-empty-pop",
+      "type": "complexp",
+      "identity": false,
+      "source": "var a: [complexp] = []\nreturn a.pop()\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-copy-bad-pop-many",
+      "type": "complexp",
+      "identity": false,
+      "source": "var a: [complexp] = [complexp(3, -2)]\nlet b: [complexp] = a.pop(2)\nreturn b[0]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-copy-negative-index",
+      "type": "complexp",
+      "identity": false,
+      "source": "var a: [complexp] = [complexp(1, 2)]\nreturn a[-1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-identity-0",
+      "type": "complexp",
+      "identity": true,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(1, -7), complexp(7, 1)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(2, -1)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(2, -1) { return complexp(-9999, 2) }\n  if a[1] != complexp(7, 1) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(1, -7) { return complexp(-9999, 5) }\n  if saved[1] != complexp(7, 1) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complexp(-9999, 7) }\n  if b[0] != complexp(2, -1) { return complexp(-9999, 8) }\n  if b[3] != complexp(7, 1) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(2, -1) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(7, 1) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(2, -1) { return complexp(-9999, 14) }\n  if a[1] != complexp(7, 1) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(2, 1) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b ~= c\n  c.push(complexp(-1, 5))\n  if c.count != 5 { return complexp(-9999, 19) }\n  if c[0] != complexp(2, 1) { return complexp(-9999, 20) }\n  if c[4] != complexp(-1, 5) { return complexp(-9999, 21) }\n  b = a\n  if b.count != 2 { return complexp(-9999, 22) }\n  if b[0] != complexp(2, -1) { return complexp(-9999, 23) }\n  if b[1] != complexp(7, 1) { return complexp(-9999, 24) }\n  a[1] = a[1] * complexp(-1, -1)\n  if a.count != 2 { return complexp(-9999, 25) }\n  if a[0] != complexp(2, -1) { return complexp(-9999, 26) }\n  if a[1] != complexp(-6, -8) { return complexp(-9999, 27) }\n  let p3: complexp = a.pop()\n  if p3 != complexp(-6, -8) { return complexp(-9999, 28) }\n  sum = sum + p3\n  if a.count != 1 { return complexp(-9999, 29) }\n  if a[0] != complexp(2, -1) { return complexp(-9999, 30) }\n  c = c.deepCopy()\n  if c.count != 5 { return complexp(-9999, 31) }\n  if c[0] != complexp(2, 1) { return complexp(-9999, 32) }\n  if c[4] != complexp(-1, 5) { return complexp(-9999, 33) }\n  c.push(complexp(-4, 6))\n  if c.count != 6 { return complexp(-9999, 34) }\n  if c[0] != complexp(2, 1) { return complexp(-9999, 35) }\n  if c[5] != complexp(-4, 6) { return complexp(-9999, 36) }\n  b[0] = b[0] * complexp(-2, -2)\n  if b.count != 1 { return complexp(-9999, 37) }\n  if b[0] != complexp(-6, -2) { return complexp(-9999, 38) }\n  a[0] = complexp(-4, -6)\n  if a.count != 1 { return complexp(-9999, 39) }\n  if a[0] != complexp(-4, -6) { return complexp(-9999, 40) }\n  if a.count != 1 { return complexp(-9999, 41) }\n  if a[0] != complexp(-4, -6) { return complexp(-9999, 42) }\n  for item in a { sum = sum + item }\n  if b.count != 1 { return complexp(-9999, 43) }\n  if b[0] != complexp(-4, -6) { return complexp(-9999, 44) }\n  for item in b { sum = sum + item }\n  if c.count != 6 { return complexp(-9999, 45) }\n  if c[0] != complexp(2, 1) { return complexp(-9999, 46) }\n  if c[1] != complexp(2, -1) { return complexp(-9999, 47) }\n  if c[2] != complexp(7, 1) { return complexp(-9999, 48) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 49) }\n  if c[4] != complexp(-1, 5) { return complexp(-9999, 50) }\n  if c[5] != complexp(-4, 6) { return complexp(-9999, 51) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 52) }\n  if saved[0] != complexp(1, -7) { return complexp(-9999, 53) }\n  if saved[1] != complexp(7, 1) { return complexp(-9999, 54) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        2,
+        -17
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "push",
+        "alias",
+        "mul",
+        "pop",
+        "copy",
+        "push",
+        "mul",
+        "store"
+      ],
+      "checks": 54
+    },
+    {
+      "name": "complexp-identity-1",
+      "type": "complexp",
+      "identity": true,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-3, -6), complexp(-5, 7)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-8, 0)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-8, 0) { return complexp(-9999, 2) }\n  if a[1] != complexp(-5, 7) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-3, -6) { return complexp(-9999, 5) }\n  if saved[1] != complexp(-5, 7) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complexp(-9999, 7) }\n  if b[0] != complexp(-8, 0) { return complexp(-9999, 8) }\n  if b[3] != complexp(-5, 7) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-8, 0) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(-5, 7) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-8, 0) { return complexp(-9999, 14) }\n  if a[1] != complexp(-5, 7) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-8, 0) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b ~= c\n  let p0: complexp = c.pop()\n  if p0 != complexp(2, -3) { return complexp(-9999, 19) }\n  sum = sum + p0\n  if c.count != 3 { return complexp(-9999, 20) }\n  if c[0] != complexp(-8, 0) { return complexp(-9999, 21) }\n  if c[2] != complexp(-5, 7) { return complexp(-9999, 22) }\n  b.push(complexp(-4, -5))\n  if b.count != 5 { return complexp(-9999, 23) }\n  if b[0] != complexp(-8, 0) { return complexp(-9999, 24) }\n  if b[4] != complexp(-4, -5) { return complexp(-9999, 25) }\n  c = c.slice(0, 2)\n  if c.count != 2 { return complexp(-9999, 26) }\n  if c[0] != complexp(-8, 0) { return complexp(-9999, 27) }\n  if c[1] != complexp(-8, 0) { return complexp(-9999, 28) }\n  let p3: complexp = a.pop()\n  if p3 != complexp(-5, 7) { return complexp(-9999, 29) }\n  sum = sum + p3\n  if a.count != 1 { return complexp(-9999, 30) }\n  if a[0] != complexp(-8, 0) { return complexp(-9999, 31) }\n  b[2] = complexp(9, 3)\n  if b.count != 5 { return complexp(-9999, 32) }\n  if b[0] != complexp(-8, 0) { return complexp(-9999, 33) }\n  if b[4] != complexp(-4, -5) { return complexp(-9999, 34) }\n  let p5: complexp = b.pop()\n  if p5 != complexp(-4, -5) { return complexp(-9999, 35) }\n  sum = sum + p5\n  if b.count != 4 { return complexp(-9999, 36) }\n  if b[0] != complexp(-8, 0) { return complexp(-9999, 37) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 38) }\n  b[3] = complexp(6, -2)\n  if b.count != 4 { return complexp(-9999, 39) }\n  if b[0] != complexp(-8, 0) { return complexp(-9999, 40) }\n  if b[3] != complexp(6, -2) { return complexp(-9999, 41) }\n  a[0] = a[0] * complexp(0, -1)\n  if a.count != 1 { return complexp(-9999, 42) }\n  if a[0] != complexp(0, 8) { return complexp(-9999, 43) }\n  if a.count != 1 { return complexp(-9999, 44) }\n  if a[0] != complexp(0, 8) { return complexp(-9999, 45) }\n  for item in a { sum = sum + item }\n  if b.count != 4 { return complexp(-9999, 46) }\n  if b[0] != complexp(-8, 0) { return complexp(-9999, 47) }\n  if b[1] != complexp(-8, 0) { return complexp(-9999, 48) }\n  if b[2] != complexp(9, 3) { return complexp(-9999, 49) }\n  if b[3] != complexp(6, -2) { return complexp(-9999, 50) }\n  for item in b { sum = sum + item }\n  if c.count != 2 { return complexp(-9999, 51) }\n  if c[0] != complexp(-8, 0) { return complexp(-9999, 52) }\n  if c[1] != complexp(-8, 0) { return complexp(-9999, 53) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 54) }\n  if saved[0] != complexp(-3, -6) { return complexp(-9999, 55) }\n  if saved[1] != complexp(-5, 7) { return complexp(-9999, 56) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -32,
+        9
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "pop",
+        "push",
+        "slice",
+        "pop",
+        "store",
+        "pop",
+        "store",
+        "mul"
+      ],
+      "checks": 56
+    },
+    {
+      "name": "complexp-identity-2",
+      "type": "complexp",
+      "identity": true,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-7, 2), complexp(2, -6)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(8, 6)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(8, 6) { return complexp(-9999, 2) }\n  if a[1] != complexp(2, -6) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-7, 2) { return complexp(-9999, 5) }\n  if saved[1] != complexp(2, -6) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complexp(-9999, 7) }\n  if b[0] != complexp(8, 6) { return complexp(-9999, 8) }\n  if b[3] != complexp(2, -6) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(8, 6) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(2, -6) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(8, 6) { return complexp(-9999, 14) }\n  if a[1] != complexp(2, -6) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(8, -6) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b ~= c\n  c = c.slice(1, 1)\n  if c.count != 1 { return complexp(-9999, 19) }\n  if c[0] != complexp(8, 6) { return complexp(-9999, 20) }\n  let p1: complexp = b.pop()\n  if p1 != complexp(2, -3) { return complexp(-9999, 21) }\n  sum = sum + p1\n  if b.count != 3 { return complexp(-9999, 22) }\n  if b[0] != complexp(8, -6) { return complexp(-9999, 23) }\n  if b[2] != complexp(2, -6) { return complexp(-9999, 24) }\n  c[0] = complexp(2, -1)\n  if c.count != 1 { return complexp(-9999, 25) }\n  if c[0] != complexp(2, -1) { return complexp(-9999, 26) }\n  a = a.slice(1, 1)\n  if a.count != 1 { return complexp(-9999, 27) }\n  if a[0] != complexp(2, -6) { return complexp(-9999, 28) }\n  a = a.slice(0, 1)\n  if a.count != 1 { return complexp(-9999, 29) }\n  if a[0] != complexp(2, -6) { return complexp(-9999, 30) }\n  c[0] = complexp(3, 8)\n  if c.count != 1 { return complexp(-9999, 31) }\n  if c[0] != complexp(3, 8) { return complexp(-9999, 32) }\n  b = b.slice(2, 0)\n  if b.count != 0 { return complexp(-9999, 33) }\n  b.push(complexp(-1, 4))\n  if b.count != 1 { return complexp(-9999, 34) }\n  if b[0] != complexp(-1, 4) { return complexp(-9999, 35) }\n  if a.count != 1 { return complexp(-9999, 36) }\n  if a[0] != complexp(2, -6) { return complexp(-9999, 37) }\n  for item in a { sum = sum + item }\n  if b.count != 1 { return complexp(-9999, 38) }\n  if b[0] != complexp(-1, 4) { return complexp(-9999, 39) }\n  for item in b { sum = sum + item }\n  if c.count != 1 { return complexp(-9999, 40) }\n  if c[0] != complexp(3, 8) { return complexp(-9999, 41) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 42) }\n  if saved[0] != complexp(-7, 2) { return complexp(-9999, 43) }\n  if saved[1] != complexp(2, -6) { return complexp(-9999, 44) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        1,
+        -1
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "slice",
+        "pop",
+        "store",
+        "slice",
+        "slice",
+        "store",
+        "slice",
+        "push"
+      ],
+      "checks": 44
+    },
+    {
+      "name": "complexp-identity-3",
+      "type": "complexp",
+      "identity": true,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-2, 9), complexp(-9, 9)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(9, -7)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(9, -7) { return complexp(-9999, 2) }\n  if a[1] != complexp(-9, 9) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-2, 9) { return complexp(-9999, 5) }\n  if saved[1] != complexp(-9, 9) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complexp(-9999, 7) }\n  if b[0] != complexp(9, -7) { return complexp(-9999, 8) }\n  if b[3] != complexp(-9, 9) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(9, -7) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(-9, 9) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(9, -7) { return complexp(-9999, 14) }\n  if a[1] != complexp(-9, 9) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(9, 7) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b ~= c\n  c.push(complexp(6, 7))\n  if c.count != 5 { return complexp(-9999, 19) }\n  if c[0] != complexp(9, 7) { return complexp(-9999, 20) }\n  if c[4] != complexp(6, 7) { return complexp(-9999, 21) }\n  b[0] = b[0] * complexp(2, -1)\n  if b.count != 4 { return complexp(-9999, 22) }\n  if b[0] != complexp(25, 5) { return complexp(-9999, 23) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 24) }\n  a = a\n  if a.count != 2 { return complexp(-9999, 25) }\n  if a[0] != complexp(9, -7) { return complexp(-9999, 26) }\n  if a[1] != complexp(-9, 9) { return complexp(-9999, 27) }\n  let p3: complexp = c.pop()\n  if p3 != complexp(6, 7) { return complexp(-9999, 28) }\n  sum = sum + p3\n  if c.count != 4 { return complexp(-9999, 29) }\n  if c[0] != complexp(9, 7) { return complexp(-9999, 30) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 31) }\n  a.push(complexp(-3, 2))\n  if a.count != 3 { return complexp(-9999, 32) }\n  if a[0] != complexp(9, -7) { return complexp(-9999, 33) }\n  if a[2] != complexp(-3, 2) { return complexp(-9999, 34) }\n  a = saved.deepCopy()\n  if a.count != 2 { return complexp(-9999, 35) }\n  if a[0] != complexp(-2, 9) { return complexp(-9999, 36) }\n  if a[1] != complexp(-9, 9) { return complexp(-9999, 37) }\n  a[0] = complexp(6, -8)\n  if a.count != 2 { return complexp(-9999, 38) }\n  if a[0] != complexp(6, -8) { return complexp(-9999, 39) }\n  if a[1] != complexp(-9, 9) { return complexp(-9999, 40) }\n  c = saved\n  if c.count != 2 { return complexp(-9999, 41) }\n  if c[0] != complexp(-2, 9) { return complexp(-9999, 42) }\n  if c[1] != complexp(-9, 9) { return complexp(-9999, 43) }\n  if a.count != 2 { return complexp(-9999, 44) }\n  if a[0] != complexp(6, -8) { return complexp(-9999, 45) }\n  if a[1] != complexp(-9, 9) { return complexp(-9999, 46) }\n  for item in a { sum = sum + item }\n  if b.count != 4 { return complexp(-9999, 47) }\n  if b[0] != complexp(25, 5) { return complexp(-9999, 48) }\n  if b[1] != complexp(9, -7) { return complexp(-9999, 49) }\n  if b[2] != complexp(-9, 9) { return complexp(-9999, 50) }\n  if b[3] != complexp(2, -3) { return complexp(-9999, 51) }\n  for item in b { sum = sum + item }\n  if c.count != 2 { return complexp(-9999, 52) }\n  if c[0] != complexp(-2, 9) { return complexp(-9999, 53) }\n  if c[1] != complexp(-9, 9) { return complexp(-9999, 54) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 55) }\n  if saved[0] != complexp(-2, 9) { return complexp(-9999, 56) }\n  if saved[1] != complexp(-9, 9) { return complexp(-9999, 57) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        8,
+        48
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "push",
+        "mul",
+        "alias",
+        "pop",
+        "push",
+        "copy",
+        "store",
+        "alias"
+      ],
+      "checks": 57
+    },
+    {
+      "name": "complexp-identity-4",
+      "type": "complexp",
+      "identity": true,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(2, 6), complexp(4, 6)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-1, -6)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-1, -6) { return complexp(-9999, 2) }\n  if a[1] != complexp(4, 6) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(2, 6) { return complexp(-9999, 5) }\n  if saved[1] != complexp(4, 6) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complexp(-9999, 7) }\n  if b[0] != complexp(-1, -6) { return complexp(-9999, 8) }\n  if b[3] != complexp(4, 6) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-1, -6) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(4, 6) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-1, -6) { return complexp(-9999, 14) }\n  if a[1] != complexp(4, 6) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-1, 6) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b ~= c\n  a = a.slice(2, 0)\n  if a.count != 0 { return complexp(-9999, 19) }\n  a.push(complexp(1, -5))\n  if a.count != 1 { return complexp(-9999, 20) }\n  if a[0] != complexp(1, -5) { return complexp(-9999, 21) }\n  a = a.slice(1, 0)\n  if a.count != 0 { return complexp(-9999, 22) }\n  b = saved.deepCopy()\n  if b.count != 2 { return complexp(-9999, 23) }\n  if b[0] != complexp(2, 6) { return complexp(-9999, 24) }\n  if b[1] != complexp(4, 6) { return complexp(-9999, 25) }\n  c[1] = complexp(3, 4)\n  if c.count != 4 { return complexp(-9999, 26) }\n  if c[0] != complexp(-1, 6) { return complexp(-9999, 27) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 28) }\n  b.push(complexp(-4, 3))\n  if b.count != 3 { return complexp(-9999, 29) }\n  if b[0] != complexp(2, 6) { return complexp(-9999, 30) }\n  if b[2] != complexp(-4, 3) { return complexp(-9999, 31) }\n  a.push(complexp(-8, 7))\n  if a.count != 1 { return complexp(-9999, 32) }\n  if a[0] != complexp(-8, 7) { return complexp(-9999, 33) }\n  a.push(complexp(-7, 1))\n  if a.count != 2 { return complexp(-9999, 34) }\n  if a[0] != complexp(-8, 7) { return complexp(-9999, 35) }\n  if a[1] != complexp(-7, 1) { return complexp(-9999, 36) }\n  if a.count != 2 { return complexp(-9999, 37) }\n  if a[0] != complexp(-8, 7) { return complexp(-9999, 38) }\n  if a[1] != complexp(-7, 1) { return complexp(-9999, 39) }\n  for item in a { sum = sum + item }\n  if b.count != 3 { return complexp(-9999, 40) }\n  if b[0] != complexp(2, 6) { return complexp(-9999, 41) }\n  if b[1] != complexp(4, 6) { return complexp(-9999, 42) }\n  if b[2] != complexp(-4, 3) { return complexp(-9999, 43) }\n  for item in b { sum = sum + item }\n  if c.count != 4 { return complexp(-9999, 44) }\n  if c[0] != complexp(-1, 6) { return complexp(-9999, 45) }\n  if c[1] != complexp(3, 4) { return complexp(-9999, 46) }\n  if c[2] != complexp(4, 6) { return complexp(-9999, 47) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 48) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 49) }\n  if saved[0] != complexp(2, 6) { return complexp(-9999, 50) }\n  if saved[1] != complexp(4, 6) { return complexp(-9999, 51) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        1,
+        48
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "slice",
+        "push",
+        "slice",
+        "copy",
+        "store",
+        "push",
+        "push",
+        "push"
+      ],
+      "checks": 51
+    },
+    {
+      "name": "complexp-identity-5",
+      "type": "complexp",
+      "identity": true,
+      "source": "func twist(items: [complexp]) -> [complexp] {\n  var out: [complexp] = items\n  out[0] = out[0].conjugate()\n  out.push(complexp(2, -3))\n  return out\n}\nfunc main() -> complexp {\n  var a: [complexp] = [complexp(-3, 5), complexp(-1, -6)]\n  var b: [complexp] = a\n  let saved: [complexp] = a\n  var c: [complexp] := a\n  var sum: complexp = 0\n  b[0] = complexp(-9, -9)\n  if a.count != 2 { return complexp(-9999, 1) }\n  if a[0] != complexp(-9, -9) { return complexp(-9999, 2) }\n  if a[1] != complexp(-1, -6) { return complexp(-9999, 3) }\n  if saved.count != 2 { return complexp(-9999, 4) }\n  if saved[0] != complexp(-3, 5) { return complexp(-9999, 5) }\n  if saved[1] != complexp(-1, -6) { return complexp(-9999, 6) }\n  a.push(a)\n  if b.count != 4 { return complexp(-9999, 7) }\n  if b[0] != complexp(-9, -9) { return complexp(-9999, 8) }\n  if b[3] != complexp(-1, -6) { return complexp(-9999, 9) }\n  let suffix: [complexp] = a.pop(2)\n  if suffix.count != 2 { return complexp(-9999, 10) }\n  if suffix[0] != complexp(-9, -9) { return complexp(-9999, 11) }\n  if suffix[1] != complexp(-1, -6) { return complexp(-9999, 12) }\n  if a.count != 2 { return complexp(-9999, 13) }\n  if a[0] != complexp(-9, -9) { return complexp(-9999, 14) }\n  if a[1] != complexp(-1, -6) { return complexp(-9999, 15) }\n  c = a.slice(0, 1) + suffix\n  c = twist(c)\n  if c.count != 4 { return complexp(-9999, 16) }\n  if c[0] != complexp(-9, 9) { return complexp(-9999, 17) }\n  if c[3] != complexp(2, -3) { return complexp(-9999, 18) }\n  b ~= c\n  c = c.slice(4, 0)\n  if c.count != 0 { return complexp(-9999, 19) }\n  a[1] = a[1] * complexp(0, -2)\n  if a.count != 2 { return complexp(-9999, 20) }\n  if a[0] != complexp(-9, -9) { return complexp(-9999, 21) }\n  if a[1] != complexp(-12, 2) { return complexp(-9999, 22) }\n  b = saved\n  if b.count != 2 { return complexp(-9999, 23) }\n  if b[0] != complexp(-3, 5) { return complexp(-9999, 24) }\n  if b[1] != complexp(-1, -6) { return complexp(-9999, 25) }\n  a.push(complexp(5, 5))\n  if a.count != 3 { return complexp(-9999, 26) }\n  if a[0] != complexp(-9, -9) { return complexp(-9999, 27) }\n  if a[2] != complexp(5, 5) { return complexp(-9999, 28) }\n  a = a.slice(2, 0)\n  if a.count != 0 { return complexp(-9999, 29) }\n  b.push(complexp(4, -4))\n  if b.count != 3 { return complexp(-9999, 30) }\n  if b[0] != complexp(-3, 5) { return complexp(-9999, 31) }\n  if b[2] != complexp(4, -4) { return complexp(-9999, 32) }\n  c.push(complexp(1, 7))\n  if c.count != 1 { return complexp(-9999, 33) }\n  if c[0] != complexp(1, 7) { return complexp(-9999, 34) }\n  c = b\n  if c.count != 3 { return complexp(-9999, 35) }\n  if c[0] != complexp(-3, 5) { return complexp(-9999, 36) }\n  if c[2] != complexp(4, -4) { return complexp(-9999, 37) }\n  if a.count != 0 { return complexp(-9999, 38) }\n  for item in a { sum = sum + item }\n  if b.count != 3 { return complexp(-9999, 39) }\n  if b[0] != complexp(-3, 5) { return complexp(-9999, 40) }\n  if b[1] != complexp(-1, -6) { return complexp(-9999, 41) }\n  if b[2] != complexp(4, -4) { return complexp(-9999, 42) }\n  for item in b { sum = sum + item }\n  if c.count != 3 { return complexp(-9999, 43) }\n  if c[0] != complexp(-3, 5) { return complexp(-9999, 44) }\n  if c[1] != complexp(-1, -6) { return complexp(-9999, 45) }\n  if c[2] != complexp(4, -4) { return complexp(-9999, 46) }\n  for item in c { sum = sum + item }\n  if saved.count != 2 { return complexp(-9999, 47) }\n  if saved[0] != complexp(-3, 5) { return complexp(-9999, 48) }\n  if saved[1] != complexp(-1, -6) { return complexp(-9999, 49) }\n  for item in saved { sum = sum + item }\n  return sum\n}\n",
+      "expected": [
+        -4,
+        -11
+      ],
+      "trap": null,
+      "actions": [
+        "store",
+        "self_append",
+        "pop_many",
+        "concat_slice",
+        "function_boundary",
+        "snapshot",
+        "slice",
+        "mul",
+        "alias",
+        "push",
+        "slice",
+        "push",
+        "push",
+        "alias"
+      ],
+      "checks": 49
+    },
+    {
+      "name": "complexp-identity-load-oob",
+      "type": "complexp",
+      "identity": true,
+      "source": "var a: [complexp] = [complexp(1, 2)]\nreturn a[1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-identity-empty-pop",
+      "type": "complexp",
+      "identity": true,
+      "source": "var a: [complexp] = []\nreturn a.pop()\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-identity-bad-pop-many",
+      "type": "complexp",
+      "identity": true,
+      "source": "var a: [complexp] = [complexp(3, -2)]\nlet b: [complexp] = a.pop(2)\nreturn b[0]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    },
+    {
+      "name": "complexp-identity-negative-index",
+      "type": "complexp",
+      "identity": true,
+      "source": "var a: [complexp] = [complexp(1, 2)]\nreturn a[-1]\n",
+      "expected": null,
+      "trap": "IndexOutOfBounds",
+      "actions": [],
+      "checks": 0
+    }
+  ]
+}
