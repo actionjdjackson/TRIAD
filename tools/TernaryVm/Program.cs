@@ -60,12 +60,13 @@ public static class TernaryVmCli
     {
         if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
-        bool identities = false;
+        bool identities = false, m1 = false;
         long budget = 100_000;
         bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, reuseReferences = false, compact = false, compactStaging = false, compactText = false, compactBuffer = false, budgetSet = false, monitorEntry = false, typedEntry = false, expandedV5 = false, expandedV6 = false, expandedStaticReclamation = false;
         for (int i = 4; i < arguments.Length; i++)
         {
-            if (arguments[i] == "--expanded-v5" && !expandedV5 && !expandedV6) expandedV5 = true;
+            if (arguments[i] == "--m1" && !m1) m1 = true;
+            else if (arguments[i] == "--expanded-v5" && !expandedV5 && !expandedV6) expandedV5 = true;
             else if (arguments[i] == "--expanded-v6" && !expandedV6 && !expandedV5) expandedV6 = true;
             else if (arguments[i] == "--string-array-identities" && !identities) identities = true;
             else if (arguments[i] == "--expanded-static-reclamation" && !expandedStaticReclamation) expandedStaticReclamation = true;
@@ -88,6 +89,8 @@ public static class TernaryVmCli
                 budget >= 1 && budget <= TernaryVmBackend.MaximumTirBudget) budgetSet = true;
             else return InvalidCommand();
         }
+        if (m1 && arguments.Length != (budgetSet ? 7 : 5))
+            throw new ArgumentException("--m1 accepts only an optional TIR budget.");
         string input = Path.GetFullPath(arguments[1]), output = Path.GetFullPath(arguments[3]);
         if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Input and output must differ.");
@@ -105,6 +108,13 @@ public static class TernaryVmCli
             if (compilation.Target is not null)
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
+        }
+        if (m1)
+        {
+            string image = M1ScalarBackend.Compile(program, budget);
+            File.WriteAllText(output, image);
+            Console.Error.WriteLine($"Compiled M1 scalar image to {output}.");
+            return 0;
         }
         var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation,
             enableAdaptivePush: identities, enableStringServices: identities,
@@ -324,6 +334,7 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3|4|5|6]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> --m1 [--tir-budget <positive-integer>]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--expanded-v5 | --expanded-v6] [--string-array-identities] [--expanded-static-reclamation] [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--string-array-identities] [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
         Console.Error.WriteLine("    Typed text arguments use one JSON string token each (escape CR/LF/NUL). Numeric tokens are unchanged.");

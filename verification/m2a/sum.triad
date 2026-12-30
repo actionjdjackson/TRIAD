@@ -1,0 +1,1 @@
+var s: ti<12> = 0; for n in 1...24 { s += n; } return s;
