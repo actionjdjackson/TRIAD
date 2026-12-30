@@ -116,7 +116,9 @@ automatic fallback to another architecture.
 [M1G-B2A](ternary-vm-m1g-b2a.md) introduces a separate
 `tools/TernaryVm.M1` executable for encoded `TRIADVM 5` images with the
 exact `profile M1` marker. [M2A](ternary-vm-m2a.md) adds an opt-in
-`compile --m1` path for parameterless scalar TRIAD and TIR programs. It runs the isolated private paged-memory model,
+`compile --m1` path for parameterless scalar TRIAD and TIR programs.
+[M2B1](ternary-vm-m2b1.md) adds one local word buffer and an optional
+independent copy in a straight-line program. M1 runs the isolated private paged-memory model,
 integer instructions, both existing scalar FLOAT formats, CopyWords and
 [M1G-B2B](ternary-vm-m1g-b2b.md) eight reviewed owned-page and
 reference-free word-object services, with checked budget and private-stack
@@ -124,7 +126,7 @@ protection. The earlier expanded-v5/v6 and legacy routes remain distinct.
 The M1 processor uses exact host-reference arithmetic; digit-level
 arithmetic remains an independent comparison, not a dependency or timing
 model. Complex instructions in M1, guest graph layouts and ownership spills,
-managed M1 compiler lowering and a guest OS remain open. [M1H-A](ternary-vm-m1h-a.md) enforces local page quotas
+general managed M1 compiler lowering and a guest OS remain open. [M1H-A](ternary-vm-m1h-a.md) enforces local page quotas
 on existing mappings and allocations. The kernel and scheduling harness
 configure delegation. [M1H-B](ternary-vm-m1h-b.md) lets a scheduled
 Supervisor assign quotas to its named targets. The standalone runner

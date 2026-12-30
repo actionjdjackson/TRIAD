@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Numerics;
+using Triad.Architecture;
 using Triad.Float;
 using Triad.Tir;
 using Triad.Text;
@@ -91,7 +92,13 @@ public static class TernaryVmBackend
     public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
         Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false)
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
+        CompileCore(validated, maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
+
+    internal static TernaryVmArtifact CompileM1Buffer(ValidatedProgram program, long budget) =>
+        CompileCore(program, budget, m1Buffer: true);
+
+    private static TernaryVmArtifact CompileCore(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false, bool m1Buffer = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         bool fixedLengths = validated.Program.Blocks.Values.Any(b =>
@@ -226,7 +233,11 @@ public static class TernaryVmBackend
             if (!type.IsScalar || type.Width > 27)
                 throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>/tf<18,9>, not {type}.");
         }
-        if (program.ReturnType != TirType.Void && !(expandedV6 && program.ReturnType.IsComplex) &&
+        // Array.count uses ti<40>, but an M1 length is bounded by logical memory.
+        bool m1LengthResult = m1Buffer && program.ReturnType == TirType.Ti(40) &&
+            program.Blocks.Values.Single().Terminator is Return returned &&
+            program.Blocks.Values.Single().Instructions.OfType<LengthOp>().Any(op => op.Dest == returned.Value);
+        if (!m1LengthResult && program.ReturnType != TirType.Void && !(expandedV6 && program.ReturnType.IsComplex) &&
             !((typedEntry || expanded) && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
         bool usesRangeFloat = RangeFloat(program.ReturnType);
@@ -304,7 +315,7 @@ public static class TernaryVmBackend
                 {
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
                     LengthOp or CapacityOp or TextCountOp => true, // bounded by target logical memory
-                    ConvertOp when expanded => true, // all admitted inputs fit one word
+                    ConvertOp when expanded || m1Buffer => true, // all admitted inputs fit one word
                     SubOp when expanded && enableStringArrays => true, // provisional, checked below
                     _ => false
                 });
@@ -382,7 +393,7 @@ public static class TernaryVmBackend
                 homeWords += IsReference(name) ? 2 : 1;
             }
         }
-        if (managed) imageVersion = Math.Max(imageVersion, 2);
+        if (managed || m1Buffer) imageVersion = Math.Max(imageVersion, 2);
 
         // Full fixed-capacity buffers already reject growth. Only programs
         // that can shorten an array need a companion word per buffer SSA
@@ -429,6 +440,27 @@ public static class TernaryVmBackend
         void Line(string line) => text.AppendLine(line);
         void LoadRaw(string name, int register) => Line($"LDSP r{register}, {slots[name]}");
         void CompactCall(int selector) { Line($"LI r5, {selector}"); Line("SYS 13"); }
+        // Keep owners out of numeric stack homes. Each home holds only its length.
+        Dictionary<string, int>? m1Owners = m1Buffer ? new(StringComparer.Ordinal) : null;
+        // Six pages cover the shared emitter's 4096-word code ceiling.
+        const int page = ExpandedMemoryGeometry.PageWords;
+        const int m1Base = ((TernaryVmMachine.RamWordCount + page - 1) / page) * page;
+        const int m1Capacity = ExpandedMemoryGeometry.LogicalWords - m1Base - page;
+        void MoveM1Owner(int from, int to)
+        {
+            Line($"LI r3, {from}"); Line($"LI r4, {to}"); CompactCall(4381);
+        }
+        void M1Access(string buffer, string index, string? value)
+        {
+            LoadRaw(index, 3);
+            Line("BRN r3, buffer_index_error");
+            LoadRaw(buffer, 1);
+            Line("CMP r1, r3, r1");
+            Line("BRZ r1, buffer_index_error"); Line("BRP r1, buffer_index_error");
+            Line($"MOV r0, r{m1Owners![buffer]}"); // checked borrow
+            if (value is null) { CompactCall(4382); Line("MOV r0, r2"); }
+            else { LoadRaw(value, 2); CompactCall(4383); }
+        }
         void Load(string name, int register)
         {
             if (!compact || !IsReference(name)) { LoadRaw(name, register); return; }
@@ -1018,7 +1050,7 @@ public static class TernaryVmBackend
             Line($"LI r0, {TernaryVmMachine.RamWordCount - frame}");
             CompactCall(compact ? 2202 : 2194); Line("MOV r7, r3");
         }
-        else if (usesBuffers && !expanded)
+        else if (usesBuffers && !expanded && !m1Buffer)
         {
             Line("LI r7, 0 ; heap-start relocation");
             Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
@@ -1160,6 +1192,43 @@ public static class TernaryVmBackend
                             CompactCall(3681); Line("MOV r0, r3");
                         }
                         else { LoadRaw(a.Buffer, 0); Line("LI r2, 1"); CompactCall(3648); Line("MOV r0, r3"); }
+                        if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
+                    case AllocOp a when m1Buffer:
+                    {
+                        m1Owners!.Add(a.Dest!, 7);
+                        string empty = Fresh();
+                        LoadRaw(a.Count, 2);
+                        Line("BRN r2, buffer_size_error"); Line($"BRZ r2, {empty}");
+                        Line($"LI r1, {m1Capacity}");
+                        Line("CMP r1, r2, r1"); Line("BRP r1, buffer_memory_error");
+                        Line("LI r0, 27"); Line($"LI r3, {m1Base}"); CompactCall(4378);
+                        MoveM1Owner(0, 7);
+                        Line(empty + ":"); LoadRaw(a.Count, 0);
+                        break;
+                    }
+                    case BufferCopyOp a when m1Buffer:
+                    {
+                        m1Owners!.Add(a.Dest!, 6);
+                        string empty = Fresh(), loop = Fresh();
+                        LoadRaw(a.Buffer, 2); Line($"BRZ r2, {empty}");
+                        Line($"LI r1, {m1Capacity / 2}");
+                        Line("CMP r1, r2, r1"); Line("BRP r1, buffer_memory_error");
+                        Line("LI r0, 27"); Line($"LI r3, {m1Base}"); Line("ADD r3, r3, r2");
+                        CompactCall(4378); MoveM1Owner(0, 6);
+                        // SYS 13 preserves r3 (index) and r4 (length) for both word services.
+                        LoadRaw(a.Buffer, 4); Line("LI r3, 0");
+                        Line(loop + ":");
+                        Line("MOV r0, r7"); CompactCall(4382);
+                        Line("MOV r0, r6"); CompactCall(4383);
+                        Line("ADDI r3, r3, 1"); Line("CMP r1, r3, r4"); Line($"BRN r1, {loop}");
+                        Line(empty + ":"); LoadRaw(a.Buffer, 0);
+                        break;
+                    }
+                    case LoadOp a when m1Buffer: M1Access(a.Buffer, a.Index, null); break;
+                    case StoreOp a when m1Buffer: M1Access(a.Buffer, a.Index, a.Value); break;
+                    case LengthOp a when m1Buffer:
+                        LoadRaw(a.Buffer, 0);
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case AllocOp a: Allocate(a); break;
@@ -1602,7 +1671,7 @@ public static class TernaryVmBackend
                         Load(a.Operand, 0); Line("NEG r0, r0"); Line($"CHK r0, {a.ResultType.Width}"); break;
                     case ConvertOp a:
                         Load(a.Operand, 0);
-                        if (!expanded || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        if ((!expanded && !m1Buffer) || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case Cmp3Op a: Binary("CMP", a.Left, a.Right, null); break;
                     case Select3Op a:
@@ -1684,6 +1753,15 @@ public static class TernaryVmBackend
                 instructionIndex++;
             }
             Step();
+            if (m1Buffer)
+            {
+                var allocation = block.Instructions.OfType<AllocOp>().Single();
+                string done = Fresh();
+                LoadRaw(allocation.Dest!, 0); Line($"BRZ r0, {done}");
+                if (m1Owners!.Count == 2) { MoveM1Owner(6, 0); CompactCall(4380); }
+                MoveM1Owner(7, 0); CompactCall(4380);
+                Line(done + ":");
+            }
             switch (block.Terminator)
             {
                 case Return a:
@@ -1758,7 +1836,7 @@ public static class TernaryVmBackend
         try
         {
             image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
-            if (usesBuffers && !managed && !expanded)
+            if (usesBuffers && !managed && !expanded && !m1Buffer)
             {
                 // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
                 assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",

@@ -71,7 +71,7 @@ public sealed class M2ScalarTests
     }
 
     [TestMethod]
-    [DataRow("var a: [ti<12>] = [1,2]; return a[0];")]
+    [DataRow("var a: [ti<12>] = [1,2]; a.push(3); return a[0];")]
     [DataRow("let z: complex = 3.0 + 2i; return z;")]
     [DataRow("let s: string = \"hello\"; return s;")]
     public void RejectsUnsupportedPrograms(string source)

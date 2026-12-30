@@ -113,7 +113,7 @@ public static class TernaryVmCli
         {
             string image = M1ScalarBackend.Compile(program, budget);
             File.WriteAllText(output, image);
-            Console.Error.WriteLine($"Compiled M1 scalar image to {output}.");
+            Console.Error.WriteLine($"Compiled M1 image to {output}.");
             return 0;
         }
         var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation,

@@ -26,7 +26,7 @@ def check(folder):
     for flag in ["--expanded-v5", "--expanded-v6", "--managed-heap", "--m1"]:
         run(*compile_args, flag, code=2)
     denied = folder / "array.triad"
-    denied.write_text("var a: [ti<12>] = [1,2]; return a[0];", encoding="ascii")
+    denied.write_text("var a: [ti<12>] = [1,2]; a.push(3); return a[0];", encoding="ascii")
     run("TernaryVm", "compile", denied, "-o", image, "--m1", code=2)
     if image.read_bytes() != original:
         raise AssertionError("failed compile changed output")

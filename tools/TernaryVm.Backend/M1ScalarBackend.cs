@@ -3,27 +3,46 @@ using Triad.Tir;
 
 namespace Triad.TernaryVm;
 
-/// <summary>Compile the common scalar instruction subset into an isolated M1 image.</summary>
+/// <summary>Compile scalar programs and bounded local buffers into an isolated M1 image.</summary>
 public static class M1ScalarBackend
 {
     public static string Compile(ValidatedProgram validated, long maxInstructions = 100_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
         var program = validated.Program;
+        var allocations = program.Blocks.Values.SelectMany(b => b.Instructions).OfType<AllocOp>().ToArray();
+        bool buffer = allocations.Length != 0;
+        if (buffer)
+        {
+            if (allocations.Length != 1 || program.Blocks.Count != 1 ||
+                program.Blocks.Values.Single().Instructions.OfType<BufferCopyOp>().Count() > 1 ||
+                program.Blocks.Values.Single().Terminator is not (Return or ReturnVoid) ||
+                program.ReturnType.Kind == "buf")
+                throw new NotSupportedException("M2B1 requires one allocation and at most one copy in a single returning block.");
+            var element = allocations[0].ResultType.ElementType!;
+            if (!(element.IsScalar && element.Width <= 27 || element.IsFloat))
+                throw new NotSupportedException("M2B1 requires a one-word numeric element.");
+        }
         foreach (var block in program.Blocks.Values)
         {
             foreach (var parameter in block.Parameters)
                 if (!parameter.Type.IsScalar && !parameter.Type.IsFloat)
                     throw new NotSupportedException($"M1 scalar backend cannot pass {parameter.Type}.");
             foreach (var op in block.Instructions)
+            {
+                if (buffer && op is (AllocOp or BufferCopyOp or LoadOp or StoreOp or LengthOp)) continue;
+                if (op is Select3Op select && select.ResultType.Kind == "buf")
+                    throw new NotSupportedException("M2B1 does not support selecting buffer references.");
                 if (op is not (ConstOp or AddOp or SubOp or MulOp or DivOp or RemOp or NegOp
                     or ConvertOp or Cmp3Op or Select3Op or FloatConstOp or FloatSpecialOp
                     or FloatBinaryOp or FloatConvertOp or FloatCompareOp or FloatClassOp))
                     throw new NotSupportedException($"M1 scalar backend does not support {op.GetType().Name}.");
+            }
         }
 
         // Share stack slots, edge copies and TIR budget accounting. Never invoke a VM.
-        var image = TernaryVmBackend.Compile(validated, maxInstructions).Image;
+        var image = (buffer ? TernaryVmBackend.CompileM1Buffer(validated, maxInstructions)
+                            : TernaryVmBackend.Compile(validated, maxInstructions)).Image;
         var text = new StringBuilder("TRIADVM 5\nprofile M1\n");
         text.Append(FormattableString.Invariant($"entry {image.EntryPoint}\n"));
         text.Append(image.ResultFormat switch
@@ -34,13 +53,19 @@ public static class M1ScalarBackend
             _ => throw new NotSupportedException("Unsupported M1 scalar result.")
         });
         text.Append(FormattableString.Invariant($"words {image.Words.Count}\n"));
+        TernaryVmInstruction previous = default;
         foreach (var word in image.Words)
         {
             // Guard against future emitter changes introducing legacy services or absolute RAM.
             var op = TernaryVmInstructionCodec.Decode(word, image.Version);
-            if (op.Opcode is TernaryVmOpcode.SystemCall or TernaryVmOpcode.Load or TernaryVmOpcode.Store ||
-                op.Opcode == TernaryVmOpcode.Trap && op.Immediate != 2)
+            if (op.Opcode is TernaryVmOpcode.Load or TernaryVmOpcode.Store ||
+                op.Opcode == TernaryVmOpcode.SystemCall && (!buffer || op.Immediate != 13 ||
+                    previous is not { Opcode: TernaryVmOpcode.LoadImmediate, Destination: 5,
+                        Immediate: 4378 or 4380 or 4381 or 4382 or 4383 }) ||
+                op.Opcode == TernaryVmOpcode.Trap && op.Immediate != 2 &&
+                    (!buffer || op.Immediate is not (10 or 11 or 12)))
                 throw new NotSupportedException($"Unexpected M1 scalar instruction {op.Opcode}.");
+            previous = op;
             text.Append(word.ToString()).Append('\n');
         }
         return text.ToString();
