@@ -89,8 +89,8 @@ public static class TernaryVmCli
                 budget >= 1 && budget <= TernaryVmBackend.MaximumTirBudget) budgetSet = true;
             else return InvalidCommand();
         }
-        if (m1 && arguments.Length != (budgetSet ? 7 : 5))
-            throw new ArgumentException("--m1 accepts only an optional TIR budget.");
+        if (m1 && arguments.Length != (budgetSet ? 7 : 5) + (early ? 1 : 0))
+            throw new ArgumentException("--m1 accepts only --last-use-reclamation and an optional TIR budget.");
         string input = Path.GetFullPath(arguments[1]), output = Path.GetFullPath(arguments[3]);
         if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Input and output must differ.");
@@ -111,7 +111,7 @@ public static class TernaryVmCli
         }
         if (m1)
         {
-            string image = M1ScalarBackend.Compile(program, budget);
+            string image = M1ScalarBackend.Compile(program, budget, early);
             File.WriteAllText(output, image);
             Console.Error.WriteLine($"Compiled M1 image to {output}.");
             return 0;
@@ -334,7 +334,7 @@ public static class TernaryVmCli
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3|4|5|6]");
-        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> --m1 [--tir-budget <positive-integer>]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> --m1 [--last-use-reclamation] [--tir-budget <positive-integer>]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--expanded-v5 | --expanded-v6] [--string-array-identities] [--expanded-static-reclamation] [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--string-array-identities] [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
         Console.Error.WriteLine("    Typed text arguments use one JSON string token each (escape CR/LF/NUL). Numeric tokens are unchanged.");

@@ -118,7 +118,9 @@ automatic fallback to another architecture.
 exact `profile M1` marker. [M2A](ternary-vm-m2a.md) adds an opt-in
 `compile --m1` path for parameterless scalar TRIAD and TIR programs.
 [M2B1](ternary-vm-m2b1.md) adds one local word buffer and an optional
-independent copy in a straight-line program. M1 runs the isolated private paged-memory model,
+independent copy in a straight-line program.
+[M2B2](ternary-vm-m2b2.md) adds opt-in block-local buffer reclamation
+with --m1 --last-use-reclamation. M1 runs the isolated private paged-memory model,
 integer instructions, both existing scalar FLOAT formats, CopyWords and
 [M1G-B2B](ternary-vm-m1g-b2b.md) eight reviewed owned-page and
 reference-free word-object services, with checked budget and private-stack

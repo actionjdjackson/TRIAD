@@ -66,7 +66,7 @@ internal invariant failure. Exit clears all five.
 The reservation grows from 10,741,138,329 to 10,741,138,334 control
 words. Sparse records allocate storage on write. The C2 and J-D checks
 change only that reservation expectation. The old G-B2B unknown-selector
-fixture now uses 4394. All other replay fields are unchanged.
+fixture used 4394 at this checkpoint. M2B2 moves it to 4397. All other replay fields are unchanged.
 
 Run from the repository root with .NET 10 and Python 3.9 or newer.
 

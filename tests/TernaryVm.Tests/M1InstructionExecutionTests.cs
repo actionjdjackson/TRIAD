@@ -224,7 +224,7 @@ public sealed class M1InstructionExecutionTests
     {
         var k = new M1MemoryKernel(ExpandedMemoryGeometry.InstalledWords, modeled ? M1PageMode.Modeled : M1PageMode.Host, profile);
         var c = Load(k,[Encode(LoadImmediate,5,imm:2203),Encode(SystemCall,imm:13),
-            Encode(LoadImmediate,5,imm:4394),Encode(SystemCall,imm:13),
+            Encode(LoadImmediate,5,imm:4397),Encode(SystemCall,imm:13),
             Encode(LoadImmediate,5,imm:4375),Encode(SystemCall,imm:13),
             Encode(LoadImmediate,0,imm:W),Encode(LoadImmediate,2,imm:2*W),Encode(LoadImmediate,3,imm:1),
             Encode(SystemCall,imm:13)],mode:M1ProcessorMode.Supervisor);

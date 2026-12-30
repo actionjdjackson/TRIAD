@@ -247,7 +247,7 @@ def generate():
             elif action == 10:
                 li(rng.choice(REGS), rng.choice([0, pack(1, 1), 9]))
             else:
-                call(4394)  # first unbound selector after M1J-F
+                call(4397)  # first unbound selector after M2B2
         emit("HALT")
         assert len(rows) < W, len(rows)
         yield from rows

@@ -6,7 +6,7 @@ namespace Triad.TernaryVm;
 /// <summary>Compile scalar programs and bounded local buffers into an isolated M1 image.</summary>
 public static class M1ScalarBackend
 {
-    public static string Compile(ValidatedProgram validated, long maxInstructions = 100_000)
+    public static string Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool lastUse = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         var program = validated.Program;
@@ -14,14 +14,17 @@ public static class M1ScalarBackend
         bool buffer = allocations.Length != 0;
         if (buffer)
         {
-            if (allocations.Length != 1 || program.Blocks.Count != 1 ||
+            if (!lastUse && (allocations.Length != 1 || program.Blocks.Count != 1 ||
                 program.Blocks.Values.Single().Instructions.OfType<BufferCopyOp>().Count() > 1 ||
                 program.Blocks.Values.Single().Terminator is not (Return or ReturnVoid) ||
-                program.ReturnType.Kind == "buf")
+                program.ReturnType.Kind == "buf"))
                 throw new NotSupportedException("M2B1 requires one allocation and at most one copy in a single returning block.");
-            var element = allocations[0].ResultType.ElementType!;
-            if (!(element.IsScalar && element.Width <= 27 || element.IsFloat))
-                throw new NotSupportedException("M2B1 requires a one-word numeric element.");
+            foreach (var allocation in allocations)
+            {
+                var element = allocation.ResultType.ElementType!;
+                if (!(element.IsScalar && element.Width <= 27 || element.IsFloat))
+                    throw new NotSupportedException("M1 buffers require a one-word numeric element.");
+            }
         }
         foreach (var block in program.Blocks.Values)
         {
@@ -41,7 +44,7 @@ public static class M1ScalarBackend
         }
 
         // Share stack slots, edge copies and TIR budget accounting. Never invoke a VM.
-        var image = (buffer ? TernaryVmBackend.CompileM1Buffer(validated, maxInstructions)
+        var image = (buffer ? TernaryVmBackend.CompileM1Buffer(validated, maxInstructions, lastUse)
                             : TernaryVmBackend.Compile(validated, maxInstructions)).Image;
         var text = new StringBuilder("TRIADVM 5\nprofile M1\n");
         text.Append(FormattableString.Invariant($"entry {image.EntryPoint}\n"));
@@ -61,7 +64,7 @@ public static class M1ScalarBackend
             if (op.Opcode is TernaryVmOpcode.Load or TernaryVmOpcode.Store ||
                 op.Opcode == TernaryVmOpcode.SystemCall && (!buffer || op.Immediate != 13 ||
                     previous is not { Opcode: TernaryVmOpcode.LoadImmediate, Destination: 5,
-                        Immediate: 4378 or 4380 or 4381 or 4382 or 4383 }) ||
+                        Immediate: 4378 or 4380 or 4381 or 4382 or 4383 or 4394 or 4395 or 4396 }) ||
                 op.Opcode == TernaryVmOpcode.Trap && op.Immediate != 2 &&
                     (!buffer || op.Immediate is not (10 or 11 or 12)))
                 throw new NotSupportedException($"Unexpected M1 scalar instruction {op.Opcode}.");

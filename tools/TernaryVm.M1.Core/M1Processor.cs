@@ -22,7 +22,7 @@ internal sealed record M1ProcessorObservation(
 // The trusted decoder/binding selects a contract; it does not allow the
 // guest to choose a vector, output register set, target root or return state.
 internal enum M1HostService { Probe, Copy, RequestPages, ReleasePages, CreateObject, RetainObject, ReleaseObject, MoveOwner, ObjectLoad, ObjectStore, AssignQuota,
-    CreateShared, Grant, AcceptGrant, ReleaseShared, Revoke, Publish, Acquire, PlacePages, CollectPlacement }
+    CreateShared, Grant, AcceptGrant, ReleaseShared, Revoke, Publish, Acquire, PlacePages, CollectPlacement, SpillObject, BorrowObject, TakeObject }
 internal readonly record struct M1HostRequest(M1HostService Kind, long Source = 0, long Destination = 0, long Count = 0);
 internal readonly record struct M1RegisterOutput(int Register, long Word);
 internal sealed class M1ServiceTicket { }

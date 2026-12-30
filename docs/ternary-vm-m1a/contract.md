@@ -152,6 +152,13 @@ the existing target-local owner, base, count and rights in r0/r2/r3/r4.
 One uncollected placement is allowed per target. Withdrawal or supervisor
 exit preserves the target's placement.
 
+The separately approved [M2B2](../ternary-vm-m2b2.md) object stack
+services use SYS 13 with r5 selector and r3 stack-relative word offset.
+4394 consumes the r0 owner into the slot, 4395 returns a borrow in r0
+and 4396 consumes the slot owner into r0. All other registers are
+preserved. No operation overwrites a live owner. A denial preserves
+both destinations and sources.
+
 | Request | Successful effect |
 |---|---|
 | RequestPages(count, rights) | Return an owned extent token and page-aligned private base |

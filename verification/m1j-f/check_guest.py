@@ -14,7 +14,7 @@ def check():
     halt = trits(1-13, 3) + "0"*24
     # Malformed rights must not allow a user to probe the supervisor path.
     cases = [(4392, 1, "AccessDenied"), (4392, 2, "AccessDenied"),
-             (4393, 1, "InvalidHandle"), (4394, 1, "InvalidSystemCall")]
+             (4393, 1, "InvalidHandle"), (4397, 1, "InvalidSystemCall")]
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "user placement.tvm"
         for selector, rights, trap in cases:
