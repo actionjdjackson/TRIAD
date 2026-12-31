@@ -6,7 +6,7 @@ using Triad.Tir.Text;
 
 if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-csharp" or "emit-llvm" or "build"))
 {
-    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction] [--max-input-text-scalars N] [--json-diagnostics] [--register-entry] [--native-entry] [-- arg1 arg2 ...]");
+    Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction] [--max-input-text-scalars N] [--json-diagnostics] [--dynamic-arrays] [--float27] [--optimize-float27] [--register-entry] [--native-entry] [-- arg1 arg2 ...]");
     return 2;
 }
 // Only options before the separator can enable diagnostics. Runtime values
@@ -25,12 +25,27 @@ try
     TriadTarget? requested=null;
     string? output=null;
     string? floatFormat=null;
-    bool hasLimit=false,tir=false,hasCells=false,hasAllocations=false,hasText=false,hasDiagnostics=false,registerEntry=false,nativeEntry=false;
+    bool float27=false,optimizeFloat27=false,dynamicArrays=false,hasLimit=false,tir=false,hasCells=false,hasAllocations=false,hasText=false,hasDiagnostics=false,registerEntry=false,nativeEntry=false;
     long maxCells=1_000_000,maxAllocations=10_000,maxTextScalars=1_000_000;
     if(separator>=0&&args[0]!="run")throw new ArgumentException("Runtime arguments are supported only by run.");
     for(int i=2;i<optionEnd;i++)
     {
-        if(args[i]=="--native-entry")
+        if(args[i]=="--float27")
+        {
+            if(float27)throw new ArgumentException("Specify --float27 only once.");
+            float27=true;
+        }
+        else if(args[i]=="--optimize-float27")
+        {
+            if(optimizeFloat27)throw new ArgumentException("Specify --optimize-float27 only once.");
+            optimizeFloat27=true;
+        }
+        else if(args[i]=="--dynamic-arrays")
+        {
+            if(dynamicArrays)throw new ArgumentException("Specify --dynamic-arrays only once.");
+            dynamicArrays=true;
+        }
+        else if(args[i]=="--native-entry")
         {
             if(nativeEntry)throw new ArgumentException("Specify --native-entry only once.");
             nativeEntry=true;
@@ -95,8 +110,19 @@ try
     if(args[0]=="build" && output is null)throw new ArgumentException("build requires -o executable.");
     if(args[0]!="build" && output is not null)throw new ArgumentException("-o is supported only by build; redirect textual output to save it.");
     if(output is not null && Path.GetFullPath(output)==Path.GetFullPath(args[1]))throw new ArgumentException("The executable output must differ from the source file.");
+    if(optimizeFloat27 && !float27)throw new ArgumentException("--optimize-float27 requires --float27.");
+    if(float27 && (registerEntry || nativeEntry || args[0]!="emit-native"))
+        throw new ArgumentException("--float27 requires standalone emit-native.");
+    if(dynamicArrays && (registerEntry || nativeEntry || args[0] is not ("run" or "emit-tir" or "emit-native")))
+        throw new ArgumentException("--dynamic-arrays requires standalone emit-native, emit-tir or run.");
     Compilation compilation;
     if(tir){string source=File.ReadAllText(args[1]);var program=TirParser.Parse(source);compilation=new(program,TirValidator.Validate(program),source);}
+    else if(dynamicArrays)
+    {
+        string file=Path.GetFullPath(args[1]);
+        compilation=TriadCompiler.CompileWithArrayIdentities(File.ReadAllText(file),file,
+            name=>File.ReadAllText(Path.Combine(Path.GetDirectoryName(file)!,name+".triad")));
+    }
     else compilation=TriadCompiler.CompileFile(args[1]);
     TriadTarget? implied=args[0] switch { "emit-native"=>TriadTarget.REBEL6,"emit-r2r"=>TriadTarget.RV32I,"emit-c" or "emit-csharp" or "emit-llvm"=>TriadTarget.MacOS_ARM64,_=>null };
     if(implied is not null&&requested is not null&&implied!=requested)
@@ -123,7 +149,19 @@ try
         }
         return 0;
     }
-    TriadTargets.Validate(compilation,selected,limit);
+    if(float27)
+    {
+        Console.Write(Rebel6Float27.Emit(compilation.Validated,limit,dynamicArrays,optimizeFloat27));
+        return 0;
+    }
+    if(dynamicArrays && selected is not (null or TriadTarget.REBEL6))
+        throw new ArgumentException("--dynamic-arrays targets REBEL6.");
+    if(dynamicArrays && selected==TriadTarget.REBEL6)
+    {
+        string assembly=NativeRebel6Backend.EmitDynamic(compilation.Validated,limit);
+        if(args[0]=="emit-native"){Console.Write(assembly);return 0;}
+    }
+    else TriadTargets.Validate(compilation,selected,limit);
     switch(args[0])
     {
         case "run":

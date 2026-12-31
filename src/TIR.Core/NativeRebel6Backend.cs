@@ -4,7 +4,7 @@ using System.Text;
 namespace Triad.Tir;
 
 /// <summary>Direct emission for the pinned Workbench REBEL-6 ISA; assembly validation is not execution validation.</summary>
-public static class NativeRebel6Backend
+public static partial class NativeRebel6Backend
 {
     public static string Emit(TirProgram program, int maxInstructions = 100_000) =>
         Emit(TirValidator.Validate(program), maxInstructions);
@@ -33,7 +33,7 @@ public static class NativeRebel6Backend
         return new Emitter(validated.Program, maxInstructions, registerEntry).Emit();
     }
 
-    private sealed class Emitter(TirProgram program, int budget, bool registerEntry)
+    private sealed partial class Emitter(TirProgram program, int budget, bool registerEntry, bool heap = false)
     {
         // t0 holds the TIR budget, a2 holds status, a1 holds the result.
         // a0/a7 are reserved for native exit semihosting; t3 is bounds scratch.
@@ -133,6 +133,7 @@ public static class NativeRebel6Backend
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= TirType.Ti(12).MaxValue,
                     AddOp a => units.Contains(a.Right) || units.Contains(a.Left),
                     SubOp a => units.Contains(a.Right),
+                    CapacityAllocOp or CapacityOp or ReserveOp or PopManyOp or BufferSliceOp when heap => true,
                     LengthOp or AllocOp or LoadOp or StoreOp or ConvertOp or Cmp3Op or Select3Op or NegOp => true,
                     _ => false
                 };
@@ -196,9 +197,9 @@ public static class NativeRebel6Backend
         public string Emit()
         {
             var scalar = new TernaryScalarLowering(true,Line,Fresh,R,name=>types[name]);
-            if(program.ReturnType!=TirType.Void)Type(program.ReturnType);
+            if(program.ReturnType!=TirType.Void && !(heap && program.ReturnType == IndexType))Type(program.ReturnType);
             bool memory = program.Blocks.Values.Any(b => b.Instructions.Any(
-                op => op is AllocOp or LengthOp or StoreOp or LoadOp or BufferCopyOp));
+                op => op is CapacityAllocOp or AllocOp or LengthOp or StoreOp or LoadOp or BufferCopyOp));
             if (memory && registerEntry)
                 throw new NotSupportedException("UnsupportedEntryTarget: REBEL6 buffers require standalone entry.");
             foreach (var (name, block) in program.Blocks)
@@ -206,10 +207,11 @@ public static class NativeRebel6Backend
                 labels.Add(name, Fresh());
                 foreach (var p in block.Parameters) Define(p.Name, p.Type);
                 foreach (var op in block.Instructions)
-                    if (op is not StoreOp) Define(op.Dest!, ResultType(op));
+                    if (op.Dest is string dest) Define(dest, heap ? HeapType(op) : ResultType(op));
+                    else if (!heap && op is not StoreOp) throw new NotSupportedException(op.GetType().Name);
             }
             ValidateIndices(memory);
-            registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers,spill:true);
+            registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers,spill:true, before:heap ? RecordRoots : null);
             foreach (var home in registers.Values)
                 if (home.StartsWith("spill", StringComparison.Ordinal))
                     slots.TryAdd(home, 4 * slots.Count);
@@ -224,6 +226,7 @@ public static class NativeRebel6Backend
                 Line($"addi.t x60, sp, {spills}");
                 Li("x61", 6384);
                 Li("x62", 10000);
+                if (heap) InitHeap();
             }
             if (registerEntry)
             {
@@ -248,6 +251,12 @@ public static class NativeRebel6Backend
                 {
                     Step();
                     Prepare(op);
+                    if (heap && HeapInstruction(op))
+                    {
+                        if (op.Dest is string dest) Copy(registers[dest], Destination(op));
+                        inputs.Clear();
+                        continue;
+                    }
                     if (op is StoreOp store)
                     {
                         Index(R(store.Buffer), R(store.Index));
@@ -333,8 +342,8 @@ public static class NativeRebel6Backend
             Move("a0", "a2"); Li("a7",93); Line("ecall.t");
             // Keep the first native subset small and well within 12-trit branch reach.
             // Every emitted instruction occupies one native instruction slot.
-            if (text.ToString().Split('\n').Length > 400)
-                throw new NotSupportedException("Native REBEL-6 experiment is limited to 400 assembly lines (bounded branch reach).");
+            if (text.ToString().Split('\n').Length > (heap ? 8192 : 400))
+                throw new NotSupportedException(heap ? "R6C3 exceeds 8192 lines." : "Native REBEL-6 experiment is limited to 400 assembly lines (bounded branch reach).");
             return text.ToString();
         }
     }

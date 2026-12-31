@@ -78,3 +78,30 @@ Next: obtain the matching simulator, run the unchanged corpus, compare actual re
 ## Scope relative to TRIAD's current architecture
 
 Here “native” means direct emission of REBEL-6 assembly, not physical ternary processor execution. The historical encoding evidence above remains the evidence for this path. The implemented [TernaryVM](docs/ternary-vm-contract.md) is a different 27-trit instruction architecture and cannot substitute for the matching REBEL-6 simulator. Likewise the [hybrid ALU runner](docs/ternary-alu-contract.md) evaluates TIR semantics rather than executing emitted REBEL-6 words. See [targets](docs/targets.md) for current supported subsets and [research results](docs/research-results.md) for VM-only measurements. Do not infer direct native execution from the Phase 4E allocator equivalence results.
+
+## R6C3 opt-in dynamic arrays
+
+[Dynamic scalar arrays](verification/r6c3/README.md) use the standalone
+`--dynamic-arrays` profile and `NativeRebel6Backend.EmitDynamic`. Its
+8192-line limit and reclaiming array heap apply only to this profile.
+Compared with the retaining interpreter, growth capacity and exhaustion
+can differ under memory pressure. See the linked checks and limits.
+
+## R6D two-word Float27
+
+[Float27](verification/r6d/README.md) is a separate standalone experimental
+profile. Use `emit-native --float27` for direct software arithmetic.
+The return pair is a1 (significand) and a3 (exponent), with status in a2.
+
+## R6E complex scalars
+
+[R6E](verification/r6e/README.md) extends the standalone Float27 profile
+with internal four-word complex arithmetic. Return scalar results, including
+.real, .imag and .absSquared(). The existing exit convention is unchanged.
+
+## R6F complex returns and arrays
+
+[R6F](verification/r6f/README.md) extends the R6E exit convention.
+A complex result uses a1/a3 for the real Float27 and a4/a5 for the
+imaginary Float27. Status stays in a2. Combine `--float27` with
+`--dynamic-arrays` to enable multiword array elements.

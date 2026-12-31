@@ -259,9 +259,13 @@ scalar operations are rejected by this RV32I subset before assembly is emitted.
 TIR buffers for bool, trit and ti<1..12>. [R6C2C](../verification/r6c2c/README.md) adds
 mem.copy and a bounded subset of internal ti<40> indices. The source
 frontend can emit literals, indexed updates and element iteration for this
-subset. General wide results and array growth remain unsupported.
+subset. The default emitter still excludes general wide results and array growth.
 [R6C2D](../verification/r6c2d/README.md) uses the legacy simulator RAM for
 direct word transfers, with checked frame regions and a separate comparison mode.
+[R6C3](../verification/r6c3/README.md) adds opt-in standalone dynamic arrays
+via `--dynamic-arrays` for bool, trit and ti<1..12>. Named arrays can share
+storage and explicit copies remain independent. The native heap reclaims
+dead arrays, so capacity and exhaustion may differ from interpreter retention.
 
 MacOS_ARM64 also supports typed buffers as described below. RV32I `ti<N>` return
 values remain limited to widths through `ti<19>`; scalar widths above 12 trits
@@ -531,3 +535,32 @@ array-valued calls, and budget failures. See [array build commands](arrays.md#im
 `char`, `string`, and buffers of text values also use NativeAOT. Unicode scalar
 validation and output behavior match the interpreter. Text does not use the
 integer C11 representation. See [text types and native commands](text.md).
+
+## Experimental REBEL6 Float27 extension
+
+[R6D](../verification/r6d/README.md) adds opt-in `emit-native --float27`
+for the standalone direct driver. This extends the default scalar coverage
+only in this profile. It uses two words per tf<18,9> and supports software
+arithmetic and predicates. See R6E and R6F below for complex values and arrays.
+
+## Experimental REBEL6 complex extension
+
+[R6E](../verification/r6e/README.md) extends R6D with internal complex values,
+arithmetic, equality and projections using `emit-native --float27`.
+R6F extends the return convention and array support.
+
+## Experimental REBEL6 multiword arrays and complex returns
+
+[R6F](../verification/r6f/README.md) returns a complex value in a1 and a3
+(real), a4 and a5 (imaginary), with status in a2. Use `--float27` alone
+for scalar complex programs and add `--dynamic-arrays` for arrays of
+Float27 and complex values. The 6384-word bank is shared by all live
+payloads. The precision-oriented aliases floatp and complexp remain unsupported.
+
+## Experimental Float27 arithmetic optimization
+
+[R6G1+G2](../verification/r6g/README.md) adds the optional
+`--optimize-float27` switch to standalone `emit-native --float27` (also
+compatible with `--dynamic-arrays`). It changes only arithmetic lowering;
+the R6F default remains available for reference replay. No new ABI,
+floating-point widths, target operations or hardware performance claims.

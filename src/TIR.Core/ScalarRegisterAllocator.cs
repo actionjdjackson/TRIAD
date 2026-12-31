@@ -5,6 +5,9 @@ internal static class ScalarRegisterAllocator
 {
         internal static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
         {
+            FloatConstOp or FloatSpecialOp=>[], FloatBinaryOp a=>[a.Left,a.Right],
+            FloatCompareOp a=>[a.Left,a.Right], FloatClassOp a=>[a.Operand], FloatConvertOp a=>[a.Operand],
+            ComplexOp a=>a.Right is string b?[a.Left,b]:[a.Left],
             CapacityAllocOp a => [a.Length, a.Capacity], CapacityOp a => [a.Buffer],
             ConstOp=>[], AllocOp a=>[a.Count], LengthOp a=>[a.Buffer], LoadOp a=>[a.Buffer,a.Index],
             ReserveOp a => [a.Buffer, a.Minimum], PushAdaptiveOp a => [a.Buffer, a.Value], PushInPlaceOp a => [a.Buffer, a.Value], PopOp a => [a.Buffer],
@@ -24,7 +27,7 @@ internal static class ScalarRegisterAllocator
             _=>throw new NotSupportedException(instruction.GetType().Name)
         };
     internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available,
-        bool spill=false,IReadOnlySet<string>? stackOnly=null)
+        bool spill=false,IReadOnlySet<string>? stackOnly=null, Action<TirInstruction,IEnumerable<string>>? before=null)
     {
         stackOnly??=new HashSet<string>(StringComparer.Ordinal);
         static IEnumerable<BranchTarget> Edges(TirTerminator terminator)=>terminator switch
@@ -88,6 +91,7 @@ internal static class ScalarRegisterAllocator
                     live.Remove(destination);
                 }
                 live.UnionWith(Uses(instruction));Clique(live);
+                before?.Invoke(instruction, live);
             }
             // All edge destinations need distinct registers, including unused parameters.
             Clique(live.Concat(block.Parameters.Select(p=>p.Name)));

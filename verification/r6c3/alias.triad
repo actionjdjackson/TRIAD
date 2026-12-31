@@ -1,0 +1,6 @@
+var a: ti<12>[1] = [7];
+var shared: [ti<12>] = a;
+var independent: [ti<12>] := a;
+a.push(35);
+a[0] = 0;
+return shared[1] + independent[0];

@@ -1,0 +1,4 @@
+var a: complex[1] = [3 + 4i];
+var b: [complex] = a;
+a.push(complex(1, -2));
+return b[0] * b[1];
