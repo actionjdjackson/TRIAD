@@ -4,6 +4,9 @@ using Triad.Float;
 using Triad.Tir;
 using Triad.Tir.Text;
 
+// Main TRIAD command-line interface: accept source or textual TIR, validate the
+// requested target, then interpret, emit a target artifact, or build an executable.
+// The run command uses the reference interpreter, not the selected simulator.
 if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm" or "emit-native" or "emit-r2r" or "emit-c" or "emit-csharp" or "emit-llvm" or "build"))
 {
     Console.Error.WriteLine("Usage: triad run|check|emit-tir|emit-asm|emit-native|emit-r2r|emit-c|emit-csharp|emit-llvm|build file.triad [max-steps] [--target REBEL6|RV32I|MacOS_ARM64] [-o executable] [--tir] [--max-cells N] [--max-allocations N] [--float-format decimal|fraction] [--max-input-text-scalars N] [--json-diagnostics] [--dynamic-arrays] [--float27] [--optimize-float27] [--register-entry] [--native-entry] [-- arg1 arg2 ...]");
@@ -14,6 +17,8 @@ if(args.Length<2 || args[0] is not ("run" or "check" or "emit-tir" or "emit-asm"
 int separator=Array.IndexOf(args,"--",2);
 int optionEnd=separator<0?args.Length:separator;
 bool jsonDiagnostics=args.Skip(2).Take(optionEnd-2).Contains("--json-diagnostics",StringComparer.Ordinal);
+// Report a compiler or runtime diagnostic to stderr in the requested human-readable or
+// structured JSON format, including argument/element positions when available.
 void Diagnostic(string code,string stage,string message,int? argumentIndex=null,int? elementIndex=null)
 {
     if(jsonDiagnostics)Console.Error.WriteLine(JsonSerializer.Serialize(new {code,stage,argumentIndex,elementIndex,message}));
@@ -115,6 +120,8 @@ try
         throw new ArgumentException("--float27 requires standalone emit-native.");
     if(dynamicArrays && (registerEntry || nativeEntry || args[0] is not ("run" or "emit-tir" or "emit-native")))
         throw new ArgumentException("--dynamic-arrays requires standalone emit-native, emit-tir or run.");
+    // Normalize source and textual TIR into one validated compilation. The dynamic
+    // array mode also selects the source compiler's identity-aware lowering.
     Compilation compilation;
     if(tir){string source=File.ReadAllText(args[1]);var program=TirParser.Parse(source);compilation=new(program,TirValidator.Validate(program),source);}
     else if(dynamicArrays)
@@ -124,6 +131,8 @@ try
             name=>File.ReadAllText(Path.Combine(Path.GetDirectoryName(file)!,name+".triad")));
     }
     else compilation=TriadCompiler.CompileFile(args[1]);
+    // Shorthand emission commands imply a target; reject conflicting requests
+    // before emitting anything, and apply the source annotation via Resolve.
     TriadTarget? implied=args[0] switch { "emit-native"=>TriadTarget.REBEL6,"emit-r2r"=>TriadTarget.RV32I,"emit-c" or "emit-csharp" or "emit-llvm"=>TriadTarget.MacOS_ARM64,_=>null };
     if(implied is not null&&requested is not null&&implied!=requested)
         throw new ArgumentException("The emission command conflicts with --target.");
@@ -131,6 +140,8 @@ try
     var selected=TriadTargets.Resolve(compilation,requested);
     if((hasCells||hasAllocations)&&selected is not (null or TriadTarget.MacOS_ARM64))
         throw new NotSupportedException("Memory budgets apply to the interpreter and MacOS_ARM64.");
+    // Explicit entry modes and experimental direct Float27 emission bypass the
+    // default parameterless emitter only after their dedicated checks.
     if(registerEntry)
     {
         Console.Write(args[0]=="emit-native"

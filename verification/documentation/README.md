@@ -99,3 +99,46 @@ dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
   verification/documentation/doc2.txt /path/to/doc2-report.json
 dotnet test TRIAD.slnx -c Release
 ```
+
+## DOC3: target backends and compiler tools
+
+DOC3 documents the remaining 15 C# files in `src/TIR.Core`, all five files in
+`tools/TernaryVm.Backend`, the main TRIAD CLI, and the two first-party target
+experiment entry points. It covers 23 source files, 34 explicit type
+declarations and 291 routines (281 newly documented declarations). The three
+top-level tool flows are explained separately.
+
+| Component | Reading map |
+| --- | --- |
+| Shared native lowering | `ScalarRegisterAllocator` derives live sets and colors interference, including stack-only homes; `TernaryScalarLowering` emits checked software scalar sequences in the selected instruction dialect. `ParallelCopies` and the ownership analyses from DOC1 support these and the VM emitter. |
+| RV32I and R2R | `Rv32Emitter` assigns narrow and paired homes and emits RV32I; `R2RBackend` is the emission adapter and `Rebel6Rv32CompatBackend` pairs an assembly artifact with a reference outcome. `RegisterEntryAbi` checks the experimental input subset. |
+| Direct REBEL-6 | `NativeRebel6Backend` and its heap partial emit native scalar and array operations. `Rebel6Float27` and its float/complex partials implement the opt-in multiword arithmetic route; `Rebel6ArrayBridge` integrates multiword elements with the dynamic heap. These are emitters, not simulators. |
+| macOS ARM64 | `MacOSArm64Backend` emits C11 for its supported subset and invokes Clang for native artifacts; `NativeAotBackend` emits C# with eligible native-local specialization and reference runtime helpers, and publishes on supported hosts. |
+| TernaryVM | `TernaryVmBackend` emits the selected legacy, expanded or restricted M1 lowering without running the program. `M1ScalarBackend` checks the isolated instruction/service subset, `M1LocalPlan` assigns block-local buffer lifetimes and `ScalarSpillSlots` / `ReferenceSpillSlots` assign stack homes. |
+| CLI tools | `src/TRIAD.Cli` resolves target annotations and explicit flags, validates, interprets or emits. `tools/BackendExperiment` and `tools/Rebel6Compat` are emission/oracle tools, not evidence that a simulator executed the result. |
+
+Read [target contracts](../../docs/targets.md), the [TIR specification](../../docs/tir-spec.md)
+and the [VM contract](../../docs/ternary-vm-contract.md) alongside the source.
+The R6 milestone notes under `verification` specify the experimental direct
+REBEL-6 paths more precisely. A scalar Float27 in direct R6D/R6G lowering has
+two native words (significand and exponent); this is not the VM's one-word
+Float27 encoding. Complex values have two such components. Stack offsets
+express the target's address units, not a count of logical TIR values.
+
+This is a comments-only source change except one whitespace-only line split
+to attach a local-function comment. No instruction lowering, budgets, target
+capabilities, ABI, emitted runtime helpers or architectural behavior have
+been deliberately changed. The audit scope excludes generated and vendored
+code and retains DOC1's declaration coverage limits. DOC4 covers architecture,
+ALU, numeric and text libraries; other research tools, tests and scripts
+remain for later passes.
+
+Verify against a clean archive of the commit immediately preceding DOC3
+(normally the DOC2 commit):
+
+```sh
+dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
+  verify /path/to/extracted/baseline "$PWD" \
+  verification/documentation/doc3.txt /path/to/doc3-report.json
+dotnet test TRIAD.slnx -c Release
+```

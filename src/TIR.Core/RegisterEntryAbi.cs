@@ -10,6 +10,10 @@ public static class RegisterEntryAbi
     public const int ArgumentCountStatus = 15;
     public const int ArgumentParseStatus = 16;
 
+    /// <summary>
+    /// Check the bounded scalar register-entry ABI, rejecting complex programs and more than
+    /// four or unsupported typed entry parameters.
+    /// </summary>
     internal static void Validate(ValidatedProgram program, string target)
     {
         ArgumentNullException.ThrowIfNull(program);

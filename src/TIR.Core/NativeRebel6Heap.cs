@@ -1,7 +1,13 @@
 namespace Triad.Tir;
 
+/// <summary>
+/// Adds opt-in dynamic-array allocation and collection to the direct REBEL-6 backend.
+/// </summary>
 public static partial class NativeRebel6Backend
 {
+    /// <summary>
+    /// Emit the bounded parameterless dynamic-memory variant of the direct native backend.
+    /// </summary>
     public static string EmitDynamic(ValidatedProgram validated, int maxInstructions = 100_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -10,15 +16,25 @@ public static partial class NativeRebel6Backend
         return new Emitter(validated.Program, maxInstructions, false, true).Emit();
     }
 
+    /// <summary>
+    /// Maintains the dynamic heap's stable descriptor and moving payload conventions, and
+    /// emits its guest allocation and mutation routines.
+    /// </summary>
     private sealed partial class Emitter
     {
         // A descriptor never moves. Its five words hold length, capacity, policy,
         // payload address and mark. Only the scalar payload moves between banks.
         private const int Table = 5120, Bank = 6384 * 4;
         private readonly Dictionary<TirInstruction,string[]> roots = new(ReferenceEqualityComparer.Instance);
+        /// <summary>
+        /// Record the live buffer roots at an instruction for use by the emitted collector.
+        /// </summary>
         private void RecordRoots(TirInstruction op, IEnumerable<string> live) =>
             roots[op] = live.Where(n => types[n].Kind == "buf").Order(StringComparer.Ordinal).ToArray();
 
+        /// <summary>
+        /// Determine the result type of a dynamic heap instruction.
+        /// </summary>
         private static TirType HeapType(TirInstruction op) => op switch
         {
             CapacityAllocOp a => a.ResultType, CapacityOp a => a.ResultType,
@@ -27,12 +43,19 @@ public static partial class NativeRebel6Backend
             BufferSliceOp a => a.ResultType, _ => ResultType(op)
         };
 
+        /// <summary>
+        /// Initialize the descriptor high-water position and current payload bank base.
+        /// </summary>
         private void InitHeap()
         {
             Move("x66","x60"); // descriptor high water
             Line($"addi.t x67, x60, {Table}"); // current bank
         }
 
+        /// <summary>
+        /// Emit word-offset address computation using the target's four-address stride,
+        /// scaling by the element width when appropriate.
+        /// </summary>
         private void Address(string dest, string pointer, string index, bool words=false)
         {
             Line($"add.t {dest}, {index}, {index}");
@@ -193,6 +216,10 @@ public static partial class NativeRebel6Backend
             Line(done+":");
         }
 
+        /// <summary>
+        /// Emit an index range check against a dynamic descriptor's length, branching to the
+        /// shared bounds trap.
+        /// </summary>
         private void Range(string buffer, string index)
         {
             string ok=Fresh();
@@ -205,6 +232,10 @@ public static partial class NativeRebel6Backend
             Address("x72","x71",index);
         }
 
+        /// <summary>
+        /// Lower a supported dynamic buffer instruction into guest allocation, copying,
+        /// resizing or element access code, reporting whether it was handled.
+        /// </summary>
         private bool HeapInstruction(TirInstruction op)
         {
             string d=op.Dest == null ? "" : multiword ? "x36" : Destination(op);

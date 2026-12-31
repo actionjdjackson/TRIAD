@@ -6,10 +6,18 @@ namespace Triad.TernaryVm;
 // must fit simultaneously. A buffer can be reused only on the next instruction.
 internal sealed class M1LocalPlan
 {
+    /// <summary>
+    /// Records a block-local buffer's word address, length, owner-home number and final
+    /// instruction of use.
+    /// </summary>
     internal sealed record Home(int Address, int Length, int Owner, int Last);
     internal Dictionary<string, Home> Homes { get; } = new(StringComparer.Ordinal);
     internal Dictionary<int, List<Home>> Releases { get; } = new();
 
+    /// <summary>
+    /// Compute closed block-local lifetimes and first-fit address and owner homes, keeping
+    /// copies' input and output simultaneously live until cleanup.
+    /// </summary>
     internal M1LocalPlan(TirBlock block, int first, int capacity)
     {
         var ops = block.Instructions;

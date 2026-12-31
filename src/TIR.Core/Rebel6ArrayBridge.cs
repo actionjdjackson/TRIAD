@@ -1,5 +1,9 @@
 namespace Triad.Tir;
 
+/// <summary>
+/// Connects native float and complex stack-home emission to the existing direct REBEL-6
+/// dynamic-array runtime.
+/// </summary>
 public static partial class NativeRebel6Backend
 {
     // Reuse the R6C3 collector and mutators with R6D stack homes. Each
@@ -8,11 +12,22 @@ public static partial class NativeRebel6Backend
         Dictionary<string,TirType> types,Dictionary<string,int> homes)
         =>new Emitter(program,1,false,true).BindArrays(types,homes);
 
+    /// <summary>
+    /// Adapts heap emission to variable-width payloads and the multiword emitter's scratch
+    /// and stack-home convention.
+    /// </summary>
     private sealed partial class Emitter
     {
         private bool multiword;
         private int width=1;
+        /// <summary>
+        /// Compute the number of target words stored per scalar, Float27 or complex element.
+        /// </summary>
         private static int Words(TirType t)=>t.IsComplex?4:t.IsFloat?2:1;
+        /// <summary>
+        /// Bind typed SSA values and stack homes to the dynamic array emitter and return its
+        /// instruction-emission adapter.
+        /// </summary>
         internal Func<TirInstruction,string> BindArrays(Dictionary<string,TirType> values,Dictionary<string,int> homes)
         {
             multiword=true;
@@ -53,10 +68,18 @@ public static partial class NativeRebel6Backend
             };
         }
 
+        /// <summary>
+        /// Emit repeated doubling to scale an element offset by the current power-of-two word
+        /// stride.
+        /// </summary>
         private void Scale(string r)
         {
             for(int k=1;k<width;k*=2) Line($"add.t {r}, {r}, {r}");
         }
+        /// <summary>
+        /// Scale a live payload's size during collection using the descriptor's recorded
+        /// element-width mark.
+        /// </summary>
         private void ScaleLive()
         {
             // Collection marks encode each live descriptor's element width.
@@ -66,11 +89,18 @@ public static partial class NativeRebel6Backend
             Line("add.t x72, x72, x72"); Line($"beq.t x74, x75, {done}");
             Line("add.t x72, x72, x72"); Line(done+":");
         }
+        /// <summary>
+        /// Emit stores for every consecutive word of the current element representation.
+        /// </summary>
         private void StoreElement(string address,string value)
         {
             if(width==1) Line($"sw.t {address}, {value}, 0");
             else for(int i=0;i<width;i++) Line($"sw.t {address}, x{int.Parse(value.AsSpan(1))+i}, {4*i}");
         }
+        /// <summary>
+        /// Emit loads for the scalar or multiword element into the destination component
+        /// registers.
+        /// </summary>
         private void LoadElement(string d)
         {
             Line($"lw.t {d}, x72, 0");

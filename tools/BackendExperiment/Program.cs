@@ -2,6 +2,9 @@ using System.Text.Json;
 using Triad.Tir;
 using Triad.Tir.Text;
 
+// Research emission harness: translate validated TIR to native REBEL-6 or its
+// RV32I/R2R compatibility route, and record an independent interpreter outcome.
+// Writing assembly does not execute the external simulator.
 bool native = args.Length > 0 && args[0] == "--native";
 if (native) args = args[1..];
 

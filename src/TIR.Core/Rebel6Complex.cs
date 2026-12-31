@@ -2,8 +2,16 @@ using Triad.Float;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Adds direct REBEL-6 complex scalar operations using two Float27 words per real or
+/// imaginary component.
+/// </summary>
 public static partial class Rebel6Float27
 {
+    /// <summary>
+    /// Emits component-wise operations, special-value handling and exact product-combination
+    /// calls for complex instructions.
+    /// </summary>
     private sealed partial class Code
     {
         // Inputs a+bi and c+di occupy X60..67, real component first.
@@ -16,6 +24,10 @@ public static partial class Rebel6Float27
             Move(r,39); Go(done); Mark(normal); Set(r,0); Mark(done);
         }
 
+        /// <summary>
+        /// Emit two signed products combined into a scalar component, handling NaN and
+        /// infinity before calling the exact finite helper.
+        /// </summary>
         private void Combined(int a,int b,int c,int d,bool subtract,ComplexOp op)
         {
             string nan=Label(), done=Label(), finite=Label(), infinity=Label();
@@ -34,16 +46,25 @@ public static partial class Rebel6Float27
             Mark(done);
         }
 
+        /// <summary>
+        /// Load component pairs from their homes and lower complex construction, projections,
+        /// comparison and arithmetic into native instructions.
+        /// </summary>
         private void ComplexInstruction(ComplexOp op)
         {
             Read(60,op.Left);
             if(op.Right!=null) Read(64,op.Right);
+            // Save the computed real component while the imaginary component is evaluated.
             void SaveReal(){Move(50,36); Move(51,37);}
+            // Move the second component to the imaginary result pair and restore the saved
+            // real pair.
             void Join(){Move(38,36); Move(39,37); Move(36,50); Move(37,51);}
+            // Copy two selected component pairs into the four-word result convention.
             void Pair(int a,int b)
             {
                 Move(36,a); Move(37,a+1); Move(38,b); Move(39,b+1);
             }
+            // Set the scalar float arithmetic operand pairs from selected complex components.
             void Args(int a,int b)
             {
                 Move(32,a); Move(33,a+1); Move(34,b); Move(35,b+1);

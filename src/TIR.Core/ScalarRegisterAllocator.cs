@@ -3,6 +3,10 @@ namespace Triad.Tir;
 /// <summary>CFG liveness and deterministic interference coloring with optional spill locations.</summary>
 internal static class ScalarRegisterAllocator
 {
+        /// <summary>
+        /// Enumerate the SSA operands read by a supported instruction for liveness and reload
+        /// planning.
+        /// </summary>
         internal static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
         {
             FloatConstOp or FloatSpecialOp=>[], FloatBinaryOp a=>[a.Left,a.Right],
@@ -26,15 +30,22 @@ internal static class ScalarRegisterAllocator
             Select3Op a=>[a.Condition,a.Negative,a.Zero,a.Positive],
             _=>throw new NotSupportedException(instruction.GetType().Name)
         };
+    /// <summary>
+    /// Compute CFG liveness and interference, color register homes and optionally assign
+    /// spills, reporting live sets at instructions for runtime root planning.
+    /// </summary>
     internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available,
         bool spill=false,IReadOnlySet<string>? stackOnly=null, Action<TirInstruction,IEnumerable<string>>? before=null)
     {
         stackOnly??=new HashSet<string>(StringComparer.Ordinal);
+        // Enumerate successor edges from a branch or three-way terminator.
         static IEnumerable<BranchTarget> Edges(TirTerminator terminator)=>terminator switch
         {
             Branch b=>[b.Target], Switch3 s=>[s.Less,s.Equal,s.Greater], _=>[]
         };
         var entry=program.Blocks.Keys.ToDictionary(n=>n,_=>new HashSet<string>(StringComparer.Ordinal));
+        // Compute block-exit liveness from successor live-through values, every edge argument
+        // and terminator operands; even unused parameters are assigned.
         HashSet<string> LiveOut(TirBlock block)
         {
             var live=new HashSet<string>(StringComparer.Ordinal);
@@ -67,11 +78,14 @@ internal static class ScalarRegisterAllocator
         }while(changed);
 
         var graph=definitions.ToDictionary(n=>n,_=>new HashSet<string>(StringComparer.Ordinal));
+        // Add undirected interference between a definition and each distinct simultaneously
+        // live value.
         void Interfere(string name,IEnumerable<string> live)
         {
             foreach(string other in live)
                 if(name!=other){graph[name].Add(other);graph[other].Add(name);}
         }
+        // Mark a set of simultaneously live definitions as mutually interfering.
         void Clique(IEnumerable<string> names)
         {
             var values=names.ToArray();

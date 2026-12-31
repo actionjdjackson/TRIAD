@@ -2,18 +2,34 @@ using Triad.Float;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Provides shared exact finite arithmetic helpers for the direct complex Float27
+/// implementation.
+/// </summary>
 public static partial class Rebel6Float27
 {
+    /// <summary>
+    /// Emits guest-side multi-limb products, exact comparisons and rounded component
+    /// evaluation using local continuations.
+    /// </summary>
     private sealed partial class Code
     {
         // Private local continuations share the arithmetic loops across all
         // guest sites. No ABI calls and no extra TIR budget charges.
         private readonly List<string> products=[], components=[], trials=[];
+        /// <summary>
+        /// Emit a jump to a shared helper using a private continuation identifier and record
+        /// the return label.
+        /// </summary>
         private void Call(string entry,int link,List<string> sites)
         {
             string back=Label();
             sites.Add(back); Set(link,sites.Count); Go(entry); Mark(back);
         }
+        /// <summary>
+        /// Dispatch a helper's stored continuation identifier to the corresponding assembly
+        /// return label.
+        /// </summary>
         private void Resume(int link,List<string> sites)
         {
             for(int i=0;i<sites.Count-1;i++){Set(58,i+1); Eq(link,58,sites[i]);}
@@ -75,6 +91,10 @@ public static partial class Rebel6Float27
             }
         }
 
+        /// <summary>
+        /// Emit a conditional exchange of two four-word terms so the larger exponent comes
+        /// first.
+        /// </summary>
         private void Order(int a,int b)
         {
             string ok=Label();
@@ -126,6 +146,10 @@ public static partial class Rebel6Float27
             Mark(finish); Resume(115,trials);
         }
 
+        /// <summary>
+        /// Determine a finite component's sign, find its representable exponent and
+        /// significand by exact trial comparisons, then round once.
+        /// </summary>
         private void ExactComponent()
         {
             string zero=Label(), inf=Label(), done=Label(), positive=Label();
@@ -166,6 +190,10 @@ public static partial class Rebel6Float27
             Mark(inf); Set(36,H); Set(37,Special); Lt(0,39,done); Neg(36);
             Mark(done); Resume(121,components);
         }
+        /// <summary>
+        /// Emit shared product, component and trial-comparison helper bodies only if complex
+        /// operations require them.
+        /// </summary>
         private void Helpers()
         {
             if(products.Count==0) return;

@@ -1,6 +1,9 @@
 using Triad.Language;
 using Triad.Tir;
 
+// Compatibility tool: compile TRIAD source to validated TIR, emit RV32I
+// assembly for R2R and report the reference result or expected trap.
+// Actual REBEL-6 execution is a separate verification step.
 if(args.Length is <2 or >3)
 {
     Console.Error.WriteLine("Usage: Rebel6Compat input.triad output.s [max-steps]");return 2;

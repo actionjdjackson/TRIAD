@@ -6,9 +6,15 @@ namespace Triad.Tir;
 /// <summary>Direct emission for the pinned Workbench REBEL-6 ISA; assembly validation is not execution validation.</summary>
 public static partial class NativeRebel6Backend
 {
+    /// <summary>
+    /// Validate a TIR program before direct REBEL-6 assembly emission.
+    /// </summary>
     public static string Emit(TirProgram program, int maxInstructions = 100_000) =>
         Emit(TirValidator.Validate(program), maxInstructions);
 
+    /// <summary>
+    /// Emit the default parameterless direct REBEL-6 subset from validated TIR.
+    /// </summary>
     public static string Emit(ValidatedProgram validated, int maxInstructions = 100_000)
         => EmitCore(validated, maxInstructions, false);
 
@@ -16,6 +22,10 @@ public static partial class NativeRebel6Backend
     public static string EmitRegisterEntry(ValidatedProgram validated, int maxInstructions = 100_000) =>
         EmitCore(validated, maxInstructions, true);
 
+    /// <summary>
+    /// Reject unsupported operations and enforce the bounded direct-assembly entry and
+    /// instruction-budget constraints.
+    /// </summary>
     private static string EmitCore(ValidatedProgram validated, int maxInstructions, bool registerEntry)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -33,6 +43,10 @@ public static partial class NativeRebel6Backend
         return new Emitter(validated.Program, maxInstructions, registerEntry).Emit();
     }
 
+    /// <summary>
+    /// Tracks native assembly output, virtual homes, spill slots, scratch registers, branch
+    /// labels and runtime conventions.
+    /// </summary>
     private sealed partial class Emitter(TirProgram program, int budget, bool registerEntry, bool heap = false)
     {
         // t0 holds the TIR budget, a2 holds status, a1 holds the result.
@@ -43,18 +57,32 @@ public static partial class NativeRebel6Backend
         private readonly StringBuilder text = new();
         private readonly Dictionary<string,TirType> types = new(StringComparer.Ordinal);
         private int serial;
+        /// <summary>
+        /// Allocate a distinct internal assembly label.
+        /// </summary>
         private string Fresh() => $"L{serial++}";
         // X53/X54 belong to TernaryScalarLowering. Four input temporaries
         // cover select3, with a separate destination even for destructive lowerings.
         private readonly Dictionary<string,int> slots = new(StringComparer.Ordinal);
         private readonly Dictionary<string,string> inputs = new(StringComparer.Ordinal);
+        /// <summary>
+        /// Resolve a value to its prepared scratch register or assigned register/home.
+        /// </summary>
         private string R(string value) => inputs.TryGetValue(value, out var temp) ? temp : registers[value];
+        /// <summary>
+        /// Load a spilled home into the designated temporary register or reuse a register
+        /// home.
+        /// </summary>
         private string Read(string home, string temp)
         {
             if (!slots.TryGetValue(home, out int offset)) return home;
             Line($"lw.t {temp}, sp, {offset}");
             return temp;
         }
+        /// <summary>
+        /// Copy between register and stack homes using the reserved scratch register when
+        /// needed.
+        /// </summary>
         private void Copy(string to, string from)
         {
             if (to == from) return;
@@ -62,6 +90,10 @@ public static partial class NativeRebel6Backend
             if (slots.TryGetValue(to, out int offset)) Line($"sw.t sp, {source}, {offset}");
             else Move(to, source);
         }
+        /// <summary>
+        /// Materialize spilled instruction operands into scratch registers before lowering
+        /// the instruction.
+        /// </summary>
         private void Prepare(TirInstruction op)
         {
             inputs.Clear();
@@ -73,25 +105,50 @@ public static partial class NativeRebel6Backend
                 inputs.Add(value, Read(home, $"x{55 + inputs.Count}"));
             }
         }
+        /// <summary>
+        /// Select the assigned destination register or the temporary result register used
+        /// before a spill store.
+        /// </summary>
         private string Destination(TirInstruction op)
         {
             var dest = registers[op.Dest!];
             return slots.ContainsKey(dest) ? "x59" : dest;
         }
+        /// <summary>
+        /// Append an assembly line to the output.
+        /// </summary>
         private void Line(string line) => text.AppendLine(line);
+        /// <summary>
+        /// Emit a ternary register copy using addition of zero.
+        /// </summary>
         private void Move(string to, string from) => Line($"addi.t {to}, {from}, 0");
+        /// <summary>
+        /// Emit a ternary immediate load using invariant integer formatting.
+        /// </summary>
         private void Li(string to, BigInteger value) => Line($"li.t {to}, {value.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        /// <summary>
+        /// Emit an unconditional jump without retaining a return address.
+        /// </summary>
         private void Jump(string label) => Line($"jal.t zero, {label}");
+        /// <summary>
+        /// Emit a TIR instruction-budget test and decrement in the reserved budget register.
+        /// </summary>
         private void Step()
         {
             Line("beq.t t0, zero, limit");
             Line("addi.t t0, t0, -1");
         }
+        /// <summary>
+        /// Enforce the direct native scalar width and type subset.
+        /// </summary>
         private static void Type(TirType type)
         {
             if (!type.IsScalar || type.Width > 12)
                 throw new NotSupportedException($"Native REBEL-6 backend supports only bool, numerical trit and ti<1..12>, not {type}.");
         }
+        /// <summary>
+        /// Obtain the result type of a supported native TIR operation for home allocation.
+        /// </summary>
         private static TirType ResultType(TirInstruction op) => op switch
         {
             BufferCopyOp copy => copy.ResultType,
@@ -103,6 +160,9 @@ public static partial class NativeRebel6Backend
             Select3Op a => a.ResultType,
             _ => TernaryScalarLowering.ResultType(op) ?? throw new NotSupportedException($"Native REBEL-6 backend does not support {op.GetType().Name}.")
         };
+        /// <summary>
+        /// Validate the scalar or buffer element representation and record its SSA type.
+        /// </summary>
         private void Define(string name, TirType type)
         {
             if (type.Kind == "buf") Type(type.ElementType!);
@@ -141,6 +201,10 @@ public static partial class NativeRebel6Backend
                     throw new NotSupportedException($"Unbounded or unsupported native ti<40> index operation: {op.GetType().Name}.");
             }
         }
+        /// <summary>
+        /// Emit exact result-width checks, excluding index values already bounded by
+        /// validation.
+        /// </summary>
         private void Check(string register, TirType type)
         {
             if (type == IndexType) return; // Proven by ValidateIndices.
@@ -177,6 +241,9 @@ public static partial class NativeRebel6Backend
             Jump(loop);
             Line(done + ":");
         }
+        /// <summary>
+        /// Emit an array bounds check using the descriptor's logical length.
+        /// </summary>
         private void Index(string buffer, string index)
         {
             string valid = Fresh();
@@ -189,11 +256,19 @@ public static partial class NativeRebel6Backend
             Line("add.t x63, x63, x63");
             Line($"add.t x63, {buffer}, x63");
         }
+        /// <summary>
+        /// Resolve parallel block-parameter assignments with cycle handling before jumping to
+        /// the target label.
+        /// </summary>
         private void Edge(BranchTarget target)
         {
             ParallelCopies.Emit(program.Blocks[target.Block].Parameters.Select((p,i)=>(registers[p.Name],registers[target.Arguments[i]])),"t5",Copy);
             Jump(labels[target.Block]);
         }
+        /// <summary>
+        /// Assign homes and emit the program's setup, instruction and CFG lowering, memory
+        /// routines as required, and result/trap exits.
+        /// </summary>
         public string Emit()
         {
             var scalar = new TernaryScalarLowering(true,Line,Fresh,R,name=>types[name]);

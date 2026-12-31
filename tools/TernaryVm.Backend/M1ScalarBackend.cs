@@ -6,6 +6,11 @@ namespace Triad.TernaryVm;
 /// <summary>Compile scalar programs and bounded local buffers into an isolated M1 image.</summary>
 public static class M1ScalarBackend
 {
+    /// <summary>
+    /// Validate the isolated M1 scalar or bounded local-buffer subset, lower through shared
+    /// VM emission and revalidate the encoded instruction allowlist before writing a
+    /// profile-M1 image.
+    /// </summary>
     public static string Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool lastUse = false)
     {
         ArgumentNullException.ThrowIfNull(validated);

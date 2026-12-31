@@ -3,6 +3,10 @@ using System.Numerics;
 using System.Text;
 namespace Triad.Tir;
 
+/// <summary>
+/// Lowers a bounded TIR subset to the RV32I assembly dialect used by compatibility and R2R
+/// experiments.
+/// </summary>
 internal static class Rv32Emitter
 {
     private const int SpillBytes=2032;
@@ -12,6 +16,10 @@ internal static class Rv32Emitter
     private const int ReservedFrameBytes=BufferArenaOffset+BufferArenaBytes;
     private const int BufferArenaWords=BufferArenaBytes/4;
 
+    /// <summary>
+    /// Validate target capabilities and entry convention, allocate scalar and paired homes,
+    /// and emit the budgeted RV32I program and runtime support.
+    /// </summary>
     internal static string Emit(ValidatedProgram validated,int maxInstructions,Rebel6CompatArtifact? oracle=null,
         long maxCells=6_384,long maxAllocations=10_000,bool registerEntry=false)
     {
@@ -38,6 +46,8 @@ internal static class Rv32Emitter
             throw new ArgumentOutOfRangeException(nameof(maxAllocations),"RV32I memory budgets require maxCells + maxAllocations <= 16,384.");
         if(maxCells>BufferArenaWords-maxAllocations)
             throw new ArgumentOutOfRangeException(nameof(maxCells),"RV32I memory budgets require maxCells + maxAllocations <= 16,384.");
+        // Validate supported scalar and buffer types, reserving wider values for the
+        // documented paired-word use cases.
         void Type(TirType type)
         {
             if(type.Kind=="buf")
@@ -62,6 +72,7 @@ internal static class Rv32Emitter
         var definitions=new List<string>();
         var types=new Dictionary<string,TirType>();
         var labels=program.Blocks.Keys.Select((name,index)=>(name,label:"block"+index)).ToDictionary(p=>p.name,p=>p.label,StringComparer.Ordinal);
+        // Record a validated SSA definition and its type for home allocation.
         void Define(string name,TirType type)
         {
             Type(type);
@@ -116,6 +127,8 @@ internal static class Rv32Emitter
         var reloads=new Dictionary<string,string>();
         var text=new StringBuilder();
         int branchSerial=0;
+        // Append assembly, expanding the supported conditional branches into inverse nearby
+        // branches and unconditional jumps for branch reach.
         void Line(string s)
         {
             var parts=s.Trim().Split(' ',2);
@@ -128,12 +141,17 @@ internal static class Rv32Emitter
             }
             else text.AppendLine(s);
         }
+        // Emit an invariant-culture integer immediate load.
         void Li(string r,BigInteger n)=>Line($"    li {r}, {n.ToString(CultureInfo.InvariantCulture)}");
+        // Resolve a narrow SSA value to its reload or assigned register, rejecting paired
+        // values.
         string R(string name)
         {
             if(wideSlots.ContainsKey(name))throw new NotSupportedException($"Wide value {name} requires a paired-register lowering.");
             return reloads.TryGetValue(name,out var r)?r:registers[name];
         }
+        // Reload distinct spilled narrow operands into designated scratch registers before an
+        // operation.
         void LoadUses(IEnumerable<string> names)
         {
             reloads.Clear();
@@ -144,7 +162,10 @@ internal static class Rv32Emitter
                     reloads.Add(name,r);Line($"    lw {r}, {registers[name]}");
                 }
         }
+        // Emit an unconditional RV32I jump without retaining a return address.
         void Jump(string label)=>Line($"    jal zero, {label}");
+        // Copy a scalar between register and stack homes, using a scratch register for memory
+        // transfers.
         void Move(string to,string from)
         {
             if(from.EndsWith("(sp)",StringComparison.Ordinal))
@@ -152,13 +173,18 @@ internal static class Rv32Emitter
             if(to.EndsWith("(sp)",StringComparison.Ordinal))Line($"    sw {from}, {to}");
             else Line($"    addi {to}, {from}, 0");
         }
-        int serial=0;string Fresh()=>"edge"+serial++;
+        int serial=0;
+        // Allocate a unique label for emitted edge or helper control flow.
+        string Fresh()=>"edge"+serial++;
+        // Emit the per-TIR-step budget guard using the reserved budget register.
         void Step()
         {
             string next=Fresh();
             Line($"    bne tp, zero, {next}");Jump("limit");Line(next+":");
             Line("    addi tp, tp, -1");
         }
+        // Emit a signed comparison that routes an out-of-range result to the overflow trap
+        // via a reachable branch.
         void OverflowIfLess(string left,string right)
         {
             // Conditional RV32I branches have short reach; route distant traps via jal.
@@ -166,16 +192,21 @@ internal static class Rv32Emitter
             Line($"    blt {left}, {right}, {trap}");Jump(next);
             Line(trap+":");Jump("overflow");Line(next+":");
         }
+        // Check a narrow register result against the exact TIR integer bounds.
         void Check(string register,TirType type)
         {
             Li("t3",type.MinValue);OverflowIfLess(register,"t3");
             Li("t3",type.MaxValue);OverflowIfLess("t3",register);
         }
+        // Split a host-representable signed integer into low and high 32-bit two's-complement
+        // words.
         static (int Low,int High) Words(BigInteger value)
         {
             ulong bits=unchecked((ulong)(long)value);
             return(unchecked((int)(uint)bits),unchecked((int)(uint)(bits>>32)));
         }
+        // Load a paired SSA value from its two stack home offsets or extend a narrow source
+        // to a pair.
         void LoadWide(string name,string low,string high)
         {
             if(wideSlots.TryGetValue(name,out var location))
@@ -189,12 +220,15 @@ internal static class Rv32Emitter
                 Line($"    srai {high}, {low}, 31");
             }
         }
+        // Store both words of a wide result to its designated paired stack home.
         void StoreWide(string name,string low,string high)
         {
             var location=wideSlots[name];
             Line($"    sw {low}, {location.Low}(sp)");
             Line($"    sw {high}, {location.High}(sp)");
         }
+        // Emit a signed 64-bit bounds check, comparing high words first and unsigned low
+        // words on ties.
         void CheckWideRegisters(string low,string high,TirType type)
         {
             var minimum=Words(type.MinValue);var maximum=Words(type.MaxValue);
@@ -208,11 +242,14 @@ internal static class Rv32Emitter
             Li("t5",maximum.Low);Line($"    sltu t6, t5, {low}");JumpIf("bne t6, zero, overflow");
             Line(done+":");
         }
+        // Load a wide value and check it against its TIR type range.
         void CheckWide(string name,TirType type)
         {
             LoadWide(name,"t3","t4");
             CheckWideRegisters("t3","t4",type);
         }
+        // Emit paired addition or subtraction with unsigned carry or borrow and check the
+        // result bounds.
         void AddWide(string destination,string left,string right,TirType type,bool subtract)
         {
             LoadWide(left,"t3","t4");LoadWide(right,"t5","t6");
@@ -235,6 +272,8 @@ internal static class Rv32Emitter
             StoreWide(destination,"t0","t2");
             CheckWide(destination,type);
         }
+        // Compare two wide values lexicographically by signed high word and unsigned low
+        // word, producing a three-way result.
         void CompareWide(string left,string right,string destination)
         {
             LoadWide(left,"t3","t4");LoadWide(right,"t5","t6");
@@ -247,12 +286,15 @@ internal static class Rv32Emitter
             Line(less+":");Li(destination,-1);Jump(done);
             Line(greater+":");Li(destination,1);Line(done+":");
         }
+        // Copy the two words of a paired value between its stack homes.
         void CopyWide(string destination,string source)
         {
             var to=wideSlots[destination];var from=wideSlots[source];
             Move($"{to.Low}(sp)",$"{from.Low}(sp)");
             Move($"{to.High}(sp)",$"{from.High}(sp)");
         }
+        // Emit parallel block-argument assignments for narrow and wide homes before branching
+        // to the target.
         void Edge(BranchTarget edge)
         {
             var copies=program.Blocks[edge.Block].Parameters.Select((p,i)=>(p.Name,edge.Arguments[i])).ToArray();
@@ -263,6 +305,8 @@ internal static class Rv32Emitter
                     .Select(p=>(wideSlots[p.Name].Low+half+"(sp)",wideSlots[p.Item2].Low+half+"(sp)")),"t5",Move);
             Jump(labels[edge.Block]);
         }
+        // Validate a wide array index against zero and the buffer length before using its low
+        // word.
         void CheckBufferIndex(string handle,string index)
         {
             LoadWide(index,"t3","t4");
@@ -275,6 +319,8 @@ internal static class Rv32Emitter
             Line($"    add t4, {R(handle)}, t4");
             Line("    addi t4, t4, 4");
         }
+        // Check the wide allocation count and remaining arena and allocation budgets before
+        // emitting a buffer allocation.
         void AllocateBuffer(string destination)
         {
             JumpIf("blt t4, zero, invalid_allocation_size");
@@ -299,6 +345,8 @@ internal static class Rv32Emitter
             Line("    addi t3, t3, -1");Jump(initialize);Line(initialized+":");
             Line($"    sw t4, {BufferControlOffset}(sp)");
         }
+        // Emit an element-by-element loop copying a checked range between scalar buffer
+        // payloads.
         void CopyCells(string source,string destination,string count,string sourceOffset,string destinationOffset)
         {
             string loop=Fresh(),done=Fresh();
@@ -310,6 +358,7 @@ internal static class Rv32Emitter
             Line("    slli t5, t5, 2");Line($"    add t5, {destination}, t5");Line("    addi t5, t5, 4");
             Line("    sw t4, 0(t5)");Line("    addi t2, t2, 1");Jump(loop);Line(done+":");
         }
+        // Append a conditional instruction through the branch-expanding line emitter.
         void JumpIf(string instruction)=>Line("    "+instruction);
         var scalar=new TernaryScalarLowering(false,Line,Fresh,R,n=>types[n]);
         Line("# TRIAD shared RV32I emitter");

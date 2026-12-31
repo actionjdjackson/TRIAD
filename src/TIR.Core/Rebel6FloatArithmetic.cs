@@ -2,8 +2,15 @@ using Triad.Float;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Provides software Float27 arithmetic emission for native REBEL-6 integer instructions.
+/// </summary>
 public static partial class Rebel6Float27
 {
+    /// <summary>
+    /// Emits finite arithmetic, normalization, rounding and exceptional-value handling for
+    /// signed significand/exponent pairs.
+    /// </summary>
     private sealed partial class Code
     {
         private const int B=387420489, H=193710244, L=64570082, Min=-9841, Special=9841;
@@ -15,6 +22,10 @@ public static partial class Rebel6Float27
             Op($"add.t x{r}, x{r}, x57");
         }
 
+        /// <summary>
+        /// Emit a radix-three left shift of the two-limb significand, reducing the low limb
+        /// and carrying into the high limb.
+        /// </summary>
         private void Shift()
         {
             Triple(36); Triple(38);
@@ -23,6 +34,10 @@ public static partial class Rebel6Float27
             Sub(38,38,40); Inc(36,1); Go(carry); Mark(end);
         }
 
+        /// <summary>
+        /// Convert a negative register value to its magnitude and flip the accumulated result
+        /// sign.
+        /// </summary>
         private void Magnitude(int r)
         {
             string end=Label();
@@ -85,6 +100,10 @@ public static partial class Rebel6Float27
             Mark(rightUnit); Move(38,32); Mark(finished);
         }
 
+        /// <summary>
+        /// Emit exact aligned addition or subtraction of finite magnitudes, with optional
+        /// safe fast paths for large exponent gaps and exact sums.
+        /// </summary>
         private void Sum(string zero,string done,string? normalize=null)
         {
             // Order by absolute value. A gap of 18 makes even H less
@@ -150,6 +169,10 @@ public static partial class Rebel6Float27
             Mark(end);
         }
 
+        /// <summary>
+        /// Shift a nonzero magnitude toward the normalized range, stopping at the minimum
+        /// exponent, then branch to rounding.
+        /// </summary>
         private void Normalize(string zero, string round)
         {
             string start=Label(), loop=Label(), end=Label(), shiftLabel=Label();
@@ -179,6 +202,10 @@ public static partial class Rebel6Float27
             Mark(end);
         }
 
+        /// <summary>
+        /// Round the unsigned magnitude with the selected tie rule, handle carry across
+        /// exponent boundaries, restore the sign and branch for zero or infinity.
+        /// </summary>
         private void Round(TieMode mode,string zero,string inf,string done)
         {
             // At H the next representable value is 3L = H+2.
@@ -205,6 +232,10 @@ public static partial class Rebel6Float27
             Mark(sign); Eq(36,0,zero); Lt(0,39,done); Neg(36); Go(done);
         }
 
+        /// <summary>
+        /// Emit the selected float arithmetic operation, resolving special values, finite
+        /// calculation, normalization and final rounding.
+        /// </summary>
         private void Binary(FloatBinaryOp op)
         {
             string zero=Label(), inf=Label(), nan=Label(), done=Label(), round=Label();

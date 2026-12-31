@@ -5,11 +5,17 @@ namespace Triad.TernaryVm;
 /// <summary>Deterministic interference coloring of single-word SSA spill homes.</summary>
 internal static class ScalarSpillSlots
 {
+    /// <summary>
+    /// Color mutually interfering scalar spill homes and reserve a disjoint reference region,
+    /// optionally reusing proven block-local owner homes.
+    /// </summary>
     internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned, bool reuseReferences = false, int referenceWidth = 2)
     {
         string[] names = slots.Keys.ToArray();
         var graph = names.Where(n => !report.Values[n].IsReference)
             .ToDictionary(n => n, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
+        // Add an undirected edge for each distinct scalar that must not share a spill word
+        // with the given definition.
         void Interfere(string name, IEnumerable<string> live)
         {
             if (!graph.TryGetValue(name, out var neighbors)) return;
@@ -20,6 +26,7 @@ internal static class ScalarSpillSlots
                     reverse.Add(name);
                 }
         }
+        // Mark all distinct simultaneously live scalar homes as mutually interfering.
         void Clique(IEnumerable<string> live)
         {
             string[] scalars = live.Where(graph.ContainsKey).Distinct(StringComparer.Ordinal).ToArray();

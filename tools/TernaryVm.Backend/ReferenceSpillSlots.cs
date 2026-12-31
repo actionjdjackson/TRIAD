@@ -5,8 +5,16 @@ namespace Triad.TernaryVm;
 /// <summary>Conservative coloring of ownership-bearing, block-local reference pairs.</summary>
 internal static class ReferenceSpillSlots
 {
+    /// <summary>
+    /// Describes the inclusive instruction interval in which one block-local reference home
+    /// must remain owned.
+    /// </summary>
     private sealed record Interval(string Name, int Start, int End);
 
+    /// <summary>
+    /// Reserve unique homes for unproven or live-through references and color only fully
+    /// local ownership intervals, using the specified reference width in words.
+    /// </summary>
     internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, int referenceWidth = 2)
     {
         var local = new Dictionary<string, List<Interval>>(StringComparer.Ordinal);

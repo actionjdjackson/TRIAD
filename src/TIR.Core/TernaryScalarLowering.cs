@@ -12,18 +12,54 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
     private string S => native ? ".t" : "";
     private string A => native ? "x53" : "x26";
     private string B => native ? "x54" : "x27";
+    /// <summary>
+    /// Emit the selected binary or ternary mnemonic spelling and its operands.
+    /// </summary>
     private void Op(string op,string args)=>line($"{op}{S} {args}");
+    /// <summary>
+    /// Emit an immediate load into the supplied register.
+    /// </summary>
     private void Li(string r,BigInteger n)=>Op("li",$"{r}, {n}");
+    /// <summary>
+    /// Emit a register copy via addition of zero.
+    /// </summary>
     private void Move(string d,string s)=>Op("addi",$"{d}, {s}, 0");
+    /// <summary>
+    /// Emit register addition in the selected instruction dialect.
+    /// </summary>
     private void Add(string d,string a,string b)=>Op("add",$"{d}, {a}, {b}");
+    /// <summary>
+    /// Emit register subtraction in the selected instruction dialect.
+    /// </summary>
     private void Sub(string d,string a,string b)=>Op("sub",$"{d}, {a}, {b}");
+    /// <summary>
+    /// Emit in-place addition of a signed immediate.
+    /// </summary>
     private void Inc(string r,int n)=>Op("addi",$"{r}, {r}, {n}");
+    /// <summary>
+    /// Emit a signed less-than branch.
+    /// </summary>
     private void Lt(string a,string b,string label)=>Op("blt",$"{a}, {b}, {label}");
+    /// <summary>
+    /// Emit an equality branch.
+    /// </summary>
     private void Eq(string a,string b,string label)=>Op("beq",$"{a}, {b}, {label}");
+    /// <summary>
+    /// Emit an unconditional jump without a link result.
+    /// </summary>
     private void Jump(string label)=>Op("jal",$"zero, {label}");
+    /// <summary>
+    /// Define a fresh or shared control-flow label.
+    /// </summary>
     private void Label(string label)=>line(label+":");
+    /// <summary>
+    /// Multiply a register by three using two additions and a temporary.
+    /// </summary>
     private void Triple(string r,string temporary){Add(temporary,r,r);Add(r,temporary,r);}
 
+    /// <summary>
+    /// Return the result type for operations covered by the shared software scalar lowering.
+    /// </summary>
     internal static TirType? ResultType(TirInstruction op)=>op switch
     {
         CmpBandOp or RangeOp or TritExtractOp=>TirType.Trit,
@@ -47,29 +83,46 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
         Label(pos);Inc(digit,-2);Inc(q,1);Jump(loop);
         Label(neg);Inc(digit,2);Inc(q,-1);Jump(loop);Label(done);
     }
+    /// <summary>
+    /// Accumulate one balanced digit's weighted contribution, adding, skipping or subtracting
+    /// its place value.
+    /// </summary>
     private void WeightedAdd(string result,string digit,string place)
     {
         string neg=fresh(),done=fresh();Eq(digit,"zero",done);Lt(digit,"zero",neg);
         Add(result,result,place);Jump(done);Label(neg);Sub(result,result,place);Label(done);
     }
+    /// <summary>
+    /// Emit a three-way classification of a value relative to lower and upper endpoints.
+    /// </summary>
     private void Range(string d,string v,string lo,string hi)
     {
         string neg=fresh(),pos=fresh(),done=fresh();
         Lt(v,lo,neg);Lt(hi,v,pos);Li(d,0);Jump(done);
         Label(neg);Li(d,-1);Jump(done);Label(pos);Li(d,1);Label(done);
     }
+    /// <summary>
+    /// Emit signed result range checks for the target TIR type.
+    /// </summary>
     private void Bound(string d,TirType t)
     {
         Li("t3",t.MinValue);Lt(d,"t3","overflow");
         Li("t3",t.MaxValue);Lt("t3",d,"overflow");
     }
+    /// <summary>
+    /// Reject a negative or too-large digit index before field access.
+    /// </summary>
     private void Index(string index,int width)
     {
         Lt(index,"zero","digit_index");Li("t6",width);
         string valid=fresh();Lt(index,"t6",valid);Jump("digit_index");Label(valid);
     }
+    /// <summary>
+    /// Dispatch a supported scalar software operation and return whether it was lowered.
+    /// </summary>
     internal bool Emit(TirInstruction op,string d)
     {
+        // Resolve a TIR operand name through the caller's register-home callback.
         string R(string name)=>register(name);
         switch(op)
         {
@@ -121,11 +174,17 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
             default:return false;
         }
     }
+    /// <summary>
+    /// Copy the signed operand and convert it to a nonnegative magnitude for arithmetic.
+    /// </summary>
     private void Magnitude(string d,string value)
     {
         Move(d,value);string done=fresh();
         Lt("zero",d,done);Sub(d,"zero",d);Label(done);
     }
+    /// <summary>
+    /// Negate the result exactly when the two source operands have opposite signs.
+    /// </summary>
     private void ProductSign(string d,string left,string right)
     {
         string leftNegative=fresh(),negate=fresh(),done=fresh();
@@ -133,6 +192,10 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
         Label(leftNegative);Lt(right,"zero",done);
         Label(negate);Sub(d,"zero",d);Label(done);
     }
+    /// <summary>
+    /// Emit checked multiplication of magnitudes with bounded partial sums and chunks, then
+    /// restore the product sign.
+    /// </summary>
     private void Multiply(string d,string left,string right,TirType result)
     {
         // Accumulate positive chunks. Never form a full machine-width product:
@@ -149,6 +212,10 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
         Label(consume);Add(d,d,"t5");Lt("t3",d,"overflow");Jump(outer);
         Label(done);ProductSign(d,left,right);
     }
+    /// <summary>
+    /// Emit magnitude division with zero-divisor checking and restore quotient or remainder
+    /// sign according to truncation toward zero.
+    /// </summary>
     private void Divide(string d,string left,string right,bool remainder)
     {
         Eq(right,"zero","division_by_zero");
@@ -169,11 +236,17 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
         }
         else ProductSign(d,left,right);
     }
+    /// <summary>
+    /// Select the signed minimum or maximum without changing the input values.
+    /// </summary>
     private void MinMax(string d,string a,string b,bool maximum)
     {
         string takeA=fresh(),done=fresh();
         Lt(maximum?b:a,maximum?a:b,takeA);Move(d,b);Jump(done);Label(takeA);Move(d,a);Label(done);
     }
+    /// <summary>
+    /// Apply the selected balanced-trit operation to the extracted digit operands.
+    /// </summary>
     private void DigitOperation(TritwiseKind kind)
     {
         string done=fresh(),other=fresh();
@@ -196,6 +269,10 @@ internal sealed class TernaryScalarLowering(bool native, Action<string> line,
             default:throw new NotSupportedException($"Unsupported tritwise operation {kind}.");
         }
     }
+    /// <summary>
+    /// Emit checked left shifts, digit-discarding right shifts or width-normalized rotations,
+    /// rejecting negative counts.
+    /// </summary>
     private void Shift(TritShiftOp a,string d)
     {
         string count=register(a.Count),value=register(a.Value);

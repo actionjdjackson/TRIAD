@@ -6,6 +6,10 @@ namespace Triad.Tir;
 /// <summary>Opt-in standalone Float27 lowering for the experimental direct driver.</summary>
 public static partial class Rebel6Float27
 {
+    /// <summary>
+    /// Validate the parameterless program and generate experimental direct Float27 assembly,
+    /// optionally enabling dynamic arrays and optimized arithmetic.
+    /// </summary>
     public static string Emit(ValidatedProgram validated, int maxInstructions=100_000, bool dynamicArrays=false, bool optimize=false)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -14,40 +18,103 @@ public static partial class Rebel6Float27
         return new Code(validated.Program,dynamicArrays,optimize).Generate(maxInstructions);
     }
 
+    /// <summary>
+    /// Maintains typed SSA stack homes, assembly labels, memory integration and software
+    /// floating-point and complex lowering.
+    /// </summary>
     private sealed partial class Code(TirProgram program,bool arrays,bool optimize)
     {
         private Func<TirInstruction,string>? emitMemory;
+        /// <summary>
+        /// Recognize the wide index types accepted by the dynamic-array lowering.
+        /// </summary>
         private static bool Index(TirType t)=>t==TirType.Ti(40)||t==TirType.Ti(27);
+        /// <summary>
+        /// Recognize the bounded scalar types, range-oriented Float27 and complex type
+        /// accepted by this emitter.
+        /// </summary>
         private static bool Supported(TirType t)=>t==TirType.Complex || t==TirType.Tf(18,9) || (t.IsScalar && t.Width<=12);
         private readonly StringBuilder text=new();
         private readonly Dictionary<string,int> slots=new();
         private readonly Dictionary<string,TirType> types=new();
         private readonly Dictionary<string,string> blocks=new();
         private int serial,frame;
+        /// <summary>
+        /// Allocate a unique internal label for generated control flow.
+        /// </summary>
         private string Label()=>"F"+serial++;
+        /// <summary>
+        /// Append a line of native assembly.
+        /// </summary>
         private void Op(string line)=>text.AppendLine(line);
+        /// <summary>
+        /// Define an assembly label at the current output position.
+        /// </summary>
         private void Mark(string label)=>Op(label+":");
+        /// <summary>
+        /// Emit an unconditional jump without a guest link register.
+        /// </summary>
         private void Go(string label)=>Op($"jal.t zero, {label}");
+        /// <summary>
+        /// Emit a signed less-than branch between two native registers.
+        /// </summary>
         private void Lt(int a,int b,string label)=>Op($"blt.t x{a}, x{b}, {label}");
+        /// <summary>
+        /// Emit an equality branch between two native registers.
+        /// </summary>
         private void Eq(int a,int b,string label)=>Op($"beq.t x{a}, x{b}, {label}");
+        /// <summary>
+        /// Copy a native register by adding zero.
+        /// </summary>
         private void Move(int d,int a)=>Op($"addi.t x{d}, x{a}, 0");
+        /// <summary>
+        /// Materialize a signed integer constant in a native register.
+        /// </summary>
         private void Set(int d,int n)=>Op($"li.t x{d}, {n}");
+        /// <summary>
+        /// Add a signed immediate to a register in place.
+        /// </summary>
         private void Inc(int d,int n)=>Op($"addi.t x{d}, x{d}, {n}");
+        /// <summary>
+        /// Emit ternary addition of two integer registers into the destination.
+        /// </summary>
         private void Add(int d,int a,int b)=>Op($"add.t x{d}, x{a}, x{b}");
+        /// <summary>
+        /// Emit ternary subtraction of two integer registers into the destination.
+        /// </summary>
         private void Sub(int d,int a,int b)=>Op($"sub.t x{d}, x{a}, x{b}");
+        /// <summary>
+        /// Emit the ternary sign-inversion instruction for a register.
+        /// </summary>
         private void Neg(int d)=>Op($"sti.t x{d}, x{d}");
+        /// <summary>
+        /// Compute the stack-home address span, using four address units per scalar word,
+        /// eight per Float27 and sixteen per complex value.
+        /// </summary>
         private static int Size(TirType type)=>type.IsComplex?16:type.IsFloat?8:4;
+        /// <summary>
+        /// Load every consecutive word of the SSA value's stack home into consecutive
+        /// registers.
+        /// </summary>
         private void Read(int d,string name)
         {
             for(int i=0;i<Size(types[name]);i+=4)
                 Op($"lw.t x{d+i/4}, sp, {slots[name]+i}");
         }
+        /// <summary>
+        /// Validate an SSA type against enabled scalar and array features and assign its
+        /// stack home.
+        /// </summary>
         private void Define(string name,TirType type)
         {
             if(!Supported(type) && !(arrays && (Index(type) || (type.Kind=="buf" && Supported(type.ElementType!)))))
                 throw new NotSupportedException($"REBEL6 Float27 does not support {type}.");
             types.Add(name,type); slots.Add(name,frame); frame+=Size(type);
         }
+        /// <summary>
+        /// Construct word-level parallel edge copies, including all words of float and
+        /// complex values, before the branch.
+        /// </summary>
         private void Edge(BranchTarget target)
         {
             var moves=new List<(string,string)>();
@@ -65,6 +132,10 @@ public static partial class Rebel6Float27
             });
             Go(blocks[target.Block]);
         }
+        /// <summary>
+        /// Materialize a Float27 significand and exponent pair, including the reserved
+        /// exponent and significand encodings for specials.
+        /// </summary>
         private void Literal(TernaryFloat value)
         {
             Set(36,value.Kind switch {
@@ -73,6 +144,9 @@ public static partial class Rebel6Float27
             Set(37,value.Kind==FloatKind.Finite?value.Exponent:Special);
         }
 
+        /// <summary>
+        /// Emit float comparison with explicit unordered, ordered and equality cases.
+        /// </summary>
         private void Compare(FloatPredicate predicate)
         {
             string unordered=Label(), less=Label(), greater=Label(), equal=Label(), done=Label();
@@ -85,6 +159,7 @@ public static partial class Rebel6Float27
             Lt(32,0,neg); Lt(34,0,greater); Lt(33,35,less); Lt(35,33,greater); Go(same);
             Mark(neg); Lt(0,34,less); Eq(34,0,less); Lt(33,35,greater); Lt(35,33,less);
             Mark(same); Lt(32,34,less); Lt(34,32,greater); Go(equal);
+            // Emit a comparison branch's Boolean result and jump to the merge label.
             void Result(string label,bool yes){Mark(label); Set(36,yes?1:0); Go(done);}
             Result(unordered,predicate is FloatPredicate.Unordered or FloatPredicate.NotEqual);
             Result(less,predicate is FloatPredicate.Ordered or FloatPredicate.NotEqual or FloatPredicate.Less or FloatPredicate.LessEqual);
@@ -93,6 +168,10 @@ public static partial class Rebel6Float27
             Mark(done);
         }
 
+        /// <summary>
+        /// Emit the selected Float27 classification predicate by testing exponent and
+        /// significand fields.
+        /// </summary>
         private void Classify(FloatClass kind)
         {
             string yes=Label(), no=Label(), done=Label();
@@ -109,6 +188,9 @@ public static partial class Rebel6Float27
             Mark(yes); Set(36,1); Go(done); Mark(no); Set(36,0); Mark(done);
         }
 
+        /// <summary>
+        /// Determine the TIR result type of an instruction supported by this emitter.
+        /// </summary>
         private static TirType Result(TirInstruction op)=>op switch
         {
             CapacityAllocOp a=>a.ResultType, AllocOp a=>a.ResultType, CapacityOp a=>a.ResultType,
@@ -124,6 +206,10 @@ public static partial class Rebel6Float27
             _=>throw new NotSupportedException($"REBEL6 Float27 does not support {op.GetType().Name}.")
         };
 
+        /// <summary>
+        /// Lower a scalar, float, complex or enabled memory instruction into assembly using
+        /// the established stack and result conventions.
+        /// </summary>
         private void Instruction(TirInstruction op)
         {
             switch(op)
@@ -180,13 +266,24 @@ public static partial class Rebel6Float27
             for(int i=0;i<Size(types[name]);i+=4)
                 Op($"sw.t sp, x{36+i/4}, {slots[name]+i}");
         }
+        /// <summary>
+        /// Save or restore dynamic heap cursor registers around helpers that reuse those
+        /// registers.
+        /// </summary>
         private void SaveHeap(bool save)
         {
             foreach(int r in new[]{60,61,62,66,67})
                 if(save) Move(r+100,r); else Move(r,r+100);
         }
 
+        /// <summary>
+        /// Check and decrement the guest TIR execution budget.
+        /// </summary>
         private void Step(){Eq(5,0,"limit"); Inc(5,-1);}
+        /// <summary>
+        /// Assign stack homes and block labels, emit entry setup, instructions, helper
+        /// routines and final result/trap conventions.
+        /// </summary>
         internal string Generate(int budget)
         {
             foreach(var (name,b) in program.Blocks)
