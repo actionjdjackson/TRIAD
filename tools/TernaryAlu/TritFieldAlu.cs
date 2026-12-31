@@ -59,6 +59,10 @@ public static class TritFieldAlu
             TritNumber.FromLeastSignificantFirst(source[lowWidth..]));
     }
 
+    /// <summary>
+    /// Reject empty or out-of-bounds fields, using subtraction rather than a potentially
+    /// overflowing start-plus-width check.
+    /// </summary>
     private static void ValidateRange(int wordWidth, int start, int width)
     {
         if (start < 0 || start >= wordWidth)

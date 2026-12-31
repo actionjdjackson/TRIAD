@@ -6,6 +6,11 @@ namespace Triad.Float;
 /// <summary>Culture-independent decimal presentation without binary floating-point conversion.</summary>
 public static class FloatDisplay
 {
+    /// <summary>
+    /// Format a finite exact rational with a precision-derived decimal digit count and
+    /// decimal ties-to-even, choosing fixed or scientific notation. Nonfinite values have
+    /// explicit spellings.
+    /// </summary>
     public static string Decimal(TernaryFloat value)
     {
         ArgumentNullException.ThrowIfNull(value);

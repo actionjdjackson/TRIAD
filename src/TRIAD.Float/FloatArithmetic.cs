@@ -6,18 +6,30 @@ namespace Triad.Float;
 /// </summary>
 public static class FloatArithmetic
 {
+    /// <summary>
+    /// Add matching-format values, handling nonfinite inputs before exact rational addition
+    /// and one final rounding.
+    /// </summary>
     public static TernaryFloat Add(TernaryFloat a,TernaryFloat b,TieMode mode)
     {
         Validate(a,b,mode);
         return AddCore(a,b,mode);
     }
 
+    /// <summary>
+    /// Subtract by negating the right operand exactly and applying the same addition and
+    /// special-value rules.
+    /// </summary>
     public static TernaryFloat Subtract(TernaryFloat a,TernaryFloat b,TieMode mode)
     {
         Validate(a,b,mode);
         return AddCore(a,Negate(b),mode);
     }
 
+    /// <summary>
+    /// Multiply exact finite operands before rounding; propagate NaN and treat infinity times
+    /// zero as indeterminate.
+    /// </summary>
     public static TernaryFloat Multiply(TernaryFloat a,TernaryFloat b,TieMode mode)
     {
         Validate(a,b,mode);
@@ -30,6 +42,10 @@ public static class FloatArithmetic
         return FloatRounder.Round(a.ToExactRational()*b.ToExactRational(),a.Format,mode);
     }
 
+    /// <summary>
+    /// Divide exact finite operands before rounding; return the prescribed NaN, signed
+    /// infinity or canonical zero for exceptional operands.
+    /// </summary>
     public static TernaryFloat Divide(TernaryFloat a,TernaryFloat b,TieMode mode)
     {
         Validate(a,b,mode);
@@ -43,6 +59,10 @@ public static class FloatArithmetic
         return FloatRounder.Round(a.ToExactRational()/b.ToExactRational(),a.Format,mode);
     }
 
+    /// <summary>
+    /// Implement addition after validation, including cancellation of opposing infinities to
+    /// NaN.
+    /// </summary>
     private static TernaryFloat AddCore(TernaryFloat a,TernaryFloat b,TieMode mode)
     {
         if(IsNaN(a)||IsNaN(b))return TernaryFloat.NaN(a.Format);
@@ -51,6 +71,10 @@ public static class FloatArithmetic
         if(IsInfinity(b))return b;
         return FloatRounder.Round(a.ToExactRational()+b.ToExactRational(),a.Format,mode);
     }
+    /// <summary>
+    /// Reject null values, unequal formats and unknown tie modes before any exceptional-value
+    /// shortcut.
+    /// </summary>
     private static void Validate(TernaryFloat a,TernaryFloat b,TieMode mode)
     {
         ArgumentNullException.ThrowIfNull(a);
@@ -58,16 +82,33 @@ public static class FloatArithmetic
         if(a.Format!=b.Format)throw new ArgumentException("Floating-point operands must have the same format; implicit conversions are not supported.",nameof(b));
         if(!Enum.IsDefined(mode))throw new ArgumentOutOfRangeException(nameof(mode),"Unsupported rounding mode.");
     }
+    /// <summary>
+    /// Identify the canonical NaN classification.
+    /// </summary>
     private static bool IsNaN(TernaryFloat a)=>a.Kind==FloatKind.NaN;
+    /// <summary>
+    /// Identify either signed infinity classification.
+    /// </summary>
     private static bool IsInfinity(TernaryFloat a)=>a.Kind is FloatKind.PositiveInfinity or FloatKind.NegativeInfinity;
+    /// <summary>
+    /// Obtain the sign of a finite significand or an infinity; callers exclude NaN where sign
+    /// is semantically relevant.
+    /// </summary>
     private static int Sign(TernaryFloat a)=>a.Kind switch
     {
         FloatKind.PositiveInfinity=>1,
         FloatKind.NegativeInfinity=>-1,
         _=>a.Significand.Sign
     };
+    /// <summary>
+    /// Select the signed infinity encoding from the supplied sign.
+    /// </summary>
     private static TernaryFloat Infinity(FloatFormat format,int sign)=>sign<0
         ? TernaryFloat.NegativeInfinity(format):TernaryFloat.PositiveInfinity(format);
+    /// <summary>
+    /// Reverse the sign of a finite or infinite value without rounding; preserve NaN and
+    /// canonical zero.
+    /// </summary>
     private static TernaryFloat Negate(TernaryFloat a)=>a.Kind switch
     {
         FloatKind.PositiveInfinity=>TernaryFloat.NegativeInfinity(a.Format),

@@ -4,6 +4,11 @@ using System.Numerics;
 
 namespace Triad.Float;
 
+/// <summary>
+/// Reference conversion from exact rational numbers to canonical ternary floating-point
+/// encodings. Select neighboring representable magnitudes and resolve midpoint ties without
+/// binary floating-point arithmetic.
+/// </summary>
 public static class FloatRounder
 {
     /// <summary>

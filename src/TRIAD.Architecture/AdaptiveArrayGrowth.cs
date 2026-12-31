@@ -5,6 +5,11 @@ public static class AdaptiveArrayGrowth
 {
     private static readonly int[] GrowthFactors = [6, 4, 3];
 
+    /// <summary>
+    /// Yield distinct increasing replacement capacities in preference order (3x, 2x, 1.5x,
+    /// rounded up and clamped to the single-word array limit). Factor is in halves; zero
+    /// capacity starts at one. The caller determines feasibility.
+    /// </summary>
     public static IEnumerable<(int Capacity, int Factor)> Candidates(int capacity)
     {
         // Factor is expressed in halves. Zero denotes the initial allocation.

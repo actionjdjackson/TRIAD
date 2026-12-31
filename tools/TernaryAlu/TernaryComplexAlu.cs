@@ -7,6 +7,9 @@ public sealed class TernaryComplexValue
     public TernaryFloatValue Imaginary { get; }
     public TernaryFloatFormat Format => Real.Format;
 
+    /// <summary>
+    /// Validate matching canonical components and admit only the two supported F27 formats.
+    /// </summary>
     public TernaryComplexValue(TernaryFloatValue real, TernaryFloatValue imaginary)
     {
         ArgumentNullException.ThrowIfNull(real);
@@ -20,6 +23,9 @@ public sealed class TernaryComplexValue
     }
 }
 
+/// <summary>
+/// Selects the four binary operations of the standalone complex digit ALU.
+/// </summary>
 public enum TernaryComplexAluOperation { Add, Subtract, Multiply, Divide }
 
 /// <summary>Digit work and largest individual dense vectors, not total live storage or hardware cycles.
@@ -31,25 +37,45 @@ public readonly record struct TernaryComplexAluMetrics(
     int LargestProductSumCoefficientTrits,
     int LargestVectorTrits);
 
+/// <summary>
+/// Contains a canonical complex result and its digit-work and individual-vector metrics.
+/// </summary>
 public sealed record TernaryComplexAluOutcome(TernaryComplexValue Value, TernaryComplexAluMetrics Metrics);
 
 /// <summary>Standalone, once-rounded digit-level complex arithmetic (CX5B1).</summary>
 public static class BalancedTernaryComplexAlu
 {
+    /// <summary>
+    /// Dispatch to the shared digit kernel for checked-format, once-rounded complex
+    /// arithmetic.
+    /// </summary>
     public static TernaryComplexAluOutcome Run(TernaryComplexAluOperation operation,
         TernaryComplexValue left, TernaryComplexValue right, TernaryFloatTieMode rounding) =>
         BalancedTernaryFloatAlu.ComplexArithmetic.Run(operation, left, right, rounding);
 
+    /// <summary>
+    /// Negate both components using exact sign reversal.
+    /// </summary>
     public static TernaryComplexAluOutcome Negate(TernaryComplexValue value) =>
         BalancedTernaryFloatAlu.ComplexArithmetic.Negate(value, conjugate: false);
 
+    /// <summary>
+    /// Preserve the real component and negate the imaginary component.
+    /// </summary>
     public static TernaryComplexAluOutcome Conjugate(TernaryComplexValue value) =>
         BalancedTernaryFloatAlu.ComplexArithmetic.Negate(value, conjugate: true);
 
+    /// <summary>
+    /// Return the once-rounded sum of squared components, with metrics.
+    /// </summary>
     public static (TernaryFloatValue Value, TernaryComplexAluMetrics Metrics) AbsSquared(
         TernaryComplexValue value, TernaryFloatTieMode rounding) =>
         BalancedTernaryFloatAlu.ComplexArithmetic.AbsSquared(value, rounding);
 
+    /// <summary>
+    /// Compare components numerically, returning false on NaN and reporting the comparison
+    /// work.
+    /// </summary>
     public static (bool Value, TernaryComplexAluMetrics Metrics) NumericEquals(
         TernaryComplexValue left, TernaryComplexValue right) =>
         BalancedTernaryFloatAlu.ComplexArithmetic.NumericEquals(left, right);
@@ -60,10 +86,22 @@ public static class BalancedTernaryComplexAlu
 // reference floating-point library or a cascade of rounded scalar products.
 public static partial class BalancedTernaryFloatAlu
 {
+    /// <summary>
+    /// Implements the complex operations within the scalar digit kernel, keeping exact
+    /// products and norms unrounded until the result components are chosen.
+    /// </summary>
     internal static class ComplexArithmetic
     {
+        /// <summary>
+        /// Represents an exact signed digit integer multiplied by three raised to a host
+        /// integer power.
+        /// </summary>
         private readonly record struct ScaledInteger(TernaryDigitInteger Coefficient, int Power);
 
+        /// <summary>
+        /// Set a conservative individual-vector width bound for the allowed formats and
+        /// initialize maximum width to component precision.
+        /// </summary>
         private static FloatMetricsBuilder CreateMetrics(TernaryFloatFormat format)
         {
             int span = format.MaximumExponent - format.MinimumExponent;
@@ -79,9 +117,17 @@ public static partial class BalancedTernaryFloatAlu
             return metrics;
         }
 
+        /// <summary>
+        /// Snapshot shared digit-work counts and the largest exact product/sum coefficient
+        /// and audited vector.
+        /// </summary>
         private static TernaryComplexAluMetrics Metrics(FloatMetricsBuilder metrics) =>
             new(metrics.ToMetrics(), metrics.LargestExactCoefficient, metrics.LargestVector);
 
+        /// <summary>
+        /// Reject null or mismatched-format complex operands before any special-value
+        /// shortcut.
+        /// </summary>
         private static void ValidatePair(TernaryComplexValue left, TernaryComplexValue right)
         {
             ArgumentNullException.ThrowIfNull(left);
@@ -90,12 +136,19 @@ public static partial class BalancedTernaryFloatAlu
                 throw new ArgumentException("Complex operands must have the same format.", nameof(right));
         }
 
+        /// <summary>
+        /// Reject unrecognized nearest-rounding tie policies.
+        /// </summary>
         private static void ValidateRounding(TernaryFloatTieMode rounding)
         {
             if (!Enum.IsDefined(rounding))
                 throw new ArgumentOutOfRangeException(nameof(rounding));
         }
 
+        /// <summary>
+        /// Validate and dispatch the requested operation, sharing one metrics accumulator
+        /// across both components.
+        /// </summary>
         internal static TernaryComplexAluOutcome Run(TernaryComplexAluOperation operation,
             TernaryComplexValue left, TernaryComplexValue right, TernaryFloatTieMode rounding)
         {
@@ -122,9 +175,20 @@ public static partial class BalancedTernaryFloatAlu
             return new(result, Metrics(metrics));
         }
 
+        /// <summary>
+        /// Test whether a scalar component admits exact finite digit arithmetic.
+        /// </summary>
         private static bool IsFinite(TernaryFloatValue value) => value.Kind == TernaryFloatAluKind.Finite;
+        /// <summary>
+        /// Test whether both components are finite.
+        /// </summary>
         private static bool IsFinite(TernaryComplexValue value) => IsFinite(value.Real) && IsFinite(value.Imaginary);
 
+        /// <summary>
+        /// Handle zero, infinite and NaN divisors first. For finite pairs use the exact
+        /// squared norm and unrounded product sums; nonfinite numerators are classified per
+        /// term.
+        /// </summary>
         private static TernaryComplexValue DividePair(TernaryComplexValue left, TernaryComplexValue right,
             TernaryFloatTieMode rounding, FloatMetricsBuilder metrics)
         {
@@ -149,6 +213,11 @@ public static partial class BalancedTernaryFloatAlu
                 Combine(b, c, a, d, true, rounding, metrics, norm));
         }
 
+        /// <summary>
+        /// Combine two products with the requested sign and optional exact positive
+        /// denominator, resolving exceptional terms separately and rounding each finite
+        /// component only once.
+        /// </summary>
         private static TernaryFloatValue Combine(TernaryFloatValue a, TernaryFloatValue b,
             TernaryFloatValue c, TernaryFloatValue d, bool subtract, TernaryFloatTieMode rounding,
             FloatMetricsBuilder metrics, ScaledInteger? denominator = null)
@@ -179,6 +248,10 @@ public static partial class BalancedTernaryFloatAlu
                 power, a.Format, rounding, metrics);
         }
 
+        /// <summary>
+        /// Compute the signed exact product coefficient and its combined radix-three power;
+        /// observe the coefficient width.
+        /// </summary>
         private static ScaledInteger Product(TernaryFloatValue a, TernaryFloatValue b, FloatMetricsBuilder metrics)
         {
             var coefficient = TernaryDigitInteger.FromTritNumber(a.Significand)
@@ -189,6 +262,10 @@ public static partial class BalancedTernaryFloatAlu
             return new(coefficient, power);
         }
 
+        /// <summary>
+        /// Align nonzero products to a common radix-three power and add or subtract
+        /// coefficients exactly, bypassing unnecessary zero alignments.
+        /// </summary>
         private static ScaledInteger SumProducts(TernaryFloatValue a, TernaryFloatValue b,
             TernaryFloatValue c, TernaryFloatValue d, bool subtract, FloatMetricsBuilder metrics)
         {
@@ -211,13 +288,23 @@ public static partial class BalancedTernaryFloatAlu
             return new(sum, commonPower);
         }
 
+        /// <summary>
+        /// Record the largest trimmed exact product or sum coefficient observed, separate
+        /// from scratch vector width.
+        /// </summary>
         private static void ObserveExact(TernaryDigitInteger coefficient, FloatMetricsBuilder metrics) =>
             metrics.LargestExactCoefficient = Math.Max(metrics.LargestExactCoefficient, coefficient.Length);
 
+        /// <summary>
+        /// Apply exact component sign changes with one complex metrics accumulator, leaving
+        /// the real component intact for conjugation.
+        /// </summary>
         internal static TernaryComplexAluOutcome Negate(TernaryComplexValue value, bool conjugate)
         {
             ArgumentNullException.ThrowIfNull(value);
             var metrics = CreateMetrics(value.Format);
+            // Reverse the finite digit vector or infinity sign of one component; preserve
+            // NaN.
             TernaryFloatValue NegateComponent(TernaryFloatValue v) => v.Kind switch
             {
                 TernaryFloatAluKind.NaN => v,
@@ -231,6 +318,10 @@ public static partial class BalancedTernaryFloatAlu
                 NegateComponent(value.Imaginary)), Metrics(metrics));
         }
 
+        /// <summary>
+        /// Validate rounding and combine the two squares through the exact product-sum
+        /// kernel.
+        /// </summary>
         internal static (TernaryFloatValue Value, TernaryComplexAluMetrics Metrics) AbsSquared(
             TernaryComplexValue value, TernaryFloatTieMode rounding)
         {
@@ -241,11 +332,17 @@ public static partial class BalancedTernaryFloatAlu
             return (result, Metrics(metrics));
         }
 
+        /// <summary>
+        /// Validate the pair and compare canonical component encodings using the same
+        /// classification and digit-work rules.
+        /// </summary>
         internal static (bool Value, TernaryComplexAluMetrics Metrics) NumericEquals(
             TernaryComplexValue left, TernaryComplexValue right)
         {
             ValidatePair(left, right);
             var metrics = CreateMetrics(left.Format);
+            // Reject NaN or differing classifications; compare canonical finite exponents and
+            // digits while counting inspections.
             bool Same(TernaryFloatValue a, TernaryFloatValue b)
             {
                 if (a.Kind == TernaryFloatAluKind.NaN || a.Kind != b.Kind) return false;

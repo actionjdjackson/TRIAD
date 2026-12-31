@@ -1,5 +1,8 @@
 namespace Triad.TernaryAlu;
 
+/// <summary>
+/// Identifies the fixed-width integer operations of the standalone digit-level ALU.
+/// </summary>
 public enum AluOperation
 {
     Add,
@@ -11,6 +14,9 @@ public enum AluOperation
     Compare
 }
 
+/// <summary>
+/// Boolean predicates derived from the ALU's one three-way numerical comparison.
+/// </summary>
 public enum BooleanComparison
 {
     LessThan,
@@ -21,14 +27,25 @@ public enum BooleanComparison
     NotEqual
 }
 
+/// <summary>
+/// Guest arithmetic failures modeled as outcomes rather than host argument-validation
+/// exceptions.
+/// </summary>
 public enum AluTrap
 {
     Overflow,
     DivideByZero
 }
 
+/// <summary>
+/// The balanced full-adder result: total input equals Sum plus three times CarryOut.
+/// </summary>
 public readonly record struct FullAdderOutput(sbyte Sum, sbyte CarryOut);
 
+/// <summary>
+/// Counts logical digit operations performed by an integer ALU call; not a cycle, power or
+/// timing model.
+/// </summary>
 public readonly record struct AluMetrics(
     long FullAdderSteps,
     long SingleTritProducts,
@@ -37,18 +54,40 @@ public readonly record struct AluMetrics(
     long DigitwiseNegations,
     long DivisionSubtractions);
 
+/// <summary>
+/// Common base for successful typed results and arithmetic traps, each retaining work counts.
+/// </summary>
 public abstract record AluOutcome(AluMetrics Metrics);
 
+/// <summary>
+/// A successful same-width balanced integer result and its digit-work metrics.
+/// </summary>
 public sealed record IntegerOutcome(TritNumber Value, AluMetrics Metrics) : AluOutcome(Metrics);
 
+/// <summary>
+/// A numerical comparison result in -1, 0 or +1, distinct from a Boolean or ti&lt;1&gt;.
+/// </summary>
 public sealed record TritOutcome(sbyte Value, AluMetrics Metrics) : AluOutcome(Metrics);
 
+/// <summary>
+/// A Boolean comparison result derived from the numerical ordering.
+/// </summary>
 public sealed record BooleanOutcome(bool Value, AluMetrics Metrics) : AluOutcome(Metrics);
 
+/// <summary>
+/// A checked arithmetic failure with the algorithm work performed prior to the trap.
+/// </summary>
 public sealed record TrapOutcome(AluTrap Trap, AluMetrics Metrics) : AluOutcome(Metrics);
 
+/// <summary>
+/// Correctness-first balanced integer ALU using explicit trit vectors and carries,
+/// independent of the TIR interpreter and arbitrary-precision host arithmetic.
+/// </summary>
 public static class BalancedTernaryAlu
 {
+    /// <summary>
+    /// Validate three balanced input digits and compute one full-adder sum and carry.
+    /// </summary>
     public static FullAdderOutput AddTrits(sbyte left, sbyte right, sbyte carryIn)
     {
         ValidateTrit(left, nameof(left));
@@ -57,6 +96,10 @@ public static class BalancedTernaryAlu
         return ApplyFullAdder(left, right, carryIn);
     }
 
+    /// <summary>
+    /// Validate operation, operand arity and equal width; dispatch with an independent
+    /// counter for this invocation.
+    /// </summary>
     public static AluOutcome Run(AluOperation operation, TritNumber left, TritNumber? right = null)
     {
         ArgumentNullException.ThrowIfNull(left);
@@ -83,6 +126,10 @@ public static class BalancedTernaryAlu
         };
     }
 
+    /// <summary>
+    /// Compare equal-width digit vectors once and map the ordering to the requested Boolean
+    /// predicate.
+    /// </summary>
     public static BooleanOutcome CompareBoolean(TritNumber left, TritNumber right, BooleanComparison comparison)
     {
         ArgumentNullException.ThrowIfNull(left);
@@ -107,6 +154,9 @@ public static class BalancedTernaryAlu
         return new BooleanOutcome(value, steps.ToMetrics());
     }
 
+    /// <summary>
+    /// Add with a low-to-high carry chain; nonzero carry beyond the fixed width is overflow.
+    /// </summary>
     private static AluOutcome Add(TritNumber left, TritNumber right, StepCounter steps)
     {
         var digits = AddDigits(left.LeastSignificantFirst, right.LeastSignificantFirst, steps, out var carry);
@@ -115,6 +165,10 @@ public static class BalancedTernaryAlu
             : new TrapOutcome(AluTrap.Overflow, steps.ToMetrics());
     }
 
+    /// <summary>
+    /// Subtract by digitwise negating the right operand and adding, with the same fixed-width
+    /// overflow check.
+    /// </summary>
     private static AluOutcome Subtract(TritNumber left, TritNumber right, StepCounter steps)
     {
         var negatedRight = NegateDigits(right.LeastSignificantFirst, steps);
@@ -124,9 +178,16 @@ public static class BalancedTernaryAlu
             : new TrapOutcome(AluTrap.Overflow, steps.ToMetrics());
     }
 
+    /// <summary>
+    /// Negate each digit exactly; the symmetric signed range permits negation of every word.
+    /// </summary>
     private static AluOutcome Negate(TritNumber value, StepCounter steps) =>
         new IntegerOutcome(TritNumber.FromLeastSignificantFirst(NegateDigits(value.LeastSignificantFirst, steps)), steps.ToMetrics());
 
+    /// <summary>
+    /// Accumulate schoolbook single-trit products in a 2N-trit carry-propagating workspace;
+    /// reject any nonzero high digits outside N.
+    /// </summary>
     private static AluOutcome Multiply(TritNumber left, TritNumber right, StepCounter steps)
     {
         int width = left.Width;
@@ -159,6 +220,11 @@ public static class BalancedTernaryAlu
         return new IntegerOutcome(TritNumber.FromLeastSignificantFirst(product.AsSpan(0, width)), steps.ToMetrics());
     }
 
+    /// <summary>
+    /// Divide magnitudes by shifted subtraction (at most twice per radix-three quotient
+    /// digit), balance the quotient and restore signs for truncation toward zero and
+    /// dividend-signed remainder.
+    /// </summary>
     private static AluOutcome DivideOrRemainder(TritNumber left, TritNumber right, bool returnRemainder, StepCounter steps)
     {
         var leftDigits = left.LeastSignificantFirst;
@@ -204,9 +270,16 @@ public static class BalancedTernaryAlu
         return new IntegerOutcome(TritNumber.FromLeastSignificantFirst(resultDigits), steps.ToMetrics());
     }
 
+    /// <summary>
+    /// Wrap the digit ordering as a numerical trit result and snapshot the measured work.
+    /// </summary>
     private static AluOutcome Compare(ReadOnlySpan<sbyte> left, ReadOnlySpan<sbyte> right, StepCounter steps) =>
         new TritOutcome((sbyte)CompareDigits(left, right, steps), steps.ToMetrics());
 
+    /// <summary>
+    /// Apply one balanced full-adder per digit from least to most significant, returning the
+    /// final carry separately.
+    /// </summary>
     private static sbyte[] AddDigits(ReadOnlySpan<sbyte> left, ReadOnlySpan<sbyte> right, StepCounter steps, out sbyte finalCarry)
     {
         var result = new sbyte[left.Length];
@@ -220,6 +293,9 @@ public static class BalancedTernaryAlu
         return result;
     }
 
+    /// <summary>
+    /// Produce a negated vector without mutating the input and count the digit negations.
+    /// </summary>
     private static sbyte[] NegateDigits(ReadOnlySpan<sbyte> digits, StepCounter steps)
     {
         var result = new sbyte[digits.Length];
@@ -229,6 +305,9 @@ public static class BalancedTernaryAlu
         return result;
     }
 
+    /// <summary>
+    /// Flip the signs in an owned work vector and record the digit count.
+    /// </summary>
     private static void NegateDigitsInPlace(sbyte[] digits, StepCounter steps)
     {
         for (int i = 0; i < digits.Length; i++)
@@ -236,6 +315,10 @@ public static class BalancedTernaryAlu
         steps.DigitwiseNegations += digits.Length;
     }
 
+    /// <summary>
+    /// Compare equal-width vectors from high to low; the first differing trit outweighs all
+    /// lower digits.
+    /// </summary>
     private static int CompareDigits(ReadOnlySpan<sbyte> left, ReadOnlySpan<sbyte> right, StepCounter steps)
     {
         if (left.Length != right.Length)
@@ -248,6 +331,10 @@ public static class BalancedTernaryAlu
         return 0;
     }
 
+    /// <summary>
+    /// Subtract the shifted divisor from a nonnegative remainder using the full-adder and
+    /// reject an unexpected final carry.
+    /// </summary>
     private static sbyte[] SubtractNonnegative(ReadOnlySpan<sbyte> left, ReadOnlySpan<sbyte> right, StepCounter steps)
     {
         var result = new sbyte[left.Length];
@@ -263,6 +350,9 @@ public static class BalancedTernaryAlu
         return result;
     }
 
+    /// <summary>
+    /// Copy a signed digit vector, negating only when necessary to obtain its magnitude.
+    /// </summary>
     private static sbyte[] Magnitude(ReadOnlySpan<sbyte> digits, int sign, StepCounter steps)
     {
         var result = digits.ToArray();
@@ -270,6 +360,9 @@ public static class BalancedTernaryAlu
         return result;
     }
 
+    /// <summary>
+    /// Find the sign from the highest nonzero trit and count each inspected digit.
+    /// </summary>
     private static int Sign(ReadOnlySpan<sbyte> digits, StepCounter steps)
     {
         for (int i = digits.Length - 1; i >= 0; i--)
@@ -280,6 +373,9 @@ public static class BalancedTernaryAlu
         return 0;
     }
 
+    /// <summary>
+    /// Test whether every trit is zero.
+    /// </summary>
     private static bool IsZero(ReadOnlySpan<sbyte> digits)
     {
         foreach (var digit in digits)
@@ -287,6 +383,10 @@ public static class BalancedTernaryAlu
         return true;
     }
 
+    /// <summary>
+    /// Convert raw quotient digits 0, 1 and 2 into balanced digits by propagating a positive
+    /// carry; require the result to fit its original width.
+    /// </summary>
     private static sbyte[] NormalizeQuotient(ReadOnlySpan<sbyte> rawQuotient)
     {
         var balanced = new sbyte[rawQuotient.Length];
@@ -318,6 +418,10 @@ public static class BalancedTernaryAlu
         return balanced;
     }
 
+    /// <summary>
+    /// Compute the unique balanced sum congruent to the three-input total modulo three, and
+    /// the corresponding carry.
+    /// </summary>
     private static FullAdderOutput ApplyFullAdder(sbyte left, sbyte right, sbyte carryIn)
     {
         int total = left + right + carryIn;
@@ -328,6 +432,10 @@ public static class BalancedTernaryAlu
         return new FullAdderOutput((sbyte)sum, (sbyte)carryOut);
     }
 
+    /// <summary>
+    /// Apply the single-trit product truth table without multiplying represented whole
+    /// integers.
+    /// </summary>
     private static sbyte MultiplyTrits(sbyte left, sbyte right) => (left, right) switch
     {
         (-1, -1) => 1,
@@ -340,12 +448,18 @@ public static class BalancedTernaryAlu
         _ => throw new InvalidOperationException("Trit multiplication received an invalid digit.")
     };
 
+    /// <summary>
+    /// Reject an input outside the three valid balanced states.
+    /// </summary>
     private static void ValidateTrit(sbyte value, string parameterName)
     {
         if (value is not (-1 or 0 or 1))
             throw new ArgumentOutOfRangeException(parameterName, "A trit must be -1, 0, or +1.");
     }
 
+    /// <summary>
+    /// Mutable per-operation accumulator for the integer ALU's logical work counters.
+    /// </summary>
     private sealed class StepCounter
     {
         public long FullAdderSteps { get; set; }
@@ -355,6 +469,9 @@ public static class BalancedTernaryAlu
         public long DigitwiseNegations { get; set; }
         public long DivisionSubtractions { get; set; }
 
+        /// <summary>
+        /// Snapshot the accumulated integer work as an immutable metrics record.
+        /// </summary>
         public AluMetrics ToMetrics() => new(
             FullAdderSteps,
             SingleTritProducts,

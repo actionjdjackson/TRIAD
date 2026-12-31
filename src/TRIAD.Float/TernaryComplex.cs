@@ -7,6 +7,10 @@ public sealed class TernaryComplex
     public TernaryFloat Imaginary { get; }
     public FloatFormat Format => Real.Format;
 
+    /// <summary>
+    /// Create an immutable Cartesian pair with matching components in either approved 27-trit
+    /// format.
+    /// </summary>
     public TernaryComplex(TernaryFloat real, TernaryFloat imaginary)
     {
         ArgumentNullException.ThrowIfNull(real);
@@ -19,6 +23,10 @@ public sealed class TernaryComplex
         Imaginary = imaginary;
     }
 
+    /// <summary>
+    /// Check operand presence, shared component format and tie mode before arithmetic or
+    /// equality.
+    /// </summary>
     private static void Validate(TernaryComplex x, TernaryComplex y, TieMode mode)
     {
         ArgumentNullException.ThrowIfNull(x);
@@ -28,15 +36,25 @@ public sealed class TernaryComplex
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
     }
 
+    /// <summary>
+    /// Compare canonical component values numerically; either NaN component makes equality
+    /// false.
+    /// </summary>
     public static bool NumericEquals(TernaryComplex x, TernaryComplex y)
     {
         Validate(x, y, TieMode.EvenRank);
+        // Compare canonical scalar encodings, excluding NaN even when its encoding is
+        // identical.
         static bool Same(TernaryFloat a, TernaryFloat b) =>
             a.Kind != FloatKind.NaN && a.Kind == b.Kind &&
             a.Significand == b.Significand && a.Exponent == b.Exponent;
         return Same(x.Real, y.Real) && Same(x.Imaginary, y.Imaginary);
     }
 
+    /// <summary>
+    /// Negate only the imaginary component, including signed infinities, and preserve NaN and
+    /// canonical zero.
+    /// </summary>
     public TernaryComplex Conjugate() => new(Real, Imaginary.Kind switch
     {
         FloatKind.PositiveInfinity => TernaryFloat.NegativeInfinity(Format),
@@ -45,6 +63,9 @@ public sealed class TernaryComplex
         _ => TernaryFloat.Finite(Format, -Imaginary.Significand, Imaginary.Exponent)
     });
 
+    /// <summary>
+    /// Round each component's sum independently through the reference scalar arithmetic.
+    /// </summary>
     public static TernaryComplex Add(TernaryComplex x, TernaryComplex y, TieMode mode)
     {
         Validate(x, y, mode);
@@ -52,6 +73,10 @@ public sealed class TernaryComplex
                    FloatArithmetic.Add(x.Imaginary, y.Imaginary, mode));
     }
 
+    /// <summary>
+    /// Round each component's difference independently through the reference scalar
+    /// arithmetic.
+    /// </summary>
     public static TernaryComplex Subtract(TernaryComplex x, TernaryComplex y, TieMode mode)
     {
         Validate(x, y, mode);
@@ -59,6 +84,9 @@ public sealed class TernaryComplex
                    FloatArithmetic.Subtract(x.Imaginary, y.Imaginary, mode));
     }
 
+    /// <summary>
+    /// Identify a component for which exact rational arithmetic is defined.
+    /// </summary>
     private static bool Finite(TernaryFloat a) => a.Kind == FloatKind.Finite;
     private bool IsFinite => Finite(Real) && Finite(Imaginary);
 
@@ -87,6 +115,10 @@ public sealed class TernaryComplex
                         : FloatArithmetic.Add(first, second, mode);
     }
 
+    /// <summary>
+    /// Compute real ac-bd and imaginary ad+bc, combining unrounded finite products before one
+    /// rounding per component.
+    /// </summary>
     public static TernaryComplex Multiply(TernaryComplex x, TernaryComplex y, TieMode mode)
     {
         Validate(x, y, mode);
@@ -94,12 +126,20 @@ public sealed class TernaryComplex
                    Combine(x.Real, y.Imaginary, x.Imaginary, y.Real, false, mode));
     }
 
+    /// <summary>
+    /// Compute real squared plus imaginary squared with exact finite intermediates and the
+    /// specified per-term exceptional rules.
+    /// </summary>
     public TernaryFloat AbsSquared(TieMode mode)
     {
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
         return Combine(Real, Real, Imaginary, Imaginary, false, mode);
     }
 
+    /// <summary>
+    /// Divide using the exact positive squared norm of a finite nonzero divisor; classify
+    /// zero, NaN and infinite divisors first to avoid premature rounding and overflow.
+    /// </summary>
     public static TernaryComplex Divide(TernaryComplex x, TernaryComplex y, TieMode mode)
     {
         Validate(x, y, mode);

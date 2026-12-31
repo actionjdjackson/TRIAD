@@ -1,5 +1,8 @@
 namespace Triad.TernaryAlu;
 
+/// <summary>
+/// Selects the four rounded binary operations exposed by the scalar digit-level float ALU.
+/// </summary>
 public enum TernaryFloatAluOperation
 {
     Add,
@@ -8,6 +11,10 @@ public enum TernaryFloatAluOperation
     Divide
 }
 
+/// <summary>
+/// Classifies finite and canonical exceptional float encodings independently of the reference
+/// library.
+/// </summary>
 public enum TernaryFloatAluKind
 {
     Finite,
@@ -16,12 +23,19 @@ public enum TernaryFloatAluKind
     NaN
 }
 
+/// <summary>
+/// Selects the nearest-rounding midpoint rule: even encoding rank or smaller magnitude.
+/// </summary>
 public enum TernaryFloatTieMode
 {
     EvenRank,
     TowardZero
 }
 
+/// <summary>
+/// Digit-level format descriptor for precision 2-256 and exponent width 2-9; computes
+/// significand limits and reserves the highest exponent for specials.
+/// </summary>
 public sealed record TernaryFloatFormat
 {
     public int Precision { get; }
@@ -31,6 +45,10 @@ public sealed record TernaryFloatFormat
     public TritNumber MaximumSignificand { get; }
     public TritNumber MinimumNormalSignificand { get; }
 
+    /// <summary>
+    /// Validate the supported widths and construct exponent and normalized-significand
+    /// bounds.
+    /// </summary>
     public TernaryFloatFormat(int precision, int exponentWidth)
     {
         if (precision is < 2 or > 256)
@@ -47,6 +65,10 @@ public sealed record TernaryFloatFormat
         MinimumNormalSignificand = TritNumber.Parse("+" + new string('-', precision - 1));
     }
 
+    /// <summary>
+    /// Compute a small integer power of three for exponent geometry, not whole-significand
+    /// arithmetic.
+    /// </summary>
     private static int PowerOfThree(int exponent)
     {
         int value = 1;
@@ -55,6 +77,10 @@ public sealed record TernaryFloatFormat
         return value;
     }
 
+    /// <summary>
+    /// Determine positive encoding-rank parity directly from exponent distance and
+    /// significand parity, avoiding a large host rank calculation.
+    /// </summary>
     internal bool IsOddPositiveRank(int exponent, TritNumber significand)
     {
         if (exponent == MinimumExponent)
@@ -65,12 +91,19 @@ public sealed record TernaryFloatFormat
         return ((exponentDistance + (IsOdd(significand) ? 1 : 0) + 1) & 1) != 0;
     }
 
+    /// <summary>
+    /// Compute the last finite encoding's rank parity for overflow midpoint decisions.
+    /// </summary>
     internal bool IsOddMaximumRank()
     {
         int exponentDistance = MaximumExponent - MinimumExponent - 1;
         return ((Precision + exponentDistance + 1) & 1) != 0;
     }
 
+    /// <summary>
+    /// Determine integer parity from nonzero digit count because every radix-three weight is
+    /// odd.
+    /// </summary>
     private static bool IsOdd(TritNumber number)
     {
         int nonzeroDigits = 0;
@@ -81,6 +114,10 @@ public sealed record TernaryFloatFormat
     }
 }
 
+/// <summary>
+/// Immutable scalar with a fixed-width balanced significand, bounded host exponent and
+/// canonical float classification.
+/// </summary>
 public sealed class TernaryFloatValue
 {
     public TernaryFloatFormat Format { get; }
@@ -88,6 +125,9 @@ public sealed class TernaryFloatValue
     public int Exponent { get; }
     public TernaryFloatAluKind Kind { get; }
 
+    /// <summary>
+    /// Store an encoding already checked by the appropriate factory.
+    /// </summary>
     private TernaryFloatValue(
         TernaryFloatFormat format,
         TritNumber significand,
@@ -109,6 +149,10 @@ public sealed class TernaryFloatValue
         _ => SignOf(Significand)
     };
 
+    /// <summary>
+    /// Validate precision and finite exponent constraints; require canonical zero and permit
+    /// a subnormal significand only at the lowest exponent.
+    /// </summary>
     public static TernaryFloatValue Finite(
         TernaryFloatFormat format,
         TritNumber significand,
@@ -145,12 +189,18 @@ public sealed class TernaryFloatValue
         return new(format, significand, exponent, TernaryFloatAluKind.Finite);
     }
 
+    /// <summary>
+    /// Construct the reserved positive-infinity encoding with all-positive significand trits.
+    /// </summary>
     public static TernaryFloatValue PositiveInfinity(TernaryFloatFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);
         return new(format, format.MaximumSignificand, format.MaximumExponent + 1, TernaryFloatAluKind.PositiveInfinity);
     }
 
+    /// <summary>
+    /// Construct the reserved negative-infinity encoding with all-negative significand trits.
+    /// </summary>
     public static TernaryFloatValue NegativeInfinity(TernaryFloatFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);
@@ -158,12 +208,18 @@ public sealed class TernaryFloatValue
         return new(format, significand, format.MaximumExponent + 1, TernaryFloatAluKind.NegativeInfinity);
     }
 
+    /// <summary>
+    /// Construct the reserved NaN encoding with an all-zero significand.
+    /// </summary>
     public static TernaryFloatValue NaN(TernaryFloatFormat format)
     {
         ArgumentNullException.ThrowIfNull(format);
         return new(format, TritNumber.Parse(new string('0', format.Precision)), format.MaximumExponent + 1, TernaryFloatAluKind.NaN);
     }
 
+    /// <summary>
+    /// Scan high to low for the sign of the first nonzero significand digit.
+    /// </summary>
     private static int SignOf(TritNumber significand)
     {
         for (int i = significand.Width - 1; i >= 0; i--)
@@ -173,6 +229,10 @@ public sealed class TernaryFloatValue
     }
 }
 
+/// <summary>
+/// Records the scalar float algorithm's logical digit, shift and exponent work; not a count
+/// of physical instructions or cycles.
+/// </summary>
 public readonly record struct TernaryFloatAluMetrics(
     long FullAdderSteps,
     long TritProducts,
@@ -182,13 +242,24 @@ public readonly record struct TernaryFloatAluMetrics(
     long TritShiftPositions,
     long ExponentOperations);
 
+/// <summary>
+/// Returns the canonical rounded result alongside its measured algorithm work.
+/// </summary>
 public sealed record TernaryFloatAluOutcome(TernaryFloatValue Value, TernaryFloatAluMetrics Metrics);
 
+/// <summary>
+/// Digit-level scalar floating-point ALU with exact intermediate significand arithmetic and
+/// bounded host exponent control. The complex partial shares the private kernel.
+/// </summary>
 public static partial class BalancedTernaryFloatAlu
 {
     private static readonly TernaryDigitInteger One = TernaryDigitInteger.FromTritNumber(TritNumber.Parse("+"));
     private static readonly TernaryDigitInteger Two = TernaryDigitInteger.FromTritNumber(TritNumber.Parse("+-"));
 
+    /// <summary>
+    /// Check both operands, equal format, operation and tie policy; run one binary scalar
+    /// operation with fresh metrics.
+    /// </summary>
     public static TernaryFloatAluOutcome Run(
         TernaryFloatAluOperation operation,
         TernaryFloatValue left,
@@ -216,6 +287,10 @@ public static partial class BalancedTernaryFloatAlu
         return new(result, metrics.ToMetrics());
     }
 
+    /// <summary>
+    /// Round a signed exact integer digit vector to the requested float format without
+    /// whole-value host conversion.
+    /// </summary>
     public static TernaryFloatAluOutcome FromInteger(TritNumber value, TernaryFloatFormat format, TernaryFloatTieMode rounding)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -228,6 +303,10 @@ public static partial class BalancedTernaryFloatAlu
         return new(result, metrics.ToMetrics());
     }
 
+    /// <summary>
+    /// Convert a canonical value to another format, preserving specials and rounding the
+    /// exact scaled finite significand once.
+    /// </summary>
     public static TernaryFloatAluOutcome ConvertFormat(TernaryFloatValue value, TernaryFloatFormat format, TernaryFloatTieMode rounding)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -246,6 +325,10 @@ public static partial class BalancedTernaryFloatAlu
         return new(RoundRational(sign, numerator, One, power, format, rounding, metrics), metrics.ToMetrics());
     }
 
+    /// <summary>
+    /// Convert a finite value to a signed integer by truncating the scaled magnitude and
+    /// restoring sign; return null for width overflow and reject nonfinite input.
+    /// </summary>
     public static (TritNumber? Value, TernaryFloatAluMetrics Metrics) ToInteger(TernaryFloatValue value, int width)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -264,6 +347,9 @@ public static partial class BalancedTernaryFloatAlu
         return (magnitude.Length > width ? null : magnitude.ToTritNumber(width), metrics.ToMetrics());
     }
 
+    /// <summary>
+    /// Reverse finite digits or infinity sign exactly, retaining the unique zero and NaN.
+    /// </summary>
     public static TernaryFloatAluOutcome Negate(TernaryFloatValue value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -280,6 +366,10 @@ public static partial class BalancedTernaryFloatAlu
         return new(result, metrics.ToMetrics());
     }
 
+    /// <summary>
+    /// Return null for unordered NaNs; otherwise compare infinities or finite significands
+    /// aligned to a common exponent.
+    /// </summary>
     public static (int? Comparison, TernaryFloatAluMetrics Metrics) Compare(TernaryFloatValue left, TernaryFloatValue right)
     {
         ArgumentNullException.ThrowIfNull(left);
@@ -301,6 +391,10 @@ public static partial class BalancedTernaryFloatAlu
         return (a.CompareTo(b, metrics), metrics.ToMetrics());
     }
 
+    /// <summary>
+    /// Align finite significands with radix-three shifts, add or subtract them exactly and
+    /// round once, with special-value and zero shortcuts.
+    /// </summary>
     private static TernaryFloatValue AddOrSubtract(
         TernaryFloatValue left,
         TernaryFloatValue right,
@@ -339,6 +433,10 @@ public static partial class BalancedTernaryFloatAlu
         return RoundRational(sum.Sign, sum.Sign < 0 ? sum.Negate(metrics) : sum, One, commonPower, format, rounding, metrics);
     }
 
+    /// <summary>
+    /// Multiply finite significands with digit products and combine their radix-three
+    /// exponents before rounding; classify nonfinite cases first.
+    /// </summary>
     private static TernaryFloatValue Multiply(
         TernaryFloatValue left,
         TernaryFloatValue right,
@@ -368,6 +466,10 @@ public static partial class BalancedTernaryFloatAlu
         return RoundRational(sign, product.Sign < 0 ? product.Negate(metrics) : product, One, power, format, rounding, metrics);
     }
 
+    /// <summary>
+    /// Represent finite division as a positive digit ratio plus sign and exponent difference;
+    /// delegate exact remainder rounding and handle exceptional cases separately.
+    /// </summary>
     private static TernaryFloatValue Divide(
         TernaryFloatValue left,
         TernaryFloatValue right,
@@ -403,6 +505,11 @@ public static partial class BalancedTernaryFloatAlu
         return RoundRational(sign, numerator, denominator, power, format, rounding, metrics);
     }
 
+    /// <summary>
+    /// Round a positive digit ratio times a radix-three power, applying sign after magnitude
+    /// selection. Compare the overflow midpoint, locate exponent, divide exactly and choose
+    /// adjacent encodings including the wider exponent-boundary gap.
+    /// </summary>
     private static TernaryFloatValue RoundRational(
         int sign,
         TernaryDigitInteger numerator,
@@ -476,6 +583,10 @@ public static partial class BalancedTernaryFloatAlu
             : Finite(format, sign, lower, exponent);
     }
 
+    /// <summary>
+    /// Binary-search for the highest finite exponent whose minimum normal value does not
+    /// exceed the ratio; default to the minimum exponent for subnormals.
+    /// </summary>
     private static int FindExponent(
         TernaryDigitInteger numerator,
         TernaryDigitInteger denominator,
@@ -512,6 +623,10 @@ public static partial class BalancedTernaryFloatAlu
         return best;
     }
 
+    /// <summary>
+    /// Cross-multiply and shift digit vectors to compare an exact scaled ratio against an
+    /// integer significand times a power of three.
+    /// </summary>
     private static int CompareRatioToScaledInteger(
         TernaryDigitInteger numerator,
         TernaryDigitInteger denominator,
@@ -531,6 +646,10 @@ public static partial class BalancedTernaryFloatAlu
         return left.CompareTo(right, metrics);
     }
 
+    /// <summary>
+    /// Divide nonnegative digit integers using radix-three shifted subtraction, normalize raw
+    /// quotient digits to balanced form and retain the exact remainder.
+    /// </summary>
     private static (TernaryDigitInteger Quotient, TernaryDigitInteger Remainder) DividePositive(
         TernaryDigitInteger dividend,
         TernaryDigitInteger divisor,
@@ -589,6 +708,10 @@ public static partial class BalancedTernaryFloatAlu
         return (new TernaryDigitInteger(balancedDigits), remainder);
     }
 
+    /// <summary>
+    /// Apply sign and pad a rounded magnitude to the requested significand precision,
+    /// canonicalizing zero independently of exponent.
+    /// </summary>
     private static TernaryFloatValue Finite(
         TernaryFloatFormat format,
         int sign,
@@ -601,12 +724,22 @@ public static partial class BalancedTernaryFloatAlu
         return TernaryFloatValue.Finite(format, signed.ToTritNumber(format.Precision), exponent);
     }
 
+    /// <summary>
+    /// Construct the sole finite zero at the minimum exponent.
+    /// </summary>
     private static TernaryFloatValue Zero(TernaryFloatFormat format) =>
         TernaryFloatValue.Finite(format, TritNumber.Parse(new string('0', format.Precision)), format.MinimumExponent);
 
+    /// <summary>
+    /// Select the signed infinity encoding.
+    /// </summary>
     private static TernaryFloatValue Infinity(TernaryFloatFormat format, int sign) =>
         sign < 0 ? TernaryFloatValue.NegativeInfinity(format) : TernaryFloatValue.PositiveInfinity(format);
 
+    /// <summary>
+    /// Accumulates logical float digit-work metrics and optional complex-only
+    /// individual-vector bounds.
+    /// </summary>
     private sealed class FloatMetricsBuilder
     {
         public long FullAdderSteps;
@@ -623,6 +756,10 @@ public static partial class BalancedTernaryFloatAlu
         public int LargestVector;
         public int LargestExactCoefficient;
 
+        /// <summary>
+        /// When the complex workspace audit is active, enforce its per-vector width limit and
+        /// update the maximum; not a total allocation counter.
+        /// </summary>
         public void ObserveVector(int width)
         {
             if (VectorLimit == 0) return;
@@ -631,6 +768,10 @@ public static partial class BalancedTernaryFloatAlu
             LargestVector = Math.Max(LargestVector, width);
         }
 
+        /// <summary>
+        /// Snapshot the scalar work fields without changing their definitions for complex
+        /// operations.
+        /// </summary>
         public TernaryFloatAluMetrics ToMetrics() => new(
             FullAdderSteps,
             TritProducts,
@@ -641,6 +782,10 @@ public static partial class BalancedTernaryFloatAlu
             ExponentOperations);
     }
 
+    /// <summary>
+    /// Private variable-width exact balanced integer workspace, trimmed at the high end and
+    /// not constrained to the public TritNumber width.
+    /// </summary>
     private sealed class TernaryDigitInteger
     {
         private readonly sbyte[] digits;
@@ -660,6 +805,10 @@ public static partial class BalancedTernaryFloatAlu
         public int Sign => digits[^1];
         public int Length => digits.Length;
 
+        /// <summary>
+        /// Copy a nonempty low-first digit vector and remove high zero trits while retaining
+        /// one digit for zero; internal callers supply balanced digits.
+        /// </summary>
         public TernaryDigitInteger(sbyte[] digits)
         {
             if (digits.Length == 0)
@@ -670,6 +819,10 @@ public static partial class BalancedTernaryFloatAlu
             this.digits = digits.AsSpan(0, length).ToArray();
         }
 
+        /// <summary>
+        /// Copy a fixed-width immutable TritNumber into the trimmed exact arithmetic
+        /// workspace.
+        /// </summary>
         public static TernaryDigitInteger FromTritNumber(TritNumber value)
         {
             var result = new sbyte[value.Width];
@@ -678,6 +831,10 @@ public static partial class BalancedTernaryFloatAlu
             return new(result);
         }
 
+        /// <summary>
+        /// Reject precision overflow and zero-extend the trimmed vector to a fixed-width
+        /// TritNumber via its textual representation.
+        /// </summary>
         public TritNumber ToTritNumber(int width)
         {
             if (digits.Length > width)
@@ -694,6 +851,10 @@ public static partial class BalancedTernaryFloatAlu
             return TritNumber.Parse(new string(text));
         }
 
+        /// <summary>
+        /// Zero-extend operands to common width, add by a full-adder chain and retain a
+        /// possible new high carry.
+        /// </summary>
         public TernaryDigitInteger Add(TernaryDigitInteger other, FloatMetricsBuilder? metrics)
         {
             int width = Math.Max(digits.Length, other.digits.Length);
@@ -710,9 +871,16 @@ public static partial class BalancedTernaryFloatAlu
             return new(sum);
         }
 
+        /// <summary>
+        /// Subtract exactly by negating the right operand and adding with extended width.
+        /// </summary>
         public TernaryDigitInteger Subtract(TernaryDigitInteger other, FloatMetricsBuilder metrics) =>
             Add(other.Negate(metrics), metrics);
 
+        /// <summary>
+        /// Accumulate schoolbook digit products and propagate carries in an extended
+        /// workspace, counting each product and full-adder use.
+        /// </summary>
         public TernaryDigitInteger Multiply(TernaryDigitInteger other, FloatMetricsBuilder metrics)
         {
             int width = checked(digits.Length + other.digits.Length + 1);
@@ -743,6 +911,10 @@ public static partial class BalancedTernaryFloatAlu
             return new(product);
         }
 
+        /// <summary>
+        /// Return a digitwise sign reversal and record work when a metrics accumulator is
+        /// supplied.
+        /// </summary>
         public TernaryDigitInteger Negate(FloatMetricsBuilder? metrics)
         {
             metrics?.ObserveVector(digits.Length);
@@ -754,6 +926,10 @@ public static partial class BalancedTernaryFloatAlu
             return new(result);
         }
 
+        /// <summary>
+        /// Multiply by a nonnegative power of three by inserting low zero digits, counting
+        /// shifted positions and checking workspace width.
+        /// </summary>
         public TernaryDigitInteger Shift(int positions, FloatMetricsBuilder metrics)
         {
             if (positions < 0)
@@ -768,6 +944,10 @@ public static partial class BalancedTernaryFloatAlu
             return new(result);
         }
 
+        /// <summary>
+        /// Compare two trimmed signed vectors with virtual zero extension, scanning from the
+        /// most significant position.
+        /// </summary>
         public int CompareTo(TernaryDigitInteger other, FloatMetricsBuilder? metrics)
         {
             int width = Math.Max(digits.Length, other.digits.Length);
@@ -781,8 +961,14 @@ public static partial class BalancedTernaryFloatAlu
             return 0;
         }
 
+        /// <summary>
+        /// Read a digit or supply zero beyond the current trimmed width.
+        /// </summary>
         private sbyte DigitAt(int position) => position < digits.Length ? digits[position] : (sbyte)0;
 
+        /// <summary>
+        /// Normalize the three-trit total into its balanced residue and carry.
+        /// </summary>
         private static (sbyte Sum, sbyte Carry) AddTrits(sbyte left, sbyte right, sbyte carryIn)
         {
             int total = left + right + carryIn;
@@ -792,6 +978,9 @@ public static partial class BalancedTernaryFloatAlu
             return ((sbyte)sum, (sbyte)((total - sum) / 3));
         }
 
+        /// <summary>
+        /// Apply the single-trit product table to already valid input digits.
+        /// </summary>
         private static sbyte MultiplyTrits(sbyte left, sbyte right) => (left, right) switch
         {
             (-1, -1) or (1, 1) => 1,

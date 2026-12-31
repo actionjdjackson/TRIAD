@@ -5,6 +5,10 @@ using Triad.Tir;
 
 namespace Triad.TernaryAlu.Runner;
 
+/// <summary>
+/// Aggregates integer and float ALU calls, trit conversions at the interpreter boundary and
+/// logical algorithm steps for one hybrid execution.
+/// </summary>
 public sealed record TirAluMetrics(
     long AluOperations,
     long InputTritConversions,
@@ -17,12 +21,20 @@ public sealed record TirAluMetrics(
     public TernaryFloatAluMetrics FloatAlgorithmSteps { get; init; }
 }
 
+/// <summary>
+/// Runs validated parameterless TIR through the reference interpreter with injected integer
+/// and scalar float arithmetic adapters; other operations retain interpreter behavior.
+/// </summary>
 public sealed class TirAluRunner
 {
     private static readonly TirAluMetrics EmptyMetrics = new(0, 0, 0, new(0, 0, 0, 0, 0, 0));
 
     public TirAluMetrics Metrics { get; private set; } = EmptyMetrics;
 
+    /// <summary>
+    /// Create fresh adapters, execute with the requested interpreter budgets, and snapshot
+    /// both metrics even when execution traps.
+    /// </summary>
     public TirValue Run(
         ValidatedProgram program,
         long maxInstructions = 100_000,
@@ -56,6 +68,10 @@ public sealed class TirAluRunner
         }
     }
 
+    /// <summary>
+    /// Convert a host integer to the requested balanced width by centered radix-three
+    /// division; reject any leftover quotient.
+    /// </summary>
     private static TritNumber FromBigInteger(BigInteger value, int width)
     {
         var digits = new char[width];
@@ -87,6 +103,10 @@ public sealed class TirAluRunner
         return TritNumber.Parse(new string(digits));
     }
 
+    /// <summary>
+    /// Evaluate a balanced digit vector as an exact host integer using high-to-low
+    /// radix-three accumulation.
+    /// </summary>
     private static BigInteger ToBigInteger(TritNumber value)
     {
         BigInteger result = BigInteger.Zero;
@@ -95,6 +115,10 @@ public sealed class TirAluRunner
         return result;
     }
 
+    /// <summary>
+    /// Adapts the interpreter's checked ti arithmetic and numerical comparison to the
+    /// standalone integer digit ALU.
+    /// </summary>
     private sealed class BalancedTernaryArithmeticBackend : ITirArithmeticBackend
     {
         private long aluOperations;
@@ -107,6 +131,10 @@ public sealed class TirAluRunner
         public long OutputTritConversions => outputTritConversions;
         public AluMetrics AlgorithmSteps => algorithmSteps;
 
+        /// <summary>
+        /// Validate operand and result types, convert operands, execute and count digit work,
+        /// then convert the typed result or map ALU failures to interpreter exceptions.
+        /// </summary>
         public TirValue Execute(
             TirArithmeticOperation operation,
             TirType resultType,
@@ -159,6 +187,10 @@ public sealed class TirAluRunner
             }
         }
 
+        /// <summary>
+        /// Translate the interpreter arithmetic selector to the standalone integer ALU
+        /// selector.
+        /// </summary>
         private static AluOperation ToAluOperation(TirArithmeticOperation operation) => operation switch
         {
             TirArithmeticOperation.Add => AluOperation.Add,
@@ -171,6 +203,9 @@ public sealed class TirAluRunner
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
 
+        /// <summary>
+        /// Checked component-wise accumulation of integer algorithm work across calls.
+        /// </summary>
         private static AluMetrics Add(AluMetrics left, AluMetrics right) => new(
             checked(left.FullAdderSteps + right.FullAdderSteps),
             checked(left.SingleTritProducts + right.SingleTritProducts),
@@ -180,6 +215,10 @@ public sealed class TirAluRunner
             checked(left.DivisionSubtractions + right.DivisionSubtractions));
     }
 
+    /// <summary>
+    /// Adapts the interpreter's scalar float binary operations to the digit-level float
+    /// model, retaining the interpreter's exact value representation outside the call.
+    /// </summary>
     private sealed class BalancedTernaryFloatArithmeticBackend : ITirFloatArithmeticBackend
     {
         private long aluOperations;
@@ -192,6 +231,10 @@ public sealed class TirAluRunner
         public long OutputTritConversions => outputTritConversions;
         public TernaryFloatAluMetrics AlgorithmSteps => algorithmSteps;
 
+        /// <summary>
+        /// Check typed operands, map canonical float encodings and rounding policy, execute
+        /// and convert the result back. Conversion volume counts finite significand trits.
+        /// </summary>
         public TirValue Execute(FloatBinaryOp instruction, TirValue left, TirValue right)
         {
             ArgumentNullException.ThrowIfNull(instruction);
@@ -225,6 +268,10 @@ public sealed class TirAluRunner
             return TirValue.FromFloat(instruction.ResultType, result);
         }
 
+        /// <summary>
+        /// Translate a reference scalar encoding into the digit ALU representation,
+        /// preserving exponent and classification without rerounding.
+        /// </summary>
         private static TernaryFloatValue FromTernaryFloat(TernaryFloat value, TernaryFloatFormat format) =>
             value.Kind switch
             {
@@ -238,6 +285,10 @@ public sealed class TirAluRunner
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             };
 
+        /// <summary>
+        /// Translate a canonical digit ALU encoding back into the corresponding reference
+        /// scalar without rerounding.
+        /// </summary>
         private static TernaryFloat ToTernaryFloat(TernaryFloatValue value, FloatFormat format) =>
             value.Kind switch
             {
@@ -251,6 +302,10 @@ public sealed class TirAluRunner
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             };
 
+        /// <summary>
+        /// Map the four supported TIR scalar float arithmetic kinds to the ALU operation
+        /// enum.
+        /// </summary>
         private static TernaryFloatAluOperation ToAluOperation(FloatBinaryKind operation) => operation switch
         {
             FloatBinaryKind.Add => TernaryFloatAluOperation.Add,
@@ -260,6 +315,9 @@ public sealed class TirAluRunner
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
 
+        /// <summary>
+        /// Map the reference tie policy to its matching digit ALU policy.
+        /// </summary>
         private static TernaryFloatTieMode ToAluRounding(TieMode rounding) => rounding switch
         {
             TieMode.EvenRank => TernaryFloatTieMode.EvenRank,
@@ -267,6 +325,9 @@ public sealed class TirAluRunner
             _ => throw new ArgumentOutOfRangeException(nameof(rounding))
         };
 
+        /// <summary>
+        /// Checked component-wise accumulation of scalar float algorithm work across calls.
+        /// </summary>
         private static TernaryFloatAluMetrics Add(
             TernaryFloatAluMetrics left,
             TernaryFloatAluMetrics right) => new(

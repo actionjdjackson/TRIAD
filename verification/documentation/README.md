@@ -142,3 +142,52 @@ dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
   verification/documentation/doc3.txt /path/to/doc3-report.json
 dotnet test TRIAD.slnx -c Release
 ```
+
+## DOC4: architecture, arithmetic and Unicode text
+
+DOC4 covers all first-party C# sources in the three foundation libraries
+and the standalone ALU, hybrid ALU runner and packed representation
+experiment. It covers 26 files, 61 explicit type declarations and 215
+routines (249 newly documented declarations). The three command-line
+entry flows are documented separately.
+
+| Component | Reading map |
+| --- | --- |
+| Architecture | `ExpandedMemoryGeometry` defines shared word, page and address bounds; `AdaptiveArrayGrowth` supplies ordered candidate capacities. Feasibility is checked by each runtime. |
+| Exact host floating point | `DecimalRational`, `Rational`, `FloatFormat` and `TernaryFloat` define exact values and encodings. `FloatRounder` chooses nearest representations; `FloatArithmetic` uses exact rationals and rounds once. `FloatEntryConversion` applies stricter finite input admission and `FloatDisplay` formats output. |
+| Exact host complex | `TernaryComplex` combines unrounded products and divides by an exact squared norm, separately handling exceptional terms. It supports the two approved component formats. |
+| Digit-level ALU | `TritNumber` represents fixed-width low-first balanced digits. `BalancedTernaryAlu` executes checked integer arithmetic with explicit carries, products and shifted subtraction. `TritFieldAlu` routes fields without whole-word numeric conversion. |
+| Digit-level floats and complex | `TernaryFloatAlu` operates on exact digit-vector significands with host exponent control. `TernaryComplexAlu` shares that kernel, combining exact coefficients before rounding. Neither implementation delegates significand arithmetic to the host rational oracle. |
+| Unicode encoding | `UnicodeScalar` validates scalar identity. `Utf9TCodeUnit` and `Utf9TWord` model the 9- and 27-trit layout. `Utf9TEncoding` implements canonical encoding, validation and scalar indexing over an immutable `PackedTernaryText` descriptor. |
+| Hybrid runner | `TirAluRunner` injects the integer and scalar float ALU adapters into the reference interpreter. Other operations stay in the interpreter, and conversion counts are separate from ALU work. |
+| Storage experiment | `RepresentationCodecs` compares byte-per-trit and two-bit host representations. `PackedRepresentationEvaluation` verifies round trips and compares ALU outcomes to TIR, measures payload bytes and times conversion only. Packed arithmetic is not implemented by this experiment. |
+
+Read the [ALU contract](../../docs/ternary-alu-contract.md),
+[float reference](../../docs/floating-point.md),
+[complex decisions](../../docs/complex-numbers-cx1.md),
+[digit-level complex ALU](../../docs/complex-cx5b1-alu.md),
+[UTF-9T encoding contract](../../docs/utf9t-v0.1.md), and
+[host packing evaluation](../../docs/packed-representation-evaluation.md).
+The shared format semantics do not imply the same storage representation:
+the reference library uses host arbitrary-precision arithmetic, the ALU
+uses explicit digit vectors, and the experimental two-bit codec stores
+trits in binary host payloads. None establishes physical ternary processor
+timing, power or area. Nearest-toward-zero selects the smaller magnitude
+only at an exact midpoint; it is not a directed rounding mode. Unicode
+scalar counts are distinct from UTF-9T code units, words and host UTF-16 units.
+
+This is a documentation-only pass; no numeric formats, arithmetic,
+storage layouts, growth rules or measurement definitions are changed.
+DOC5 covers remaining research and support tools, and DOC6 covers tests,
+verification scripts and the final coverage audit. Generated and vendored
+code remains outside scope.
+
+Verify against a clean archive of the commit immediately preceding DOC4
+(normally the DOC3 commit):
+
+```sh
+dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
+  verify /path/to/extracted/baseline "$PWD" \
+  verification/documentation/doc4.txt /path/to/doc4-report.json
+dotnet test TRIAD.slnx -c Release
+```

@@ -3,6 +3,10 @@ using System.Text;
 
 namespace Triad.Text;
 
+/// <summary>
+/// Implements experimental UTF-9T v0.1 with one or two nine-trit units per scalar and three
+/// units per signed 27-trit word. The ID is local to this library.
+/// </summary>
 public sealed class Utf9TEncoding : ITernaryTextEncoding
 {
     public const int Id = 1; // library-local experimental ID, not a VM tag
@@ -10,6 +14,10 @@ public sealed class Utf9TEncoding : ITernaryTextEncoding
     public string Name => "UTF-9T v0.1";
     public static Utf9TEncoding Instance { get; } = new();
 
+    /// <summary>
+    /// Encode a scalar canonically as one unit below radix 6561 or a start and continuation
+    /// containing its radix-6561 digits; check destination length before writing.
+    /// </summary>
     public static int EncodeScalar(int scalar, Span<Utf9TCodeUnit> destination)
     {
         UnicodeScalar.RequireValid(scalar);
@@ -25,6 +33,10 @@ public sealed class Utf9TEncoding : ITernaryTextEncoding
         return count;
     }
 
+    /// <summary>
+    /// Decode one canonical scalar, reporting the number of consumed units; reject invalid
+    /// controls, truncated or overlong encodings and nonscalar values.
+    /// </summary>
     public static int DecodeScalar(ReadOnlySpan<Utf9TCodeUnit> units, out int consumed)
     {
         consumed = 0;
@@ -47,6 +59,10 @@ public sealed class Utf9TEncoding : ITernaryTextEncoding
         return scalar;
     }
 
+    /// <summary>
+    /// Decode strict UTF-16 into scalars, pack consecutive UTF-9T units into words and record
+    /// exact scalar and unit counts, allowing a scalar to cross word boundaries.
+    /// </summary>
     public PackedTernaryText Encode(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -73,12 +89,18 @@ public sealed class Utf9TEncoding : ITernaryTextEncoding
         return new(Id, scalars, units, words.ToArray());
     }
 
+    /// <summary>
+    /// Scan and validate the complete payload while appending scalar values as UTF-16 text.
+    /// </summary>
     public string Decode(PackedTernaryText text)
     {
         var builder = new StringBuilder();
         Scan(text, scalar => builder.Append(char.ConvertFromUtf32(scalar)));
         return builder.ToString();
     }
+    /// <summary>
+    /// Check all descriptor and canonicality rules without constructing decoded text.
+    /// </summary>
     public void Validate(PackedTernaryText text) => Scan(text, null);
 
     // Strict public entry point: validates the entire descriptor before indexing.
@@ -101,7 +123,14 @@ public sealed class Utf9TEncoding : ITernaryTextEncoding
         throw new InvalidOperationException("Validated scalar index not found.");
     }
 
+    /// <summary>
+    /// Read the indexed nine-trit unit from its word and lane.
+    /// </summary>
     private static Utf9TCodeUnit UnitAt(PackedTernaryText text, int index) => new Utf9TWord(text.Words[index / 3]).GetUnit(index % 3);
+    /// <summary>
+    /// Read one scalar starting at a unit index, fetching a continuation even across a word
+    /// boundary if present.
+    /// </summary>
     private static int ReadScalar(PackedTernaryText text, int index, out int consumed)
     {
         Span<Utf9TCodeUnit> units = stackalloc Utf9TCodeUnit[2];
@@ -111,6 +140,10 @@ public sealed class Utf9TEncoding : ITernaryTextEncoding
         { units[1] = UnitAt(text, index + 1); count = 2; }
         return DecodeScalar(units[..count], out consumed);
     }
+    /// <summary>
+    /// Validate encoding ID, count consistency, exact word count, zero padding and every
+    /// scalar sequence; optionally emit each decoded scalar.
+    /// </summary>
     private static void Scan(PackedTernaryText text, Action<int>? emit)
     {
         ArgumentNullException.ThrowIfNull(text);

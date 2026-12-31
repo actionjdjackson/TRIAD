@@ -8,6 +8,10 @@ using Triad.Tir;
 
 namespace Triad.TernaryAlu.PackedResearch;
 
+/// <summary>
+/// Compares host storage encodings using codec round trips and the same unpacked digit ALU
+/// checked against TIR. It does not implement packed arithmetic or measure physical hardware.
+/// </summary>
 public static class PackedRepresentationEvaluation
 {
     private const uint GeneratedSeed = 0x5041434b;
@@ -37,6 +41,11 @@ public static class PackedRepresentationEvaluation
     private static readonly int[] ReportWidths = [1, 2, 3, 4, 5, 7, 8, 15, 16, 31, 32, 33, 64, 127, 128, 255, 256];
     private static readonly int[] TimedWidths = [1, 3, 4, 5, 16, 32, 64, 128, 256];
 
+    /// <summary>
+    /// Validate both representations, collect payload-byte counts, algorithm counters and
+    /// conversion timings, and write a JSON report with source hashes, Git revision and
+    /// environment provenance.
+    /// </summary>
     public static string WriteReport(string outputPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
@@ -91,6 +100,10 @@ public static class PackedRepresentationEvaluation
         return fullOutputPath;
     }
 
+    /// <summary>
+    /// Exercise exhaustive small-width values and operation pairs plus deterministic wider
+    /// boundary and generated cases, reporting case counts for each codec.
+    /// </summary>
     private static object ValidateRepresentations()
     {
         var casesPerCodec = Codecs.ToDictionary(codec => codec.Name, _ => 0, StringComparer.Ordinal);
@@ -152,6 +165,10 @@ public static class PackedRepresentationEvaluation
         };
     }
 
+    /// <summary>
+    /// Obtain the independent interpreter outcome, round-trip operands through each codec,
+    /// run the shared ALU, verify outcomes and round-trip successful integer or trit results.
+    /// </summary>
     private static void ValidateOperation(
         AluOperation? operation,
         TritNumber left,
@@ -194,6 +211,10 @@ public static class PackedRepresentationEvaluation
         }
     }
 
+    /// <summary>
+    /// Check the ALU result or trap against the oracle, identifying the codec and operands on
+    /// failure.
+    /// </summary>
     private static void AssertOutcome(
         AluOutcome actual,
         ExpectedOutcome expected,
@@ -224,12 +245,20 @@ public static class PackedRepresentationEvaluation
         }
     }
 
+    /// <summary>
+    /// Require an exact numerical value equal to the oracle's result with no expected trap.
+    /// </summary>
     private static void AssertValue(BigInteger actual, ExpectedOutcome expected, string label)
     {
         if (expected.Trap is not null || expected.Value != actual)
             throw new InvalidOperationException($"{label}: got {actual}, expected {expected.Trap?.ToString() ?? expected.Value?.ToString() ?? "a value"}.");
     }
 
+    /// <summary>
+    /// Construct and execute a minimal typed TIR program for an operation or
+    /// three-way-derived Boolean predicate, converting arithmetic exceptions into expected
+    /// trap outcomes.
+    /// </summary>
     private static ExpectedOutcome RunInterpreter(
         AluOperation? operation,
         TritNumber left,
@@ -289,6 +318,10 @@ public static class PackedRepresentationEvaluation
         }
     }
 
+    /// <summary>
+    /// Evaluate a Boolean comparison from numerical ordering for the oracle's constant
+    /// alternatives.
+    /// </summary>
     private static bool BooleanValue(BooleanComparison comparison, int ordering) => comparison switch
     {
         BooleanComparison.LessThan => ordering < 0,
@@ -300,9 +333,16 @@ public static class PackedRepresentationEvaluation
         _ => throw new ArgumentOutOfRangeException(nameof(comparison))
     };
 
+    /// <summary>
+    /// Convert an expected Boolean to the numeric TIR bool representation of one or zero.
+    /// </summary>
     private static BigInteger BooleanNumber(BooleanComparison comparison, int ordering) =>
         BooleanValue(comparison, ordering) ? BigInteger.One : BigInteger.Zero;
 
+    /// <summary>
+    /// Enumerate encoded payload byte requirements by width and codec, excluding host object
+    /// or allocator overhead.
+    /// </summary>
     private static object CreateStorageMeasurements() =>
         ReportWidths.Select(width => new
         {
@@ -310,6 +350,10 @@ public static class PackedRepresentationEvaluation
             bytesPerRepresentation = Codecs.ToDictionary(codec => codec.Name, codec => codec.StorageBytes(width), StringComparer.Ordinal)
         }).ToArray();
 
+    /// <summary>
+    /// Collect deterministic unpacked ALU work and representation-dependent payload sizes and
+    /// estimated conversion visits; neither codec executes packed arithmetic.
+    /// </summary>
     private static object CreateOperationCounts()
     {
         var rows = new List<object>();
@@ -364,6 +408,11 @@ public static class PackedRepresentationEvaluation
         return rows;
     }
 
+    /// <summary>
+    /// Warm up, then time repeated decode-encode round trips for each width and codec,
+    /// retaining sorted samples, the median and a consumption checksum. No ALU execution is
+    /// timed.
+    /// </summary>
     private static object MeasureConversions()
     {
         var rows = new List<object>();
@@ -414,6 +463,9 @@ public static class PackedRepresentationEvaluation
         return rows;
     }
 
+    /// <summary>
+    /// Describe the result category or arithmetic trap for reporting.
+    /// </summary>
     private static string OutcomeName(AluOutcome outcome) => outcome switch
     {
         IntegerOutcome => "value",
@@ -423,6 +475,10 @@ public static class PackedRepresentationEvaluation
         _ => throw new ArgumentOutOfRangeException(nameof(outcome))
     };
 
+    /// <summary>
+    /// Enumerate all exact-width balanced digit patterns using a host radix-three counter for
+    /// the small exhaustive corpus.
+    /// </summary>
     private static TritNumber[] AllValues(int width)
     {
         int count = 1;
@@ -448,6 +504,9 @@ public static class PackedRepresentationEvaluation
         return values;
     }
 
+    /// <summary>
+    /// Generate reproducible digit vectors from an explicitly advanced xorshift state.
+    /// </summary>
     private static TritNumber RandomValue(int width, ref uint state)
     {
         var digits = new char[width];
@@ -469,6 +528,9 @@ public static class PackedRepresentationEvaluation
         return TritNumber.Parse(new string(digits));
     }
 
+    /// <summary>
+    /// Evaluate a digit vector as an exact host BigInteger solely for oracle comparison.
+    /// </summary>
     private static BigInteger ToBigInteger(TritNumber value)
     {
         BigInteger number = BigInteger.Zero;
@@ -477,6 +539,9 @@ public static class PackedRepresentationEvaluation
         return number;
     }
 
+    /// <summary>
+    /// Walk parent directories from the current directory to find the TRIAD solution root.
+    /// </summary>
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(Environment.CurrentDirectory);
@@ -489,6 +554,10 @@ public static class PackedRepresentationEvaluation
         throw new DirectoryNotFoundException("Run the packed representation evaluator from within the TRIAD repository.");
     }
 
+    /// <summary>
+    /// Run Git with explicit arguments in the repository root and require a successful exit
+    /// before using its output.
+    /// </summary>
     private static string Git(string repositoryRoot, params string[] arguments)
     {
         var startInfo = new ProcessStartInfo("git")
@@ -509,7 +578,13 @@ public static class PackedRepresentationEvaluation
         return output.Trim();
     }
 
+    /// <summary>
+    /// Compute a lowercase SHA-256 digest of the file's exact bytes for report provenance.
+    /// </summary>
     private static string HashFile(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
 
+    /// <summary>
+    /// Represents the interpreter's expected numerical result or arithmetic trap.
+    /// </summary>
     private sealed record ExpectedOutcome(BigInteger? Value, AluTrap? Trap);
 }

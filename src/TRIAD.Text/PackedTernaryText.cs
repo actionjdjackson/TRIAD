@@ -9,6 +9,10 @@ public sealed class PackedTernaryText
     public int ScalarCount { get; }
     public int CodeUnitCount { get; }
     public ReadOnlySpan<long> Words => words;
+    /// <summary>
+    /// Validate basic descriptor bounds and copy the payload into immutable storage; the
+    /// codec separately checks counts and sequence canonicality.
+    /// </summary>
     public PackedTernaryText(int encodingId, int scalarCount, int codeUnitCount, ReadOnlySpan<long> words)
     {
         if (encodingId <= 0) throw new ArgumentOutOfRangeException(nameof(encodingId));

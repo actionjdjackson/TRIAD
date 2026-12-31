@@ -5,8 +5,16 @@ using System.Numerics;
 
 namespace Triad.Float;
 
+/// <summary>
+/// Converts decimal source or input text into exact arbitrary-precision rational values
+/// without binary floating-point arithmetic.
+/// </summary>
 public static class DecimalRational
 {
+    /// <summary>
+    /// Parse an optionally signed decimal with at most one point and no exponent notation;
+    /// construct a power-of-ten denominator and reduce the fraction.
+    /// </summary>
     public static Rational Parse(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
