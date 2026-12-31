@@ -31,7 +31,7 @@ another.
 | Feature | TIR interpreter | MacOS_ARM64 C11 | MacOS_ARM64 NativeAOT | RV32I / R2R compatibility | Direct native REBEL6 |
 |---|---|---|---|---|---|
 | Scalars and control flow | **Executed**; source/TIR integer widths through `ti<256>`, bool, trit, and void | **Executed**; bool, trit, and integer widths through `ti<12>`; **Rejected** above `ti<12>` | **Executed**; integer widths through `ti<256>` and float-bearing programs within documented limits | **Executed**; basic scalar operations through `ti<19>`, software scalar operations through `ti<12>`; **Rejected** for wider operations/results; includes void returns | **Emitted only**; bool, trit, and `ti<1..12>` subset; **Rejected** above `ti<12>` |
-| Typed buffers and source arrays | **Executed**; TIR buffers and documented source-array subset | **Executed** for typed TIR buffers of bool, trit, and `ti<1..12>`; **Rejected** source-array lowering | **Executed**; source arrays, text/float arrays, and documented TIR buffer subset | **Executed**; buffers and source arrays of bool, trit, and `ti<1..19>`; counts/indices through `ti<40>` | **Rejected**; buffers and source-array copy/slice operations |
+| Typed buffers and source arrays | **Executed**; TIR buffers and documented source-array subset | **Executed** for typed TIR buffers of bool, trit, and `ti<1..12>`; **Rejected** source-array lowering | **Executed**; source arrays, text/float arrays, and documented TIR buffer subset | **Executed**; buffers and source arrays of bool, trit, and `ti<1..19>`; counts/indices through `ti<40>` | **Experimental** typed TIR allocation, length, load and store for bool, trit and `ti<1..12>`. [R6C2C](../verification/r6c2c/README.md) adds copy, source literals and iteration. Slices remain unsupported |
 | Ternary floating point | **Executed** | **Rejected** | **Executed** | **Rejected** | **Rejected** |
 | Complex scalars | **Executed** | **Rejected**; use NativeAOT | CX5A lowering; exported C# executed on .NET, native Apple Silicon evidence pending | **Rejected** | **Rejected** |
 | Complex arrays | **Executed**; CX6E1 | **Rejected**; use NativeAOT | CX6E1 generated C# lowering; see platform verification boundary | **Rejected** | **Rejected** |
@@ -255,7 +255,11 @@ func @buffer_roundtrip() -> trit {
 See the source example [rv32-arrays.triad](../examples/triad/rv32-arrays.triad).
 In contrast, `buf<tf<3,2>>`, `ti<41>` counts/indices, and unsupported wide
 scalar operations are rejected by this RV32I subset before assembly is emitted.
-Direct native REBEL6 emission also continues to reject all buffers.
+[R6C2A/B](../verification/r6c2/README.md) supports standalone direct REBEL6
+TIR buffers for bool, trit and ti<1..12>. [R6C2C](../verification/r6c2c/README.md) adds
+mem.copy and a bounded subset of internal ti<40> indices. The source
+frontend can emit literals, indexed updates and element iteration for this
+subset. General wide results and array growth remain unsupported.
 
 MacOS_ARM64 also supports typed buffers as described below. RV32I `ti<N>` return
 values remain limited to widths through `ti<19>`; scalar widths above 12 trits

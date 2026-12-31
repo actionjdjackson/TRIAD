@@ -62,7 +62,7 @@ public static class NativeRebel6Backend
             if (slots.TryGetValue(to, out int offset)) Line($"sw.t sp, {source}, {offset}");
             else Move(to, source);
         }
-        private string Prepare(TirInstruction op)
+        private void Prepare(TirInstruction op)
         {
             inputs.Clear();
             foreach (var value in ScalarRegisterAllocator.Uses(op))
@@ -72,6 +72,9 @@ public static class NativeRebel6Backend
                 if (inputs.Count == 4) throw new NotSupportedException("Too many native spill operands.");
                 inputs.Add(value, Read(home, $"x{55 + inputs.Count}"));
             }
+        }
+        private string Destination(TirInstruction op)
+        {
             var dest = registers[op.Dest!];
             return slots.ContainsKey(dest) ? "x59" : dest;
         }
@@ -91,6 +94,8 @@ public static class NativeRebel6Backend
         }
         private static TirType ResultType(TirInstruction op) => op switch
         {
+            BufferCopyOp copy => copy.ResultType,
+            AllocOp a => a.ResultType, LengthOp a => a.ResultType, LoadOp a => a.ResultType,
             ConstOp c => c.Value.Type,
             AddOp a => a.ResultType, SubOp a => a.ResultType,
             NegOp a => a.ResultType, ConvertOp a => a.ResultType, EnumCheckOp a => a.ResultType,
@@ -100,16 +105,88 @@ public static class NativeRebel6Backend
         };
         private void Define(string name, TirType type)
         {
-            Type(type);
+            if (type.Kind == "buf") Type(type.ElementType!);
+            else if (type != IndexType) Type(type);
             types.Add(name,type);
 
         }
+        private static readonly TirType IndexType = TirType.Ti(40);
+
+        // The source frontend uses ti<40> for loop indices. Every seed fits
+        // ti<12>, including lengths (<= 6384). Each TIR step can add at most
+        // one to the largest magnitude. With a million-step ceiling, even
+        // cyclic block arguments stay within 1,265,720, well inside ti<24>.
+        private void ValidateIndices(bool memory)
+        {
+            if (!types.ContainsValue(IndexType)) return;
+            if (!memory || registerEntry)
+                throw new NotSupportedException("Native ti<40> indices require a standalone buffer program.");
+            var ops = program.Blocks.Values.SelectMany(b => b.Instructions).ToList();
+            var units = ops.OfType<ConstOp>().Where(c => BigInteger.Abs(c.Value.Number) == 1)
+                .Select(c => c.Dest).ToHashSet(StringComparer.Ordinal);
+            foreach (var op in ops)
+            {
+                bool wideResult = op.Dest is string dest && types[dest] == IndexType;
+                if (!wideResult && !ScalarRegisterAllocator.Uses(op).Any(v => types[v] == IndexType)) continue;
+                bool supported = op switch
+                {
+                    ConstOp c => BigInteger.Abs(c.Value.Number) <= TirType.Ti(12).MaxValue,
+                    AddOp a => units.Contains(a.Right) || units.Contains(a.Left),
+                    SubOp a => units.Contains(a.Right),
+                    LengthOp or AllocOp or LoadOp or StoreOp or ConvertOp or Cmp3Op or Select3Op or NegOp => true,
+                    _ => false
+                };
+                if (!supported)
+                    throw new NotSupportedException($"Unbounded or unsupported native ti<40> index operation: {op.GetType().Name}.");
+            }
+        }
         private void Check(string register, TirType type)
         {
+            if (type == IndexType) return; // Proven by ValidateIndices.
             Li("t3", type.MinValue);
             Line($"blt.t {register}, t3, overflow");
             Li("t3", type.MaxValue);
             Line($"blt.t t3, {register}, overflow");
+        }
+        // Each allocation has a one-word length header followed by zeroed words.
+        // Snapshot count before writing d since the allocator may reuse its register.
+        private void Allocate(string d, string count, bool copy = false)
+        {
+            string loop = Fresh(), done = Fresh();
+            Move("x63", count);
+            Line("blt.t x63, zero, invalid_allocation_size");
+            Line("blt.t x61, x63, memory_limit");
+            Line("beq.t x62, zero, memory_limit");
+            Line("sub.t x61, x61, x63");
+            Line("addi.t x62, x62, -1");
+            Move(d, "x60");
+            Line("sw.t x60, x63, 0");
+            Line("addi.t x60, x60, 4");
+            Line(loop + ":");
+            Line($"beq.t x63, zero, {done}");
+            if (copy)
+            {
+                Line("lw.t x65, x64, 4");
+                Line("sw.t x60, x65, 0");
+                Line("addi.t x64, x64, 4");
+            }
+            else Line("sw.t x60, zero, 0");
+            Line("addi.t x60, x60, 4");
+            Line("addi.t x63, x63, -1");
+            Jump(loop);
+            Line(done + ":");
+        }
+        private void Index(string buffer, string index)
+        {
+            string valid = Fresh();
+            Line($"blt.t {index}, zero, out_of_bounds");
+            Line($"lw.t x63, {buffer}, 0");
+            Line($"blt.t {index}, x63, {valid}");
+            Jump("out_of_bounds");
+            Line(valid + ":");
+            Line($"add.t x63, {index}, {index}");
+            Line("add.t x63, x63, x63");
+            Line($"add.t x63, {buffer}, x63");
         }
         private void Edge(BranchTarget target)
         {
@@ -120,20 +197,34 @@ public static class NativeRebel6Backend
         {
             var scalar = new TernaryScalarLowering(true,Line,Fresh,R,name=>types[name]);
             if(program.ReturnType!=TirType.Void)Type(program.ReturnType);
+            bool memory = program.Blocks.Values.Any(b => b.Instructions.Any(
+                op => op is AllocOp or LengthOp or StoreOp or LoadOp or BufferCopyOp));
+            if (memory && registerEntry)
+                throw new NotSupportedException("UnsupportedEntryTarget: REBEL6 buffers require standalone entry.");
             foreach (var (name, block) in program.Blocks)
             {
                 labels.Add(name, Fresh());
                 foreach (var p in block.Parameters) Define(p.Name, p.Type);
-                foreach (var op in block.Instructions) Define(op.Dest!, ResultType(op));
+                foreach (var op in block.Instructions)
+                    if (op is not StoreOp) Define(op.Dest!, ResultType(op));
             }
+            ValidateIndices(memory);
             registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers,spill:true);
             foreach (var home in registers.Values)
                 if (home.StartsWith("spill", StringComparison.Ordinal))
                     slots.TryAdd(home, 4 * slots.Count);
             int frame = slots.Count * 4;
             if (frame > 1024) throw new NotSupportedException("Native spill frame exceeds 1024 trytes.");
+            int spills = frame;
+            if (memory) frame += 65536;
             Line(".text"); Line("_start:"); Line("main:");
             if (frame != 0) Line($"addi.t sp, sp, -{frame}");
+            if (memory)
+            {
+                Line($"addi.t x60, sp, {spills}");
+                Li("x61", 6384);
+                Li("x62", 10000);
+            }
             if (registerEntry)
             {
                 var parameters = program.Blocks[program.Entry].Parameters;
@@ -156,10 +247,33 @@ public static class NativeRebel6Backend
                 foreach (var op in block.Instructions)
                 {
                     Step();
-                    string d = Prepare(op);
+                    Prepare(op);
+                    if (op is StoreOp store)
+                    {
+                        Index(R(store.Buffer), R(store.Index));
+                        Line($"sw.t x63, {R(store.Value)}, 4");
+                        inputs.Clear();
+                        continue;
+                    }
+                    string d = Destination(op);
                     if (!scalar.Emit(op,d))
                     switch (op)
                     {
+                        case BufferCopyOp copy:
+                            // Source and result can share a register at the last use.
+                            Move("x64", R(copy.Buffer));
+                            Line("lw.t x65, x64, 0");
+                            Allocate(d, "x65", copy: true);
+                            break;
+                        case AllocOp a: Allocate(d, R(a.Count)); break;
+                        case LengthOp a:
+                            Line($"lw.t {d}, {R(a.Buffer)}, 0");
+                            Check(d, a.ResultType);
+                            break;
+                        case LoadOp a:
+                            Index(R(a.Buffer), R(a.Index));
+                            Line($"lw.t {d}, x63, 4");
+                            break;
                         case ConstOp c: Li(d, c.Value.Number); break;
                         case AddOp a: Line($"add.t {d}, {R(a.Left)}, {R(a.Right)}"); Check(d,a.ResultType); break;
                         case SubOp a: Line($"sub.t {d}, {R(a.Left)}, {R(a.Right)}"); Check(d,a.ResultType); break;
@@ -194,6 +308,13 @@ public static class NativeRebel6Backend
                         Line($"blt.t {condition}, zero, {less}");
                         Line($"beq.t {condition}, zero, {equal}");
                         Edge(s.Greater); Line(less+":"); Edge(s.Less); Line(equal+":"); Edge(s.Equal); break;
+                }
+            }
+            if (memory)
+            {
+                foreach (var (label, status) in new[] { ("invalid_allocation_size", 8), ("memory_limit", 9), ("out_of_bounds", 10) })
+                {
+                    Line(label + ":"); Li("a2", status); Li("a1", 0); Jump("finish");
                 }
             }
             foreach(var (label,status) in new[]{("invalid_tolerance",3),("invalid_range",4),("digit_count",5),("digit_index",6),("division_by_zero",7),("invalid_enum",13)})

@@ -1,0 +1,7 @@
+var a: [ti<12>] = [10, 20, 30, 40]
+a[2] = 50
+var sum: ti<12> = 0
+for value in a {
+    sum += value
+}
+return sum
