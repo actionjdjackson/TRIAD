@@ -7,7 +7,14 @@ namespace Triad.Tir.Text;
 /// <summary>Generates ordinary TIR programs from host data, not new interpreter opcodes.</summary>
 public static class WorkloadPrograms
 {
+    /// <summary>
+    /// Format a workload integer invariantly so generated source is independent of host
+    /// locale.
+    /// </summary>
     private static string Literal(BigInteger n) => n.ToString(CultureInfo.InvariantCulture);
+    /// <summary>
+    /// Load the named embedded TIR workload template.
+    /// </summary>
     private static string Template(string name)
     {
         using var stream = typeof(WorkloadPrograms).Assembly.GetManifestResourceStream($"TIR.Text.Workloads.{name}.txt")
@@ -15,6 +22,10 @@ public static class WorkloadPrograms
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }
+    /// <summary>
+    /// Build the generated entry prefix that allocates and initializes the workload's typed
+    /// buffer.
+    /// </summary>
     private static StringBuilder ArrayStart(IReadOnlyList<BigInteger> values)
     {
         if (values.Count > 265720) throw new ArgumentOutOfRangeException(nameof(values));
@@ -28,6 +39,9 @@ public static class WorkloadPrograms
         }
         return b;
     }
+    /// <summary>
+    /// Append the result extraction and entry terminator to the generated workload text.
+    /// </summary>
     private static string Finish(StringBuilder b, int count, int resultIndex)
     {
         if (resultIndex < 0 || (count > 0 && resultIndex >= count) || (count == 0 && resultIndex != 0))
@@ -37,6 +51,10 @@ public static class WorkloadPrograms
         else b.AppendLine($"%resultIndex: ti<12> = const {resultIndex}\n%answer: ti<32> = mem.load %items, %resultIndex");
         return b.AppendLine("ret %answer\n}").ToString();
     }
+    /// <summary>
+    /// Generate a deterministic partition workload from explicit initial values, pivot and
+    /// requested result position.
+    /// </summary>
     public static string Partition(IReadOnlyList<BigInteger> values, BigInteger pivot, int resultIndex = 0)
     {
         TirValue.Create(TirType.Ti(32), pivot);
@@ -45,6 +63,9 @@ public static class WorkloadPrograms
         b.Append(Template("partition")).AppendLine("partition_done:\n    br done");
         return Finish(b, values.Count, resultIndex);
     }
+    /// <summary>
+    /// Generate a deterministic quicksort workload from supplied values and result position.
+    /// </summary>
     public static string Quicksort(IReadOnlyList<BigInteger> values, int resultIndex = 0)
     {
         var b = ArrayStart(values);
@@ -72,6 +93,8 @@ public static class WorkloadPrograms
         b.AppendLine($"%keyCount: ti<12> = const {entries.Count}\n%charCount: ti<12> = const {total}\n%queryLength: ti<12> = const {query.Length}");
         b.AppendLine("%keys: buf<ti<12>> = mem.alloc %charCount\n%offsets: buf<ti<12>> = mem.alloc %keyCount\n%lengths: buf<ti<12>> = mem.alloc %keyCount\n%inputValues: buf<ti<32>> = mem.alloc %keyCount\n%query: buf<ti<12>> = mem.alloc %queryLength");
         int serial = 0;
+        // Emit the constant index/value and memory store instructions for a populated tree-
+        // buffer cell.
         void Store(string buffer, int index, BigInteger value, string type = "ti<12>")
         {
             int id = serial++;

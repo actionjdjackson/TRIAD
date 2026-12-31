@@ -29,3 +29,10 @@ Keep changes scoped, update applicable contracts and examples, and include evide
 Respect the author's research decisions. For a new mathematical, architectural or ABI design, present trade-offs and obtain a recorded decision before implementing dependent semantics. Do not silently broaden an authorized task. Never publish private correspondence, research artifacts or credentials, change repository access, or invent affiliations or authorship. Follow the repository's citation metadata without assuming that it grants a software license.
 
 At handoff, summarize changed files, decisions, tests actually run, failures/skips, known limitations and reproduction steps. If delivering a patch, state the source baseline and verify applicability when possible. Do not claim a commit, push, publication or local execution on the author's machine that has not occurred.
+
+## Source documentation
+
+- Keep source comments in English and describe the role of each first-party tool, program and type. Document explicit methods, constructors, operators and local functions, including private helpers. Use XML summaries at type/member declarations and ordinary comments for local functions and top-level flows; preserve existing accurate descriptions.
+- Explain non-obvious invariants, units, ownership, failure/trap behavior and algorithmic choices where the implementation supports them. Avoid comments that merely repeat a name or claim behavior not implemented. Update affected comments alongside future code changes.
+- Keep documentation-only milestones separate from semantic changes. Use [the documentation audit](verification/documentation/README.md) to verify declaration coverage, preservation of existing comments and unchanged C# syntax tokens/significant trivia against the approved baseline, and run regression tests. Audit coverage does not establish semantic accuracy or replace tests or human review.
+- Do not expand the scope to generated artifacts, vendored code or unrelated milestones. Record deferred areas and any limits of the verification.

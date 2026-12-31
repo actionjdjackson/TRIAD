@@ -1,7 +1,16 @@
 namespace Triad.Tir;
 
+/// <summary>
+/// Target-independent scheduling of simultaneous SSA edge transfers using ordinary sequential
+/// moves and a dedicated scratch location.
+/// </summary>
 internal static class ParallelCopies
 {
+    /// <summary>
+    /// Emit non-clobbering moves for a parallel copy set. Drop self-copies, choose
+    /// destinations not needed by pending sources, and save one destination through scratch
+    /// when breaking a cycle.
+    /// </summary>
     internal static void Emit(IEnumerable<(string To,string From)> copies,string scratch,Action<string,string> move)
     {
         var pending=copies.Where(p=>p.To!=p.From).ToList();

@@ -4,13 +4,23 @@ using Triad.Float;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Frontend helpers for exact decimal literal parsing and floating-point predicates.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Map recognized floating-point classification functions to their corresponding TIR
+    /// operation names.
+    /// </summary>
     private static string? FloatClassName(string name)=>name switch
     {
         "IsNaN"=>"nan", "IsInfinity"=>"inf", "IsFinite"=>"finite",
         "IsZero"=>"zero", "IsSubnormal"=>"subnormal", "IsNormal"=>"normal", _=>null
     };
+    /// <summary>
+    /// Compilation-session numeric-literal helpers.
+    /// </summary>
     private sealed partial class Compiler
     {
         // Bound the decimal power before allocating a BigInteger. No binary floating

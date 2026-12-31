@@ -13,18 +13,30 @@ public sealed class EntryArgument
     private readonly IReadOnlyList<TirValue>? elements;
     private readonly TirType type;
 
+    /// <summary>
+    /// Wrap a scalar entry value, recording its declared TIR type without allocating guest
+    /// memory.
+    /// </summary>
     private EntryArgument(TirValue value)
     {
         this.value = value;
         type = value.Type;
     }
 
+    /// <summary>
+    /// Retain the caller-provided homogeneous element sequence and its declared type; the
+    /// invocation later validates and snapshots it before guest allocation.
+    /// </summary>
     private EntryArgument(TirType elementType, IReadOnlyList<TirValue> elements)
     {
         type = TirType.Buffer(elementType);
         this.elements = elements;
     }
 
+    /// <summary>
+    /// Wrap a caller-provided typed value as an entry argument; validation of its type and
+    /// payload is deferred to invocation.
+    /// </summary>
     public static EntryArgument FromValue(TirValue value) => new(value);
 
     /// <summary>Declare an array input without allocating a copy yet. Empty
@@ -52,8 +64,16 @@ public sealed class EntryArgumentException(string code, string message, int? arg
     public int? ElementIndex { get; } = elementIndex;
 }
 
+/// <summary>
+/// Reference interpreter entry-binding helper. Preflight input types and all argument budgets
+/// before constructing runtime values.
+/// </summary>
 internal static class EntryBinding
 {
+    /// <summary>
+    /// Validate argument arity, type, contents and aggregate resource requirements against
+    /// the entry signature, then allocate/populate fresh runtime buffers and scalar values.
+    /// </summary>
     internal static RuntimeValue[] Prepare(IReadOnlyList<BlockParameter> signature,
         IReadOnlyList<EntryArgument> arguments, MemoryState memory,
         long maxCells, long maxAllocations, long maxTextScalars)
@@ -114,6 +134,8 @@ internal static class EntryBinding
     internal static TirValue CheckValue(TirType expected, TirValue value, int index, int? elementIndex, ref long remainingTextScalars)
     {
         var where = elementIndex is int e ? $"Argument {index}, element {e}" : $"Argument {index}";
+        // Produce a validation error with the currently checked argument and optional array
+        // element location.
         EntryArgumentException Error(string code, string message) => new(code, $"{where}: {message}", index, elementIndex);
         if (value.Complex is not null || expected.IsComplex || value.Type != expected || !expected.IsValue)
             throw Error("ArgumentType", $"Expected {expected}, received {value.Type?.ToString() ?? "<missing type>"}.");

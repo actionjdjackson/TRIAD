@@ -1,10 +1,20 @@
 namespace Triad.Tir;
 
+/// <summary>
+/// Small object-built TIR demonstrations of three-way branching and SSA loops, independent of
+/// the textual parser.
+/// </summary>
 public static class Examples
 {
+    /// <summary>
+    /// Build a three-way branch example using the supplied integer input and distinct result
+    /// arms.
+    /// </summary>
     public static TirProgram Diamond(int input)
     {
         var ti = TirType.Ti(12);
+        // Construct one branch arm with a constant SSA result and an edge forwarding that
+        // value to the merge block.
         TirBlock Arm(string name, int value) => new([], [new ConstOp(name, TirValue.Create(ti, value))],
             new Branch(new BranchTarget("merge", name)));
         return new("entry", ti, new Dictionary<string, TirBlock>

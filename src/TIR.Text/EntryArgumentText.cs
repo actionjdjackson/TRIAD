@@ -15,6 +15,10 @@ public static class EntryArgumentText
     // Bound JSON DOM allocation independently of logical cell/text limits.
     public const int MaxJsonTokenChars = 16_777_216;
 
+    /// <summary>
+    /// Parse host-provided argument tokens against the validated entry signature, applying
+    /// cell, allocation and Unicode scalar input budgets before execution.
+    /// </summary>
     public static IReadOnlyList<EntryArgument> Parse(ValidatedProgram program,
         IReadOnlyList<string> tokens, long maxCells = 1_000_000,
         long maxAllocations = 10_000, long maxTextScalars = 1_000_000)
@@ -78,9 +82,17 @@ public static class EntryArgumentText
         return Array.AsReadOnly(result);
     }
 
+    /// <summary>
+    /// Construct an indexed entry-input diagnostic that identifies the argument and, for
+    /// arrays, the failing element.
+    /// </summary>
     private static EntryArgumentException Error(string code, string message, int i, int? j = null) =>
         new(code, j is int index ? $"Argument {i}, element {index}: {message}" : $"Argument {i}: {message}", i, j);
 
+    /// <summary>
+    /// Translate a JSON array element into the scalar token expected for its declared TIR
+    /// type; reject mismatched JSON kinds.
+    /// </summary>
     private static string JsonToken(TirType type, JsonElement value, int i, int j)
     {
         if (type == TirType.Bool && value.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -102,6 +114,10 @@ public static class EntryArgumentText
         throw Error("ArgumentType", $"Expected a JSON element matching {type}.", i, j);
     }
 
+    /// <summary>
+    /// Check escaped UTF-16 surrogate pairs in JSON text before decoding so malformed escapes
+    /// cannot silently become replacement characters.
+    /// </summary>
     private static bool ValidEscapedSurrogates(string raw)
     {
         for (int i = 1; i < raw.Length - 1; i++)
@@ -119,6 +135,9 @@ public static class EntryArgumentText
         return true;
     }
 
+    /// <summary>
+    /// Read one four-hex-digit Unicode escape without accepting malformed or truncated input.
+    /// </summary>
     private static bool ReadHex(string raw, int start, out char value)
     {
         value = default;
@@ -128,6 +147,10 @@ public static class EntryArgumentText
         return true;
     }
 
+    /// <summary>
+    /// Recognize the accepted invariant-culture numeric token grammar, optionally permitting
+    /// a fractional point.
+    /// </summary>
     private static bool IsNumber(string raw, bool allowPoint)
     {
         int start = raw.Length > 0 && raw[0] is '+' or '-' ? 1 : 0;
@@ -142,6 +165,10 @@ public static class EntryArgumentText
         return digit;
     }
 
+    /// <summary>
+    /// Parse one typed scalar input, including checked numeric ranges and float rounding;
+    /// account for remaining text scalars and attach argument/element diagnostics.
+    /// </summary>
     private static TirValue ParseValue(TirType type, string raw, int i, int? j, ref long remainingText)
     {
         if (type.IsText)

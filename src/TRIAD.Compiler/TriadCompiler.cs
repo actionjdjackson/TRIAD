@@ -7,17 +7,38 @@ using Triad.Tir.Text;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Frontend diagnostic located in the original TRIAD source, including an imported module or
+/// interpolation expression.
+/// </summary>
 public sealed class TriadException(string source, int line, int column, string message)
     : Exception($"{source}({line},{column}): {message}");
+/// <summary>
+/// Successful compilation result: raw TIR, the validated immutable execution snapshot,
+/// emitted textual IR and any source-selected target.
+/// </summary>
 public sealed record Compilation(TirProgram Program, ValidatedProgram Validated, string TirText)
 {
     public TriadTarget? Target { get; init; }
 }
 
+/// <summary>
+/// Experimental fixed-factor policies used when lowering growable array append operations;
+/// these are not fixed-capacity policies.
+/// </summary>
 public enum ArrayGrowthPolicy { ThreeHalves, Double, Triple }
 
+/// <summary>
+/// Compiles statically typed TRIAD source into validated SSA TIR. Partial declarations
+/// implement individual language features without a separate runtime for each feature.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Compile source with the ordinary language profile. The optional resolver supplies
+    /// explicitly imported module text; syntax and type failures are reported as source
+    /// diagnostics.
+    /// </summary>
     public static Compilation Compile(string text, string source = "<input>", Func<string,string>? moduleResolver = null)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -28,6 +49,10 @@ public static partial class TriadCompiler
     public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source = "<input>") =>
         CompileWithGrowingPush(text, policy, source, null);
 
+    /// <summary>
+    /// Compile with a selected fixed-factor growth policy and module resolver, leaving
+    /// experimental bulk string-array mutation disabled.
+    /// </summary>
     public static Compilation CompileWithGrowingPush(string text, ArrayGrowthPolicy policy, string source, Func<string,string>? moduleResolver) =>
         CompileWithGrowingPush(text, policy, false, source, moduleResolver);
 
@@ -44,6 +69,10 @@ public static partial class TriadCompiler
     public static Compilation CompileWithAdaptivePush(string text, string source = "<input>", Func<string,string>? moduleResolver = null) =>
         CompileWithAdaptivePush(text, false, source, moduleResolver);
 
+    /// <summary>
+    /// Compile with adaptive push lowering enabled and optionally enable bulk string-array
+    /// mutation. The default Compile path is intentionally separate for research comparisons.
+    /// </summary>
     public static Compilation CompileWithAdaptivePush(string text, bool enableStringArrayBulkMutation,
         string source = "<input>", Func<string,string>? moduleResolver = null)
     {
@@ -65,18 +94,41 @@ public static partial class TriadCompiler
         return new Compiler(text, source) { ArrayIdentities = true }.Compile(moduleResolver);
     }
 
+    /// <summary>
+    /// A lexical token with its original spelling and source coordinates; the optional file
+    /// identity survives import and interpolation parsing.
+    /// </summary>
     private sealed record Token(string Text, int Line, int Column, string? Source = null);
+    /// <summary>
+    /// Recognize quoted character or string tokens before numeric or identifier binding.
+    /// </summary>
     private static bool IsTextLiteral(Token token)=>token.Text.Length>0&&token.Text[0] is '\'' or '"';
+    /// <summary>
+    /// Unbound expression tree produced by the parser; operand, argument, choice,
+    /// explicit-type and member fields describe syntax rather than emitted SSA values.
+    /// </summary>
     private sealed record Expr(Token At, Expr? Left = null, Expr? Right = null,
         Expr[]? Choices = null, bool Parenthesized = false, Expr[]? Arguments = null, TirType? ExplicitType = null, string? Text = null, string[]? ArgumentNames = null);
     // Every expression is fully typed before emission, including unselected arms.
     private sealed record Bound(Token At, TirType Type, string Operation, string? Name = null,
         BigInteger Number = default, Bound? Left = null, Bound? Right = null, Bound[]? Choices = null, Function? Function = null, BigInteger Denominator = default, string? Text = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+    /// <summary>
+    /// Parsed statement tree covering declarations, mutation, control flow, receiver
+    /// destinations, scoped algebra/rounding and array capacity specifications.
+    /// </summary>
     private sealed record Statement(Token At, string? Name = null, TirType? Type = null, bool Mutable = false,
         Expr? Value = null, List<Statement>? Body = null, List<Statement>? Else = null,
         Dictionary<int,List<Statement>>? Arms = null, string? Algebra = null, string? Update = null, string? Rounding = null, Expr? Destination = null, Statement? Initializer = null, Statement? Step = null, Expr? Capacity = null, string? Policy = null, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null);
+    /// <summary>
+    /// Lexical binding of a source name to its current SSA value, mutability,
+    /// nominal/constraint information and optional array policy.
+    /// </summary>
     private sealed record Binding(TirType Type, bool Mutable, string Value, EnumDefinition? Nominal = null,ProtocolDefinition? Constraint=null,
         string? FixedSize=null,string? FixedPolicy=null);
+    /// <summary>
+    /// Mutable compiler-side basic block builder; parameters and instructions are serialized
+    /// to TIR only after a terminator has been selected.
+    /// </summary>
     private sealed class Block(string name)
     {
         public string Name = name;
@@ -84,6 +136,10 @@ public static partial class TriadCompiler
         public List<string> Instructions = [];
         public string? Terminator;
     }
+    /// <summary>
+    /// One compilation session owns lexical tokens, source/module context, expression binding
+    /// and SSA construction. Feature-specific partials share these session invariants.
+    /// </summary>
     private sealed partial class Compiler
     {
         internal ArrayGrowthPolicy? GrowthPolicy { get; init; }
@@ -109,7 +165,16 @@ public static partial class TriadCompiler
         private bool genericSpecialization;
         private readonly List<Block> blocks = [];
         private Token Current => tokens[position];
+        /// <summary>
+        /// Attach a diagnostic to the token's defining source, falling back to the active
+        /// module or compilation source.
+        /// </summary>
         private TriadException Error(Token t, string message) => new(t.Source??activeModule?.source??source,t.Line,t.Column,message);
+        /// <summary>
+        /// Tokenize source while retaining line and column information. Recognize quoted
+        /// literals and comments separately from the regex lexer and impose the source-size
+        /// limit before scanning.
+        /// </summary>
         public Compiler(string text, string source, int startLine=1, int startColumn=1)
         {
             this.source=source;
@@ -143,6 +208,10 @@ public static partial class TriadCompiler
         }
         private bool NewLine => position>0 && Current.Line>tokens[position-1].Line;
         private bool Continues => delimiters>0 || !NewLine;
+        /// <summary>
+        /// Consume the current token and maintain nesting counts for parentheses and
+        /// brackets, which determine whether newlines end statements.
+        /// </summary>
         private Token Take()
         {
             var t=Current;
@@ -151,14 +220,28 @@ public static partial class TriadCompiler
             else if(t.Text is ")" or "]")delimiters--;
             return t;
         }
+        /// <summary>
+        /// Consume a semicolon or accept a permitted newline/end-of-block; header clauses may
+        /// require an explicit semicolon.
+        /// </summary>
         private void EndStatement(bool required=false)
         {
             if(Match(";"))return;
             if(!required && (NewLine || Current.Text is "<eof>" or "}"))return;
             throw Error(Current,"Expected ';' or a newline after the statement.");
         }
+        /// <summary>
+        /// Consume an expected spelling if present, without advancing on a mismatch.
+        /// </summary>
         private bool Match(string s){if(Current.Text!=s)return false;Take();return true;}
+        /// <summary>
+        /// Consume a required spelling or report the unexpected token at its original
+        /// location.
+        /// </summary>
         private Token Expect(string s){if(Current.Text!=s)throw Error(Current,$"Expected '{s}', found '{Current.Text}'.");return Take();}
+        /// <summary>
+        /// Read an ASCII identifier and reject language keywords and reserved names.
+        /// </summary>
         private Token Name()
         {
             var t=Take();
@@ -166,7 +249,15 @@ public static partial class TriadCompiler
                 throw Error(t,"Expected a variable name (keywords are reserved).");
             return t;
         }
+        /// <summary>
+        /// Parse a source type while discarding nominal enum identity when the caller only
+        /// needs its underlying type.
+        /// </summary>
         private TirType Type(bool allowVoid=false) => Type(out _, allowVoid);
+        /// <summary>
+        /// Resolve primitive, float, complex, buffer, generic, struct and nominal enum types.
+        /// Enforce width limits, import visibility and unsupported aggregate restrictions.
+        /// </summary>
         private TirType Type(out EnumDefinition? nominal, bool allowVoid=false)
         {
             nominal = null;
@@ -233,14 +324,27 @@ public static partial class TriadCompiler
             if(!int.TryParse(width.Text,out int n)||n is <1 or >256)throw Error(width,"Type width must be 1..256.");
             Expect(">");return TirType.Ti(n);
         }
+        /// <summary>
+        /// Charge one level of parser nesting and reject excessively deep syntax.
+        /// </summary>
         private void Enter(){if(++depth>128)throw Error(Current,"Nesting exceeds 128.");}
+        /// <summary>
+        /// Recognize one of the three polarity-arm labels before parsing a labeled body.
+        /// </summary>
         private static bool IsLabel(string s)=>s is "-=>" or "0=>" or "+=>";
+        /// <summary>
+        /// Parse a brace-delimited statement list and account for its nesting depth.
+        /// </summary>
         private List<Statement> Body()
         {
             Enter();Expect("{");var result=new List<Statement>();
             while(!Match("}"))result.Add(ParseStatement());
             depth--;return result;
         }
+        /// <summary>
+        /// Parse a statement in the given syntactic context, including declaration capacity
+        /// markers, assignments, calls, branches and loop headers.
+        /// </summary>
         private Statement ParseStatement(bool header=false, bool updateClause=false)
         {
             Enter();var at=Current;Statement result;
@@ -381,8 +485,17 @@ public static partial class TriadCompiler
                 throw Error(at,"Snapshot assignment requires the experimental array identity source profile.");
             depth--;return result;
         }
+        /// <summary>
+        /// Return the binding power of a binary operator for precedence-climbing expression
+        /// parsing.
+        /// </summary>
         private static int Precedence(string op)=>op switch
         {"||"=>2,"&&"=>3,"|"=>4,"^"=>5,"&"=>6,"==" or "!="=>7,"<=>" or "<" or "<=" or ">" or ">="=>8,"+" or "-"=>9,"*" or "/" or "%"=>10,_=>0};
+        /// <summary>
+        /// Parse an expression with a minimum binding power, respecting continuation rules
+        /// and postfix/member syntax; preserve lazy three-arm selections as syntax until
+        /// lowering.
+        /// </summary>
         private Expr Expression(int minimum=1)
         {
             Enter();Expr left;
@@ -493,9 +606,22 @@ public static partial class TriadCompiler
             }
             depth--;return left;
         }
+        /// <summary>
+        /// Reserve a unique SSA value name within the compilation session.
+        /// </summary>
         private string Fresh()=>"%v"+serial++;
+        /// <summary>
+        /// Create and register a numbered basic block, charging the expansion budget.
+        /// </summary>
         private Block NewBlock(){Work();var b=new Block("b"+blocks.Count);blocks.Add(b);return b;}
+        /// <summary>
+        /// Emit a typed SSA definition into a block, charge compilation work and return its
+        /// fresh value name.
+        /// </summary>
         private string Emit(Block b,TirType type,string op){Work();string v=Fresh();b.Instructions.Add($"{v}: {type} = {op}");return v;}
+        /// <summary>
+        /// Identify ordering and equality operators, including three-way comparison.
+        /// </summary>
         private static bool Comparison(string op)=>op is "<=>" or "<" or "<=" or ">" or ">=" or "==" or "!=";
         // Intrinsic expression type, with null for unconstrained integer literals.
         private TirType? Natural(Expr e,Dictionary<string,Binding> env,int nesting=0)
@@ -533,6 +659,11 @@ public static partial class TriadCompiler
             if (e.Right is null || lhs is { IsFloat:false, IsComplex:false }) return lhs;
             return NumericContext(lhs, Natural(e.Right,env,nesting+1));
         }
+        /// <summary>
+        /// Bind syntax to a typed operation tree using lexical and expected-type context.
+        /// Check operand types, visibility, nominal identity, protocol constraints and all
+        /// lazy arms before any corresponding emission.
+        /// </summary>
         private Bound Bind(Expr e,Dictionary<string,Binding> env,TirType? expected=null,int nesting=0,bool allowVoid=false,
             EnumDefinition? expectedNominal=null,ProtocolDefinition? expectedConstraint=null)
         {
@@ -599,9 +730,15 @@ public static partial class TriadCompiler
                 return bound;
             }
             Bound result;
+            // Choose the contextual operand type for the current expression using the
+            // surrounding expected and natural types.
             TirType Context()=>expected??Natural(e,env)??(e.At.Text is "&" or "|" or "^" ? TirType.Trit : TirType.Ti(12));
+            // Recursively bind an operand with its requested type, nominal identity and
+            // protocol constraint, charging expression nesting.
             Bound Child(Expr x,TirType? type=null,EnumDefinition? nominal=null,ProtocolDefinition? constraint=null)=>
                 Bind(x,env,type,nesting+1,expectedNominal:nominal,expectedConstraint:constraint);
+            // Build a checked literal in the current numeric context, preserving the
+            // literal's source location for diagnostics.
             Bound Literal(BigInteger n)
             {
                 var type=Context();
@@ -802,6 +939,10 @@ public static partial class TriadCompiler
                 throw Error(e.At,$"A generic value must satisfy protocol '{expectedConstraint.Name}'.");
             return result;
         }
+        /// <summary>
+        /// Determine a source expression's nominal enum identity without treating its
+        /// underlying integer type as equivalent.
+        /// </summary>
         private EnumDefinition? EnumOfExpression(Expr e,Dictionary<string,Binding> env)
         {
             if(TryStructMethod(e,env,out var method))return method.ReturnNominal;
@@ -813,15 +954,36 @@ public static partial class TriadCompiler
             if(env.TryGetValue(e.At.Text,out var value))return value.Nominal;
             return LookupEnumMember(e.At);
         }
+        /// <summary>
+        /// Reject implicit conversion between nominal enums or between an enum and its raw
+        /// backing integer.
+        /// </summary>
         private void RequireEnumCompatibility(Token at, Bound value, TirType? expected, EnumDefinition? nominal)
         {
             if(expected is null && nominal is null)return;
             if(!ReferenceEquals(value.Nominal, nominal))
                 throw Error(at, $"Nominal enum mismatch: expected {EnumName(nominal) ?? expected?.ToString()}, found {EnumName(value.Nominal) ?? value.Type.ToString()}; explicit conversion required.");
         }
+        /// <summary>
+        /// Return the nominal enum declaration name for diagnostics, or null so the caller
+        /// can fall back to a type name.
+        /// </summary>
         private static string? EnumName(EnumDefinition? definition) => definition?.At.Text;
+        /// <summary>
+        /// Emit a typed constant, choosing a default text literal, an exact rational float
+        /// literal or an integer/Boolean constant as appropriate.
+        /// </summary>
         private string Const(Block b,TirType type,BigInteger number)=>Emit(b,type,type.IsText?$"text.const {TextLiterals.Quote(type==TirType.Char?"\0":"",type==TirType.Char)}":type.IsFloat?$"fconst {number.ToString(CultureInfo.InvariantCulture)}, 1, {activeRounding}":"const "+number.ToString(CultureInfo.InvariantCulture));
+        /// <summary>
+        /// Convert a Boolean SSA value explicitly to trit when required by TIR control flow;
+        /// preserve an existing trit unchanged.
+        /// </summary>
         private string AsTrit(string value,TirType type,Block b)=>type==TirType.Trit?value:Emit(b,TirType.Trit,$"tconvert.checked {value}");
+        /// <summary>
+        /// Lower a checked bound expression into executable SSA blocks. Evaluate operands in
+        /// source order, turn lazy operators into branches, and return the emitted result or
+        /// aggregate handle.
+        /// </summary>
         private string Value(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if (e.Operation.StartsWith("cx.", StringComparison.Ordinal))
@@ -984,6 +1146,10 @@ public static partial class TriadCompiler
             string op=e.Operation switch {"+"=>"tadd.checked","-"=>"tsub.checked","*"=>"tmul.checked","/"=>"tdiv.checked","%"=>"trem",_=>throw new InvalidOperationException("Unknown bound operation.")};
             return Emit(current,e.Type,$"{op} {a}, {b}");
         }
+        /// <summary>
+        /// Bind an ordinary condition or explicit polarity selector and enforce the permitted
+        /// bool/trit result type.
+        /// </summary>
         private Bound Selector(Expr e,Dictionary<string,Binding> env,bool polarity=false)
         {
             var bound=Bind(e,env);
@@ -991,7 +1157,15 @@ public static partial class TriadCompiler
                 throw Error(e.At,polarity?"Polarity branches require a trit selector.":"Conditions require bool or trit; integers have no implicit truthiness.");
             return bound;
         }
+        /// <summary>
+        /// Format a basic block successor and its ordered, simultaneous SSA edge arguments.
+        /// </summary>
         private string Target(Block b,IEnumerable<string> args)=>$"{b.Name}({string.Join(", ",args.SelectMany(Flatten))})";
+        /// <summary>
+        /// Merge live branch environments, forwarding unchanged values and introducing block
+        /// parameters only for differing outer bindings; return null if every path
+        /// terminates.
+        /// </summary>
         private Block? Join(Dictionary<string,Binding> outer,List<(Block? End,Dictionary<string,Binding> Env)> paths)
         {
             var live=paths.Where(p=>p.End is not null).ToArray();
@@ -1006,12 +1180,20 @@ public static partial class TriadCompiler
             foreach(var p in live)p.End!.Terminator="br "+Target(join,changed.Select(k=>p.Env[k].Value));
             return join;
         }
+        /// <summary>
+        /// Collect pending break and continue paths and their lexical environments for the
+        /// innermost loop; lowering later connects these paths to the correct blocks.
+        /// </summary>
         private sealed class LoopContext
         {
             public List<(Block? End,Dictionary<string,Binding> Env)> Breaks { get; }=[];
             public List<(Block? End,Dictionary<string,Binding> Env)> Continues { get; }=[];
         }
         private LoopContext? loopContext;
+        /// <summary>
+        /// Bind assignment and compound-update expressions against an existing mutable
+        /// binding, retaining its type, nominal identity and constraints.
+        /// </summary>
         private Bound Assignment(Statement statement,Dictionary<string,Binding> env)
         {
             if(!env.TryGetValue(statement.Name!,out var binding))throw Error(statement.At,$"Unknown variable '{statement.Name}'.");
@@ -1024,6 +1206,11 @@ public static partial class TriadCompiler
                 throw Error(statement.At,"Snapshot assignment requires the experimental array identity source profile.");
             return statement.Update is ":=" or "::="?ExplicitCopy(value,statement.At,statement.Update=="::="):value;
         }
+        /// <summary>
+        /// Lower a statement list to control flow and a new lexical environment. Preserve
+        /// source evaluation order, scope visibility, SSA joins, loop edges and return
+        /// completeness.
+        /// </summary>
         private (Block? End,Dictionary<string,Binding> Env) Lower(List<Statement> statements,Dictionary<string,Binding> env,Block? current)
         {
             foreach(var s in statements)
@@ -1239,6 +1426,11 @@ public static partial class TriadCompiler
             }
             return (current,env);
         }
+        /// <summary>
+        /// Load and validate declarations, lower the entry and definition-checking paths,
+        /// serialize blocks, parse the generated TIR and validate it before returning a
+        /// Compilation.
+        /// </summary>
         public Compilation Compile(Func<string,string>? moduleResolver=null)
         {
             var modules=LoadModules(moduleResolver);

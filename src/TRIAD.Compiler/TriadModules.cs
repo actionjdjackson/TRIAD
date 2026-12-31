@@ -1,5 +1,8 @@
 namespace Triad.Language;
 
+/// <summary>
+/// File-based compilation entry points and explicit source-module dependency loading.
+/// </summary>
 public static partial class TriadCompiler
 {
     /// <summary>Compile an entry file and explicitly imported sibling Name.triad files.</summary>
@@ -14,6 +17,10 @@ public static partial class TriadCompiler
     public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy) =>
         CompileFileWithGrowingPush(path, policy, false);
 
+    /// <summary>
+    /// Read an entry file and sibling imports with the selected growth policy and optional
+    /// bulk string-array mutation.
+    /// </summary>
     public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy, bool enableStringArrayBulkMutation)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
@@ -21,9 +28,17 @@ public static partial class TriadCompiler
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 
+    /// <summary>
+    /// Read an entry file using adaptive push lowering with the default bulk-mutation
+    /// setting.
+    /// </summary>
     public static Compilation CompileFileWithAdaptivePush(string path) =>
         CompileFileWithAdaptivePush(path, false);
 
+    /// <summary>
+    /// Resolve sibling module text from the entry directory and enable the requested
+    /// adaptive/bulk mutation profile.
+    /// </summary>
     public static Compilation CompileFileWithAdaptivePush(string path, bool enableStringArrayBulkMutation)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
@@ -31,6 +46,10 @@ public static partial class TriadCompiler
             name=>File.ReadAllText(Path.Combine(directory,name+".triad")));
     }
 
+    /// <summary>
+    /// Compiler-session module graph, active defining-module context and qualified-name
+    /// resolution.
+    /// </summary>
     private sealed partial class Compiler
     {
         private Compiler? activeModule;
@@ -38,6 +57,10 @@ public static partial class TriadCompiler
         private readonly List<Token> importDeclarations=[];
         private readonly Dictionary<string,Compiler> imports=new(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Flatten qualified declaration/member names while leaving property accesses on
+        /// in-scope local values as receiver expressions.
+        /// </summary>
         private Expr QualifiedMember(Expr expression,Dictionary<string,Binding> env)
         {
             // Flatten qualified names such as Direction.one and Chemistry.Direction.one.
@@ -70,6 +93,10 @@ public static partial class TriadCompiler
             }
         }
 
+        /// <summary>
+        /// Load explicitly imported modules through the supplied resolver and establish their
+        /// dependency order before declaration parsing.
+        /// </summary>
         private List<Compiler> LoadModules(Func<string,string>? resolver)
         {
             var all=new List<Compiler>();
@@ -77,6 +104,9 @@ public static partial class TriadCompiler
             var visiting=new HashSet<string>(StringComparer.Ordinal);
             string rootName=Path.GetFileNameWithoutExtension(source);
             loaded[rootName]=this;
+            // Visit an imported module with depth and cycle checks, reuse already loaded
+            // modules, and make its declarations available before a dependent module is
+            // parsed.
             void Visit(string name,Compiler module,int depth)
             {
                 if(depth>32)throw module.Error(module.Current,"Import depth exceeds 32.");

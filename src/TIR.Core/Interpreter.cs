@@ -1,15 +1,28 @@
 namespace Triad.Tir;
 
+/// <summary>
+/// Reference executor for validated typed SSA TIR. Each invocation owns its values, memory
+/// state and instruction budget; optional arithmetic adapters do not replace control flow or
+/// memory semantics.
+/// </summary>
 public sealed class TirInterpreter
 {
     private readonly ITirArithmeticBackend? arithmeticBackend;
     private readonly ITirFloatArithmeticBackend? floatArithmeticBackend;
 
+    /// <summary>
+    /// Construct the interpreter with an optional checked integer arithmetic adapter and the
+    /// ordinary reference float implementation.
+    /// </summary>
     public TirInterpreter(ITirArithmeticBackend? arithmeticBackend = null)
         : this(arithmeticBackend, null)
     {
     }
 
+    /// <summary>
+    /// Construct with independent optional integer and floating-point arithmetic adapters;
+    /// null means use the reference implementation.
+    /// </summary>
     public TirInterpreter(
         ITirArithmeticBackend? arithmeticBackend,
         ITirFloatArithmeticBackend? floatArithmeticBackend)
@@ -18,12 +31,23 @@ public sealed class TirInterpreter
         this.floatArithmeticBackend = floatArithmeticBackend;
     }
 
+    /// <summary>
+    /// Validate a raw parameterless TIR program and execute it with the supplied instruction
+    /// and memory budgets.
+    /// </summary>
     public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations, output);
 
+    /// <summary>
+    /// Execute a validated program without runtime entry arguments, using a fresh run state.
+    /// </summary>
     public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         RunWithArguments(validated, Array.Empty<EntryArgument>(), maxInstructions, maxCells, maxAllocations, output);
 
+    /// <summary>
+    /// Validate a raw program then execute it with typed entry arguments, output and explicit
+    /// input/memory/instruction budgets.
+    /// </summary>
     public TirValue RunWithArguments(TirProgram program, IReadOnlyList<EntryArgument> arguments,
         long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000,
         TextWriter? output = null, long maxInputTextScalars = 1_000_000) =>
@@ -48,6 +72,8 @@ public sealed class TirInterpreter
         var values = new Dictionary<string, RuntimeValue>(StringComparer.Ordinal);
         var current = program.Entry;
         long remaining = maxInstructions;
+        // Charge one executed instruction or terminator before its effects; throw on
+        // exhaustion rather than partially executing the next operation.
         void CountStep()
         {
             // Decrement a budget rather than incrementing a potentially overflowing counter.
@@ -174,6 +200,10 @@ public sealed class TirInterpreter
         }
     }
 
+    /// <summary>
+    /// Dispatch integer arithmetic to the configured backend if present; otherwise implement
+    /// checked exact integer operations and construct a range-checked result.
+    /// </summary>
     private TirValue ExecuteArithmetic(
         TirArithmeticOperation operation,
         TirType resultType,
@@ -196,11 +226,19 @@ public sealed class TirInterpreter
         };
     }
 
+    /// <summary>
+    /// Dispatch a float binary instruction through the configured arithmetic adapter or the
+    /// shared reference execution implementation.
+    /// </summary>
     private TirValue ExecuteFloatArithmetic(FloatBinaryOp instruction, TirValue left, TirValue right) =>
         floatArithmeticBackend is null
             ? FloatExecution.Binary(instruction, left.Float!, right.Float!)
             : floatArithmeticBackend.Execute(instruction, left, right);
 
+    /// <summary>
+    /// Compare the exact difference of two numeric operands with a nonnegative tolerance,
+    /// returning negative, zero or positive trit according to the inclusive band.
+    /// </summary>
     private static TirValue CompareBand(TirValue left, TirValue right, TirValue tolerance)
     {
         if (tolerance.Number.Sign < 0) throw new InvalidToleranceException();
@@ -209,12 +247,20 @@ public sealed class TirInterpreter
         int result = System.Numerics.BigInteger.Abs(difference) <= tolerance.Number ? 0 : difference.Sign;
         return TirValue.Create(TirType.Trit, result);
     }
+    /// <summary>
+    /// Classify a value relative to inclusive minimum/maximum bounds and reject an inverted
+    /// range.
+    /// </summary>
     private static TirValue CompareRange(TirValue value, TirValue minimum, TirValue maximum)
     {
         if (minimum.Number > maximum.Number) throw new InvalidRangeException();
         return TirValue.Create(TirType.Trit, value.Number < minimum.Number ? -1 : value.Number > maximum.Number ? 1 : 0);
     }
 
+    /// <summary>
+    /// Delegate adaptive array append to the run's memory state, which owns capacity policy
+    /// and accounting.
+    /// </summary>
     internal static void PushAdaptive(MemoryState memory, RuntimeValue receiver, TirValue element)
         => memory.PushAdaptive(receiver, element);
 }

@@ -4,18 +4,38 @@ namespace Triad.Tir;
 
 // A definition's origin, not a proof of unique ownership or runtime identity.
 public enum ReferenceOrigin { Scalar, PinnedLiteral, FreshAllocation, ForwardedReference, Selection, BlockParameter, LoadedReference, TransferredReference }
+/// <summary>
+/// Static reference classification of one SSA definition; scalar entries have no reference
+/// type and reference origins do not prove unique runtime ownership.
+/// </summary>
 public sealed record OwnershipValue(ReferenceOrigin Origin, TirType? ReferenceType)
 {
     public bool IsReference => ReferenceType is not null;
 }
+/// <summary>
+/// Instruction-level liveness before and after execution, last-use names and any definition
+/// unused after the instruction.
+/// </summary>
 public sealed record InstructionLifetime(IReadOnlySet<string> Before, IReadOnlySet<string> After,
     IReadOnlySet<string> LastUses, string? DeadDefinition);
+/// <summary>
+/// Edge transfer facts including ordered arguments, names required before copying, directly
+/// live-through values and ending names; ending names are not release commands.
+/// </summary>
 public sealed record EdgeLifetime(string Target, IReadOnlyList<string> Arguments,
     IReadOnlySet<string> RequiredBeforeTransfer, IReadOnlySet<string> DirectLiveThrough,
     IReadOnlySet<string> EndingNames);
+/// <summary>
+/// Block-level immutable liveness results, including entry/terminator sets, instruction and
+/// successor facts, unused parameters and a returned reference if present.
+/// </summary>
 public sealed record BlockLifetime(IReadOnlySet<string> Entry, IReadOnlySet<string> BeforeTerminator,
     IReadOnlyList<InstructionLifetime> Instructions, IReadOnlyList<EdgeLifetime> Edges,
     IReadOnlySet<string> UnusedParameters, string? ReturnedReference);
+/// <summary>
+/// Read-only result of ownership analysis, including reference classifications, block
+/// lifetimes and possible alias sources.
+/// </summary>
 public sealed record OwnershipReport(IReadOnlyDictionary<string, OwnershipValue> Values,
     IReadOnlyDictionary<string, BlockLifetime> Blocks,
     IReadOnlyDictionary<string, IReadOnlyList<string>> AliasInputs);
@@ -23,10 +43,24 @@ public sealed record OwnershipReport(IReadOnlyDictionary<string, OwnershipValue>
 /// <summary>Read-only, conservative SSA liveness. No release insertion or ownership transfer decisions.</summary>
 public static class OwnershipAnalysis
 {
+    /// <summary>
+    /// Create an ordinal, mutable working set of SSA names for liveness equations.
+    /// </summary>
     private static HashSet<string> Set(IEnumerable<string> values) => new(values, StringComparer.Ordinal);
+    /// <summary>
+    /// Freeze a working set into an immutable ordinal snapshot for callers.
+    /// </summary>
     private static IReadOnlySet<string> Freeze(IEnumerable<string> values) => values.ToFrozenSet(StringComparer.Ordinal);
+    /// <summary>
+    /// Classify strings and buffers as references with the provided origin; all other values
+    /// are scalar for this analysis.
+    /// </summary>
     private static OwnershipValue Classify(TirType type, ReferenceOrigin origin) =>
         type == TirType.String || type.Kind == "buf" ? new(origin, type) : new(ReferenceOrigin.Scalar, null);
+    /// <summary>
+    /// Classify the result origin of an instruction, distinguishing pinned literals, fresh
+    /// allocations, selections, loads and transferred pop values.
+    /// </summary>
     private static OwnershipValue Definition(TirInstruction op) => op switch
     {
         TextConstOp a => Classify(a.Value.Type, ReferenceOrigin.PinnedLiteral),
@@ -44,6 +78,10 @@ public static class OwnershipAnalysis
         PopOp a => Classify(a.ResultType, ReferenceOrigin.TransferredReference),
         _ => new(ReferenceOrigin.Scalar, null)
     };
+    /// <summary>
+    /// Enumerate SSA operands read by an instruction, using the shared scalar use table for
+    /// the remaining instruction family.
+    /// </summary>
     internal static IEnumerable<string> Uses(TirInstruction op) => op switch
     {
         TextConstOp or FloatConstOp or FloatSpecialOp => [],
@@ -56,12 +94,20 @@ public static class OwnershipAnalysis
         FloatClassOp a => [a.Operand], FloatConvertOp a => [a.Operand], PrintOp a => [a.Value],
         _ => ScalarRegisterAllocator.Uses(op)
     };
+    /// <summary>
+    /// Enumerate control-flow edges from branch and switch terminators; returns have none.
+    /// </summary>
     private static IEnumerable<BranchTarget> Edges(TirTerminator op) => op switch
     {
         Branch a => [a.Target], Switch3 a => [a.Less, a.Equal, a.Greater], Return or ReturnVoid => [],
         _ => throw new NotSupportedException(op.GetType().Name)
     };
 
+    /// <summary>
+    /// Compute conservative backwards SSA liveness to a fixed point, then derive
+    /// instruction/edge facts and possible alias sources without mutating the validated graph
+    /// or emitting releases.
+    /// </summary>
     public static OwnershipReport Analyze(ValidatedProgram validated)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -79,12 +125,16 @@ public static class OwnershipAnalysis
             if (values[op.Operand].ReferenceType == TirType.String)
                 values[op.Dest!] = Classify(TirType.String, ReferenceOrigin.ForwardedReference);
         var entry = program.Blocks.Keys.ToDictionary(k => k, _ => Set([]), StringComparer.Ordinal);
+        // Compute values directly live through a successor, excluding successor parameters
+        // that are defined by the transfer.
         HashSet<string> Through(BranchTarget edge)
         {
             var live = Set(entry[edge.Block]);
             live.ExceptWith(program.Blocks[edge.Block].Parameters.Select(p => p.Name));
             return live;
         }
+        // Compute the live set before the terminator, including all read arguments even for
+        // unused parameters, the switch selector and returned value.
         HashSet<string> AtTerminator(TirBlock block)
         {
             var live = Set([]);

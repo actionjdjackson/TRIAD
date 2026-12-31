@@ -2,10 +2,21 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Source-selectable backend targets; the enum identifies lowering paths rather than
+/// execution or hardware guarantees.
+/// </summary>
 public enum TriadTarget { REBEL6, RV32I, MacOS_ARM64 }
 
+/// <summary>
+/// Resolve source/command-line target selection and dispatch validated compilations to
+/// target-specific emission and capability checks.
+/// </summary>
 public static class TriadTargets
 {
+    /// <summary>
+    /// Parse an exact supported target name without accepting arbitrary numeric enum values.
+    /// </summary>
     public static bool TryParse(string name, out TriadTarget target)
     {
         target=default;
@@ -15,6 +26,10 @@ public static class TriadTargets
         return false;
     }
 
+    /// <summary>
+    /// Resolve the requested target against any source annotation, rejecting conflicts and
+    /// unknown enumeration values; null retains portable compilation.
+    /// </summary>
     public static TriadTarget? Resolve(Compilation compilation,TriadTarget? requested=null)
     {
         ArgumentNullException.ThrowIfNull(compilation);
@@ -35,6 +50,10 @@ public static class TriadTargets
         }
         else if(target is not null)_=EmitAssembly(compilation,target,maxInstructions);
     }
+    /// <summary>
+    /// Request assembly from the selected backend and wrap unsupported-feature diagnostics
+    /// with the target name.
+    /// </summary>
     public static string EmitAssembly(Compilation compilation,TriadTarget? requested=null,int maxInstructions=100_000)
     {
         var target=Resolve(compilation,requested)??throw new ArgumentException("Assembly emission requires @target(Name); or --target REBEL6|RV32I|MacOS_ARM64.");

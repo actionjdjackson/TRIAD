@@ -2,8 +2,14 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Integer range-loop lowering, separate from iteration over arrays and strings.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Compiler-session helpers for inclusive/exclusive integer range control flow.
+    /// </summary>
     private sealed partial class Compiler
     {
         // The bounds are ordinary integer expressions. The iteration itself uses

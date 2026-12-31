@@ -2,17 +2,34 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Stored-field mutation, struct method binding and value receiver writeback for the source
+/// frontend.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Compiler-session method resolution and explicit receiver-state tracking during
+    /// inlining.
+    /// </summary>
     private sealed partial class Compiler
     {
         private bool mutatingReceiver;
         private bool initializingReceiver;
+        /// <summary>
+        /// Collect return-edge values in ABI-independent SSA order, including the updated
+        /// self value for a mutating receiver.
+        /// </summary>
         private IEnumerable<string> ReturnValues(string? result,Dictionary<string,Binding> env)
         {
             if(result is not null)yield return result;
             if(mutatingReceiver)yield return env["self"].Value;
         }
+        /// <summary>
+        /// Resolve a static, instance or computed struct member against receiver type,
+        /// protocol constraints and visibility; distinguish ordinary fields from member
+        /// calls.
+        /// </summary>
         private bool TryStructMethod(Expr e,Dictionary<string,Binding> env,out Function method,int nesting=0)
         {
             method=null!;
@@ -42,6 +59,11 @@ public static partial class TriadCompiler
             if(structure.Owner!=Context&&!found.Public)throw Error(e.At,$"Member '{found.Name}' is private.");
             method=found;return true;
         }
+        /// <summary>
+        /// Bind a stored-field assignment or update after verifying a mutable receiver path
+        /// and field policy; allow initialization of an immutable field only in the
+        /// designated initializer case.
+        /// </summary>
         private (string Path,Bound Value) BindFieldUpdate(Statement statement,Dictionary<string,Binding> env)
         {
             var destination=statement.Destination!;
@@ -53,6 +75,10 @@ public static partial class TriadCompiler
                 throw Error(statement.At,"Field increment/decrement requires ti<N>.");
             return (path,Bind(statement.Value!,env,field.Type,expectedNominal:field.Nominal));
         }
+        /// <summary>
+        /// Resolve a mutable lvalue path from a root var through stored fields. Reject
+        /// temporary receivers, immutable paths and inaccessible members.
+        /// </summary>
         private string ReceiverPath(Expr expression,Dictionary<string,Binding> env,Token at)
         {
             var fields=new List<string>();
@@ -74,6 +100,10 @@ public static partial class TriadCompiler
             }
             return string.Join('.',new[]{expression.At.Text}.Concat(fields));
         }
+        /// <summary>
+        /// Bind the receiver and positional arguments to the method signature, retaining the
+        /// writeback path for a mutating call.
+        /// </summary>
         private Bound BindMethod(Expr e,Function method,Dictionary<string,Binding> env,int nesting)
         {
             int offset=method.Static?0:1;var expressions=e.Arguments??[];
@@ -85,9 +115,15 @@ public static partial class TriadCompiler
             var args=expressions.Select((a,i)=>Bind(a,env,method.Parameters[i+offset].Type,nesting+1,expectedNominal:method.Parameters[i+offset].Nominal)).ToArray();
             return new(e.At,method.ReturnType,method.Static?"call":"method",Name:path,Left:receiver,Choices:args,Function:method,Nominal:method.ReturnNominal);
         }
+        /// <summary>
+        /// Replace the updated receiver within the root aggregate and store the reconstructed
+        /// SSA value in the lexical environment.
+        /// </summary>
         private void WriteReceiver(string path,string updated,Dictionary<string,Binding> env)
         {
             var parts=path.Split('.');var root=env[parts[0]];
+            // Rebuild only the aggregate path containing the updated field, retaining all
+            // sibling SSA values.
             string Replace(string value,TirType type,int depth)
             {
                 if(depth==parts.Length)return updated;
@@ -97,6 +133,11 @@ public static partial class TriadCompiler
             }
             env[parts[0]]=root with {Value=Replace(root.Value,root.Type,1)};
         }
+        /// <summary>
+        /// Evaluate method arguments in source order and inline the call; for mutating
+        /// methods read the receiver after argument effects, then write back the returned
+        /// self.
+        /// </summary>
         private string MethodValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             var method=e.Function!;

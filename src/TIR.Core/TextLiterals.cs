@@ -7,6 +7,10 @@ namespace Triad.Tir;
 /// <summary>Shared Unicode-scalar validation and literal spelling for TRIAD and TIR.</summary>
 public static class TextLiterals
 {
+    /// <summary>
+    /// Scan a quoted textual literal to its closing delimiter, skipping escaped sequences and
+    /// rejecting unterminated or invalid literal structure.
+    /// </summary>
     public static int End(string source,int start)
     {
         char quote=source[start];
@@ -23,6 +27,10 @@ public static class TextLiterals
         }
         throw new FormatException("Unterminated text literal.");
     }
+    /// <summary>
+    /// Check that text is a valid Unicode scalar sequence, optionally requiring exactly one
+    /// scalar for char.
+    /// </summary>
     public static bool IsValid(string? value,bool character=false)
     {
         if(value is null)return false;
@@ -34,6 +42,10 @@ public static class TextLiterals
         }
         return !character||count==1;
     }
+    /// <summary>
+    /// Decode an escaped literal to its Unicode scalar contents, enforcing escape and
+    /// surrogate validity.
+    /// </summary>
     public static string Decode(string literal)
     {
         if(literal.Length<2||End(literal,0)!=literal.Length)throw new FormatException("Malformed text literal.");
@@ -71,6 +83,10 @@ public static class TextLiterals
         if(!IsValid(value,literal[0]=='\''))throw new FormatException(literal[0]=='\''?"A char literal must contain exactly one Unicode scalar value.":"Text contains an unpaired UTF-16 surrogate.");
         return value;
     }
+    /// <summary>
+    /// Encode text as a canonical quoted TIR literal with escapes for special characters,
+    /// using single quotes for char.
+    /// </summary>
     public static string Quote(string value,bool character=false)
     {
         if(!IsValid(value,character))throw new ArgumentException("Invalid Unicode text.",nameof(value));

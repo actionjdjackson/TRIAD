@@ -2,9 +2,21 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Algebra selection, declaration parsing and bounded function expansion for the TRIAD
+/// frontend.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Declared function parameter with its source name, lowered TIR type and optional
+    /// nominal or protocol constraints.
+    /// </summary>
     private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null,ProtocolDefinition? Constraint = null);
+    /// <summary>
+    /// Compiler-side callable definition retaining syntax, signature, lexical
+    /// algebra/rounding context, owner, mutability, visibility and specialization metadata.
+    /// </summary>
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
         List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false, bool Static=false, bool Computed=false, bool Initializer=false)
     {
@@ -13,10 +25,20 @@ public static partial class TriadCompiler
         public ProtocolDefinition? ReturnConstraint { get; init; }
         public bool GenericSpecialization { get; init; }
     }
+    /// <summary>
+    /// Identifies an overload by operator spelling, operand count and exact target type.
+    /// </summary>
     private sealed record OperatorKey(string Symbol,int Arity,TirType Type);
+    /// <summary>
+    /// A named algebra declaration with an optional parent and type-specific operator
+    /// implementations.
+    /// </summary>
     private sealed record Algebra(Token At,string Name,string? Parent,TirType Type,
         Dictionary<OperatorKey,Function> Operators);
 
+    /// <summary>
+    /// Compilation-session state for functions, lexical operator resolution and inlining.
+    /// </summary>
     private sealed partial class Compiler
     {
         private readonly List<Statement> topLevelStatements=[];
@@ -34,10 +56,18 @@ public static partial class TriadCompiler
         private int work;
         private readonly List<(string Name,Token At)> moduleAnnotations=[];
 
+        /// <summary>
+        /// Charge a compilation work unit for emitted instructions/blocks and definition
+        /// checking; reject runaway expansion independently of guest execution budgets.
+        /// </summary>
         private void Work()
         {
             if(++work>100_000)throw Error(Current,"Compilation expansion exceeds 100,000 instructions/blocks, including definition checking.");
         }
+        /// <summary>
+        /// Parse a declaration annotation and normalize accepted rounding names to TIR
+        /// tokens; reject unsupported or misplaced annotations.
+        /// </summary>
         private (string Kind,string Value) Annotation()
         {
             Expect("@");var name=Take();
@@ -56,6 +86,10 @@ public static partial class TriadCompiler
                 _=>throw Error(value,"Unknown rounding mode; expected evenRank or nearestTiesTowardZero.")
             });
         }
+        /// <summary>
+        /// Parse positional parameter names and types, preserving nominal identity and
+        /// rejecting duplicate names.
+        /// </summary>
         private Parameter[] Parameters()
         {
             Expect("(");var result=new List<Parameter>();
@@ -71,6 +105,10 @@ public static partial class TriadCompiler
             }
             return result.ToArray();
         }
+        /// <summary>
+        /// Parse module-level imports, attributes, constants, declarations and executable
+        /// statements; record callable ownership and lexical defaults before lowering.
+        /// </summary>
         private void ParseDeclarations()
         {
             string moduleAlgebra="std",moduleRounding="evenrank";
@@ -214,10 +252,18 @@ public static partial class TriadCompiler
             entryAlgebra=implicitAlgebra??moduleAlgebra;entryRounding=implicitRounding??moduleRounding;
             EnsureAlgebra(moduleAlgebra,Current);
         }
+        /// <summary>
+        /// Verify that the selected algebra exists in the current module, treating std as
+        /// intrinsic.
+        /// </summary>
         private void EnsureAlgebra(string name,Token at)
         {
             if(name!="std"&&!Context.algebras.ContainsKey(name))throw Error(at,$"Unknown algebra '{name}'.");
         }
+        /// <summary>
+        /// Resolve a local or explicitly imported function, enforcing export visibility
+        /// before binding its call.
+        /// </summary>
         private Function GetFunction(Token name)
         {
             var parts=name.Text.Split('.');var owner=Context;
@@ -229,9 +275,17 @@ public static partial class TriadCompiler
             if(parts.Length==2&&!function.Public)throw Error(name,$"Function '{name.Text}' is private; export it with public func.");
             return function;
         }
+        /// <summary>
+        /// Determine whether the standard algebra implements the requested operator for its
+        /// exact type and arity.
+        /// </summary>
         private static bool Builtin(OperatorKey key)=>key.Arity==1
             ? key.Type==TirType.Trit&&key.Symbol=="!"
             : ((key.Type.IsFloat||key.Type.IsComplex)&&key.Symbol is "+" or "-" or "*" or "/") || (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
+        /// <summary>
+        /// Walk an algebra inheritance chain until an explicit operator or standard
+        /// implementation is found; a found null function denotes an intrinsic.
+        /// </summary>
         private (bool Found,Function? Function) Find(string? name,OperatorKey key)
         {
             while(name is not null)
@@ -243,12 +297,20 @@ public static partial class TriadCompiler
             }
             return (false,null);
         }
+        /// <summary>
+        /// Resolve an operator in the active lexical algebra and diagnose unsupported
+        /// type/arity combinations.
+        /// </summary>
         private Function? Resolve(Token op,TirType type,int arity)
         {
             var found=Find(activeAlgebra,new(op.Text,arity,type));
             if(!found.Found)throw Error(op,$"No matching operator '{op.Text}' for {type} in algebra '{activeAlgebra}' or its parent chain.");
             return found.Function;
         }
+        /// <summary>
+        /// Validate inheritance acyclicity and matching target types, then enforce override
+        /// requirements, compatible return types and declared algebra references.
+        /// </summary>
         private void ValidateAlgebras()
         {
             foreach(var algebra in algebras.Values)

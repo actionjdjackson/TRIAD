@@ -2,17 +2,36 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Source value structs, aggregate flattening, definite initialization, field equality and
+/// formatting.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Stored field definition carrying its source name, type, mutability, visibility, enum
+    /// identity and optional default initializer.
+    /// </summary>
     private sealed record StructField(string Name,TirType Type,bool Mutable,bool Public,EnumDefinition? Nominal,Function? DefaultInitializer=null);
+    /// <summary>
+    /// Compiler-only struct layout with ordered fields, defining module, visibility, methods,
+    /// initializer and equality-derivation policy.
+    /// </summary>
     private sealed record StructDefinition(Token At,TirType Type,bool Public,Compiler Owner,List<StructField> Fields,bool DeriveEquality)
     {
         public Dictionary<string,Function> Methods { get; }=new(StringComparer.Ordinal);
         public List<ProtocolDefinition> Protocols { get; }=[];
         public Function? Initializer { get; set; }
     }
+    /// <summary>
+    /// Recognize the compiler-only aggregate type used for a source struct.
+    /// </summary>
     private static bool IsStruct(TirType? type)=>type?.Kind.StartsWith("struct ",StringComparison.Ordinal)==true;
 
+    /// <summary>
+    /// Compiler-session aggregate metadata and helpers for flattening structured values to
+    /// SSA leaves.
+    /// </summary>
     private sealed partial class Compiler
     {
         private readonly Dictionary<string,StructDefinition> structs=new(StringComparer.Ordinal);
@@ -22,16 +41,36 @@ public static partial class TriadCompiler
         private readonly Dictionary<TirType,StructDefinition> structTypes=[];
         private readonly Dictionary<string,string[]> aggregates=new(StringComparer.Ordinal);
         private int aggregateSerial;
+        /// <summary>
+        /// Register an ordered group of field SSA values under a compiler-only aggregate
+        /// name.
+        /// </summary>
         private string Pack(string[] values){Work();string id="#struct"+aggregateSerial++;aggregates.Add(id,values);return id;}
+        /// <summary>
+        /// Recursively enumerate the scalar and buffer SSA leaves represented by an aggregate
+        /// name; ordinary SSA values yield themselves.
+        /// </summary>
         private IEnumerable<string> Flatten(string value)=>aggregates.TryGetValue(value,out var fields)?fields.SelectMany(Flatten):[value];
+        /// <summary>
+        /// Add the flattened parameters corresponding to a value to a block and reconstruct
+        /// its compiler-side aggregate grouping.
+        /// </summary>
         private string AddValueParameters(Block block,TirType type)
         {
             if(IsStruct(type))return Pack(structTypes[type].Fields.Select(f=>AddValueParameters(block,f.Type)).ToArray());
             Work();string name=Fresh();block.Parameters.Add($"{name}: {type}");return name;
         }
+        /// <summary>
+        /// Emit a default SSA value for a field type, including an empty buffer or
+        /// recursively default-initialized struct.
+        /// </summary>
         private string DefaultValue(TirType type,Block block)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select(f=>DefaultValue(f.Type,block)).ToArray())
             :type.Kind=="buf"?Emit(block,type,$"mem.alloc {Const(block,CountType,0)}"):Const(block,type,0);
+        /// <summary>
+        /// Parse a positional or permitted named argument list, retaining argument order and
+        /// optional name markers for later binding checks.
+        /// </summary>
         private (Expr[] Arguments,string[]? Names) CallArguments(bool allowNames=false)
         {
             Expect("(");var args=new List<Expr>();var names=new List<string>();bool named=false;
@@ -48,9 +87,15 @@ public static partial class TriadCompiler
             }
             return (args.ToArray(),named?names.ToArray():null);
         }
+        /// <summary>
+        /// Validate all struct layouts before lowering, bounding leaf count and nesting depth
+        /// and checking that nested struct fields support derived equality when required.
+        /// </summary>
         private void ValidateStructLayouts()
         {
             var sizes=new Dictionary<TirType,(int Leaves,int Depth)>();
+            // Compute and cache a struct layout's leaf count and nesting depth, enforcing
+            // limits while traversing nested fields.
             (int Leaves,int Depth) Size(TirType type,int nesting=0)
             {
                 if(!IsStruct(type))return (1,0);
@@ -72,6 +117,10 @@ public static partial class TriadCompiler
                     if(IsStruct(field.Type)&&!structTypes[field.Type].DeriveEquality)
                         throw structure.Owner.Error(structure.At,$"Derived equality requires field type '{field.Type}' to derive equality as well.");
         }
+        /// <summary>
+        /// Parse a value struct's fields, member functions, initializer and conformances with
+        /// declaration visibility and lexical attributes.
+        /// </summary>
         private void ParseStruct(bool exported,string algebra,string rounding,bool deriveEquality)
         {
             var name=Name();
@@ -148,9 +197,15 @@ public static partial class TriadCompiler
             if(definition.Initializer is { } initializer)ValidateInitializer(definition,initializer);
             Match(";");
         }
+        /// <summary>
+        /// Validate definite assignment of stored fields in an initializer across every
+        /// reachable completion path.
+        /// </summary>
         private void ValidateInitializer(StructDefinition structure,Function initializer)
         {
             var required=structure.Fields.Where(f=>f.DefaultInitializer is null).Select(f=>f.Name).ToHashSet(StringComparer.Ordinal);
+            // Recognize a direct self field reference for initializer read-before-write
+            // analysis.
             bool IsSelfField(Expr? expression,out string field)
             {
                 field="";
@@ -158,6 +213,8 @@ public static partial class TriadCompiler
                    !expression.At.Text.StartsWith(".",StringComparison.Ordinal))return false;
                 field=expression.At.Text[1..];string name=field;return structure.Fields.Any(f=>f.Name==name);
             }
+            // Walk expressions and reject reads of self fields that are not definitely
+            // initialized.
             void CheckReads(Expr? expression,HashSet<string> assigned)
             {
                 if(expression is null)return;
@@ -174,6 +231,8 @@ public static partial class TriadCompiler
                 if(expression.Choices is not null)foreach(var choice in expression.Choices)CheckReads(choice,assigned);
                 if(expression.Arguments is not null)foreach(var argument in expression.Arguments)CheckReads(argument,assigned);
             }
+            // Propagate initialized-field sets through sequential statements and branch
+            // joins, checking reads and all completing initializer paths.
             HashSet<string>? Analyze(List<Statement> statements,HashSet<string> incoming)
             {
                 HashSet<string>? assigned=incoming;
@@ -241,6 +300,10 @@ public static partial class TriadCompiler
             if(exit is not null&&required.Except(exit).Any())
                 throw Error(initializer.At,$"Initializer '{initializer.Name}' does not initialize every field: {string.Join(", ",required.Except(exit))}.");
         }
+        /// <summary>
+        /// Resolve a visible local or imported struct declaration without confusing an
+        /// ordinary expression name with a type.
+        /// </summary>
         private StructDefinition? FindStruct(Token at)
         {
             var parts=at.Text.Split('.');var owner=Context;
@@ -254,6 +317,10 @@ public static partial class TriadCompiler
             if(owner!=Context&&!result.Public)throw Error(at,$"Struct '{at.Text}' is private.");
             return result;
         }
+        /// <summary>
+        /// Resolve a stored field against the receiver's inferred struct type and enforce
+        /// visibility.
+        /// </summary>
         private bool TryStructField(Expr e,Dictionary<string,Binding> env,out StructField field,int nesting=0)
         {
             field=null!;
@@ -268,6 +335,10 @@ public static partial class TriadCompiler
             if(e.Arguments is not null)throw Error(e.At,"Struct methods are not supported yet.");
             return true;
         }
+        /// <summary>
+        /// Bind a struct construction, checking supplied field argument names, default
+        /// values, initializer signature and expected type.
+        /// </summary>
         private Bound BindStruct(Expr e,StructDefinition structure,Dictionary<string,Binding> env,TirType? expected,int nesting)
         {
             if(expected is not null&&expected!=structure.Type)throw Error(e.At,"Struct types must match nominally; implicit conversions are not allowed.");
@@ -305,6 +376,10 @@ public static partial class TriadCompiler
             }
             return new(e.At,structure.Type,"struct-new",Name:string.Join(",",orderedNames),Choices:values.ToArray());
         }
+        /// <summary>
+        /// Lower struct construction and field reads using ordered SSA field values or an
+        /// inlined initializer result, retaining compiler-side aggregate grouping.
+        /// </summary>
         private string StructValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation=="struct-init")
@@ -345,6 +420,10 @@ public static partial class TriadCompiler
             }
             return Pack(values);
         }
+        /// <summary>
+        /// Evaluate two bound struct operands and lower their derived equality or inequality
+        /// operation.
+        /// </summary>
         private string StructEqualityValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             string left=Value(e.Left!,env,ref current),right=Value(e.Right!,env,ref current);
@@ -354,6 +433,10 @@ public static partial class TriadCompiler
             string yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
             return Emit(current,TirType.Bool,$"tselect3 {selector}, {yes}, {yes}, {no}");
         }
+        /// <summary>
+        /// Compare corresponding fields of a struct recursively with early false exits,
+        /// merging the Boolean result.
+        /// </summary>
         private string StructEquals(string left,string right,TirType type,ref Block current)
         {
             string result=Const(current,TirType.Bool,1);
@@ -372,6 +455,10 @@ public static partial class TriadCompiler
             }
             return result;
         }
+        /// <summary>
+        /// Emit equality for a supported scalar leaf using its exact value semantics rather
+        /// than a representation-dependent comparison.
+        /// </summary>
         private string ScalarEquals(string left,string right,TirType type,ref Block current)
         {
             if(type.IsComplex)return Emit(current,TirType.Bool,$"cx.eq {left}, {right}");
@@ -391,6 +478,10 @@ public static partial class TriadCompiler
             string yes=Const(current,TirType.Bool,1),no=Const(current,TirType.Bool,0);
             return Emit(current,TirType.Bool,$"tselect3 {comparison}, {no}, {yes}, {no}");
         }
+        /// <summary>
+        /// Compare arrays by length and element values using emitted loop control flow and
+        /// early mismatch exits.
+        /// </summary>
         private string ArrayEquals(string left,string right,TirType type,ref Block current)
         {
             string leftLength=Emit(current,CountType,$"mem.len {left}");
@@ -415,12 +506,20 @@ public static partial class TriadCompiler
             exit.Terminator=$"br {Target(join,[yes])}";
             current=join;return result;
         }
+        /// <summary>
+        /// Evaluate a printable bound value and emit the appropriate text formatting
+        /// operation.
+        /// </summary>
         private string Stringify(Bound value,Dictionary<string,Binding> env,ref Block current)
         {
             string raw=Value(value,env,ref current);
             if(IsStruct(value.Type))return StructStringValue(raw,value.Type,ref current);
             return value.Type==TirType.String?raw:Emit(current,TirType.String,$"text.format {raw}");
         }
+        /// <summary>
+        /// Call a custom toString method when present, otherwise construct the textual
+        /// representation from the struct type and ordered stored fields.
+        /// </summary>
         private string StructStringValue(string receiver,TirType type,ref Block current)
         {
             var structure=structTypes[type];
@@ -439,6 +538,10 @@ public static partial class TriadCompiler
             string closing=TextConstant(current,")");
             return Emit(current,TirType.String,$"text.concat {result}, {closing}");
         }
+        /// <summary>
+        /// Select recursive formatting for a nested struct, an array or a supported scalar
+        /// field.
+        /// </summary>
         private string FieldString(string value,TirType type,ref Block current)
         {
             if(IsStruct(type))return StructStringValue(value,type,ref current);
@@ -446,6 +549,10 @@ public static partial class TriadCompiler
             if(type==TirType.String)return value;
             return Emit(current,TirType.String,$"text.format {value}");
         }
+        /// <summary>
+        /// Emit an array formatting loop over its elements, including separator handling,
+        /// formatting and a closing delimiter.
+        /// </summary>
         private string ArrayString(string buffer,TirType elementType,ref Block current)
         {
             string opening=TextConstant(current,"[");
@@ -489,7 +596,14 @@ public static partial class TriadCompiler
             current=join;
             return Emit(join,TirType.String,$"text.concat {finalText}, {closing}");
         }
+        /// <summary>
+        /// Emit a canonical TIR text literal using the shared text escaping routine.
+        /// </summary>
         private string TextConstant(Block block,string value)=>Emit(block,TirType.String,$"text.const {TextLiterals.Quote(value,false)}");
+        /// <summary>
+        /// Recognize and lower field assignments/updates, reconstruct the affected receiver
+        /// and update its binding; report whether the statement was handled.
+        /// </summary>
         private bool TrySetStructField(Statement statement,Dictionary<string,Binding> env,ref Block current)
         {
             if(!TryStructField(statement.Destination!,env,out _))return false;

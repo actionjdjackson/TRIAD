@@ -2,8 +2,17 @@ using Triad.Float;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Reference execution adapter for first-class complex TIR instructions, delegating
+/// arithmetic to the shared exact ternary complex library.
+/// </summary>
 internal static class ComplexExecution
 {
+    /// <summary>
+    /// Execute one validated complex operation: construction, component projection,
+    /// comparison, conjugation, squared magnitude or arithmetic. The library applies the
+    /// instruction's rounding policy; the interpreter charges one TIR step.
+    /// </summary>
     internal static TirValue Run(ComplexOp op, TirValue a, TirValue b)
     {
         var type = op.ResultType;

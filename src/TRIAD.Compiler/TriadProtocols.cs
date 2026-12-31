@@ -2,16 +2,43 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Compile-time protocol conformance and generic function specialization; no dynamic protocol
+/// dispatch is emitted.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// A generic source type parameter represented by a compiler-only type and its required
+    /// protocol.
+    /// </summary>
     private sealed record GenericTypeParameter(string Name,TirType Type,ProtocolDefinition Constraint);
+    /// <summary>
+    /// A protocol member signature and whether its declaration supplies a default
+    /// implementation.
+    /// </summary>
     private sealed record ProtocolMember(Function Signature,bool HasDefault);
+    /// <summary>
+    /// A source protocol's identity, defining module, visibility and required member
+    /// signatures.
+    /// </summary>
     private sealed record ProtocolDefinition(Token At,string Name,bool Public,Compiler Owner,
         Dictionary<string,ProtocolMember> Members);
+    /// <summary>
+    /// Recognize a compiler-only generic placeholder type rather than a concrete executable
+    /// TIR type.
+    /// </summary>
     private static bool IsGenericType(TirType type)=>type.Kind.StartsWith("generic ",StringComparison.Ordinal);
 
+    /// <summary>
+    /// Compiler-session helpers for protocol parsing, conformance and specialization.
+    /// </summary>
     private sealed partial class Compiler
     {
+        /// <summary>
+        /// Read a possibly module-qualified source declaration name while retaining
+        /// diagnostic coordinates.
+        /// </summary>
         private Token QualifiedName()
         {
             var first=Name();
@@ -20,6 +47,9 @@ public static partial class TriadCompiler
             return first with {Text=first.Text+"."+second.Text};
         }
 
+        /// <summary>
+        /// Resolve a local or explicitly imported protocol, enforcing visibility.
+        /// </summary>
         private ProtocolDefinition FindProtocol(Token at)
         {
             var parts=at.Text.Split('.');
@@ -38,6 +68,10 @@ public static partial class TriadCompiler
             return protocol;
         }
 
+        /// <summary>
+        /// Parse generic type parameter declarations with their protocol constraints and
+        /// register the placeholder types for subsequent signature parsing.
+        /// </summary>
         private GenericTypeParameter[] ParseGenericTypeParameters()
         {
             if(!Match("<"))return [];
@@ -57,6 +91,10 @@ public static partial class TriadCompiler
             return result.ToArray();
         }
 
+        /// <summary>
+        /// Parse a protocol declaration with method signatures and optional default
+        /// implementations using its lexical algebra and rounding context.
+        /// </summary>
         private void ParseProtocol(bool exported,string algebra,string rounding)
         {
             var name=Name();
@@ -93,6 +131,10 @@ public static partial class TriadCompiler
             Match(";");
         }
 
+        /// <summary>
+        /// Check declared struct conformances against protocol requirements across the loaded
+        /// modules, incorporating applicable defaults.
+        /// </summary>
         private void ValidateProtocols(IEnumerable<Compiler> modules)
         {
             foreach(var module in modules)
@@ -129,6 +171,10 @@ public static partial class TriadCompiler
             }
         }
 
+        /// <summary>
+        /// Compare the implementing method with its protocol requirement, checking signature,
+        /// receiver behavior, return types and visibility.
+        /// </summary>
         private void ValidateProtocolMethod(StructDefinition structure,ProtocolDefinition protocol,
             Function requirement,Function implementation)
         {
@@ -145,6 +191,11 @@ public static partial class TriadCompiler
                 throw structure.Owner.Error(implementation.At,$"Method '{implementation.Name}' must be public to satisfy protocol '{protocol.Name}'.");
         }
 
+        /// <summary>
+        /// Infer concrete generic arguments from a call's operands and expected result;
+        /// enforce protocol conformance and construct a specialized function for bounded
+        /// inlining.
+        /// </summary>
         private Function SpecializeFunction(Function function,Expr[] arguments,Dictionary<string,Binding> env,
             TirType? expected,Token callAt,int nesting)
         {
@@ -152,6 +203,8 @@ public static partial class TriadCompiler
             if(arguments.Length!=function.Parameters.Length)
                 throw Error(callAt,$"Function '{function.Name}' expects {function.Parameters.Length} arguments.");
             var substitutions=new Dictionary<TirType,TirType>();
+            // Unify a generic placeholder pattern with a concrete inferred type and reject
+            // conflicting deductions.
             void Infer(TirType pattern,TirType? actual,Token at)
             {
                 if(actual is null)return;
@@ -176,12 +229,15 @@ public static partial class TriadCompiler
                 if(!structure.Protocols.Contains(parameter.Constraint))
                     throw Error(callAt,$"Type '{actual}' does not conform to protocol '{parameter.Constraint.Name}'.");
             }
+            // Replace a compiler-only generic type with its inferred concrete type.
             TirType Replace(TirType type)
             {
                 if(substitutions.TryGetValue(type,out var replacement))return replacement;
                 if(type.Kind=="buf")return TirType.Buffer(Replace(type.ElementType!));
                 return type;
             }
+            // Clone a statement with specialized type annotations, protocol constraints and
+            // recursively specialized statement bodies; expression syntax is retained.
             Statement ReplaceStatement(Statement statement)=>statement with
             {
                 Type=statement.Type is null?null:Replace(statement.Type),
@@ -194,6 +250,8 @@ public static partial class TriadCompiler
                 Initializer=statement.Initializer is null?null:ReplaceStatement(statement.Initializer),
                 Step=statement.Step is null?null:ReplaceStatement(statement.Step)
             };
+            // Apply generic substitutions to each statement in a body while preserving source
+            // ordering.
             List<Statement> ReplaceStatements(List<Statement> statements)=>statements.Select(ReplaceStatement).ToList();
             return function with
             {
@@ -214,6 +272,10 @@ public static partial class TriadCompiler
             };
         }
 
+        /// <summary>
+        /// Recover protocol restrictions from an expression so specialization cannot expose
+        /// unrelated concrete-type members at a constrained call site.
+        /// </summary>
         private ProtocolDefinition? ConstraintOfExpression(Expr expression,Dictionary<string,Binding> env,int nesting=0)
         {
             expression=QualifiedMember(expression,env);
@@ -242,6 +304,10 @@ public static partial class TriadCompiler
             return GenericReturnConstraint(function,expression.Arguments,env,null,nesting+1);
         }
 
+        /// <summary>
+        /// Propagate the appropriate return constraint of a generic call using inferred
+        /// argument restrictions and the surrounding expected constraint.
+        /// </summary>
         private ProtocolDefinition? GenericReturnConstraint(Function function,Expr[] arguments,
             Dictionary<string,Binding> env,ProtocolDefinition? expectedConstraint,int nesting)
         {

@@ -2,6 +2,10 @@ using System.Collections.Frozen;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Conservative candidate for reclaiming one protected scalar-array allocation after a proven
+/// instruction-level last use, with a reason for admitted or deferred reclamation.
+/// </summary>
 public sealed record ProtectedArrayLifetime(string Allocation, string Block, int DefinitionIndex,
     int? ReleaseAfterInstruction, string Reason)
 {
@@ -11,6 +15,11 @@ public sealed record ProtectedArrayLifetime(string Allocation, string Block, int
 /// <summary>Conservative reclamation candidates; never emits releases.</summary>
 public static class ProtectedArrayLifetimeAnalysis
 {
+    /// <summary>
+    /// Analyze validated allocations using SSA liveness and alias facts. Admit only supported
+    /// element types and proven nonpublishing uses, leaving uncertain lifetimes unreclaimed;
+    /// the backend, not this pass, emits releases.
+    /// </summary>
     public static IReadOnlyDictionary<string, ProtectedArrayLifetime> Analyze(ValidatedProgram validated)
     {
         ArgumentNullException.ThrowIfNull(validated);

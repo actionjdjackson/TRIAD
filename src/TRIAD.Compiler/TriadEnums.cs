@@ -3,11 +3,20 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Nominal enum declarations, raw-value constructors and source-level member resolution.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Source enum identity, backing integer type, export status and named raw member values.
+    /// </summary>
     private sealed record EnumDefinition(Token At, TirType Type, bool Public,
         IReadOnlyDictionary<string, BigInteger> Members);
 
+    /// <summary>
+    /// Compiler-session enum parsing and resolution helpers.
+    /// </summary>
     private sealed partial class Compiler
     {
         // Resolve a constructor only when the receiver is a visible nominal enum.
@@ -33,6 +42,11 @@ public static partial class TriadCompiler
             return true;
         }
 
+        /// <summary>
+        /// Parse a nominal enum, assigning implicit consecutive values or explicit signed
+        /// literals. Check representability and register members in the typed-constant
+        /// pipeline.
+        /// </summary>
         private void ParseEnum(bool exported)
         {
             var name = Name();
