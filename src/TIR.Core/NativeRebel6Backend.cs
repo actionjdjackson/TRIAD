@@ -44,7 +44,37 @@ public static class NativeRebel6Backend
         private readonly Dictionary<string,TirType> types = new(StringComparer.Ordinal);
         private int serial;
         private string Fresh() => $"L{serial++}";
-        private string R(string value) => registers[value];
+        // X53/X54 belong to TernaryScalarLowering. Four input temporaries
+        // cover select3, with a separate destination even for destructive lowerings.
+        private readonly Dictionary<string,int> slots = new(StringComparer.Ordinal);
+        private readonly Dictionary<string,string> inputs = new(StringComparer.Ordinal);
+        private string R(string value) => inputs.TryGetValue(value, out var temp) ? temp : registers[value];
+        private string Read(string home, string temp)
+        {
+            if (!slots.TryGetValue(home, out int offset)) return home;
+            Line($"lw.t {temp}, sp, {offset}");
+            return temp;
+        }
+        private void Copy(string to, string from)
+        {
+            if (to == from) return;
+            var source = Read(from, "x55");
+            if (slots.TryGetValue(to, out int offset)) Line($"sw.t sp, {source}, {offset}");
+            else Move(to, source);
+        }
+        private string Prepare(TirInstruction op)
+        {
+            inputs.Clear();
+            foreach (var value in ScalarRegisterAllocator.Uses(op))
+            {
+                var home = registers[value];
+                if (!slots.ContainsKey(home) || inputs.ContainsKey(value)) continue;
+                if (inputs.Count == 4) throw new NotSupportedException("Too many native spill operands.");
+                inputs.Add(value, Read(home, $"x{55 + inputs.Count}"));
+            }
+            var dest = registers[op.Dest!];
+            return slots.ContainsKey(dest) ? "x59" : dest;
+        }
         private void Line(string line) => text.AppendLine(line);
         private void Move(string to, string from) => Line($"addi.t {to}, {from}, 0");
         private void Li(string to, BigInteger value) => Line($"li.t {to}, {value.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
@@ -83,7 +113,7 @@ public static class NativeRebel6Backend
         }
         private void Edge(BranchTarget target)
         {
-            ParallelCopies.Emit(program.Blocks[target.Block].Parameters.Select((p,i)=>(R(p.Name),R(target.Arguments[i]))),"t5",Move);
+            ParallelCopies.Emit(program.Blocks[target.Block].Parameters.Select((p,i)=>(registers[p.Name],registers[target.Arguments[i]])),"t5",Copy);
             Jump(labels[target.Block]);
         }
         public string Emit()
@@ -96,21 +126,27 @@ public static class NativeRebel6Backend
                 foreach (var p in block.Parameters) Define(p.Name, p.Type);
                 foreach (var op in block.Instructions) Define(op.Dest!, ResultType(op));
             }
-            registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers);
+            registers=ScalarRegisterAllocator.Allocate(program,types.Keys.ToList(),Registers,spill:true);
+            foreach (var home in registers.Values)
+                if (home.StartsWith("spill", StringComparison.Ordinal))
+                    slots.TryAdd(home, 4 * slots.Count);
+            int frame = slots.Count * 4;
+            if (frame > 1024) throw new NotSupportedException("Native spill frame exceeds 1024 trytes.");
             Line(".text"); Line("_start:"); Line("main:");
+            if (frame != 0) Line($"addi.t sp, sp, -{frame}");
             if (registerEntry)
             {
                 var parameters = program.Blocks[program.Entry].Parameters;
                 Li("t3", parameters.Count);
                 string countOk = Fresh();
                 Line($"beq.t a4, t3, {countOk}"); Jump("entry_count"); Line(countOk + ":");
-                // All homes are X32 and higher, disjoint from the incoming ABI bank.
+                // Register homes are X32 and higher, disjoint from the incoming ABI bank.
                 for (int i = 0; i < parameters.Count; i++)
                 {
                     var p = parameters[i]; string source = $"a{i}";
                     Li("t3", p.Type.MinValue); Line($"blt.t {source}, t3, entry_range");
                     Li("t3", p.Type.MaxValue); Line($"blt.t t3, {source}, entry_range");
-                    Move(R(p.Name), source);
+                    Copy(registers[p.Name], source);
                 }
             }
             Li("t0", budget); Li("a0", 0); Li("a2", 0); Jump(labels[program.Entry]);
@@ -120,8 +156,8 @@ public static class NativeRebel6Backend
                 foreach (var op in block.Instructions)
                 {
                     Step();
-                    string d = R(op.Dest!);
-                    if(scalar.Emit(op,d))continue;
+                    string d = Prepare(op);
+                    if (!scalar.Emit(op,d))
                     switch (op)
                     {
                         case ConstOp c: Li(d, c.Value.Number); break;
@@ -143,17 +179,20 @@ public static class NativeRebel6Backend
                             Line(negative+":"); Move(d,R(a.Negative)); Jump(done);
                             Line(zero+":"); Move(d,R(a.Zero)); Line(done+":"); break;
                     }
+                    Copy(registers[op.Dest!], d);
+                    inputs.Clear();
                 }
                 Step();
                 switch(block.Terminator)
                 {
                     case ReturnVoid: Li("a1",0); Jump("finish"); break;
-                    case Return r: Move("a1",R(r.Value)); Jump("finish"); break;
+                    case Return r: Copy("a1",registers[r.Value]); Jump("finish"); break;
                     case Branch b: Edge(b.Target); break;
                     case Switch3 s:
                         string less=Fresh(), equal=Fresh();
-                        Line($"blt.t {R(s.Condition)}, zero, {less}");
-                        Line($"beq.t {R(s.Condition)}, zero, {equal}");
+                        var condition = Read(registers[s.Condition], "x55");
+                        Line($"blt.t {condition}, zero, {less}");
+                        Line($"beq.t {condition}, zero, {equal}");
                         Edge(s.Greater); Line(less+":"); Edge(s.Less); Line(equal+":"); Edge(s.Equal); break;
                 }
             }
@@ -168,7 +207,9 @@ public static class NativeRebel6Backend
             }
             Line("overflow:"); Li("a2",1); Li("a1",0); Jump("finish");
             Line("limit:"); Li("a2",2); Li("a1",0);
-            Line("finish:"); Move("a0", "a2"); Li("a7",93); Line("ecall.t");
+            Line("finish:");
+            if (frame != 0) Line($"addi.t sp, sp, {frame}");
+            Move("a0", "a2"); Li("a7",93); Line("ecall.t");
             // Keep the first native subset small and well within 12-trit branch reach.
             // Every emitted instruction occupies one native instruction slot.
             if (text.ToString().Split('\n').Length > 400)

@@ -2,7 +2,10 @@
 
 `NativeRebel6Backend.Emit` lowers validated TIR directly to native `.T` instructions. It does not pass through RV32I or R2R. The target is the Workbench ISA/assembler at revision `4ed77bb8f2123a1556ae6f321a1f7e7c41286a62` of [aiunderstand/ternary-workbench](https://github.com/aiunderstand/ternary-workbench/tree/4ed77bb8f2123a1556ae6f321a1f7e7c41286a62).
 
-**Validation achieved: assembly and encoding round trips. Native execution has not been tested.** The newer simulator described by Workbench is not available in our public checkout. Reference interpreter results in the report are expectations for future simulator tests, not results obtained by running native machine code.
+**Experimental execution.** R6B compares scalar programs on a modified R2R simulator.
+[R6C1](verification/r6c1/README.md) adds bounded spills and tests under register pressure.
+The historical Workbench encoding results below cover the earlier corpus.
+The new memory instructions still require independent assembly and execution checks.
 
 ## Emit a program
 
@@ -27,15 +30,15 @@ Supported subset: numerical `trit`, `ti<1..12>`, constants, checked addition/sub
 | Checked conversion | `ADDI.T` copy, then destination bounds checks |
 | `tcmp3` | One `CMP.T`, yielding −1, 0, or +1 |
 | `tselect3` / `switch3` | `BLT.T`, `BEQ.T`, and explicit paths |
-| Block arguments | Capture all sources in temporary registers, then bind all destinations |
+| Block arguments | Schedule parallel copies across registers and spill slots |
 | Branch | `JAL.T zero, label` |
 | Budget | `BEQ.T` guard and `ADDI.T` decrement before each TIR instruction/terminator |
 
 Native arithmetic wraps modulo 3^24. Restricting operands to at most 12 trits keeps add/subtract intermediates within ±531440, safely inside a native register. Explicit destination checks then implement TIR overflow behavior; wrapping is never used to model a TIR overflow.
 
-This is a standalone **single-hart, M-mode semihosting** program, targeting the `r6-single` register profile. `_start` and `main` alias the first instruction; there is no C runtime, stack, linking, or callable-function ABI. All instruction addresses are resolved by Workbench in instruction slots. The source uses `.text` and labels; Workbench does not support `.globl`.
+This is a standalone **single-hart, M-mode semihosting** program, targeting the `r6-single` register profile. `_start` and `main` alias the first instruction; there is no C runtime, linking, or callable-function ABI. All instruction addresses are resolved by Workbench in instruction slots. The source uses `.text` and labels; Workbench does not support `.globl`.
 
-- SSA values use X32–X52 with shared CFG liveness and deterministic register reuse. Parallel copies use reserved t5 to break cycles. Allocation is limited to 21 interfering registers; spilling remains unsupported.
+- SSA values use X32–X52 with shared CFG liveness and deterministic register reuse. Parallel copies use reserved t5 to break cycles. Excess values use private 4-tryte stack slots. When a frame is needed the loader must supply an aligned sp with writable space below it (up to 1024 trytes). X55–X58 reload inputs and X59 holds a spilled result. The common exit restores sp on success and TIR traps.
 - `t0` (X5) holds the budget; `t3` (X28) is bounds scratch.
 - `a1` (X11) contains the successful result, or zero on a trap.
 - `a2` (X12) contains status: 0 success, 1 overflow, 2 execution limit, 3 negative tolerance, 4 invalid range, 5 negative digit count, 6 invalid digit index, 7 division/remainder by zero.

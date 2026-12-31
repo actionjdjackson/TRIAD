@@ -16,7 +16,8 @@ The exact, case-sensitive names are `REBEL6`, `RV32I`, and `MacOS_ARM64`. `RISCV
 this implementation supports a bounded RV32I input dialect for the existing R2R
 toolchain, not every RISC-V profile or a general operating-system ABI.
 `REBEL6` selects direct assembly for the pinned Workbench ISA. Native assembly
-and encoding checks exist; native execution remains unverified.
+and encoding checks exist for the historical subset. R6B and [R6C1](../verification/r6c1/README.md)
+exercise direct assembly in an experimental R2R build. Stock direct execution remains unverified.
 
 ## Current capability matrix
 
@@ -196,7 +197,7 @@ RV32I shares one emitter between target compilation and the compatibility harnes
 with 20 reusable registers (18 when binary tritwise operations need extra scratch),
 plus [bounded stack spilling](rv32-stack-spilling.md) under register pressure.
 Native REBEL6 shares the allocator and parallel-copy scheduler, using 21 registers.
-Neither spills. Native emission retains its 400-line cap; RV32I uses nearby conditional-branch stubs, a 64-block limit, and a 40,000-line
+R6C1 adds bounded scalar stack spills to direct REBEL6. Native emission retains its 400-line cap; RV32I uses nearby conditional-branch stubs, a 64-block limit, and a 40,000-line
 jump-reach cap.
 See [RV32I consolidation](rv32-consolidation.md).
 

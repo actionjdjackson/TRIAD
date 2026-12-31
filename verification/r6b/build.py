@@ -27,6 +27,10 @@ def build(root, out):
                 shutil.copyfile(p, dest)
     shutil.copyfile(root / "logger.h", src / "logger.h")
     shutil.copyfile(Path(__file__).with_name("driver.cpp"), src / "main.cpp")
+    for architecture in ("RV32I", "REBEL6"):
+        file = src / "Assemblers" / architecture / "executableprogram.cpp"
+        if "iter->second == nullptr;" in file.read_text():
+            change(file, "iter->second == nullptr;", "")
     for op in ["add.t", "sub.t", "ecall.t"]:
         change(src / "Assemblers/REBEL6/assemblerutils.cpp", '// {"'+op+'"', '{"'+op+'"')
     cpu = src / "Simulators/REBEL6/Cpu/cpu.cpp"
@@ -46,6 +50,16 @@ def build(root, out):
                   return;
                }
                executeSystem(name);''')
+    # R6C1 extension only in the disposable build tree.
+    handler = Path(__file__).resolve().parents[1] / "r6c1/execute.inc"
+    change(cpu, '#include "cpu.h"', '#include "cpu.h"\n#include <map>')
+    init = "initRegisters(program.getProgramSizeTrytes());"
+    change(cpu, init, init + """
+         const Tint initialSp = m_registers.load("sp");
+         std::map<Tint, Tint> spillWords;""")
+    change(cpu, "switch (type)", handler.read_text() + "switch (type)")
+    change(cpu, 'if (m_registers.load("a7") != 93)',
+           'if (m_registers.load("sp") != initialSp || m_registers.load("a7") != 93)')
     flags = ["c++", "-std=c++20", "-O2", "-I", str(src)]
     for header in "cstdint algorithm limits cmath cstring array".split():
         flags.extend(["-include", header])

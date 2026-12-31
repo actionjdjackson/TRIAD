@@ -42,9 +42,29 @@ public sealed class NativeRebel6BackendTests
     }
 
     [TestMethod]
-    public void RegisterExhaustionIsRejected()
+    public void RegisterPressureUsesDeterministicSpills()
     {
-        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Rebel6CompatRegisterTests.Pressure(22)));
+        var program = Rebel6CompatRegisterTests.Pressure(22);
+        string assembly = NativeRebel6Backend.Emit(program);
+        Assert.AreEqual(assembly, NativeRebel6Backend.Emit(program));
+        StringAssert.Contains(assembly, "addi.t sp, sp, -4");
+        StringAssert.Contains(assembly, "sw.t sp, x59, 0");
+        StringAssert.Contains(assembly, "lw.t x55, sp, 0");
+        StringAssert.Contains(assembly, "finish:\naddi.t sp, sp, 4");
+    }
+
+    [TestMethod]
+    public void TwentyOneLiveValuesNeedNoFrame()
+    {
+        var assembly = NativeRebel6Backend.Emit(Rebel6CompatRegisterTests.Pressure(21));
+        Assert.DoesNotContain(" sp,", assembly);
+    }
+
+    [TestMethod]
+    public void SpillInstructionsCountAgainstImageLimit()
+    {
+        Assert.ThrowsExactly<NotSupportedException>(() =>
+            NativeRebel6Backend.Emit(Rebel6CompatRegisterTests.Pressure(45)));
     }
 
     [TestMethod]
