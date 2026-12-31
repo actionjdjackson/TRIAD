@@ -2,6 +2,9 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Manages protected string-array extents and their reference-counted child edges.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // Record the failing resource after any tentative relocation was rolled back.
@@ -25,6 +28,9 @@ public sealed partial class ExpandedVmHeap
     // Sparse, trusted kind information only. No ownership count mirror.
     // Allocated lazily; existing scalar-only profiles do not allocate this set.
     private HashSet<ExpandedVmHandle>? managedStringArrays;
+    /// <summary>
+    /// Test whether a handle belongs to the trusted managed string-array kind.
+    /// </summary>
     internal bool IsManagedStringArray(ExpandedVmHandle handle) =>
         managedStringArrays?.Contains(handle) == true;
 
@@ -32,6 +38,10 @@ public sealed partial class ExpandedVmHeap
     // Counts distinct entries, not host bytes or modeled ternary words.
     internal int ManagedStringArrayScratchPeakEntries { get; private set; }
 
+    /// <summary>
+    /// Describes the live array handle, current element count, reserved capacity and
+    /// fixed-capacity policy.
+    /// </summary>
     private readonly record struct StringArrayDescriptor(ExpandedVmHandle Handle, int Length, int Capacity, bool FixedCapacity);
 
     // C4J-D4A heap operations, exposed to opt-in guests by D4B.
@@ -86,6 +96,10 @@ public sealed partial class ExpandedVmHeap
         return handle;
     }
 
+    /// <summary>
+    /// Resolve the reference and validate kind, ownership and extent shape before returning
+    /// the descriptor.
+    /// </summary>
     private TernaryVmTrap? DescribeManagedStringArray(TritNumber reference, out StringArrayDescriptor descriptor, bool backing = false)
     {
         descriptor = default;
@@ -105,6 +119,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Return length and capacity of a validated managed string array.
+    /// </summary>
     internal TernaryVmTrap? ManagedStringArraySize(TritNumber reference, out int length, out int capacity)
     {
         length = capacity = 0;
@@ -127,6 +144,10 @@ public sealed partial class ExpandedVmHeap
         return ExpandedVmOwnershipWord.Plan(Read(handle, 0), operation, out plan);
     }
 
+    /// <summary>
+    /// Commit a previously checked child ownership change, including reclamation if
+    /// indicated.
+    /// </summary>
     private void CommitStringEdge(ExpandedVmHandle handle, ExpandedVmOwnershipPlan plan)
     {
         switch (plan.Action)
@@ -146,6 +167,9 @@ public sealed partial class ExpandedVmHeap
         return LoadManagedStringElement(array, index, out result);
     }
 
+    /// <summary>
+    /// Validate an element index and retain its child reference before returning it.
+    /// </summary>
     private TernaryVmTrap? LoadManagedStringElement(StringArrayDescriptor array, long index, out TritNumber result)
     {
         result = Zero;
@@ -162,6 +186,9 @@ public sealed partial class ExpandedVmHeap
     private bool NeedsFrame(int address, TritNumber value) =>
         !Zero.Equals(value) && memory.Lookup(address).State != ExpandedVmPageState.Resident;
 
+    /// <summary>
+    /// Write a checked string slot into the protected backing extent.
+    /// </summary>
     private void WriteStringSlot(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         int address = handles.Resolve(handle, offset);
@@ -169,12 +196,19 @@ public sealed partial class ExpandedVmHeap
             Write(handle, offset, value);
     }
 
+    /// <summary>
+    /// Resolve a managed string array before storing a child reference.
+    /// </summary>
     internal TernaryVmTrap? StoreManagedStringElement(TritNumber reference, long index, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
         return StoreManagedStringElement(array, index, value);
     }
 
+    /// <summary>
+    /// Preflight the new and old child edges and replace a slot with consistent ownership
+    /// counts.
+    /// </summary>
     private TernaryVmTrap? StoreManagedStringElement(StringArrayDescriptor array, long index, TritNumber value)
     {
         if (index < 0 || index >= array.Length) return TernaryVmTrap.IndexOutOfBounds;
@@ -205,6 +239,10 @@ public sealed partial class ExpandedVmHeap
         return AppendManagedStringWithinCapacity(array, value);
     }
 
+    /// <summary>
+    /// Append a child reference when spare capacity exists, publishing length after the slot
+    /// update.
+    /// </summary>
     private TernaryVmTrap? AppendManagedStringWithinCapacity(StringArrayDescriptor array, TritNumber value)
     {
         if (array.Length == array.Capacity) return TernaryVmTrap.IndexOutOfBounds;
@@ -234,6 +272,10 @@ public sealed partial class ExpandedVmHeap
         return PopManagedStringElement(array, out result);
     }
 
+    /// <summary>
+    /// Remove the final child slot and return its reference with the appropriate ownership
+    /// transfer.
+    /// </summary>
     private TernaryVmTrap? PopManagedStringElement(StringArrayDescriptor array, out TritNumber result)
     {
         result = Zero;
@@ -248,6 +290,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Validate the managed array reference and perform the requested ownership operation.
+    /// </summary>
     internal TernaryVmTrap? ManagedStringArrayReference(TritNumber reference, long operation)
     {
         if (managedStrings is null || operation is < -1 or > 1)
@@ -256,6 +301,10 @@ public sealed partial class ExpandedVmHeap
         return ManagedStringArrayReference(array, operation);
     }
 
+    /// <summary>
+    /// Apply the ownership operation to the array descriptor, reclaiming children on final
+    /// release.
+    /// </summary>
     private TernaryVmTrap? ManagedStringArrayReference(StringArrayDescriptor array, long operation)
     {
         if (ExpandedVmOwnershipWord.Plan(Read(array.Handle, 0), operation, out var plan) is { } bad)
@@ -308,6 +357,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Release each distinct child according to its preflighted edge multiplicity.
+    /// </summary>
     private void ReleaseBulkStringEdges(Dictionary<ExpandedVmHandle, int> multiplicities)
     {
         foreach (var (child, count) in multiplicities)

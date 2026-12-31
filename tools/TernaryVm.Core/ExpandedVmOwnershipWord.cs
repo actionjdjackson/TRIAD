@@ -9,6 +9,10 @@ internal enum ExpandedVmOwnershipAction
     Reclaim
 }
 
+/// <summary>
+/// Pure ownership transition result: no effect, a replacement positive count word or a final
+/// reclamation request.
+/// </summary>
 internal readonly record struct ExpandedVmOwnershipPlan(ExpandedVmOwnershipAction Action, TritNumber? Word = null);
 
 /// <summary>
@@ -23,6 +27,10 @@ internal static class ExpandedVmOwnershipWord
     // TritNumber is immutable, so the initial word can be shared safely.
     internal static TritNumber Initial { get; } = TernaryVmInteger.FromInt64(1);
 
+    /// <summary>
+    /// Check that a correctly sized ownership word is positive using its highest nonzero
+    /// digit.
+    /// </summary>
     internal static bool IsLiveCount(TritNumber? word)
     {
         if (word is null || word.Width != Width) return false;

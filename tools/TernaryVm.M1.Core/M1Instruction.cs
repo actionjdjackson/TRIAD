@@ -10,16 +10,27 @@ internal enum M1Opcode
     LoadStack, StoreStack, SystemCall, Trap, Float
 }
 
+/// <summary>
+/// Identifiers for the independently decoded M1 scalar FLOAT suboperations.
+/// </summary>
 internal enum M1FloatFunction
 {
     Add = 1, Subtract, Multiply, Divide, Negate, Compare, Classify,
     FromInteger, ToInteger, Check, ConvertFormat
 }
 
+/// <summary>
+/// Decoded M1 instruction fields; a successful decoder result carries only the applicable
+/// registers, immediates and function selectors.
+/// </summary>
 internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A = 0, int B = 0,
     long Immediate = 0, int FieldFunction = 0, int Start = 0, int Width = 0,
     M1FloatFunction FloatFunction = default, int Mode = 0, int FormatId = 0)
 {
+    /// <summary>
+    /// Decompose a signed integer into balanced digits in most-significant-first order using
+    /// carry adjustment for remainder magnitude two.
+    /// </summary>
     internal static void Digits(long word, Span<sbyte> digits)
     {
         for (int i = digits.Length - 1; i >= 0; i--)
@@ -32,6 +43,9 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
         }
     }
 
+    /// <summary>
+    /// Reconstruct a signed integer from most-significant-first balanced digits.
+    /// </summary>
     internal static long Value(ReadOnlySpan<sbyte> digits)
     {
         long word = 0;
@@ -39,6 +53,9 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
         return word;
     }
 
+    /// <summary>
+    /// Compute the maximum positive signed value representable in the requested trit width.
+    /// </summary>
     internal static long Maximum(int width)
     {
         long max = 0;
@@ -46,9 +63,20 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
         return max;
     }
 
+    /// <summary>
+    /// Translate a two-trit register encoding into the architectural index from zero through
+    /// eight.
+    /// </summary>
     private static int Register(ReadOnlySpan<sbyte> digits) => (int)Value(digits) + 4;
+    /// <summary>
+    /// Test that a reserved instruction field is entirely zero.
+    /// </summary>
     private static bool Zero(ReadOnlySpan<sbyte> digits) => !digits.ContainsAnyExcept((sbyte)0);
 
+    /// <summary>
+    /// Decode a signed 27-trit M1 word by opcode, rejecting invalid reserved trits and
+    /// out-of-range field selectors.
+    /// </summary>
     internal static M1ExecutionStatus Decode(long word, out M1Instruction instruction)
     {
         instruction = default;
@@ -122,6 +150,10 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Decode a FLOAT suboperation, validating format, mode and unused operand fields for its
+    /// function.
+    /// </summary>
     private static M1ExecutionStatus DecodeFloat(ReadOnlySpan<sbyte> t, out M1Instruction instruction)
     {
         instruction = default;
@@ -148,6 +180,9 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Identify FLOAT functions that consume both source registers.
+    /// </summary>
     internal static bool IsFloatBinary(M1FloatFunction function) => function is
         M1FloatFunction.Add or M1FloatFunction.Subtract or M1FloatFunction.Multiply or
         M1FloatFunction.Divide or M1FloatFunction.Compare;

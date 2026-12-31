@@ -3,8 +3,14 @@ using System.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Serializes and parses the versioned TRIADVM textual image format.
+/// </summary>
 public static class TernaryVmImageCodec
 {
+    /// <summary>
+    /// Write the image header, entry, optional typed result metadata and exact trit words.
+    /// </summary>
     public static string Serialize(TernaryVmImage image)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -21,6 +27,10 @@ public static class TernaryVmImageCodec
         return output.ToString();
     }
 
+    /// <summary>
+    /// Parse a complete image, validating version, result metadata, word widths, count and
+    /// branch targets.
+    /// </summary>
     public static TernaryVmImage Parse(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -91,6 +101,10 @@ public static class TernaryVmImageCodec
         }
     }
 
+    /// <summary>
+    /// Check the in-image targets of decodable branch instructions without treating
+    /// undecodable data words as instructions.
+    /// </summary>
     internal static void ValidateBranchTargets(IReadOnlyList<TritNumber> words, int version = 1)
     {
         for (int address = 0; address < words.Count; address++)

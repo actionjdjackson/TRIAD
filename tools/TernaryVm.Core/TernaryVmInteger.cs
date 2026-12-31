@@ -1,9 +1,15 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Centralizes conversion and width limits for balanced-ternary VM integer words.
+/// </summary>
 internal static class TernaryVmInteger
 {
     public const int WordWidth = 27;
 
+    /// <summary>
+    /// Encode a signed host integer as a balanced-ternary word of the specified width.
+    /// </summary>
     public static TritNumber FromInt64(long value, int width = WordWidth)
     {
         if (width is < 1 or > WordWidth)
@@ -40,6 +46,9 @@ internal static class TernaryVmInteger
         return TritNumber.Parse(new string(digits));
     }
 
+    /// <summary>
+    /// Decode a balanced-ternary value into a signed host integer.
+    /// </summary>
     public static long ToInt64(TritNumber value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -49,6 +58,9 @@ internal static class TernaryVmInteger
         return result;
     }
 
+    /// <summary>
+    /// Compute the maximum positive value representable at the specified balanced width.
+    /// </summary>
     public static long MaximumForWidth(int width)
     {
         if (width is < 1 or > WordWidth)

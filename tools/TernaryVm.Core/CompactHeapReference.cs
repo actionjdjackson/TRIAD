@@ -12,12 +12,22 @@ public static class CompactHeapReference
     public const long MaximumGeneration = GenerationRadix - 1;
     public const int AddressCount = TernaryVmMachine.RamWordCount;
 
+    /// <summary>
+    /// Convert an unsigned field to a centered residue within its balanced radix.
+    /// </summary>
     private static long Center(long value, long radix) =>
         value > (radix - 1) / 2 ? value - radix : value;
 
+    /// <summary>
+    /// Restore an unsigned field from its centered representation.
+    /// </summary>
     private static long Unsigned(long centered, long radix) =>
         centered < 0 ? centered + radix : centered;
 
+    /// <summary>
+    /// Validate the compact address and generation ranges, allowing the canonical null
+    /// handle.
+    /// </summary>
     private static void ValidateHandle(HeapHandle handle)
     {
         if (handle == default) return;
@@ -27,6 +37,9 @@ public static class CompactHeapReference
             throw new ArgumentOutOfRangeException(nameof(handle), "Generation is outside the compact range.");
     }
 
+    /// <summary>
+    /// Require an actual 27-trit word before decoding a compact reference.
+    /// </summary>
     private static void ValidateWord(TritNumber word)
     {
         ArgumentNullException.ThrowIfNull(word);
@@ -34,6 +47,10 @@ public static class CompactHeapReference
             throw new ArgumentException("Compact references require exactly 27 trits.", nameof(word));
     }
 
+    /// <summary>
+    /// Construct a handle from decoded unsigned fields, rejecting reserved non-null
+    /// generation-zero patterns.
+    /// </summary>
     private static HeapHandle DecodeFields(long address, long generation)
     {
         if (address == 0 && generation == 0) return default;
@@ -51,6 +68,10 @@ public static class CompactHeapReference
         return TernaryVmInteger.FromInt64(value);
     }
 
+    /// <summary>
+    /// Split the packed word into centered address and generation residues, restore their
+    /// unsigned values and validate the encoding.
+    /// </summary>
     public static HeapHandle UnpackArithmetic(TritNumber word)
     {
         ValidateWord(word);

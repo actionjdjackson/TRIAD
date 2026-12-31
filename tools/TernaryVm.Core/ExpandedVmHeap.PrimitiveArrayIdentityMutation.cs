@@ -3,11 +3,19 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements capacity and length mutations for primitive and complex identities with
+/// copy-on-write backing isolation.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     private const int MaximumPrimitiveIdentityCapacity =
         ExpandedVmMemoryProfile.LogicalWords - PrimitiveBackingHeaderWords - IdentityWords;
 
+    /// <summary>
+    /// Project the nonzero words of an element prefix, respecting the backing's element
+    /// stride.
+    /// </summary>
     private IEnumerable<(int Index, TritNumber Value)> PrimitivePrefix(PrimitiveBacking a, int length) =>
         PrimitiveNonzeroSpan(handles.Resolve(a.Handle, 0) + PrimitiveBackingHeaderWords, checked(length * a.ElementWords), 0);
 
@@ -19,9 +27,12 @@ public sealed partial class ExpandedVmHeap
     {
         int words = checked(PrimitiveBackingHeaderWords + capacity * a.ElementWords);
         var tag = Math.Abs(a.Tag);
+        // Validate all projected words and count cold pages for a replacement backing before
+        // any physical write.
         TernaryVmTrap? Preflight(int start)
         {
             var cold = new HashSet<int>();
+            // Count a distinct cold page at most once and reject an over-budget projection.
             bool Fits(int address) => memory.Lookup(address).State == ExpandedVmPageState.Resident ||
                 !cold.Add(address / Width) || cold.Count <= FreeFrames;
             if (!Fits(start) || (length != 0 && !Fits(start + 1)) ||
@@ -82,12 +93,23 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Ensure a primitive array has the requested minimum capacity without changing its
+    /// logical length.
+    /// </summary>
     internal TernaryVmTrap? ReservePrimitiveArrayIdentity(TritNumber reference, long minimum, long expectedTag) =>
         ReserveUnmanagedArrayIdentity(reference, minimum, expectedTag, complex: false);
 
+    /// <summary>
+    /// Ensure a complex array has the requested minimum element capacity.
+    /// </summary>
     internal TernaryVmTrap? ReserveComplexArrayIdentity(TritNumber reference, long minimum, long expectedTag) =>
         ReserveUnmanagedArrayIdentity(reference, minimum, expectedTag, complex: true);
 
+    /// <summary>
+    /// Validate the minimum, reject growth of fixed-capacity storage and replace the backing
+    /// only when necessary.
+    /// </summary>
     private TernaryVmTrap? ReserveUnmanagedArrayIdentity(TritNumber reference, long minimum, long expectedTag, bool complex)
     {
         if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out var identity, out var a) is { } fault) return fault;
@@ -98,6 +120,9 @@ public sealed partial class ExpandedVmHeap
         return ReplacePrimitiveBacking(identity, a, a.Length, (int)minimum, PrimitivePrefix(a, a.Length));
     }
 
+    /// <summary>
+    /// Append a primitive value only when spare capacity exists.
+    /// </summary>
     internal TernaryVmTrap? AppendPrimitiveArrayIdentity(TritNumber reference, long expectedTag, TritNumber value) =>
         PushPrimitiveArrayIdentityCore(reference, expectedTag, value, grow: false);
 
@@ -106,6 +131,10 @@ public sealed partial class ExpandedVmHeap
     internal TernaryVmTrap? PushPrimitiveArrayIdentity(TritNumber reference, long expectedTag, TritNumber value) =>
         PushPrimitiveArrayIdentityCore(reference, expectedTag, value, grow: true);
 
+    /// <summary>
+    /// Append a primitive value, trying permitted adaptive growth candidates when the buffer
+    /// is full.
+    /// </summary>
     internal TernaryVmTrap? PushAdaptivePrimitiveArrayIdentity(TritNumber reference, long expectedTag, TritNumber value)
     {
         if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var a) is { } fault)
@@ -130,6 +159,10 @@ public sealed partial class ExpandedVmHeap
         return TernaryVmTrap.MemoryLimitExceeded;
     }
 
+    /// <summary>
+    /// Encode the scalar and append in place if exclusive and within capacity, otherwise
+    /// preflight a replacement.
+    /// </summary>
     private TernaryVmTrap? PushPrimitiveArrayIdentityCore(TritNumber reference, long expectedTag, TritNumber value, bool grow)
     {
         if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var a) is { } fault) return fault;
@@ -158,6 +191,9 @@ public sealed partial class ExpandedVmHeap
         return ReplacePrimitiveBacking(identity, a, length, Math.Max(length, a.Capacity), slots);
     }
 
+    /// <summary>
+    /// Read and remove the last primitive scalar with snapshot-aware mutation.
+    /// </summary>
     internal TernaryVmTrap? PopPrimitiveArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result)
     {
         result = Zero;
@@ -177,12 +213,22 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Set the primitive array's logical length to zero while preserving capacity.
+    /// </summary>
     internal TernaryVmTrap? ClearPrimitiveArrayIdentity(TritNumber reference, long expectedTag) =>
         ClearUnmanagedArrayIdentity(reference, expectedTag, complex: false);
 
+    /// <summary>
+    /// Set the complex array's logical length to zero while preserving capacity.
+    /// </summary>
     internal TernaryVmTrap? ClearComplexArrayIdentity(TritNumber reference, long expectedTag) =>
         ClearUnmanagedArrayIdentity(reference, expectedTag, complex: true);
 
+    /// <summary>
+    /// Clear exclusive storage or detach shared storage without changing the identity's
+    /// capacity policy.
+    /// </summary>
     private TernaryVmTrap? ClearUnmanagedArrayIdentity(TritNumber reference, long expectedTag, bool complex)
     {
         if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out var identity, out var a) is { } fault) return fault;
@@ -195,12 +241,22 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Reduce a primitive array's backing capacity to its logical length when permitted.
+    /// </summary>
     internal TernaryVmTrap? ShrinkPrimitiveArrayIdentity(TritNumber reference, long expectedTag) =>
         ShrinkUnmanagedArrayIdentity(reference, expectedTag, complex: false);
 
+    /// <summary>
+    /// Reduce a complex array's backing capacity to its logical length when permitted.
+    /// </summary>
     internal TernaryVmTrap? ShrinkComplexArrayIdentity(TritNumber reference, long expectedTag) =>
         ShrinkUnmanagedArrayIdentity(reference, expectedTag, complex: true);
 
+    /// <summary>
+    /// Validate the shrink request and preserve the live prefix while reducing the backing
+    /// extent.
+    /// </summary>
     private TernaryVmTrap? ShrinkUnmanagedArrayIdentity(TritNumber reference, long expectedTag, bool complex)
     {
         if (DescribeUnmanagedIdentity(reference, expectedTag, complex, out var identity, out var a) is { } fault) return fault;

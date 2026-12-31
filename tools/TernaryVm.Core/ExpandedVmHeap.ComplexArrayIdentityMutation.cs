@@ -3,6 +3,9 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Handles length-changing operations on complex array identities using paired-word storage.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // The single-element methods retain the scalar policy distinctions:
@@ -11,14 +14,25 @@ public sealed partial class ExpandedVmHeap
         TritNumber real, TritNumber imaginary) =>
         PushComplexArrayIdentityCore(reference, expectedTag, real, imaginary, grow: false, adaptive: false);
 
+    /// <summary>
+    /// Push a complex element with exact-minimum growth when necessary and permitted.
+    /// </summary>
     internal TernaryVmTrap? PushComplexArrayIdentity(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary) =>
         PushComplexArrayIdentityCore(reference, expectedTag, real, imaginary, grow: true, adaptive: false);
 
+    /// <summary>
+    /// Push a complex element using the adaptive capacity policy when spare capacity is
+    /// exhausted.
+    /// </summary>
     internal TernaryVmTrap? PushAdaptiveComplexArrayIdentity(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary) =>
         PushComplexArrayIdentityCore(reference, expectedTag, real, imaginary, grow: true, adaptive: true);
 
+    /// <summary>
+    /// Validate and encode the pair, then append in place or replace the backing after
+    /// capacity and frame checks.
+    /// </summary>
     private TernaryVmTrap? PushComplexArrayIdentityCore(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary, bool grow, bool adaptive)
     {
@@ -77,6 +91,10 @@ public sealed partial class ExpandedVmHeap
         return TernaryVmTrap.MemoryLimitExceeded;
     }
 
+    /// <summary>
+    /// Decode and remove the last pair, retaining snapshot isolation and returning both
+    /// component values.
+    /// </summary>
     internal TernaryVmTrap? PopComplexArrayIdentity(TritNumber reference, long expectedTag,
         out TritNumber real, out TritNumber imaginary)
     {

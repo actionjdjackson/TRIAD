@@ -4,6 +4,10 @@ namespace Triad.TernaryVm.M1;
 // to one incarnation. Guest assignments require a validated H-B frame.
 internal sealed partial class M1MemoryKernel
 {
+    /// <summary>
+    /// Supervisor-local delegation ledger with ceiling, monotonically issued IDs and trusted
+    /// target-incarnation witnesses.
+    /// </summary>
     private sealed class Delegation(M1ControlMap? map)
     {
         private long hostCeiling, hostLast;
@@ -18,6 +22,10 @@ internal sealed partial class M1MemoryKernel
             set { if (map is null) hostLast = value; else map.LastDelegation = value; }
         }
         internal Dictionary<long, M1ContextMemory> ById { get; } = new();
+        /// <summary>
+        /// Compute a target's PID-indexed delegation record address within the supervisor
+        /// control map.
+        /// </summary>
         private static long Address(M1ContextMemory target) => M1ControlMap.DelegateAt(target.Incarnation.ProcessId);
         internal IEnumerable<M1ContextMemory> Targets
         {
@@ -30,6 +38,10 @@ internal sealed partial class M1MemoryKernel
                 }
             }
         }
+        /// <summary>
+        /// Resolve the supervisor-local ID of a target and reconcile its modeled record with
+        /// the target witness.
+        /// </summary>
         internal long Find(M1ContextMemory target)
         {
             if (map is null) return ById.FirstOrDefault(pair => pair.Value == target).Key;
@@ -38,17 +50,27 @@ internal sealed partial class M1MemoryKernel
                 throw new InvalidOperationException("Invalid protected delegation.");
             return id;
         }
+        /// <summary>
+        /// Install a delegation ID and target witness in the group and protected map.
+        /// </summary>
         internal void Add(long id, M1ContextMemory target)
         {
             ById.Add(id, target);
             map?.Write(Address(target), [id]);
         }
+        /// <summary>
+        /// Withdraw only the named target's delegation record, leaving its existing mappings
+        /// and quota intact.
+        /// </summary>
         internal bool Remove(M1ContextMemory target)
         {
             if (!ById.Remove(Find(target))) return false;
             map?.Clear(Address(target), 1);
             return true;
         }
+        /// <summary>
+        /// Clear all modeled target delegation records during supervisor exit.
+        /// </summary>
         internal void Close()
         {
             foreach (var target in ById.Values) map?.Clear(Address(target), 1);
@@ -59,17 +81,31 @@ internal sealed partial class M1MemoryKernel
     private readonly Dictionary<M1ContextMemory, int> limits = new();
     private readonly Dictionary<M1ContextMemory, Delegation> delegations = new();
 
+    /// <summary>
+    /// Return a context's current absolute local mapping limit, defaulting to the installed
+    /// page capacity.
+    /// </summary>
     internal int QuotaFor(M1ContextMemory context) =>
         context.Closed ? CapacityPages : context.Control?.Limit ?? limits.GetValueOrDefault(context, CapacityPages);
+    /// <summary>
+    /// Sum the absolute assigned quotas of the supervisor's delegated targets.
+    /// </summary>
     internal long AssignedPages(M1ContextMemory supervisor) =>
         delegations.TryGetValue(supervisor, out var group) ? group.Assigned : 0;
 
+    /// <summary>
+    /// Trusted external quota-set entry, denied while a guest service is active.
+    /// </summary>
     internal M1ExecutionStatus TrySetQuota(M1ContextMemory target, long pages)
     {
         if (processor?.KernelDepth > 0) return M1ExecutionStatus.PrivilegeViolation;
         return ApplyQuota(target, pages);
     }
 
+    /// <summary>
+    /// Check a live target, capacity, current mappings and all applicable supervisor ceilings
+    /// before changing its absolute quota.
+    /// </summary>
     private M1ExecutionStatus ApplyQuota(M1ContextMemory target, long pages)
     {
         if (!IsLive(target)) return M1ExecutionStatus.InvalidHandle;
@@ -85,6 +121,9 @@ internal sealed partial class M1MemoryKernel
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Set a trusted supervisor's ceiling without lowering it below the already assigned sum.
+    /// </summary>
     internal M1ExecutionStatus TrySetCeiling(M1ContextMemory supervisor, long pages)
     {
         if (processor?.KernelDepth > 0) return M1ExecutionStatus.PrivilegeViolation;
@@ -100,9 +139,16 @@ internal sealed partial class M1MemoryKernel
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Delegate management of a target without returning the caller-local ID.
+    /// </summary>
     internal M1ExecutionStatus TryDelegate(M1ContextMemory supervisor, M1ContextMemory target) =>
         TryDelegate(supervisor, target, out _);
 
+    /// <summary>
+    /// Validate supervisor/target incarnations, ceiling and available ID; install or return
+    /// an existing delegation.
+    /// </summary>
     internal M1ExecutionStatus TryDelegate(M1ContextMemory supervisor, M1ContextMemory target, out long id)
     {
         id = 0;
@@ -120,6 +166,10 @@ internal sealed partial class M1MemoryKernel
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Withdraw a trusted supervisor's delegation over a live target without unmapping the
+    /// target's pages.
+    /// </summary>
     internal M1ExecutionStatus TryWithdraw(M1ContextMemory supervisor, M1ContextMemory target)
     {
         if (processor?.KernelDepth > 0) return M1ExecutionStatus.PrivilegeViolation;
@@ -128,6 +178,9 @@ internal sealed partial class M1MemoryKernel
             ? M1ExecutionStatus.Success : M1ExecutionStatus.AccessDenied;
     }
 
+    /// <summary>
+    /// Set the quota of a specifically delegated target through the normal trusted setter.
+    /// </summary>
     internal M1ExecutionStatus TryAssignDelegated(M1ContextMemory supervisor, M1ContextMemory target, long pages)
     {
         if (!delegations.TryGetValue(supervisor, out var group) || !group.Targets.Contains(target))
@@ -145,6 +198,10 @@ internal sealed partial class M1MemoryKernel
         return ApplyQuota(target, pages);
     }
 
+    /// <summary>
+    /// Remove exiting context quotas, its own delegation group and its membership in every
+    /// other group.
+    /// </summary>
     private void RemoveQuotaAuthority(M1ContextMemory context)
     {
         limits.Remove(context);
@@ -152,6 +209,10 @@ internal sealed partial class M1MemoryKernel
         foreach (var group in delegations.Values) group.Remove(context);
     }
 
+    /// <summary>
+    /// Reconcile live quota limits, registered supervisor credentials, target identities, ID
+    /// ranges and assigned-page ceilings.
+    /// </summary>
     private void ValidateQuotas()
     {
         if (limits.Keys.Any(c => !IsLive(c)) ||
@@ -168,10 +229,17 @@ internal sealed partial class M1MemoryKernel
     }
 }
 
+/// <summary>
+/// Processor binding and frame validation for delegated quota assignment.
+/// </summary>
 internal sealed partial class M1Processor
 {
     internal const long AssignQuotaSelector = 4384;
 
+    /// <summary>
+    /// Require supervisor mode and valid r0 delegation ID and r2 absolute page limit before
+    /// entering SYS 13/4384.
+    /// </summary>
     private M1ExecutionStatus ExecuteAssignQuota(Context caller)
     {
         if (caller.Mode != M1ProcessorMode.Supervisor)
@@ -186,6 +254,10 @@ internal sealed partial class M1Processor
         return status == M1ExecutionStatus.Success ? TryCompleteService(ticket, []) : status;
     }
 
+    /// <summary>
+    /// Validate the saved quota service and supervisor mode; return the frozen delegation ID
+    /// and limit.
+    /// </summary>
     internal bool ReadQuotaFrame(M1ServiceTicket ticket, out M1ContextMemory supervisor,
         out long id, out long pages)
     {
@@ -199,6 +271,9 @@ internal sealed partial class M1Processor
         return true;
     }
 
+    /// <summary>
+    /// Check whether the trusted scheduler registered this exact context as a supervisor.
+    /// </summary>
     internal bool IsSupervisor(M1ContextMemory memory) =>
         states.TryGetValue(memory, out var state) && state.Mode == M1ProcessorMode.Supervisor;
 

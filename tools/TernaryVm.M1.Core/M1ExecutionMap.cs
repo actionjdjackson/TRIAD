@@ -13,21 +13,33 @@ internal sealed class M1ExecutionMap(bool profile)
     private const long Radix = 2_541_865_828_329L; // 3^26
     internal M1MetadataStore Store { get; } = new(Tags + ExpandedMemoryGeometry.LogicalWords, profile);
 
+    /// <summary>
+    /// Publish checked processor metadata words in the protected execution space.
+    /// </summary>
     internal void Write(int at, ReadOnlySpan<long> words)
     {
         if (!Store.TryWrite(at, words)) throw new InvalidOperationException("Invalid execution record.");
     }
 
+    /// <summary>
+    /// Clear an execution metadata interval, such as a consumed service frame or lost tag.
+    /// </summary>
     internal void Clear(int at, int length)
     {
         if (!Store.TryClear(at, length)) throw new InvalidOperationException("Invalid execution range.");
     }
 
+    /// <summary>
+    /// Read a protected execution interval into caller-provided storage.
+    /// </summary>
     internal void Read(int at, Span<long> words)
     {
         if (!Store.TryRead(at, words)) throw new InvalidOperationException("Invalid execution range.");
     }
 
+    /// <summary>
+    /// Fetch one protected execution word.
+    /// </summary>
     internal long Word(int at)
     {
         Span<long> value = stackalloc long[1];
@@ -35,6 +47,10 @@ internal sealed class M1ExecutionMap(bool profile)
         return value[0];
     }
 
+    /// <summary>
+    /// Reconstruct a nonnegative Int64 counter from two base-3^26 limbs, checking encoding
+    /// and overflow.
+    /// </summary>
     internal long Counter(int at)
     {
         Span<long> pair = stackalloc long[2];
@@ -44,8 +60,15 @@ internal sealed class M1ExecutionMap(bool profile)
         return pair[1] * Radix + pair[0];
     }
 
+    /// <summary>
+    /// Split a nonnegative processor counter into two base-3^26 protected words.
+    /// </summary>
     internal void SetCounter(int at, long value) => Write(at, [value % Radix, value / Radix]);
 
+    /// <summary>
+    /// Decode the three-word fault record and validate its status and optional continuation
+    /// PC.
+    /// </summary>
     internal M1Fault? ReadFault()
     {
         Span<long> f = stackalloc long[3];
@@ -57,6 +80,10 @@ internal sealed class M1ExecutionMap(bool profile)
         return new((M1ExecutionStatus)f[0], f[1], f[2] == -1 ? null : f[2]);
     }
 
+    /// <summary>
+    /// Encode a register or stack witness as numeric, borrowed or owning for the modeled kind
+    /// field.
+    /// </summary>
     internal static int Kind(M1ReferenceWord value) =>
         value.Owner is not null ? 2 : value.Tag is not null ? 1 : 0;
 
@@ -99,6 +126,10 @@ internal sealed class M1ExecutionMap(bool profile)
     }
 }
 
+/// <summary>
+/// Register bank with host capability witnesses; modeled numeric words and kind fields remain
+/// authoritative for access.
+/// </summary>
 internal sealed class M1RegisterBank(M1ExecutionMap? map) : IReadOnlyList<M1ReferenceWord>
 {
     private readonly M1ReferenceWord[] slots = new M1ReferenceWord[M1Processor.RegisterCount];
@@ -122,10 +153,16 @@ internal sealed class M1RegisterBank(M1ExecutionMap? map) : IReadOnlyList<M1Refe
         }
     }
 
+    /// <summary>
+    /// Enumerate register values in architectural order through the checked indexer.
+    /// </summary>
     public IEnumerator<M1ReferenceWord> GetEnumerator()
     {
         for (int i = 0; i < Count; i++) yield return this[i];
     }
 
+    /// <summary>
+    /// Provide non-generic register enumeration through the same checked path.
+    /// </summary>
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }

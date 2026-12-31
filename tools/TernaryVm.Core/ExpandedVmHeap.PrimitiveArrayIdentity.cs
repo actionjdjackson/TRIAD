@@ -3,16 +3,30 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Manages typed primitive array identity descriptors, scalar element encodings and
+/// snapshot-aware access.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     private const int PrimitiveBackingHeaderWords = ArrayHeaderWords + 1;
+    /// <summary>
+    /// Describes a certified backing's handle, logical length, capacity and signed type tag,
+    /// including its element stride.
+    /// </summary>
     private readonly record struct PrimitiveBacking(ExpandedVmHandle Handle, int Length, int Capacity, long Tag)
     {
         public int ElementWords => ProtectedComplexElementCodec.IsAbsoluteTag(Math.Abs(Tag)) ? 2 : 1;
         public int ExtentWords => checked(PrimitiveBackingHeaderWords + Capacity * ElementWords);
     }
 
+    /// <summary>
+    /// Return the number of stored words occupied by one element of the tag.
+    /// </summary>
     private static int ElementWords(long tag) => ProtectedComplexElementCodec.IsAbsoluteTag(Math.Abs(tag)) ? 2 : 1;
+    /// <summary>
+    /// Compute the maximum logical element capacity given the backing's word stride.
+    /// </summary>
     private static int MaximumIdentityCapacity(long tag) => MaximumPrimitiveIdentityCapacity / ElementWords(tag);
 
     // Single-word values, including both registered F27 formats, reuse
@@ -21,14 +35,25 @@ public sealed partial class ExpandedVmHeap
         tag is ProtectedFloatElementCodec.RangeFormatProtectedTag or
             ProtectedFloatElementCodec.PrecisionFormatProtectedTag;
 
+    /// <summary>
+    /// Recognize supported single-word integer, trit, bool, character and float element
+    /// types.
+    /// </summary>
     private static bool IsPrimitiveTag(long tag) =>
         tag is >= 1 and <= ExpandedVmMemoryProfile.WordTrits ||
         tag is ExpandedVmMemoryProfile.TritArrayTag or ExpandedVmMemoryProfile.BoolArrayTag or
             ExpandedVmMemoryProfile.CharArrayTag || IsPrimitiveFloatTag(tag);
 
+    /// <summary>
+    /// Recognize a primitive tag with either growable or fixed-capacity sign.
+    /// </summary>
     private static bool IsSignedPrimitiveTag(long tag) =>
         tag != 0 && IsPrimitiveTag(tag < 0 ? -tag : tag);
 
+    /// <summary>
+    /// Validate a backing's certified kind, ownership word, tag and extent geometry before
+    /// exposing its descriptor.
+    /// </summary>
     private TernaryVmTrap? DescribePrimitiveBacking(TritNumber reference, out PrimitiveBacking descriptor, bool complex = false)
     {
         descriptor = default;
@@ -49,6 +74,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Resolve and validate an identity and its backing according to the certified primitive,
+    /// complex or string kind.
+    /// </summary>
     private TernaryVmTrap? DescribeAnyIdentity(TritNumber reference, out ExpandedVmHandle identity, out ExpandedVmHandle storage)
     {
         storage = default;
@@ -63,6 +92,9 @@ public sealed partial class ExpandedVmHeap
         return DescribeManagedStringArray(backing, out _, backing: true);
     }
 
+    /// <summary>
+    /// Classify a fully validated identity by its backing kind.
+    /// </summary>
     internal TernaryVmTrap? ClassifyArrayIdentity(TritNumber reference, out IdentityBackingKind kind)
     {
         kind = default;
@@ -74,6 +106,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Answer the legacy primitive-versus-string query without accepting complex arrays as
+    /// either.
+    /// </summary>
     internal TernaryVmTrap? IsPrimitiveArrayIdentity(TritNumber reference, out bool isPrimitive)
     {
         isPrimitive = false;
@@ -93,6 +129,10 @@ public sealed partial class ExpandedVmHeap
         return CreateUnmanagedArrayIdentity(length, capacity, tag, fixedCapacity, out result);
     }
 
+    /// <summary>
+    /// Preflight both identity and backing allocations and their nonzero header pages before
+    /// publishing a new array.
+    /// </summary>
     private TernaryVmTrap? CreateUnmanagedArrayIdentity(long length, long capacity, long tag, bool fixedCapacity, out TritNumber result)
     {
         result = Zero;
@@ -102,6 +142,7 @@ public sealed partial class ExpandedVmHeap
         int words = checked(PrimitiveBackingHeaderWords + (int)capacity * ElementWords(tag));
         if (!handles.TryPlanAllocations([words, IdentityWords], out var starts)) return TernaryVmTrap.MemoryLimitExceeded;
         var cold = new HashSet<int>();
+        // Count each required cold page once and test it against the free-frame budget.
         bool Fits(int address) => memory.Lookup(address).State == ExpandedVmPageState.Resident ||
             !cold.Add(address / Width) || cold.Count <= FreeFrames;
         int start = starts[0];
@@ -112,6 +153,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Return the logical length and capacity for the requested primitive element tag.
+    /// </summary>
     internal TernaryVmTrap? PrimitiveArrayIdentitySize(TritNumber reference, long expectedTag, out int length, out int capacity)
     {
         length = capacity = 0;
@@ -142,6 +186,9 @@ public sealed partial class ExpandedVmHeap
         complex ? DescribeComplexIdentity(reference, expectedTag, out identity, out backing) :
             DescribePrimitiveIdentity(reference, expectedTag, out identity, out backing);
 
+    /// <summary>
+    /// Validate a stored word as a scalar primitive or one protected complex component.
+    /// </summary>
     private static TernaryVmTrap? ValidateUnmanagedStorageWord(long tag, TritNumber value)
     {
         if (!ProtectedComplexElementCodec.IsAbsoluteTag(tag)) return ValidatePrimitiveWord(tag, value);
@@ -177,6 +224,9 @@ public sealed partial class ExpandedVmHeap
         return TernaryVmTrap.BufferTypeMismatch;
     }
 
+    /// <summary>
+    /// Validate the identity and index and decode its element into a scalar register word.
+    /// </summary>
     internal TernaryVmTrap? LoadPrimitiveArrayIdentity(TritNumber reference, long index, long expectedTag,
         out TritNumber result)
     {
@@ -186,6 +236,9 @@ public sealed partial class ExpandedVmHeap
         return DecodePrimitiveScalar(expectedTag, Read(a.Handle, PrimitiveBackingHeaderWords + (int)index), out result);
     }
 
+    /// <summary>
+    /// Convert a validated protected primitive element to its guest scalar representation.
+    /// </summary>
     private static TernaryVmTrap? DecodePrimitiveScalar(long tag, TritNumber value, out TritNumber result)
     {
         result = Zero;
@@ -202,6 +255,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Validate the guest primitive scalar and encode its protected payload representation.
+    /// </summary>
     private static TernaryVmTrap? EncodePrimitiveScalar(long tag, TritNumber value, out TritNumber storage)
     {
         storage = value;
@@ -214,6 +270,10 @@ public sealed partial class ExpandedVmHeap
         return ValidatePrimitiveWord(tag, value);
     }
 
+    /// <summary>
+    /// Create another owning identity that shares the primitive backing until a write
+    /// detaches it.
+    /// </summary>
     internal TernaryVmTrap? SnapshotPrimitiveArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result)
     {
         result = Zero;
@@ -221,6 +281,10 @@ public sealed partial class ExpandedVmHeap
         return SnapshotIdentityBacking(a.Handle, out result);
     }
 
+    /// <summary>
+    /// Validate the scalar write and mutate exclusively owned storage or detach a shared
+    /// backing.
+    /// </summary>
     internal TernaryVmTrap? StorePrimitiveArrayIdentity(TritNumber reference, long index, long expectedTag, TritNumber value)
     {
         if (DescribePrimitiveIdentity(reference, expectedTag, out var identity, out var a) is { } fault) return fault;
@@ -238,6 +302,8 @@ public sealed partial class ExpandedVmHeap
         // Match the primitive architectural oracle: even a same-value
         // shared write detaches. Do not change the string no-op policy.
         int payloadStart = handles.Resolve(a.Handle, 0) + PrimitiveBackingHeaderWords;
+        // Enumerate the replacement backing's nonzero words, substituting the requested
+        // element.
         IEnumerable<(int Index, TritNumber Value)> Edited()
         {
             foreach (var slot in PrimitiveNonzeroSpan(payloadStart, i, 0)) yield return slot;
@@ -248,6 +314,9 @@ public sealed partial class ExpandedVmHeap
         return ReplacePrimitiveBacking(identity, a, a.Length, a.Capacity, Edited());
     }
 
+    /// <summary>
+    /// Project nonzero payload words at offsets relative to a destination span.
+    /// </summary>
     private IEnumerable<(int Index, TritNumber Value)> PrimitiveNonzeroSpan(int start, int length, int resultOffset)
     {
         int end = start + length;
@@ -265,6 +334,10 @@ public sealed partial class ExpandedVmHeap
         }
     }
 
+    /// <summary>
+    /// Allocate the preflighted backing, write its ownership and shape metadata, and certify
+    /// its kind.
+    /// </summary>
     private ExpandedVmHandle AllocatePrimitiveBacking(int start, int length, int capacity, long signedTag)
     {
         if (!TryAllocate(checked(PrimitiveBackingHeaderWords + capacity * ElementWords(signedTag)), out var storage) ||
@@ -278,6 +351,10 @@ public sealed partial class ExpandedVmHeap
         return storage;
     }
 
+    /// <summary>
+    /// Drop one primitive or complex backing reference, reclaiming the extent when the last
+    /// owner is gone.
+    /// </summary>
     private TernaryVmTrap? ReleasePrimitiveBacking(ExpandedVmHandle storage)
     {
         if (ExpandedVmOwnershipWord.Plan(Read(storage, 0), -1, out var plan) is { } fault) return fault;

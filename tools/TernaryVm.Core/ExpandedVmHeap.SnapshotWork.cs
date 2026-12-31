@@ -10,6 +10,10 @@ internal sealed class SnapshotServiceWork
     internal long Allocations, Releases, AllocatedWords, ReleasedWords;
     internal long EagerCopies, Snapshots, Detachments, ConstructedSlots;
 
+    /// <summary>
+    /// Classify a sampled read as ownership-count, header or payload traffic by object
+    /// offset.
+    /// </summary>
     internal void Read(int offset)
     {
         if (offset == 0) CountReads++;
@@ -17,6 +21,10 @@ internal sealed class SnapshotServiceWork
         else PayloadReads++;
     }
 
+    /// <summary>
+    /// Classify a sampled write as ownership-count, header or payload traffic by object
+    /// offset.
+    /// </summary>
     internal void Write(int offset)
     {
         if (offset == 0) CountWrites++;
@@ -24,12 +32,18 @@ internal sealed class SnapshotServiceWork
         else PayloadWrites++;
     }
 
+    /// <summary>
+    /// Count an observed allocation and the number of words it reserves.
+    /// </summary>
     internal void Allocate(int words)
     {
         Allocations++;
         AllocatedWords += words;
     }
 
+    /// <summary>
+    /// Count an observed release and the number of words it relinquishes.
+    /// </summary>
     internal void Release(int words)
     {
         Releases++;
@@ -37,6 +51,9 @@ internal sealed class SnapshotServiceWork
     }
 }
 
+/// <summary>
+/// Exposes optional host-only snapshot work instrumentation to the managed heap paths.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     internal SnapshotServiceWork? SnapshotWork { get; set; }

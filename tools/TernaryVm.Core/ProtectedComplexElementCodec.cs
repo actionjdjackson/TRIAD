@@ -15,6 +15,9 @@ public sealed class ProtectedComplexElementCodec : IProtectedElementCodec<Ternar
 
     private readonly ProtectedFloatElementCodec component;
 
+    /// <summary>
+    /// Bind the complex array tag to its protected scalar component codec.
+    /// </summary>
     private ProtectedComplexElementCodec(int tag, int componentTag)
     {
         ProtectedTag = tag;
@@ -24,9 +27,15 @@ public sealed class ProtectedComplexElementCodec : IProtectedElementCodec<Ternar
     public int ProtectedTag { get; }
     public int StorageWordCount => 2;
     public TernaryFloatFormat Format => component.Format;
+    /// <summary>
+    /// Recognize a registered positive complex element tag.
+    /// </summary>
     internal static bool IsAbsoluteTag(long tag) =>
         tag is RangeFormatProtectedTag or PrecisionFormatProtectedTag;
 
+    /// <summary>
+    /// Resolve the complex codec from a growable or fixed-capacity signed tag.
+    /// </summary>
     public static ProtectedComplexElementCodec ForSignedTag(long signedTag)
     {
         if (signedTag == RangeFormatProtectedTag || signedTag == -RangeFormatProtectedTag) return Range;
@@ -34,6 +43,9 @@ public sealed class ProtectedComplexElementCodec : IProtectedElementCodec<Ternar
         throw new ArgumentOutOfRangeException(nameof(signedTag), signedTag, "Unsupported protected complex element tag.");
     }
 
+    /// <summary>
+    /// Decode the two protected words into a complex value, restoring scalar zero encodings.
+    /// </summary>
     public TernaryComplexValue Decode(ReadOnlySpan<TritNumber> elementWords)
     {
         ValidateWidth(elementWords.Length);
@@ -42,6 +54,9 @@ public sealed class ProtectedComplexElementCodec : IProtectedElementCodec<Ternar
         return new(real, imaginary);
     }
 
+    /// <summary>
+    /// Encode both components into a two-word protected array element.
+    /// </summary>
     public void Encode(TernaryComplexValue value, Span<TritNumber> elementWords)
     {
         ValidateWidth(elementWords.Length);
@@ -53,16 +68,29 @@ public sealed class ProtectedComplexElementCodec : IProtectedElementCodec<Ternar
         staged.AsSpan().CopyTo(elementWords);
     }
 
+    /// <summary>
+    /// Validate scalar register words and translate both to their protected storage
+    /// representation.
+    /// </summary>
     internal (TritNumber Real, TritNumber Imaginary) EncodeStorageWordsFromScalars(
         TritNumber real, TritNumber imaginary) =>
         (component.EncodeStorageWordFromScalar(real), component.EncodeStorageWordFromScalar(imaginary));
 
+    /// <summary>
+    /// Translate both protected component words to canonical scalar register words.
+    /// </summary>
     internal (TritNumber Real, TritNumber Imaginary) DecodeScalarWordsFromStorage(
         TritNumber real, TritNumber imaginary) =>
         (component.DecodeScalarWordFromStorage(real), component.DecodeScalarWordFromStorage(imaginary));
 
+    /// <summary>
+    /// Validate one stored component using the corresponding float codec.
+    /// </summary>
     internal void ValidateStorageComponent(TritNumber word) => _ = component.Decode([word]);
 
+    /// <summary>
+    /// Require the exact paired-word element size.
+    /// </summary>
     private void ValidateWidth(int width)
     {
         if (width != StorageWordCount)

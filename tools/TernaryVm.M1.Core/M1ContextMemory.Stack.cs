@@ -1,5 +1,8 @@
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Context-side downward-growing stack, guard page and protected reference-slot operations.
+/// </summary>
 internal sealed partial class M1ContextMemory
 {
     // Only an activated M1 image has a stack/guard. Data-only fixtures retain
@@ -21,6 +24,10 @@ internal sealed partial class M1ContextMemory
     private readonly Dictionary<int, M1ReferenceWord> stackTags = new();
     internal int StackTagCount => stackTags.Count;
 
+    /// <summary>
+    /// Activate a validated code-only image with an empty stack and an unmapped highest-page
+    /// guard.
+    /// </summary>
     internal void ActivateImage(M1ActivatedImage image)
     {
         if (Closed || StackActive || codeLength == 0 || image.CodeWords != codeLength ||
@@ -30,20 +37,35 @@ internal sealed partial class M1ContextMemory
         Image = image;
     }
 
+    /// <summary>
+    /// Identify addresses in the guard or unused prefix of the lowest stack page, which raw
+    /// accesses must not reach.
+    /// </summary>
     private bool InGuardOrStackSlack(long address) =>
         StackActive && address >= GuardPage * Width && address < StackPointer;
 
+    /// <summary>
+    /// Store the protected tag witness and, in modeled mode, its kind at the stack word's
+    /// metadata address.
+    /// </summary>
     private void SetStackTag(int address, M1ReferenceWord value)
     {
         Execution?.Write(M1ExecutionMap.Tags + address, [M1ExecutionMap.Kind(value)]);
         stackTags[address] = Execution is null ? value : value with { Word = 0 };
     }
 
+    /// <summary>
+    /// Remove a stack tag and clear its modeled metadata word if present.
+    /// </summary>
     private void RemoveStackTag(int address)
     {
         if (stackTags.Remove(address)) Execution?.Clear(M1ExecutionMap.Tags + address, 1);
     }
 
+    /// <summary>
+    /// Resolve a stack tag from its host witness and authoritative modeled kind and payload
+    /// in modeled mode.
+    /// </summary>
     private bool TryStackTag(int address, out M1ReferenceWord value)
     {
         bool found = stackTags.TryGetValue(address, out value);
@@ -54,9 +76,16 @@ internal sealed partial class M1ContextMemory
         return found;
     }
 
+    /// <summary>
+    /// Determine whether an active stack address contains an owning reference that cannot be
+    /// overwritten numerically.
+    /// </summary>
     private bool IsOwningStackWord(int address) =>
         address >= StackPointer && TryStackTag(address, out var tag) && tag.Owner is not null;
 
+    /// <summary>
+    /// Remove all tag witnesses in a released half-open address interval.
+    /// </summary>
     private void ClearStackTags(int start, int end)
     {
         foreach (int address in stackTags.Keys.Where(a => a >= start && a < end).ToArray())
@@ -98,6 +127,10 @@ internal sealed partial class M1ContextMemory
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Validate a stack-relative range against the active SP and exclusive top, returning its
+    /// absolute word address.
+    /// </summary>
     private M1MemoryStatus StackSpan(long offset, long count, out int address)
     {
         address = 0;
@@ -109,6 +142,9 @@ internal sealed partial class M1ContextMemory
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Read one stack-relative numeric word through ordinary checked data access.
+    /// </summary>
     internal M1MemoryStatus TryReadStack(long offset, out long word)
     {
         word = 0;
@@ -116,12 +152,19 @@ internal sealed partial class M1ContextMemory
         return status == M1MemoryStatus.Success ? TryRead(address, out word) : status;
     }
 
+    /// <summary>
+    /// Write one stack-relative numeric word without overwriting an owning slot.
+    /// </summary>
     internal M1MemoryStatus TryWriteStack(long offset, long word)
     {
         var status = StackSpan(offset, 1, out int address);
         return status == M1MemoryStatus.Success ? TryWrite(address, word) : status;
     }
 
+    /// <summary>
+    /// Preflight source before destination and copy numeric stack words with overlap-safe
+    /// semantics.
+    /// </summary>
     internal M1MemoryStatus TryCopyStack(long source, long destination, long count)
     {
         var status = StackSpan(source, count, out int src);
@@ -150,6 +193,10 @@ internal sealed partial class M1ContextMemory
         return status;
     }
 
+    /// <summary>
+    /// Load a borrow from a valid tagged stack slot or canonical null; never expose the
+    /// slot's owner token.
+    /// </summary>
     internal M1MemoryStatus TryLoadStackReference(long offset, out M1ReferenceWord reference)
     {
         reference = default;
@@ -180,6 +227,10 @@ internal sealed partial class M1ContextMemory
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Move the protected owner out of a stack slot, clearing both its payload and tag after
+    /// validation.
+    /// </summary>
     internal M1MemoryStatus TryTakeStackOwner(long offset, out M1ReferenceWord owner)
     {
         owner = default;
@@ -194,6 +245,10 @@ internal sealed partial class M1ContextMemory
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Reconcile stack extents, unmapped guard, zeroed slack and protected tag/owner
+    /// witnesses with the current SP.
+    /// </summary>
     private void ValidateStackInvariants()
     {
         var stack = extents.Where(e => e.Kind == M1PageKind.Stack).ToArray();

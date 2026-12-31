@@ -2,8 +2,16 @@ using Triad.Float;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Independent M1 scalar F27 execution using the canonical float representation and reference
+/// arithmetic.
+/// </summary>
 internal sealed partial class M1Processor
 {
+    /// <summary>
+    /// Read a non-owning register and decode its specified float format, returning an
+    /// encoding trap rather than normalizing malformed data.
+    /// </summary>
     private static M1ExecutionStatus ReadFloat(Context c, int register, int format, out TernaryFloat? value)
     {
         value = null;
@@ -93,6 +101,10 @@ internal sealed partial class M1Processor
         }
     }
 
+    /// <summary>
+    /// Evaluate the requested floating-point predicate, including unordered and NaN rules, as
+    /// a Boolean result.
+    /// </summary>
     private static bool FloatCompare(TernaryFloat a, TernaryFloat b, int mode)
     {
         int? cmp = a.Kind == FloatKind.NaN || b.Kind == FloatKind.NaN ? null :

@@ -15,22 +15,37 @@ public static class TernaryVmFloatCodec
     public const int PrecisionTag = 10000 + 256 * 21 + 6;
     public const int RangeTag = 10000 + 256 * 18 + 9;
     public static TernaryFloatFormat RangeFormat { get; } = new(18, 9);
+    /// <summary>
+    /// Resolve the ALU float format associated with a registered VM format identifier.
+    /// </summary>
     public static TernaryFloatFormat GetFormat(int id) => id switch
     {
         PrecisionFormatId => Format, RangeFormatId => RangeFormat,
         _ => throw new ArgumentOutOfRangeException(nameof(id))
     };
+    /// <summary>
+    /// Recognize a VM float array element tag.
+    /// </summary>
     public static bool IsFloatTag(long tag) => tag is PrecisionTag or RangeTag;
+    /// <summary>
+    /// Map a registered array element tag to its scalar float format identifier.
+    /// </summary>
     public static int IdForTag(long tag) => tag switch
     {
         PrecisionTag => PrecisionFormatId, RangeTag => RangeFormatId,
         _ => throw new ArgumentOutOfRangeException(nameof(tag))
     };
+    /// <summary>
+    /// Resolve the reference arithmetic format corresponding to a VM format identifier.
+    /// </summary>
     public static FloatFormat ReferenceFormat(int id)
     {
         var format = GetFormat(id);
         return new(format.Precision, format.ExponentWidth);
     }
+    /// <summary>
+    /// Convert a reference ternary float value to its encoded VM word.
+    /// </summary>
     public static TritNumber EncodeReference(TernaryFloat value)
     {
         if (value.Format != ReferenceFormat(0) && value.Format != ReferenceFormat(1))
@@ -38,6 +53,9 @@ public static class TernaryVmFloatCodec
         return TernaryVmInteger.FromInt64(checked((long)(value.Exponent *
             System.Numerics.BigInteger.Pow(3, value.Format.P) + value.Significand)));
     }
+    /// <summary>
+    /// Return the canonical encoded scalar zero for a registered float array tag.
+    /// </summary>
     public static TritNumber ZeroForTag(long tag)
     {
         var f = GetFormat(IdForTag(tag));
@@ -47,6 +65,9 @@ public static class TernaryVmFloatCodec
     /// <summary>Packs an existing exact F27 encoding without rounding or numerical conversion.</summary>
     public static TritNumber Encode(TernaryFloatValue value) => Encode(value, 0);
 
+    /// <summary>
+    /// Encode a ternary floating-point value into its registered VM word format.
+    /// </summary>
     public static TritNumber Encode(TernaryFloatValue value, int formatId)
     {
         var format = GetFormat(formatId);
@@ -62,6 +83,10 @@ public static class TernaryVmFloatCodec
     /// <summary>Rejects noncanonical words, including raw integer zero, without normalizing them.</summary>
     public static TernaryFloatValue Decode(TritNumber word) => Decode(word, 0);
 
+    /// <summary>
+    /// Decode a scalar Float27 word, rejecting noncanonical representations or invalid format
+    /// fields.
+    /// </summary>
     public static TernaryFloatValue Decode(TritNumber word, int formatId)
     {
         var format = GetFormat(formatId);
@@ -95,8 +120,14 @@ public static class TernaryVmFloatCodec
     /// <summary>Presentation only; does not perform VM arithmetic or alter the word.</summary>
     public static string FormatDecimal(TritNumber word) => FormatText(word, false);
 
+    /// <summary>
+    /// Format a scalar float word using the default codec and requested exactness.
+    /// </summary>
     public static string FormatText(TritNumber word, bool exact) => FormatText(word, exact, 0);
 
+    /// <summary>
+    /// Decode and render the specified scalar float format as text.
+    /// </summary>
     public static string FormatText(TritNumber word, bool exact, int formatId)
     {
         var value = Decode(word, formatId);
@@ -114,6 +145,9 @@ public static class TernaryVmFloatCodec
             : q.Numerator.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + q.Denominator.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Construct a VM decode exception identifying an invalid float encoding.
+    /// </summary>
     private static TernaryVmDecodeException Invalid(string message) =>
         new(TernaryVmTrap.InvalidFloatEncoding, message);
 }

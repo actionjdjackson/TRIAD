@@ -4,6 +4,10 @@ using System.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Executes the fixed-size legacy VM architecture, including optional managed allocation,
+/// typed monitor services and execution profiling.
+/// </summary>
 public sealed class TernaryVmMachine
 {
     public const int RegisterCount = 9;
@@ -42,6 +46,10 @@ public sealed class TernaryVmMachine
     private AluMetrics aluMetrics;
     private TernaryFloatAluMetrics floatMetrics;
 
+    /// <summary>
+    /// Initialize the registers, unified image-backed RAM, I/O streams and optional allocator
+    /// and execution profiling settings.
+    /// </summary>
     public TernaryVmMachine(TernaryVmImage image, TextReader? input = null, TextWriter? output = null,
         long compactGenerationLimit = CompactHeapReference.MaximumGeneration, bool enableProfiling = false, bool usePackedAllocator = false)
     {
@@ -63,6 +71,9 @@ public sealed class TernaryVmMachine
         memory = new LegacyVmMemory(image, zero, profile);
     }
 
+    /// <summary>
+    /// Capture the current machine state, optionally including a copy of RAM.
+    /// </summary>
     public TernaryVmSnapshot Snapshot(bool includeMemory = false)
     {
         var registerSnapshot = Array.AsReadOnly((TritNumber[])registers.Clone());
@@ -80,6 +91,10 @@ public sealed class TernaryVmMachine
             memorySnapshot) { ImageVersion = ImageVersion };
     }
 
+    /// <summary>
+    /// Fetch, decode and execute one instruction when the machine is not terminal, recording
+    /// faults and execution work.
+    /// </summary>
     public TernaryVmSnapshot Step()
     {
         if (IsTerminal(state))
@@ -110,6 +125,10 @@ public sealed class TernaryVmMachine
         return Snapshot();
     }
 
+    /// <summary>
+    /// Execute instructions within the supplied budget and return the resulting stop reason
+    /// and snapshot.
+    /// </summary>
     public TernaryVmRunResult Run(long maxInstructions)
     {
         if (maxInstructions < 1)
@@ -130,6 +149,10 @@ public sealed class TernaryVmMachine
         return new TernaryVmRunResult(reason, executed, Snapshot(), aluMetrics) { FloatMetrics = floatMetrics };
     }
 
+    /// <summary>
+    /// Dispatch the decoded instruction to the applicable register, ALU, memory, branch or
+    /// monitor operation.
+    /// </summary>
     private void Execute(TernaryVmInstruction instruction)
     {
         int nextProgramCounter = programCounter + 1;
@@ -230,6 +253,9 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Execute a trit-field instruction and advance the PC only on success.
+    /// </summary>
     private void ExecuteField(TernaryVmInstruction instruction, int nextProgramCounter)
     {
         // Both operands are captured before any destination update, even rd == rs.
@@ -261,6 +287,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Dispatch the float-family instruction to its execution helper and translate its return
+    /// status into machine state.
+    /// </summary>
     private void ExecuteFloat(TernaryVmInstruction instruction)
     {
         if (TernaryVmFloatExecution.Execute(instruction, registers, ref floatMetrics) is { } fault)
@@ -268,6 +298,9 @@ public sealed class TernaryVmMachine
         else programCounter++;
     }
 
+    /// <summary>
+    /// Run a two-register integer ALU operation and publish the result or arithmetic trap.
+    /// </summary>
     private void ExecuteAlu(AluOperation operation, int destination, int sourceA, int sourceB)
     {
         AluOutcome outcome = BalancedTernaryAlu.Run(operation, registers[sourceA], registers[sourceB]);
@@ -287,6 +320,9 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Run an integer ALU operation with an encoded immediate operand.
+    /// </summary>
     private void ExecuteAluWithImmediate(AluOperation operation, int destination, int sourceA, long immediate)
     {
         TritNumber right = TernaryVmInteger.FromInt64(immediate);
@@ -307,6 +343,9 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Negate a register through the integer ALU and account for its work.
+    /// </summary>
     private void ExecuteNegate(int destination, int source)
     {
         AluOutcome outcome = BalancedTernaryAlu.Run(AluOperation.Negate, registers[source]);
@@ -322,6 +361,9 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Compare two register values and write the balanced three-way result.
+    /// </summary>
     private void ExecuteCompare(int destination, int sourceA, int sourceB)
     {
         AluOutcome outcome = BalancedTernaryAlu.Run(AluOperation.Compare, registers[sourceA], registers[sourceB]);
@@ -337,6 +379,9 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Resolve a checked PC-relative branch target and transfer control.
+    /// </summary>
     private void Branch(long offset)
     {
         if (profile is not null) profile.BranchTaken++;
@@ -344,6 +389,9 @@ public sealed class TernaryVmMachine
             programCounter = target;
     }
 
+    /// <summary>
+    /// Test the signed register value and take or skip the relative branch.
+    /// </summary>
     private void BranchIf(int register, long offset, Func<long, bool> predicate)
     {
         if (!predicate(TernaryVmInteger.ToInt64(registers[register])))
@@ -355,6 +403,10 @@ public sealed class TernaryVmMachine
         Branch(offset);
     }
 
+    /// <summary>
+    /// Load a raw word through checked guest address translation and advance the PC on
+    /// success.
+    /// </summary>
     private void Load(int destination, int baseRegister, long offset, int nextProgramCounter)
     {
         long address = checked(TernaryVmInteger.ToInt64(registers[baseRegister]) + offset);
@@ -367,6 +419,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Store a raw register word through checked guest memory access and advance on success.
+    /// </summary>
     private void Store(int source, int baseRegister, long offset, int nextProgramCounter)
     {
         long address = checked(TernaryVmInteger.ToInt64(registers[baseRegister]) + offset);
@@ -378,6 +433,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Validate that a signed register value fits the requested balanced-ternary integer
+    /// width.
+    /// </summary>
     private void CheckWidth(int register, long width, int nextProgramCounter)
     {
         if (width is < 1 or > TernaryVmInteger.WordWidth)
@@ -403,6 +462,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Move the stack pointer within its permitted bounds, without overlapping the reserved
+    /// heap.
+    /// </summary>
     private void AdjustStack(long adjustment, int nextProgramCounter)
     {
         if (!memory.TryAdjustStack(adjustment, managedHeap is null ? memory.ImageEnd : heapCeiling))
@@ -413,6 +476,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Load a checked word from the active stack using an SP-relative offset.
+    /// </summary>
     private void LoadStack(int destination, long offset, int nextProgramCounter)
     {
         if (!memory.TryLoadStack(offset, out var value))
@@ -424,6 +490,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Store a word in a checked active stack slot.
+    /// </summary>
     private void StoreStack(int source, long offset, int nextProgramCounter)
     {
         if (!memory.TryStoreStack(offset, registers[source]))
@@ -434,6 +503,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Dispatch a versioned monitor service using the existing guest system-call register
+    /// convention.
+    /// </summary>
     private void SystemCall(long serviceId, int nextProgramCounter)
     {
         if (profile is not null) TernaryVmProfileCounters.Count(profile.SystemCalls, serviceId);
@@ -489,6 +562,10 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Read and validate a signed decimal integer from the configured input and return its
+    /// status.
+    /// </summary>
     private void ReadInteger(int nextProgramCounter)
     {
         string? line;
@@ -523,6 +600,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Parse strict signed decimal input into a host integer without culture-dependent
+    /// syntax.
+    /// </summary>
     private static bool TryParseSignedDecimal(string value, out long result)
     {
         result = 0;
@@ -548,18 +629,29 @@ public sealed class TernaryVmMachine
         return heap.TryAllocate(words, out handle, pinned);
     }
 
+    /// <summary>
+    /// Query validated heap allocation size and account for the associated guest allocator
+    /// call.
+    /// </summary>
     private int HeapSize(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         if (profile is not null) profile.AllocatorSizeCalls++;
         return heap.GetSize(handle);
     }
 
+    /// <summary>
+    /// Retain a live heap handle while accounting for the allocator call.
+    /// </summary>
     private void HeapRetain(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         if (profile is not null) profile.AllocatorRetainCalls++;
         heap.Retain(handle);
     }
 
+    /// <summary>
+    /// Validate owned string-buffer children before releasing the parent, then release child
+    /// edges on final reclamation.
+    /// </summary>
     private bool HeapRelease(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         if (profile is not null) profile.AllocatorReleaseCalls++;
@@ -575,24 +667,37 @@ public sealed class TernaryVmMachine
         return true;
     }
 
+    /// <summary>
+    /// Obtain heap diagnostic counters as guest-visible allocator work.
+    /// </summary>
     private HeapDiagnostics HeapDiagnosticsForGuest(ITernaryHeapAllocator heap)
     {
         if (profile is not null) profile.AllocatorDiagnosticsCalls++;
         return heap.Diagnostics();
     }
 
+    /// <summary>
+    /// Obtain detached heap metadata records and account for the guest snapshot operation.
+    /// </summary>
     private IReadOnlyList<HeapBlockSnapshot> HeapSnapshotForGuest(ITernaryHeapAllocator heap)
     {
         if (profile is not null) profile.AllocatorSnapshotCalls++;
         return heap.Snapshot();
     }
 
+    /// <summary>
+    /// Validate allocator invariants and count the guest-requested diagnostic call.
+    /// </summary>
     private void HeapValidate(ITernaryHeapAllocator heap)
     {
         if (profile is not null) profile.AllocatorValidateCalls++;
         heap.ValidateInvariants();
     }
 
+    /// <summary>
+    /// Validate a UTF-9T descriptor and payload, then count scalars or return a checked
+    /// scalar index.
+    /// </summary>
     private void TraverseUtf9T(bool indexing, int nextProgramCounter)
     {
         long address = TernaryVmInteger.ToInt64(registers[0]);
@@ -632,6 +737,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Validate a string header, encoding tag and complete heap span before returning its
+    /// geometry.
+    /// </summary>
     private bool TryTextSpan(long address, long end, out int start, out int scalars, out int units, out int words)
     {
         start = scalars = units = words = 0;
@@ -686,6 +795,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Encode a generation-bearing heap handle using the compact reference format.
+    /// </summary>
     private TritNumber PackHandle(HeapHandle handle)
     {
         if (profile is not null) profile.HandlePacks++;
@@ -694,6 +806,9 @@ public sealed class TernaryVmMachine
         return packed;
     }
 
+    /// <summary>
+    /// Decode a compact reference word into its address and generation.
+    /// </summary>
     private HeapHandle UnpackHandle(TritNumber word)
     {
         if (profile is not null) profile.HandleUnpacks++;
@@ -723,6 +838,10 @@ public sealed class TernaryVmMachine
         ExtendedTextCall(selector, nextProgramCounter);
     }
 
+    /// <summary>
+    /// Dispatch typed input parsing and return the corresponding guest value, allocation or
+    /// input status.
+    /// </summary>
     private void ReadTypedEntry(int nextProgramCounter)
     {
         long tag = TernaryVmInteger.ToInt64(registers[2]);
@@ -817,6 +936,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Dispatch extended text and typed-output services under the legacy monitor ABI.
+    /// </summary>
     private void ExtendedTextCall(long selector, int nextProgramCounter)
     {
         if(selector is not (730 or 731 or 732)) { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
@@ -871,6 +993,7 @@ public sealed class TernaryVmMachine
     {
         if (!compactHeapMode || managedHeap is not { } heap)
         { SetTrap(TernaryVmTrap.InvalidSystemCall); return; }
+        // Translate a compact string reference into its live numeric heap address.
         long Address(TritNumber word)
         {
             var handle = UnpackHandle(word);
@@ -919,6 +1042,10 @@ public sealed class TernaryVmMachine
     // r1 = store value. All descriptor checks precede heap mutation or output.
     private bool IsFloatTag(long tag) => tag == TernaryVmFloatCodec.PrecisionTag || ImageVersion >= 4 && tag == TernaryVmFloatCodec.RangeTag;
 
+    /// <summary>
+    /// Dispatch compact primitive and string-buffer operations after validating their handles
+    /// and type information.
+    /// </summary>
     private void CompactBufferCall(int selector, int nextProgramCounter)
     {
         if (!compactHeapMode || managedHeap is not { } heap)
@@ -1016,6 +1143,9 @@ public sealed class TernaryVmMachine
         return size - 2;
     }
 
+    /// <summary>
+    /// Decode a child reference and validate its live string extent, kind and encoded header.
+    /// </summary>
     private HeapHandle StringChild(ITernaryHeapAllocator heap, TritNumber word)
     {
         var handle = UnpackHandle(word);
@@ -1030,6 +1160,9 @@ public sealed class TernaryVmMachine
         return handle;
     }
 
+    /// <summary>
+    /// Collect and validate the owned child handles from every live string-buffer slot.
+    /// </summary>
     private HeapHandle[] StringBufferChildren(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         int length = StringBufferLength(heap, handle);
@@ -1038,6 +1171,9 @@ public sealed class TernaryVmMachine
         return result;
     }
 
+    /// <summary>
+    /// Decode the packed UTF-9T payload of a string element into host text.
+    /// </summary>
     private string DecodeArrayString(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         int size = HeapSize(heap, handle);
@@ -1049,12 +1185,18 @@ public sealed class TernaryVmMachine
         return Utf9TEncoding.Instance.Decode(new PackedTernaryText(Utf9TEncoding.Id, scalars, units, payload));
     }
 
+    /// <summary>
+    /// Release an owned handle and clear its payload when the extent is finally reclaimed.
+    /// </summary>
     private void DropOwnedHandle(ITernaryHeapAllocator heap, HeapHandle handle)
     {
         int size = HeapSize(heap, handle);
         if (HeapRelease(heap, handle)) memory.ReclaimWords(handle.Address, size, TernaryVmInteger.FromInt64(0));
     }
 
+    /// <summary>
+    /// Allocate and initialize a managed string object from an already encoded UTF-9T value.
+    /// </summary>
     private bool TryNewStringObject(PackedTernaryText text, int? entryNextPc, out HeapHandle handle)
     {
         if (!TryManagedAllocate(3 + text.Words.Length, false, out handle, entryNextPc)) return false;
@@ -1109,6 +1251,10 @@ public sealed class TernaryVmMachine
         }
     }
 
+    /// <summary>
+    /// Allocate a complete typed-input string array, reclaiming staged children if
+    /// construction fails.
+    /// </summary>
     private void AllocateEntryStrings(PackedTernaryText[] strings, int nextProgramCounter)
     {
         if (!TryNewStringBuffer(strings.Length, strings, null, nextProgramCounter, out var parent)) return;
@@ -1119,6 +1265,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Dispatch compact string-buffer operations, validating and updating ownership edges.
+    /// </summary>
     private void CompactStringBufferCall(int selector, int nextProgramCounter)
     {
         var heap = managedHeap!;
@@ -1185,6 +1334,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Check whether an integer represents a valid Unicode scalar.
+    /// </summary>
     private static bool ValidScalar(long value) => value >= 0 && value <= 0x10FFFF && Rune.IsValid((int)value);
 
     // Same literal spelling as TIR's TextLiterals.Quote, without taking a
@@ -1207,6 +1359,10 @@ public sealed class TernaryVmMachine
         return text.Append(quote).ToString();
     }
 
+    /// <summary>
+    /// Return typed-input allocation-limit status and advance the program counter without
+    /// trapping.
+    /// </summary>
     private void TypedEntryLimit(int nextProgramCounter)
     {
         registers[1] = TernaryVmInteger.FromInt64(3);
@@ -1238,6 +1394,10 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Allocate and write a complete packed string descriptor and return its address,
+    /// generation when managed, and status.
+    /// </summary>
     private void AllocateText(long end,int scalars,int units,TritNumber[] payload,int nextProgramCounter, bool entryInput = false)
     {
         int size=3+payload.Length;
@@ -1268,9 +1428,16 @@ public sealed class TernaryVmMachine
         programCounter=nextProgramCounter;
     }
 
+    /// <summary>
+    /// Check a complete heap span under the current legacy or managed memory rules.
+    /// </summary>
     private bool ValidHeapSpan(long address, long end, long words) =>
         memory.ValidHeapSpan(address, end, words, managedHeap, heapCeiling);
 
+    /// <summary>
+    /// Enforce generation and capacity limits, allocate a managed extent and initialize its
+    /// payload to zero.
+    /// </summary>
     private bool TryManagedAllocate(int words, bool pinned, out HeapHandle handle, int? entryNextPc = null)
     {
         handle = default;
@@ -1371,6 +1538,8 @@ public sealed class TernaryVmMachine
             long oldGeneration = TernaryVmInteger.ToInt64(memory.MonitorRead(slot + 1));
             if (!ValidHandle(value, generation) || !ValidHandle(oldAddress, oldGeneration))
             { SetTrap(TernaryVmTrap.MemoryBounds); return; }
+            // Check the null-handle convention or validate a non-null address and generation
+            // combination.
             bool ValidHandle(long address, long gen) => address == 0 ? gen == 0 :
                 address >= memory.ImageEnd && address < heapCeiling && gen > 0;
             var incoming = new HeapHandle((int)value, generation);
@@ -1468,6 +1637,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Validate and decode an entire UTF-9T heap string before writing host output.
+    /// </summary>
     private void WriteUtf9T(int nextProgramCounter)
     {
         long address = TernaryVmInteger.ToInt64(registers[0]);
@@ -1496,6 +1668,9 @@ public sealed class TernaryVmMachine
         WriteLine(decoded, nextProgramCounter);
     }
 
+    /// <summary>
+    /// Print a canonical Boolean register value or trap on an invalid encoding.
+    /// </summary>
     private void WriteBoolean(int nextProgramCounter)
     {
         long value = TernaryVmInteger.ToInt64(registers[0]);
@@ -1551,6 +1726,10 @@ public sealed class TernaryVmMachine
         WriteLine(text.ToString(), nextProgramCounter);
     }
 
+    /// <summary>
+    /// Write one line to the configured host output and update the guest service status and
+    /// PC.
+    /// </summary>
     private void WriteLine(string value, int nextProgramCounter)
     {
         try { output.WriteLine(value); }
@@ -1560,6 +1739,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Decode and print the selected scalar float format, reporting invalid encodings.
+    /// </summary>
     private void WriteFloat(int nextProgramCounter, int formatId = 0)
     {
         try { output.WriteLine(TernaryVmFloatCodec.FormatText(registers[0], false, formatId)); }
@@ -1570,6 +1752,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Render the signed integer result register in decimal and write one output line.
+    /// </summary>
     private void WriteInteger(int nextProgramCounter)
     {
         try
@@ -1585,6 +1770,9 @@ public sealed class TernaryVmMachine
         programCounter = nextProgramCounter;
     }
 
+    /// <summary>
+    /// Compute the PC-relative target and reject a target outside the loaded image.
+    /// </summary>
     private bool TryGetBranchTarget(long offset, out int target)
     {
         long calculated = checked((long)programCounter + 1 + offset);
@@ -1598,15 +1786,24 @@ public sealed class TernaryVmMachine
         return true;
     }
 
+    /// <summary>
+    /// Record the architectural trap and transition execution to the trapped state.
+    /// </summary>
     private void SetTrap(TernaryVmTrap value)
     {
         trap = value;
         state = TernaryVmState.Trapped;
     }
 
+    /// <summary>
+    /// Check whether a machine state prevents further instruction execution.
+    /// </summary>
     private static bool IsTerminal(TernaryVmState value) =>
         value is TernaryVmState.Halted or TernaryVmState.Exited or TernaryVmState.Trapped;
 
+    /// <summary>
+    /// Translate an integer ALU trap into the corresponding architectural VM trap.
+    /// </summary>
     private static TernaryVmTrap MapTrap(AluTrap value) => value switch
     {
         AluTrap.Overflow => TernaryVmTrap.ArithmeticOverflow,
@@ -1614,6 +1811,9 @@ public sealed class TernaryVmMachine
         _ => throw new ArgumentOutOfRangeException(nameof(value))
     };
 
+    /// <summary>
+    /// Combine integer ALU work measurements into the cumulative machine metrics.
+    /// </summary>
     private static AluMetrics AddMetrics(AluMetrics left, AluMetrics right) => new(
         checked(left.FullAdderSteps + right.FullAdderSteps),
         checked(left.SingleTritProducts + right.SingleTritProducts),

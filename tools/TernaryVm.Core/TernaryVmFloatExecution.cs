@@ -3,6 +3,10 @@ namespace Triad.TernaryVm;
 /// <summary>Shared v2–v5 decoded FLOAT execution, independent of VM memory and stepping.</summary>
 internal static class TernaryVmFloatExecution
 {
+    /// <summary>
+    /// Validate and execute a float-family instruction against the scalar register file,
+    /// updating ALU metrics or returning a trap.
+    /// </summary>
     internal static TernaryVmTrap? Execute(TernaryVmInstruction instruction,
         TritNumber[] registers, ref TernaryFloatAluMetrics floatMetrics)
     {
@@ -103,6 +107,9 @@ internal static class TernaryVmFloatExecution
         return null;
     }
 
+    /// <summary>
+    /// Accumulate the per-instruction floating-point ALU work into execution totals.
+    /// </summary>
     private static void AddFloatMetrics(ref TernaryFloatAluMetrics floatMetrics, TernaryFloatAluMetrics m) => floatMetrics = new(
         checked(floatMetrics.FullAdderSteps + m.FullAdderSteps),
         checked(floatMetrics.TritProducts + m.TritProducts),

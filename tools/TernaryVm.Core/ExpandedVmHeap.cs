@@ -25,16 +25,28 @@ public sealed partial class ExpandedVmHeap
     public int FreeFrames => memory.FreeFrames;
     public int ReservedTableEntries => memory.ReservedTableEntries;
 
+    /// <summary>
+    /// Construct a standalone expanded heap over a fresh paged memory model with configurable
+    /// handle limits and managed-object features.
+    /// </summary>
     public ExpandedVmHeap(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords,
         int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration,
         bool enableStringOwnership = false)
         : this(new ExpandedVmMemory(), start, endExclusive, identifierCount, generationLimit, enableStringOwnership) { }
 
+    /// <summary>
+    /// Construct an expanded heap within the heap and guard boundaries of a machine's shared
+    /// memory layout.
+    /// </summary>
     internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout, bool enableStringOwnership = false,
         bool enableComplexArrayIdentities = false)
         : this(memory, layout.HeapStart, layout.GuardStart,
             ExpandedVmHandle.IdentifierCount, ExpandedVmHandle.MaximumGeneration, enableStringOwnership, enableComplexArrayIdentities) { }
 
+    /// <summary>
+    /// Initialize handle allocation, page ownership and optional trusted managed-object kind
+    /// tracking.
+    /// </summary>
     internal ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit,
         bool enableStringOwnership, bool enableComplexArrayIdentities = false)
     {
@@ -46,6 +58,10 @@ public sealed partial class ExpandedVmHeap
         handles = new(start, endExclusive, identifierCount, generationLimit);
     }
 
+    /// <summary>
+    /// Reserve a logical extent and attach demand-zero pages without requiring every page to
+    /// be resident.
+    /// </summary>
     public bool TryAllocate(int words, out ExpandedVmHandle handle)
     {
         if (!handles.TryAllocate(words, out handle)) return false;
@@ -56,6 +72,10 @@ public sealed partial class ExpandedVmHeap
         return true;
     }
 
+    /// <summary>
+    /// Attach each covered page and increment its extent ownership count, mapping previously
+    /// unused pages.
+    /// </summary>
     private void AttachRange(int start, int words)
     {
         int last = (start + words - 1) / Width;
@@ -66,12 +86,19 @@ public sealed partial class ExpandedVmHeap
         }
     }
 
+    /// <summary>
+    /// Resolve a live handle and bounded word offset and read its payload.
+    /// </summary>
     public TritNumber Read(ExpandedVmHandle handle, int offset)
     {
         var value = memory.Read(handles.Resolve(handle, offset));
         SnapshotWork?.Read(offset);
         return value;
     }
+    /// <summary>
+    /// Attempt a bounded protected write and report whether resident storage could be
+    /// obtained.
+    /// </summary>
     public bool TryWrite(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         int address = handles.Resolve(handle, offset);
@@ -84,12 +111,19 @@ public sealed partial class ExpandedVmHeap
         return true;
     }
 
+    /// <summary>
+    /// Write a checked protected word and fail if the underlying memory cannot supply
+    /// storage.
+    /// </summary>
     public void Write(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         if (!TryWrite(handle, offset, value))
             throw new InvalidOperationException("Physical frame pool exhausted.");
     }
 
+    /// <summary>
+    /// Decode a packed reference and look up the matching live generation and extent size.
+    /// </summary>
     internal bool TryGetLiveHandle(TritNumber packed, out ExpandedVmHandle handle, out int words)
     {
         handle = default;
@@ -101,6 +135,9 @@ public sealed partial class ExpandedVmHeap
         return sizes.TryGetValue(handle, out words);
     }
 
+    /// <summary>
+    /// Attempt to resolve and release an eligible packed raw heap reference.
+    /// </summary>
     internal bool TryRelease(TritNumber packed)
     {
         if (!TryGetLiveHandle(packed, out var handle, out _) || IsManagedObject(handle)) return false;
@@ -108,6 +145,10 @@ public sealed partial class ExpandedVmHeap
         return true;
     }
 
+    /// <summary>
+    /// Release a live raw heap extent, rejecting managed objects that require typed ownership
+    /// release.
+    /// </summary>
     public void Release(ExpandedVmHandle handle)
     {
         if (IsManagedObject(handle))
@@ -115,6 +156,9 @@ public sealed partial class ExpandedVmHeap
         ReleaseExtent(handle);
     }
 
+    /// <summary>
+    /// Reclaim an extent and remove its associated handle and kind metadata.
+    /// </summary>
     private void ReleaseExtent(ExpandedVmHandle handle)
     {
         DetachRange(handles.Resolve(handle, 0), sizes[handle]);
@@ -128,10 +172,19 @@ public sealed partial class ExpandedVmHeap
             metrics.ManagedStringArrayParentReleases++;
     }
 
+    /// <summary>
+    /// Identify trusted managed string extents.
+    /// </summary>
     internal bool IsManagedString(ExpandedVmHandle handle) => managedStrings?.Contains(handle) == true;
+    /// <summary>
+    /// Identify protected managed objects that cannot be treated as raw heap storage.
+    /// </summary>
     internal bool IsManagedObject(ExpandedVmHandle handle) => IsManagedString(handle) || IsManagedStringArray(handle) ||
         arrayIdentities?.Contains(handle) == true || identityStorage?.ContainsKey(handle) == true;
 
+    /// <summary>
+    /// Drop per-page extent ownership and unmap pages that have no remaining owner.
+    /// </summary>
     private void DetachRange(int start, int words)
     {
         int end = start + words;
@@ -219,6 +272,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Preflight and stage array relocation with sparse payload copying and frame-budget
+    /// checks.
+    /// </summary>
     private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool adaptive = false,
         int headerWords = ArrayHeaderWords, bool appendRequiresFrame = true)
     {
@@ -263,6 +320,10 @@ public sealed partial class ExpandedVmHeap
         return true;
     }
 
+    /// <summary>
+    /// Enumerate the metadata and nonzero payload writes needed to stage an array's
+    /// relocation.
+    /// </summary>
     private IEnumerable<(int Address, TritNumber Value)> ArrayWrites(
         ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing, bool adaptive, int headerWords)
     {

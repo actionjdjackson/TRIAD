@@ -2,6 +2,9 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Handles reference-counted lifetime and explicit copying of protected strings.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // HREF validates operation, live identity, trusted kind and the
@@ -53,6 +56,10 @@ public sealed partial class ExpandedVmHeap
             : StringReference(reference, operation);
     }
 
+    /// <summary>
+    /// Validate the source and allocate a distinct managed string with the same encoded
+    /// contents.
+    /// </summary>
     internal TernaryVmTrap? CopyManagedString(TritNumber source, out TritNumber reference)
     {
         reference = Zero;

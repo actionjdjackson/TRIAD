@@ -28,10 +28,23 @@ internal sealed class ExpandedVmAdaptiveMetrics
     public int PeakBeforeDetachFrames { get; private set; }
     public int PeakAfterAppendFrames { get; private set; }
 
+    /// <summary>
+    /// Record the highest number of logical payload words staged by an adaptive relocation.
+    /// </summary>
     internal void ObserveStaging(int words) => PeakStagingWords = Math.Max(PeakStagingWords, words);
+    /// <summary>
+    /// Record the peak frame occupancy before detaching a source extent.
+    /// </summary>
     internal void ObserveBeforeDetach(int frames) => PeakBeforeDetachFrames = Math.Max(PeakBeforeDetachFrames, frames);
+    /// <summary>
+    /// Record the peak frame occupancy after appending the incoming element.
+    /// </summary>
     internal void ObserveAfterAppend(int frames) => PeakAfterAppendFrames = Math.Max(PeakAfterAppendFrames, frames);
 
+    /// <summary>
+    /// Charge relocated live elements and record the selected initial or encoded 3x, 2x or
+    /// 1.5x growth factor.
+    /// </summary>
     internal void Selected(int factor, int length)
     {
         LiveElementsRelocated += length;

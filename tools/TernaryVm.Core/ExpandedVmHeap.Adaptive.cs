@@ -3,6 +3,10 @@ using Triad.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements adaptive relocation for legacy raw arrays and gathers optional growth
+/// diagnostics.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     internal ExpandedVmAdaptiveMetrics? AdaptiveMetrics { get; set; }
@@ -59,6 +63,10 @@ public sealed partial class ExpandedVmHeap
         return trap;
     }
 
+    /// <summary>
+    /// Validate the raw array's shape and element encoding, then append with frame preflight
+    /// and adaptive growth if needed.
+    /// </summary>
     private TernaryVmTrap? PushAdaptiveCore(ExpandedVmHandle handle, long value, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
@@ -123,9 +131,17 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Enumerate the architecture's ordered candidate capacities and associated growth-factor
+    /// identifiers.
+    /// </summary>
     internal static IEnumerable<(int Capacity, int Factor)> AdaptiveCandidates(int capacity) =>
         Triad.Architecture.AdaptiveArrayGrowth.Candidates(capacity);
 
+    /// <summary>
+    /// Try each candidate relocation transaction until logical space and resident-frame
+    /// limits permit an append.
+    /// </summary>
     private bool TryGrowForAppend(ExpandedVmHandle handle, int source, int capacity,
         int headerWords = ArrayHeaderWords, bool appendRequiresFrame = true)
     {

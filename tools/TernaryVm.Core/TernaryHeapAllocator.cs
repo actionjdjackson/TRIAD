@@ -5,7 +5,15 @@ public enum HeapBlockState { Free = -1, Managed = 0, Pinned = 1 }
 
 /// <summary>Allocation identity includes a generation so reused addresses cannot revive stale handles.</summary>
 public readonly record struct HeapHandle(int Address, long Generation);
+/// <summary>
+/// Describes one extent in a detached heap partition, including its state, reference count
+/// and generation.
+/// </summary>
 public readonly record struct HeapBlockSnapshot(int Address, int Words, HeapBlockState State, int References, long Generation);
+/// <summary>
+/// Summarizes heap capacity, usage, fragmentation, high-water marks and
+/// allocation/reclamation counters.
+/// </summary>
 public readonly record struct HeapDiagnostics(int CapacityWords, int LiveWords, int PinnedWords,
     int FreeWords, int LargestFreeBlock, int LiveBlocks, int FreeBlocks, int PeakLiveWords,
     long Allocations, long Reclamations, long ReclaimedWords, long FailedAllocations);
@@ -13,12 +21,18 @@ public readonly record struct HeapDiagnostics(int CapacityWords, int LiveWords, 
 /// <summary>Standalone single-threaded, non-moving first-fit allocator. Does not own payload RAM.</summary>
 public sealed class TernaryHeapAllocator : ITernaryHeapAllocator
 {
+    /// <summary>
+    /// Represents one ordered host-backed extent and its lifetime metadata.
+    /// </summary>
     private sealed record Block(int Address, int Words, HeapBlockState State, int References, long Generation);
     private readonly List<Block> blocks = [];
     private readonly int start, end;
     private long generation, allocations, reclamations, reclaimedWords, failedAllocations;
     private int liveWords, peakLiveWords;
 
+    /// <summary>
+    /// Initialize a first-fit heap partition spanning the supplied legacy RAM range.
+    /// </summary>
     public TernaryHeapAllocator(int start, int endExclusive)
     {
         if (start < 0 || endExclusive < start || endExclusive > TernaryVmMachine.RamWordCount)
@@ -27,6 +41,10 @@ public sealed class TernaryHeapAllocator : ITernaryHeapAllocator
         if (end > start) blocks.Add(new(start, end - start, HeapBlockState.Free, 0, 0));
     }
 
+    /// <summary>
+    /// Find a fitting free extent, split it as needed and return a new generation-bearing
+    /// handle.
+    /// </summary>
     public bool TryAllocate(int words, out HeapHandle handle, bool pinned = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
@@ -45,6 +63,9 @@ public sealed class TernaryHeapAllocator : ITernaryHeapAllocator
         return true;
     }
 
+    /// <summary>
+    /// Find a live extent matching both the handle's address and generation.
+    /// </summary>
     private int FindLive(HeapHandle handle)
     {
         int index = blocks.FindIndex(b => b.Address == handle.Address && b.State != HeapBlockState.Free && b.Generation == handle.Generation);
@@ -52,17 +73,35 @@ public sealed class TernaryHeapAllocator : ITernaryHeapAllocator
         return index;
     }
 
+    /// <summary>
+    /// Implement the interface's live single-word address query.
+    /// </summary>
     bool ITernaryHeapAllocator.ContainsLiveWord(long address) => ContainsLiveWord(address);
+    /// <summary>
+    /// Implement the interface's live contiguous-span query.
+    /// </summary>
     bool ITernaryHeapAllocator.ContainsLiveSpan(long address, long words) => ContainsLiveSpan(address, words);
 
+    /// <summary>
+    /// Check whether the numeric address lies within a managed or pinned extent.
+    /// </summary>
     internal bool ContainsLiveWord(long address) => blocks.Any(b =>
         b.State != HeapBlockState.Free && address >= b.Address && address < b.Address + b.Words);
 
+    /// <summary>
+    /// Check whether a complete span belongs to one live extent.
+    /// </summary>
     internal bool ContainsLiveSpan(long address, long words) => blocks.Any(b =>
         b.State != HeapBlockState.Free && b.Address == address && words >= 0 && words <= b.Words);
 
+    /// <summary>
+    /// Return the size of a validated live extent.
+    /// </summary>
     public int GetSize(HeapHandle handle) => blocks[FindLive(handle)].Words;
 
+    /// <summary>
+    /// Retain a managed reference under the allocator's ownership rules.
+    /// </summary>
     public void Retain(HeapHandle handle)
     {
         int index = FindLive(handle); var block = blocks[index];
@@ -98,9 +137,15 @@ public sealed class TernaryHeapAllocator : ITernaryHeapAllocator
         return true;
     }
 
+    /// <summary>
+    /// Return a detached snapshot of the ordered heap metadata.
+    /// </summary>
     public IReadOnlyList<HeapBlockSnapshot> Snapshot() => Array.AsReadOnly(blocks.Select(b =>
         new HeapBlockSnapshot(b.Address, b.Words, b.State, b.References, b.Generation)).ToArray());
 
+    /// <summary>
+    /// Calculate free and live space, largest free block and lifetime statistics.
+    /// </summary>
     public HeapDiagnostics Diagnostics()
     {
         int freeBlocks = 0, largest = 0, pinnedWords = 0;

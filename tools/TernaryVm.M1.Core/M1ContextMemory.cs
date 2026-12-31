@@ -2,6 +2,10 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Memory-kernel outcomes distinguish bounds, authority, live-object, image and resource
+/// failures before guest trap translation.
+/// </summary>
 internal enum M1MemoryStatus
 {
     Success, InvalidHandle, InvalidSystemCall, MemoryBounds, UnmappedAddress,
@@ -9,7 +13,15 @@ internal enum M1MemoryStatus
     StackBounds, OwnershipViolation, InvalidImage, HandleLimitExceeded
 }
 
+/// <summary>
+/// Data access permissions encoded as balanced trits; execute authority is separate and
+/// derives from code mappings.
+/// </summary>
 internal enum M1DataRights { None = -1, ReadOnly = 0, ReadWrite = 1 }
+/// <summary>
+/// Protected mapping categories distinguish raw data, objects, code, stack and dedicated
+/// shared pages.
+/// </summary>
 internal enum M1PageKind { Raw, Managed, Code, Stack, Shared }
 
 // Private trusted receipt. Membership, not its numeric fields, conveys authority.
@@ -23,6 +35,10 @@ internal sealed class M1PageExtent(int startPage, int pages, M1DataRights rights
     internal M1PageKind Kind { get; } = kind;
 }
 
+/// <summary>
+/// Read-only diagnostic snapshot of one mapping's category, rights, execute permission and
+/// frame residency.
+/// </summary>
 internal readonly record struct M1PageObservation(M1PageKind Kind, M1DataRights Rights, bool Executable, bool Resident);
 
 /// <summary>Bounded fallible host backing provider, not physical latency or area model.</summary>
@@ -39,6 +55,10 @@ internal sealed class M1ReferenceFrames(int capacity)
         failAfter = successes;
     }
 
+    /// <summary>
+    /// Rent a zeroed page frame from the bounded pool or allocate one; return false on
+    /// injected or host allocation failure.
+    /// </summary>
     internal bool TryRent(out long[] frame)
     {
         frame = null!;
@@ -58,6 +78,9 @@ internal sealed class M1ReferenceFrames(int capacity)
         return true;
     }
 
+    /// <summary>
+    /// Scrub a released frame and return it to the reusable host pool.
+    /// </summary>
     internal void Return(long[] frame)
     {
         Array.Clear(frame); // scrub before reuse
@@ -80,6 +103,10 @@ internal sealed partial class M1MemoryKernel
     internal M1BackingMap? Backings { get; }
     internal M1Sequences? Sequences { get; }
     internal bool Profile { get; }
+    /// <summary>
+    /// Set the installed-page commitment capacity and frame provider; modeled mode adds
+    /// protected backing and sequence stores.
+    /// </summary>
     internal M1MemoryKernel(long installedWords = ExpandedMemoryGeometry.InstalledWords,
         M1PageMode mode = M1PageMode.Host, bool profile = false)
     {
@@ -97,6 +124,10 @@ internal sealed partial class M1MemoryKernel
         }
     }
 
+    /// <summary>
+    /// Create a fresh context incarnation for an unused positive PID and publish it in the
+    /// kernel directory.
+    /// </summary>
     internal M1ContextMemory Create(int pid)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pid);
@@ -106,6 +137,10 @@ internal sealed partial class M1MemoryKernel
         return context;
     }
 
+    /// <summary>
+    /// Verify the context incarnation, withdraw delegation authority, stop processor state
+    /// and tear down the private root.
+    /// </summary>
     internal void Exit(int pid, M1ContextMemory context)
     {
         if (!contexts.TryGetValue(pid, out var current) || !ReferenceEquals(current, context))
@@ -116,10 +151,24 @@ internal sealed partial class M1MemoryKernel
         contexts.Remove(pid);
     }
 
+    /// <summary>
+    /// Test whether the global uncommitted payload-page budget covers the requested
+    /// additional commitments.
+    /// </summary>
     internal bool CanCommit(int pages) => pages <= CapacityPages - CommittedPages;
+    /// <summary>
+    /// Charge preflighted new backing commitments, independently of frame residency.
+    /// </summary>
     internal void Commit(int pages) => CommittedPages += pages;
+    /// <summary>
+    /// Return global page commitments once their final mapping or holder is gone.
+    /// </summary>
     internal void Decommit(int pages) => CommittedPages -= pages;
 
+    /// <summary>
+    /// Reconcile context maps with global backing counts, processor state, quotas and shared
+    /// lifetimes.
+    /// </summary>
     internal void ValidateInvariants()
     {
         Dictionary<int,long>? counts = Backings is null ? null : new();
@@ -136,6 +185,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
 {
     private const int Width = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
+    /// <summary>
+    /// Internal page view linking an extent receipt to private or shared backing; modeled
+    /// mode reconstructs it from the encoded map entry.
+    /// </summary>
     private sealed class Page(M1PageExtent extent, SharedCell? cell,
         M1PageMap? map = null, M1BackingMap? backing = null, int index = 0, M1PageEntry entry = default)
     {
@@ -144,6 +197,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         internal SharedCell? Cell { get; } = cell;
         internal int Id => (int)entry.BackingId;
         internal long[]? Frame => backing is not null ? backing.Frame(Id) : Cell is null ? local : Cell.Frame;
+        /// <summary>
+        /// Publish an already staged frame into the appropriate modeled backing, host private
+        /// page or shared cell.
+        /// </summary>
         internal void Materialize(long[] frame)
         {
             if (backing is not null) backing.Publish(Id,frame);
@@ -162,6 +219,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
             }
         }
     }
+    /// <summary>
+    /// Host-reference second-level page table with occupancy count for dropping an empty
+    /// region.
+    /// </summary>
     private sealed class Region
     {
         internal Page?[] Pages { get; } = new Page?[Width];
@@ -183,6 +244,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         private set { if (Control is null) hostMapped = value; else Control.Mapped = value; }
     }
     internal int QuotaPages => kernel.QuotaFor(this);
+    /// <summary>
+    /// Check both the local mapping quota and the global backing commitment limit before
+    /// reserving private pages.
+    /// </summary>
     private bool CanMap(int pages) =>
         pages >= 0 && pages <= QuotaPages - MappedPages && kernel.CanCommit(pages);
     private int privateResidents;
@@ -190,6 +255,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
     internal int RegionCount { get; private set; }
     internal int ExtentCount => extents.Count;
 
+    /// <summary>
+    /// Add a signed displacement to a word address with checked wider arithmetic and reject
+    /// out-of-range results.
+    /// </summary>
     internal static bool TryAddress(long @base, long displacement, out int address)
     {
         address = 0;
@@ -201,6 +270,9 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return true;
     }
 
+    /// <summary>
+    /// Split a nonnegative logical word address into 729-way region, page and offset indices.
+    /// </summary>
     internal static bool TryFields(long address, out int region, out int page, out int offset)
     {
         region = page = offset = 0;
@@ -212,11 +284,23 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return true;
     }
 
+    /// <summary>
+    /// Validate a half-open logical word span, allowing the exclusive top only for an empty
+    /// span.
+    /// </summary>
     private static bool SpanValid(long start, long count) =>
         start >= 0 && start <= Top && count >= 0 && count <= Top - start;
 
+    /// <summary>
+    /// Read a region's active page-entry count from the selected host or modeled
+    /// representation.
+    /// </summary>
     private int Entries(int region) => Map is null ? root[region]?.Count ?? 0 : Map.Region(region);
 
+    /// <summary>
+    /// Resolve a logical page, reconstructing and validating modeled entries against trusted
+    /// extent and shared backing witnesses.
+    /// </summary>
     private Page? AtPage(int page)
     {
         if (Map is null) return root[page / Width]?.Pages[page % Width];
@@ -233,6 +317,9 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return new Page(extent,cell,Map,kernel.Backings,page,entry);
     }
 
+    /// <summary>
+    /// Inspect a mapping without materializing it or conferring access rights.
+    /// </summary>
     internal M1MemoryStatus TryObserve(long address, out M1PageObservation observation)
     {
         observation = default;
@@ -243,6 +330,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Validate alignment, page count, rights and bounds before reserving a raw or manually
+    /// managed extent.
+    /// </summary>
     internal M1MemoryStatus TryReserve(long start, long pages, M1DataRights rights, bool managed,
         out M1PageExtent? extent)
     {
@@ -275,6 +366,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.MemoryLimitExceeded;
     }
 
+    /// <summary>
+    /// Publish a preflighted contiguous mapping, acquiring new backing commitments or
+    /// aliasing existing shared pages under the local quota.
+    /// </summary>
     private M1MemoryStatus Reserve(int start, int pages, M1DataRights rights, M1PageKind kind,
         out M1PageExtent? result, SharedBuffer? alias = null)
     {
@@ -323,6 +418,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Release a live raw extent receipt, denying code, managed mappings and pending
+    /// subordinate placements.
+    /// </summary>
     internal M1MemoryStatus TryRelease(M1PageExtent? extent)
     {
         if (Closed || extent is null || !extents.Contains(extent)) return M1MemoryStatus.InvalidHandle;
@@ -333,6 +432,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Remove an extent's mappings and empty regions; return frames and commitments only when
+    /// their backing has no surviving alias.
+    /// </summary>
     private void Remove(M1PageExtent extent)
     {
         bool last = true;
@@ -405,13 +508,23 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Check whether a scalar fits the signed 27-trit word domain.
+    /// </summary>
     private static bool ValidWord(long word) =>
         word >= -M1LocalHandle.MaximumWord && word <= M1LocalHandle.MaximumWord;
 
+    /// <summary>
+    /// Determine numeric data access from extent rights while excluding managed-object pages.
+    /// </summary>
     private static bool Allowed(M1PageExtent extent, bool write) =>
         extent.Kind != M1PageKind.Managed &&
         (write ? extent.Rights == M1DataRights.ReadWrite : extent.Rights != M1DataRights.None);
 
+    /// <summary>
+    /// Validate context, address, guard/slack, mapping rights and protected stack ownership
+    /// before numeric data access.
+    /// </summary>
     private M1MemoryStatus Lookup(long address, bool write, out Page? page)
     {
         page = null;
@@ -425,6 +538,9 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Read a checked guest data word, returning zero for an unmaterialized authorized page.
+    /// </summary>
     internal M1MemoryStatus TryRead(long address, out long word)
     {
         word = 0;
@@ -433,6 +549,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return status;
     }
 
+    /// <summary>
+    /// Write a checked guest data word after staging residency; discard any transient
+    /// borrowed stack tag.
+    /// </summary>
     internal M1MemoryStatus TryWrite(long address, long word)
     {
         var status = Lookup(address,true,out var page);
@@ -444,6 +564,9 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Fetch a word only within the activated code extent; page padding is not executable.
+    /// </summary>
     internal M1MemoryStatus TryFetch(long pc, out long word)
     {
         word = 0;
@@ -455,6 +578,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Preflight every covered page of a numeric range in ascending order, including explicit
+    /// authority for empty spans and owning-stack protection.
+    /// </summary>
     private M1MemoryStatus Preflight(long start, long count, bool write, M1PageExtent? emptyAuthority,
         out List<Page> pages)
     {
@@ -524,6 +651,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Stage all missing payload frames before publishing residency, deduplicating shared
+    /// cells and returning staged frames on denial.
+    /// </summary>
     private bool TryMaterialize(IEnumerable<Page> pages)
     {
         var staged = new List<(Page Page,long[] Frame)>();
@@ -547,6 +678,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         return true;
     }
 
+    /// <summary>
+    /// Close a context idempotently, releasing links, owners, pins, stack tags, page mappings
+    /// and control state.
+    /// </summary>
     internal void Close()
     {
         if (Closed) return;
@@ -565,6 +700,10 @@ internal sealed partial class M1ContextMemory(M1MemoryKernel kernel, M1Incarnati
         Closed = true;
     }
 
+    /// <summary>
+    /// Walk the root to reconcile mappings, extent receipts, frames, region counts, typed
+    /// handles and stack invariants.
+    /// </summary>
     internal void ValidateInvariants(Dictionary<int,long>? backingCounts = null)
     {
         PendingPlacement();

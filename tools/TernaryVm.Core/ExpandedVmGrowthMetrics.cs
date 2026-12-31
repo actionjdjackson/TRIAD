@@ -3,6 +3,10 @@ namespace Triad.TernaryVm;
 /// <summary>Optional host-side counters; not guest memory or modeled hardware cycles.</summary>
 public sealed class ExpandedVmGrowthMetrics
 {
+    /// <summary>
+    /// Terminal growth-failure diagnostic separating request size, logical extent
+    /// fragmentation, ID availability and frame pressure.
+    /// </summary>
     internal sealed record ArrayFailure(string Phase, string Cause, int RequestedWords,
         int FreeWords, int LargestExtent, int AvailableIdentifiers, int FreeFrames,
         int? ColdFrames, int ReclaimedFrames);
@@ -33,6 +37,9 @@ public sealed class ExpandedVmGrowthMetrics
     public int PeakLogicalHeapWords { get; private set; }
     public int PeakAllocatedFrames { get; private set; }
 
+    /// <summary>
+    /// Observe peak logical heap words and allocated physical payload frames independently.
+    /// </summary>
     internal void Observe(int logicalWords, int frames)
     {
         PeakLogicalHeapWords = Math.Max(PeakLogicalHeapWords, logicalWords);

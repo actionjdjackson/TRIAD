@@ -2,6 +2,9 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements bulk string-array operations and their child-reference ownership transactions.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // Temporary multiplicity-table diagnostic, independent of the scalar
@@ -60,6 +63,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Apply preflighted retain counts for each distinct child, including repeated
+    /// references.
+    /// </summary>
     private void RetainBulkEdges(Dictionary<ExpandedVmHandle, int> multiplicities)
     {
         foreach (var (child, count) in multiplicities)
@@ -87,6 +94,10 @@ public sealed partial class ExpandedVmHeap
         return cold;
     }
 
+    /// <summary>
+    /// Prepare a string-array relocation and report cold-page requirements, reclaimed frames
+    /// and failure phase.
+    /// </summary>
     private bool PrepareBulkGrowth(ExpandedVmHandleAllocator.GrowthPlan plan,
         StringArrayDescriptor destination, StringArrayCopySpan incoming,
         out int cold, out int reclaimed, out string framePhase)
@@ -156,6 +167,10 @@ public sealed partial class ExpandedVmHeap
         return PushManyManagedStrings(destination, incoming, policy);
     }
 
+    /// <summary>
+    /// Validate and append all incoming string slots, retaining child edges before publishing
+    /// the expanded length.
+    /// </summary>
     private TernaryVmTrap? PushManyManagedStrings(StringArrayDescriptor destination,
         StringArrayDescriptor incoming, long policy)
     {

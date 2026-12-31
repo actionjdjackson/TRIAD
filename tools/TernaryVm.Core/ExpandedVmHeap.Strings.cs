@@ -3,6 +3,9 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements protected UTF-9T string creation, validation and scalar-indexed access.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     private const int StringHeader = ExpandedVmMemoryProfile.StringHeaderWords;
@@ -10,6 +13,10 @@ public sealed partial class ExpandedVmHeap
 
     private int StringPrefixWords => managedStrings is null ? 0 : 1;
     private int StringPhysicalHeader => StringHeader + StringPrefixWords;
+    /// <summary>
+    /// Describes a resolved string's scalar count, code-unit count, packed payload size and
+    /// header geometry.
+    /// </summary>
     private readonly record struct StringDescriptor(ExpandedVmHandle Handle, int Scalars, int Units, int Words, int HeaderWords);
 
     // The validated source descriptor is immutable; the modeled payload is the
@@ -37,6 +44,10 @@ public sealed partial class ExpandedVmHeap
         return CreateValidatedString(scalars, units, payloadWords, readWord, out reference);
     }
 
+    /// <summary>
+    /// Allocate and initialize a string from a validated packed-word reader after checking
+    /// the required storage.
+    /// </summary>
     private TernaryVmTrap? CreateValidatedString(int scalars, int units, int payloadWords,
         Func<int, long> readWord, out TritNumber reference)
     {
@@ -95,6 +106,10 @@ public sealed partial class ExpandedVmHeap
         return handle;
     }
 
+    /// <summary>
+    /// Resolve and validate a string reference and its descriptor against the protected
+    /// extent.
+    /// </summary>
     private TernaryVmTrap? DescribeString(TritNumber reference, out StringDescriptor descriptor)
     {
         descriptor = default;
@@ -127,6 +142,10 @@ public sealed partial class ExpandedVmHeap
         ScanString(descriptor.Scalars, descriptor.Units, descriptor.Words,
             w => ToInt64(Read(descriptor.Handle, descriptor.HeaderWords + w)), desired, out scalar);
 
+    /// <summary>
+    /// Validate packed UTF-9T structure and counts while optionally locating a requested
+    /// Unicode scalar.
+    /// </summary>
     private static TernaryVmTrap? ScanString(int scalars, int units, int words,
         Func<int, long> readWord, long desired, out int scalar)
     {
@@ -173,12 +192,18 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Check that a reference identifies a valid protected string object.
+    /// </summary>
     internal TernaryVmTrap? ValidateStringReference(TritNumber reference)
     {
         if (DescribeString(reference, out var descriptor) is { } error) return error;
         return ScanString(descriptor, -1, out _);
     }
 
+    /// <summary>
+    /// Return the number of Unicode scalars in a validated string.
+    /// </summary>
     internal TernaryVmTrap? StringCount(TritNumber reference, out int count)
     {
         count = 0;
@@ -188,6 +213,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Read the Unicode scalar at a checked logical character index.
+    /// </summary>
     internal TernaryVmTrap? StringAt(TritNumber reference, long index, out int scalar)
     {
         scalar = 0;

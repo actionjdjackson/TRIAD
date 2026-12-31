@@ -7,6 +7,9 @@ namespace Triad.TernaryVm;
 /// counters and scalar reconstruction remain; this is not hardware timing.</summary>
 public static class Utf9TTritTraversal
 {
+    /// <summary>
+    /// Identify the UTF-9T code-unit lanes that begin a scalar within a packed word.
+    /// </summary>
     public static int ScalarStartMask(TritNumber word, int occupied = 3)
     {
         ArgumentNullException.ThrowIfNull(word);
@@ -17,6 +20,9 @@ public static class Utf9TTritTraversal
         return mask;
     }
 
+    /// <summary>
+    /// Read a packed word and notify the optional work counter.
+    /// </summary>
     private static TritNumber ReadWord(ReadOnlySpan<TritNumber> words, int index, Action? onRead)
     {
         var word = words[index];
@@ -24,6 +30,9 @@ public static class Utf9TTritTraversal
         return word;
     }
 
+    /// <summary>
+    /// Extract the payload field for the specified UTF-9T lane.
+    /// </summary>
     private static int Payload(TritNumber word, int lane)
     {
         int result = 0;
@@ -36,6 +45,10 @@ public static class Utf9TTritTraversal
     public static int ValidateAndCount(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount)
         => ValidateAndCount(words, scalarCount, unitCount, null);
 
+    /// <summary>
+    /// Validate the packed representation and declared counts and return the scalar count,
+    /// charging optional word reads.
+    /// </summary>
     internal static int ValidateAndCount(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, Action? onRead)
     {
         if (scalarCount < 0 || unitCount < 0 || scalarCount > unitCount || (long)unitCount > 2L * scalarCount ||
@@ -85,6 +98,10 @@ public static class Utf9TTritTraversal
         ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits)
         => Compare(left, leftScalars, leftUnits, right, rightScalars, rightUnits, null);
 
+    /// <summary>
+    /// Compare two validated packed strings in Unicode scalar order and count reads when
+    /// requested.
+    /// </summary>
     internal static int Compare(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
         ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits, Action? onRead)
     {
@@ -104,6 +121,9 @@ public static class Utf9TTritTraversal
         ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits)
         => Concat(left, leftScalars, leftUnits, right, rightScalars, rightUnits, null);
 
+    /// <summary>
+    /// Validate and concatenate both packed strings into a newly packed word sequence.
+    /// </summary>
     internal static TritNumber[] Concat(ReadOnlySpan<TritNumber> left, int leftScalars, int leftUnits,
         ReadOnlySpan<TritNumber> right, int rightScalars, int rightUnits, Action? onRead)
     {
@@ -136,6 +156,10 @@ public static class Utf9TTritTraversal
     public static TritNumber[] Slice(ReadOnlySpan<TritNumber> words,int scalars,int units,long start,long count,out int resultUnits)
         => Slice(words, scalars, units, start, count, out resultUnits, null);
 
+    /// <summary>
+    /// Validate the requested scalar range, copy its encoded code units and return the new
+    /// unit count.
+    /// </summary>
     internal static TritNumber[] Slice(ReadOnlySpan<TritNumber> words,int scalars,int units,long start,long count,out int resultUnits, Action? onRead)
     {
         ValidateAndCount(words,scalars,units,onRead);
@@ -164,9 +188,15 @@ public static class Utf9TTritTraversal
         return result;
     }
 
+    /// <summary>
+    /// Read one Unicode scalar at a checked index without an instrumentation callback.
+    /// </summary>
     public static int GetScalar(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, int index)
         => GetScalar(words, scalarCount, unitCount, index, null);
 
+    /// <summary>
+    /// Validate the packed string and return the requested scalar while reporting word reads.
+    /// </summary>
     internal static int GetScalar(ReadOnlySpan<TritNumber> words, int scalarCount, int unitCount, int index, Action? onRead)
     {
         ValidateAndCount(words, scalarCount, unitCount, onRead);

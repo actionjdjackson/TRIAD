@@ -22,12 +22,18 @@ public static class TernaryVmTypedEntry
     public const int WriteRangeSelector = ReadSelector + 1;
     private const int FloatTag = TernaryVmFloatCodec.PrecisionTag;
     private const int RangeTag = TernaryVmFloatCodec.RangeTag;
+    /// <summary>
+    /// Recognize type tags supported by the typed-input monitor service.
+    /// </summary>
     internal static bool IsSupportedTag(long tag) => tag is 1 or 2 or CharTag or StringTag or FloatTag or RangeTag or >= 101 and <= 127;
 
     // Array request tags are separate from the stored element tags. Existing
     // scalar/text request values and buffer descriptors are unchanged.
     public const int ArrayTagBase = 20000;
     public const int MaxArrayTokenChars = 32_768;
+    /// <summary>
+    /// Identify tags representing supported input arrays.
+    /// </summary>
     internal static bool IsArrayTag(long tag) => tag - ArrayTagBase is 1 or 2 or CharTag or StringTag or FloatTag or RangeTag or >= 101 and <= 127;
 
     // JsonDocument parses UTF-8 internally; reject malformed raw UTF-16 before
@@ -44,6 +50,10 @@ public static class TernaryVmTypedEntry
         return true;
     }
 
+    /// <summary>
+    /// Parse a string-array input token into individually encoded UTF-9T values or return a
+    /// status.
+    /// </summary>
     internal static int ParseStringArray(string? token, out PackedTernaryText[]? strings)
     {
         strings = null;
@@ -77,6 +87,9 @@ public static class TernaryVmTypedEntry
         catch (ArgumentException) { return 1; }
     }
 
+    /// <summary>
+    /// Parse a typed array token and validate each element before exposing encoded words.
+    /// </summary>
     internal static int ParseArray(long elementTag, string? token, out TritNumber[]? words)
     {
         words = null;
@@ -126,6 +139,10 @@ public static class TernaryVmTypedEntry
         catch (ArgumentException) { return 1; }
     }
 
+    /// <summary>
+    /// Parse a scalar input token according to its type tag, returning the service's status
+    /// code.
+    /// </summary>
     internal static int Parse(long tag, string? token, out TritNumber? word)
     {
         word = null;
@@ -230,6 +247,9 @@ public static class TernaryVmTypedEntry
         catch (FormatException) { return 1; }
     }
 
+    /// <summary>
+    /// Check the strict numeric token syntax, permitting a decimal point only when requested.
+    /// </summary>
     private static bool IsNumber(string raw, bool allowPoint)
     {
         int start = raw[0] is '+' or '-' ? 1 : 0;

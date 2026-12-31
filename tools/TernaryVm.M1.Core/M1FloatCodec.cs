@@ -10,6 +10,9 @@ internal static class M1FloatCodec
     private static readonly FloatFormat Precision = new(21, 6);
     private static readonly FloatFormat Range = new(18, 9);
 
+    /// <summary>
+    /// Select the approved 21/6 precision or 18/9 range F27 format by instruction format ID.
+    /// </summary>
     internal static FloatFormat Format(int id) => id switch
     {
         0 => Precision,
@@ -17,6 +20,10 @@ internal static class M1FloatCodec
         _ => throw new ArgumentOutOfRangeException(nameof(id))
     };
 
+    /// <summary>
+    /// Split a signed word into centered significand and exponent; reject malformed finite
+    /// encodings and unrecognized special-value patterns.
+    /// </summary>
     internal static bool TryDecode(long word, int id, [NotNullWhen(true)] out TernaryFloat? value)
     {
         value = null;
@@ -41,6 +48,9 @@ internal static class M1FloatCodec
         return true;
     }
 
+    /// <summary>
+    /// Pack a supported float's exponent and significand into a single signed 27-trit word.
+    /// </summary>
     internal static long Encode(TernaryFloat value)
     {
         if (value.Format != Precision && value.Format != Range)

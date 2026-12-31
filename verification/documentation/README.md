@@ -1,4 +1,4 @@
-# TRIAD source documentation audit (DOC1)
+# TRIAD source documentation audits
 
 DOC1 is the first pass over first-party source comments. It covers the TRIAD
 frontend and the reference TIR representation, validation, execution and text
@@ -60,3 +60,42 @@ does not know whether a description is accurate. Token equality also does not
 promise identical file bytes, line numbers, debug information or comments in
 embedded/generated source. Regression execution and manual review complement
 the audit; no runtime performance or architecture changes are intended.
+
+## DOC2: virtual machines
+
+DOC2 covers the first-party C# sources in `tools/TernaryVm.Core`,
+`tools/TernaryVm.M1.Core`, `tools/TernaryVm` and `tools/TernaryVm.M1`.
+It is a comment-only source pass with an additional audit scope; it does not
+introduce opcodes, register assignments, layouts or system-call selectors.
+
+| Component | Reading map |
+| --- | --- |
+| Legacy VM | Start with `TernaryVmMachine`, `LegacyVmMemory`, `TernaryVmInstructionCodec`, and `TernaryVmAssembler`. The host-backed and packed allocator implementations expose the same allocator contract, but their metadata work models differ. |
+| Expanded VM | Start with `ExpandedVmMachine`, `ExpandedVmMemory`, `ExpandedVmPageTable` and `ExpandedVmHeap`. The heap partials separate raw allocations, protected strings, array identities, adaptive growth, copying and ownership transactions. |
+| M1 engine | Start with `M1Processor` and `M1ContextMemory`. Read local handles, reference words, backing records, quotas and shared links before the service partials. M1's host and modeled metadata paths have different implementation storage, not different guest semantics. |
+| Execution formats | The assembler, image and instruction codecs, protected element codecs and float/complex execution helpers describe the validated representations at the boundaries. |
+| CLI tools | `TernaryVm` assembles, compiles, runs and benchmarks legacy/expanded images; `TernaryVm.M1` independently runs M1 images. Neither entry point defines the architecture contract. |
+
+The governing documents are the [VM contract](../../docs/ternary-vm-contract.md)
+and [M1A contract](../../docs/ternary-vm-m1a/contract.md). In particular, a
+numeric handle encoding is not by itself proof of ownership, a snapshot has
+a separate identity from the source, and logical reservations need not imply
+resident physical storage. Refer to the contracts for version-specific rules.
+
+The scope `doc2.txt` lists 85 files, containing 194 explicit types and 941
+routines. 925 previously undocumented declarations now have adjacent comments.
+Top-level CLI entry points and the shared global import are explained separately.
+The target emitters in `tools/TernaryVm.Backend` and TIR target backend code,
+numeric and architectural libraries, tests and research tools remain outside
+DOC2 (they belong to subsequent passes). The same coverage exclusions and
+limitations as DOC1 apply.
+
+From a patched repository root, verify against a clean archive of the commit
+immediately preceding DOC2 (normally the DOC1 commit):
+
+```sh
+dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
+  verify /path/to/extracted/baseline "$PWD" \
+  verification/documentation/doc2.txt /path/to/doc2-report.json
+dotnet test TRIAD.slnx -c Release
+```

@@ -2,25 +2,44 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Maintains stable array identities that refer to typed, reference-counted backing extents.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // Shared identity infrastructure. Kind certification is separate from
     // the authoritative protected ownership words and backing link.
     private const int IdentityWords = 2;
     private HashSet<ExpandedVmHandle>? arrayIdentities;
+    /// <summary>
+    /// Certifies the backing's protected element representation independently of
+    /// guest-supplied tag words.
+    /// </summary>
     internal enum IdentityBackingKind { String, Primitive, Complex }
     private Dictionary<ExpandedVmHandle, IdentityBackingKind>? identityStorage;
 
+    /// <summary>
+    /// Check whether the live handle has the specified certified backing kind.
+    /// </summary>
     private bool IsIdentityBacking(ExpandedVmHandle handle, IdentityBackingKind kind) =>
         identityStorage is not null && identityStorage.TryGetValue(handle, out var actual) && actual == kind;
 
+    /// <summary>
+    /// Identify primitive and complex backings, which do not own child string handles.
+    /// </summary>
     private bool IsUnmanagedIdentityBacking(ExpandedVmHandle handle) =>
         IsIdentityBacking(handle, IdentityBackingKind.Primitive) ||
         IsIdentityBacking(handle, IdentityBackingKind.Complex);
 
+    /// <summary>
+    /// Record the trusted backing kind after allocation.
+    /// </summary>
     private void RegisterIdentityBacking(ExpandedVmHandle handle, IdentityBackingKind kind) =>
         (identityStorage ??= new()).Add(handle, kind);
 
+    /// <summary>
+    /// Validate an identity's extent and live ownership word and read its backing reference.
+    /// </summary>
     private TernaryVmTrap? DescribeIdentityLink(TritNumber reference, out ExpandedVmHandle handle,
         out TritNumber backing)
     {
@@ -33,6 +52,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Allocate and initialize a preflighted identity with one owner and the specified
+    /// backing link.
+    /// </summary>
     private TritNumber PublishIdentity(int start, ExpandedVmHandle storage)
     {
         if (!TryAllocate(IdentityWords, out var handle) || handles.Resolve(handle, 0) != start)
@@ -59,6 +82,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Test whether the backing has exactly one owning identity and can be mutated without
+    /// detaching a snapshot.
+    /// </summary>
     private bool IsExclusiveIdentityBacking(ExpandedVmHandle storage) =>
         Read(storage, 0).Equals(ExpandedVmOwnershipWord.Initial);
 

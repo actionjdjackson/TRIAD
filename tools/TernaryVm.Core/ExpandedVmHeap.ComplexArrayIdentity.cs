@@ -2,6 +2,10 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements identity-based arrays of complex values, whose real and imaginary components
+/// occupy paired words.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // CX6D enables these APIs only for the v6 identity-gated guest profile;
@@ -15,6 +19,10 @@ public sealed partial class ExpandedVmHeap
         return CreateUnmanagedArrayIdentity(length, capacity, tag, fixedCapacity, out result);
     }
 
+    /// <summary>
+    /// Resolve an identity and validate the requested complex element tag and backing
+    /// descriptor.
+    /// </summary>
     private TernaryVmTrap? DescribeComplexIdentity(TritNumber reference, long expectedTag,
         out ExpandedVmHandle identity, out PrimitiveBacking backing)
     {
@@ -24,6 +32,9 @@ public sealed partial class ExpandedVmHeap
         return DescribePrimitiveIdentity(reference, expectedTag, out identity, out backing, complex: true);
     }
 
+    /// <summary>
+    /// Return the logical element count and capacity of the validated complex array.
+    /// </summary>
     internal TernaryVmTrap? ComplexArrayIdentitySize(TritNumber reference, long expectedTag,
         out int length, out int capacity)
     {
@@ -34,6 +45,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Bounds-check an index and decode both protected components to scalar register values.
+    /// </summary>
     internal TernaryVmTrap? LoadComplexArrayIdentity(TritNumber reference, long index, long expectedTag,
         out TritNumber real, out TritNumber imaginary)
     {
@@ -52,6 +66,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Create a new identity sharing the validated complex backing until mutation requires
+    /// detachment.
+    /// </summary>
     internal TernaryVmTrap? SnapshotComplexArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result)
     {
         result = Zero;
@@ -59,6 +77,10 @@ public sealed partial class ExpandedVmHeap
         return SnapshotIdentityBacking(a.Handle, out result);
     }
 
+    /// <summary>
+    /// Encode both components, preflight the required storage and update the element without
+    /// modifying other snapshots.
+    /// </summary>
     internal TernaryVmTrap? StoreComplexArrayIdentity(TritNumber reference, long index, long expectedTag,
         TritNumber real, TritNumber imaginary)
     {
@@ -93,6 +115,8 @@ public sealed partial class ExpandedVmHeap
         // Same-value shared stores detach. Scan sparse word prefixes and
         // suffixes, skipping both old components of the edited element.
         int payloadStart = handles.Resolve(a.Handle, 0) + PrimitiveBackingHeaderWords;
+        // Project the sparse backing contents with the replacement pair substituted at the
+        // target element.
         IEnumerable<(int Index, TritNumber Value)> Edited()
         {
             foreach (var slot in PrimitiveNonzeroSpan(payloadStart, i, 0)) yield return slot;

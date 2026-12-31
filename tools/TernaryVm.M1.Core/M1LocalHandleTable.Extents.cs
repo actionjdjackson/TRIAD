@@ -1,5 +1,9 @@
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Local slot-table extension for linear raw and shared mapping receipts, distinct from
+/// managed object backings.
+/// </summary>
 internal sealed partial class M1LocalHandleTable
 {
     // Raw receipts and managed objects share the same local slot/generation
@@ -16,12 +20,20 @@ internal sealed partial class M1LocalHandleTable
         return PublishSlot(handle, new Slot(tag, default, token, null, extent) { Map = map }, token);
     }
 
+    /// <summary>
+    /// Resolve a live receipt to its protected extent; this inspection alone does not consume
+    /// the owner.
+    /// </summary>
     internal bool TryInspectExtent(M1ReferenceWord reference, out M1PageExtent? extent)
     {
         extent = Resolve(reference)?.Extent;
         return extent is not null;
     }
 
+    /// <summary>
+    /// Consume the sole owner of an already preflighted extent, invalidate its slot and clear
+    /// the caller's reference.
+    /// </summary>
     internal void ConsumeExtent(ref M1ReferenceWord reference)
     {
         if (Resolve(reference) is not { Extent: not null } slot || reference.Owner is not { } owner)
@@ -32,6 +44,10 @@ internal sealed partial class M1LocalHandleTable
         reference = default;
     }
 
+    /// <summary>
+    /// Remove a live slot while preserving its generation; recycle only IDs whose generation
+    /// has not reached the architectural maximum.
+    /// </summary>
     private void RetireSlot(Slot slot)
     {
         int id = slot.Tag.Handle.Slot;

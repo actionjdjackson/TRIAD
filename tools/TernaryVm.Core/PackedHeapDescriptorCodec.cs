@@ -15,6 +15,9 @@ public static class PackedHeapDescriptorCodec
     public const long GenerationRadix = 7625597484987L;
     private static readonly TritNumber Zero = TritNumber.FromLeastSignificantFirst(new sbyte[WordWidth]);
 
+    /// <summary>
+    /// Compute the radix of an unsigned field of the supplied trit width.
+    /// </summary>
     private static long Radix(int width)
     {
         long result = 1;
@@ -40,9 +43,16 @@ public static class PackedHeapDescriptorCodec
         return result;
     }
 
+    /// <summary>
+    /// Encode an unsigned limb and insert it into the designated field of a descriptor word.
+    /// </summary>
     private static TritNumber Put(TritNumber word, long value, int start, int width, PackedHeapAluCounters? c = null) =>
         Insert(word, Field(value, width, c), start, width, c);
 
+    /// <summary>
+    /// Insert an encoded field through the field ALU, accounting for trits and operations
+    /// when profiling.
+    /// </summary>
     private static TritNumber Insert(TritNumber word, TritNumber field, int start, int width, PackedHeapAluCounters? c)
     {
         var result = TritFieldAlu.Insert(word, field, start, width);
@@ -50,6 +60,9 @@ public static class PackedHeapDescriptorCodec
         return result;
     }
 
+    /// <summary>
+    /// Extract a field and interpret it as a signed balanced-ternary value.
+    /// </summary>
     private static long Signed(TritNumber word, int start, int width, PackedHeapAluCounters? c = null)
     {
         var field = TritFieldAlu.Extract(word, start, width);
@@ -57,6 +70,9 @@ public static class PackedHeapDescriptorCodec
         return TernaryVmInteger.ToInt64(field);
     }
 
+    /// <summary>
+    /// Decode a centered field to its unsigned residue, charging optional modeled ALU work.
+    /// </summary>
     private static long Read(TritNumber word, int start, int width, PackedHeapAluCounters? c = null)
     {
         long centered = Signed(word, start, width, c);
@@ -64,6 +80,10 @@ public static class PackedHeapDescriptorCodec
         return centered < 0 ? centered + Radix(width) : centered;
     }
 
+    /// <summary>
+    /// Test whether the block's address, length, state, ownership count and generation form a
+    /// valid descriptor.
+    /// </summary>
     private static bool Valid(HeapBlockSnapshot b, PackedHeapAluCounters? c)
     {
         if (c is not null) c.DescriptorValidations++;
@@ -79,12 +99,22 @@ public static class PackedHeapDescriptorCodec
         });
     }
 
+    /// <summary>
+    /// Reject a descriptor whose semantic fields violate the format invariants.
+    /// </summary>
     private static void Validate(HeapBlockSnapshot b, PackedHeapAluCounters? c = null)
     {
         if (!Valid(b, c)) throw new ArgumentException("Invalid block descriptor.", nameof(b));
     }
 
+    /// <summary>
+    /// Encode a validated block into three metadata words without profiling.
+    /// </summary>
     public static PackedHeapDescriptor Pack(HeapBlockSnapshot block) => Pack(block, null);
+    /// <summary>
+    /// Encode address, length, state and split reference/generation limbs while counting
+    /// optional field work.
+    /// </summary>
     internal static PackedHeapDescriptor Pack(HeapBlockSnapshot block, PackedHeapAluCounters? c)
     {
         if (c is not null) c.DescriptorEncodes++;
@@ -99,6 +129,9 @@ public static class PackedHeapDescriptorCodec
         return new(w0, w1, w2);
     }
 
+    /// <summary>
+    /// Require a non-null metadata word of exactly 27 trits.
+    /// </summary>
     private static void ValidateWord(TritNumber word, PackedHeapAluCounters? c)
     {
         if (c is not null) c.WordValidations++;
@@ -106,7 +139,14 @@ public static class PackedHeapDescriptorCodec
             throw new FormatException("Metadata requires exactly three non-null 27-trit words.");
     }
 
+    /// <summary>
+    /// Decode and validate a three-word descriptor without profiling.
+    /// </summary>
     public static HeapBlockSnapshot Unpack(PackedHeapDescriptor packed) => Unpack(packed, null);
+    /// <summary>
+    /// Decode unsigned limbs and state, rejecting overflow, reserved trits and invalid block
+    /// combinations.
+    /// </summary>
     internal static HeapBlockSnapshot Unpack(PackedHeapDescriptor packed, PackedHeapAluCounters? c)
     {
         if (c is not null) c.DescriptorDecodes++;
@@ -133,13 +173,22 @@ public static class PackedHeapDescriptorCodec
         return packed with { Word0 = Put(packed.Word0, address, 0, 8) };
     }
 
+    /// <summary>
+    /// Change the packed length only if the original and resulting descriptors are valid.
+    /// </summary>
     public static PackedHeapDescriptor WithLength(PackedHeapDescriptor packed, int words)
     {
         Validate(Unpack(packed) with { Words = words });
         return packed with { Word0 = Put(packed.Word0, words, 8, 8) };
     }
 
+    /// <summary>
+    /// Update the packed reference count without collecting ALU counters.
+    /// </summary>
     public static PackedHeapDescriptor WithReferences(PackedHeapDescriptor packed, int references) => WithReferences(packed, references, null);
+    /// <summary>
+    /// Update both reference-count limbs after validating the entire resulting descriptor.
+    /// </summary>
     internal static PackedHeapDescriptor WithReferences(PackedHeapDescriptor packed, int references, PackedHeapAluCounters? c)
     {
         Validate(Unpack(packed, c) with { References = references }, c);
@@ -147,6 +196,10 @@ public static class PackedHeapDescriptorCodec
             Word2 = Put(packed.Word2, references / ReferenceRadix, 13, 10, c) };
     }
 
+    /// <summary>
+    /// Update the generation limbs without disturbing unrelated fields, rejecting invalid
+    /// descriptors.
+    /// </summary>
     public static PackedHeapDescriptor WithGeneration(PackedHeapDescriptor packed, long generation)
     {
         Validate(Unpack(packed) with { Generation = generation });
@@ -154,7 +207,14 @@ public static class PackedHeapDescriptorCodec
             Word2 = Put(packed.Word2, generation / GenerationRadix, 0, 13) };
     }
 
+    /// <summary>
+    /// Increment the reference count of a managed descriptor with checked arithmetic.
+    /// </summary>
     public static PackedHeapDescriptor IncrementReferences(PackedHeapDescriptor packed) => IncrementReferences(packed, null);
+    /// <summary>
+    /// Increment the validated managed count and charge the modeled arithmetic and field
+    /// work.
+    /// </summary>
     internal static PackedHeapDescriptor IncrementReferences(PackedHeapDescriptor packed, PackedHeapAluCounters? c)
     {
         var block = Unpack(packed, c);
@@ -164,6 +224,9 @@ public static class PackedHeapDescriptorCodec
         return WithReferences(packed, references, c);
     }
 
+    /// <summary>
+    /// Compute the next nonnegative generation, rejecting host integer overflow.
+    /// </summary>
     public static long NextGeneration(long current)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(current);

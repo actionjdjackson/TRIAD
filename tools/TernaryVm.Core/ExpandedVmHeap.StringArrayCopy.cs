@@ -2,6 +2,10 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements shallow copies and concatenation of managed string arrays while preserving
+/// child ownership.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // Separate from the final-release scratch high water. Diagnostic only:
@@ -12,6 +16,9 @@ public sealed partial class ExpandedVmHeap
     // A zero-length range may start one-past its parent extent.
     private readonly record struct StringArrayCopySpan(int Start, int Length);
 
+    /// <summary>
+    /// Represent a checked range of string slots for a projected copy.
+    /// </summary>
     private StringArrayCopySpan CopySpan(StringArrayDescriptor array, int start, int length) =>
         new(handles.Resolve(array.Handle, 0) + ManagedStringArrayHeaderWords + start, length);
 
@@ -39,6 +46,9 @@ public sealed partial class ExpandedVmHeap
             (int)count, false, out result);
     }
 
+    /// <summary>
+    /// Construct a new managed array containing the left and right string sequences in order.
+    /// </summary>
     internal TernaryVmTrap? ConcatManagedStringArrays(TritNumber left, TritNumber right, out TritNumber result)
     {
         result = Zero;
@@ -50,6 +60,10 @@ public sealed partial class ExpandedVmHeap
             (int)length, false, out result);
     }
 
+    /// <summary>
+    /// Enumerate only nonzero child references in a copy span at their destination-relative
+    /// offsets.
+    /// </summary>
     private IEnumerable<(int Index, TritNumber Value)> NonzeroCopySpan(StringArrayCopySpan span, int resultOffset)
     {
         int end = span.Start + span.Length;
@@ -77,6 +91,10 @@ public sealed partial class ExpandedVmHeap
         foreach (var slot in NonzeroCopySpan(second, first.Length)) yield return slot;
     }
 
+    /// <summary>
+    /// Preflight storage and child-retain multiplicities, then construct an independent array
+    /// from two spans.
+    /// </summary>
     private TernaryVmTrap? CopyStringArraySpans(StringArrayCopySpan first, StringArrayCopySpan second,
         int capacity, bool fixedCapacity, out TritNumber result)
     {
@@ -106,6 +124,7 @@ public sealed partial class ExpandedVmHeap
         if (!handles.TryPeekAllocation(words, out int start))
             return ArrayPressure("copySpan", words);
         int frames = 0, lastPage = -1;
+        // Account for a page touched by the projected array initialization.
         void CountPage(int offset)
         {
             int address = start + offset;

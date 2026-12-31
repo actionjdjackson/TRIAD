@@ -3,9 +3,19 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Result-display metadata for raw integer and the two supported scalar F27 formats.
+/// </summary>
 internal enum M1ResultFormat { Raw, F27, F27Range }
+/// <summary>
+/// Activated image facts retained separately from page padding: entry PC, executable word
+/// length and result display.
+/// </summary>
 internal readonly record struct M1ActivatedImage(int EntryPoint, int CodeWords, M1ResultFormat ResultFormat);
 
+/// <summary>
+/// M1 kernel image loading and activation, independent of legacy VM formats.
+/// </summary>
 internal sealed partial class M1MemoryKernel
 {
     // M1-only textual input, never fall back to the legacy/expanded loaders.
@@ -68,6 +78,10 @@ internal sealed partial class M1MemoryKernel
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Parse a required prefixed, nonnegative ASCII decimal image-header field without signs
+    /// or locale dependence.
+    /// </summary>
     private static bool TryDecimal(string? line, string prefix, out int value)
     {
         value = 0;

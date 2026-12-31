@@ -1,7 +1,13 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Three page lookup states: absent mapping, mapped demand-zero and mapped resident.
+/// </summary>
 public enum ExpandedVmPageState { Unmapped, Nonresident, Resident }
 
+/// <summary>
+/// Page translation result with physical word address only when resident.
+/// </summary>
 public readonly record struct ExpandedVmPageLookup(ExpandedVmPageState State, int? PhysicalAddress);
 
 /// <summary>Host-managed experimental two-level mapping model. Does not own frames.</summary>
@@ -16,6 +22,10 @@ public sealed class ExpandedVmPageTable
     public int ResidentPages { get; private set; }
     public int ReservedTableEntries => Width * (1 + AllocatedLeafTables);
 
+    /// <summary>
+    /// Install a new aligned page entry, allocating its leaf table if needed and accounting
+    /// for optional residency.
+    /// </summary>
     public void Map(long pageAddress, int? frame = null)
     {
         var (d, p) = PageFields(pageAddress);
@@ -33,6 +43,9 @@ public sealed class ExpandedVmPageTable
         if (frame.HasValue) ResidentPages++;
     }
 
+    /// <summary>
+    /// Change a mapped page's physical frame assignment while maintaining resident count.
+    /// </summary>
     public void SetFrame(long pageAddress, int? frame)
     {
         var (d, p) = PageFields(pageAddress);
@@ -45,6 +58,9 @@ public sealed class ExpandedVmPageTable
         if (frame.HasValue) ResidentPages++;
     }
 
+    /// <summary>
+    /// Remove an aligned mapping and discard its leaf table when the final page is removed.
+    /// </summary>
     public void Unmap(long pageAddress)
     {
         var (d, p) = PageFields(pageAddress);
@@ -61,6 +77,10 @@ public sealed class ExpandedVmPageTable
         }
     }
 
+    /// <summary>
+    /// Translate a checked logical address or return unmapped/nonresident status without
+    /// allocating storage.
+    /// </summary>
     public ExpandedVmPageLookup Lookup(long address)
     {
         var (d, p, offset) = ExpandedVmMemoryProfile.Decode(address);
@@ -71,6 +91,9 @@ public sealed class ExpandedVmPageTable
             ExpandedVmMemoryProfile.PhysicalAddress(entry.Value, offset));
     }
 
+    /// <summary>
+    /// Decode the directory/page indices of an aligned logical page base.
+    /// </summary>
     private static (int, int) PageFields(long address)
     {
         var (d, p, offset) = ExpandedVmMemoryProfile.Decode(address);
@@ -78,6 +101,9 @@ public sealed class ExpandedVmPageTable
         return (d, p);
     }
 
+    /// <summary>
+    /// Validate the optional physical frame index before changing the table.
+    /// </summary>
     private static void ValidateFrame(int? frame)
     {
         if (frame.HasValue) ExpandedVmMemoryProfile.PhysicalAddress(frame.Value, 0);

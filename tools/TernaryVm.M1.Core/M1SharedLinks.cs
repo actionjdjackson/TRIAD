@@ -3,6 +3,9 @@ using static Triad.TernaryVm.M1.M1Processor;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Kernel-provisioned directed peer links and guest grant offer/accept/revoke lifecycles.
+/// </summary>
 internal sealed partial class M1ContextMemory
 {
     // Both endpoints have local names for this directed link. Each offer
@@ -13,8 +16,18 @@ internal sealed partial class M1ContextMemory
         internal readonly long Send = send, Receive = receive;
         private long hostPending;
         private long Address => M1ControlMap.LinkAt(To.Incarnation.ProcessId);
+        /// <summary>
+        /// Authenticate the modeled endpoint IDs of a directed link against its trusted
+        /// witness.
+        /// </summary>
         internal void Check() => From.Control?.Expect(Address, [Send, Receive]);
+        /// <summary>
+        /// Publish a new link record with no pending offer.
+        /// </summary>
         internal void Open() => From.Control?.Write(Address, [Send, Receive, 0, 0]);
+        /// <summary>
+        /// Clear the four-word directed link record on closure.
+        /// </summary>
         internal void Close() => From.Control?.Clear(Address, 4);
         internal long Pending
         {
@@ -36,12 +49,20 @@ internal sealed partial class M1ContextMemory
                 return id;
             }
         }
+        /// <summary>
+        /// Set or clear the pending offer ID and encoded source receipt in the authoritative
+        /// link representation.
+        /// </summary>
         internal void SetPending(long id, long source)
         {
             if (From.Control is { } map) map.Write(Address + 2, [id, source]);
             else hostPending = id;
         }
     }
+    /// <summary>
+    /// Sender-local offer record pointing to the source extent and optionally an accepted
+    /// recipient revocation token.
+    /// </summary>
     private sealed record Offer(Link Link, M1PageExtent Source, M1GrantToken? Accepted);
     private readonly Dictionary<long,Link> peers = new();
     private readonly Dictionary<long,Offer> offers = new();
@@ -57,6 +78,10 @@ internal sealed partial class M1ContextMemory
         set { if (Control is null) hostOffer = value; else Control.LastOffer = value; }
     }
 
+    /// <summary>
+    /// Provision or recover a directed link between live distinct contexts, using separate
+    /// monotonically issued local IDs.
+    /// </summary>
     internal M1ExecutionStatus TryConnectShared(M1ContextMemory target, out long send, out long receive)
     {
         send = receive = 0;
@@ -82,6 +107,10 @@ internal sealed partial class M1ContextMemory
         return Success;
     }
 
+    /// <summary>
+    /// Authenticate the saved shared request and implement creation, pending offer, read-only
+    /// acceptance, release, revocation or sequence operations under the caller's root.
+    /// </summary>
     internal M1ExecutionStatus ApplyShared(M1ServiceTicket ticket, out M1ReferenceWord receipt, out long value)
     {
         receipt = default;
@@ -148,6 +177,10 @@ internal sealed partial class M1ContextMemory
     internal IEnumerable<M1GrantToken> ActiveGrants =>
         shared.Values.Select(mapping => mapping.Grant).OfType<M1GrantToken>();
 
+    /// <summary>
+    /// Remove the corresponding accepted offer record or cancel pending offers when a source
+    /// mapping is released.
+    /// </summary>
     private void ForgetShared(M1PageExtent extent, SharedMapping mapping)
     {
         if (mapping.Grant is { } token)
@@ -172,6 +205,10 @@ internal sealed partial class M1ContextMemory
             }
     }
 
+    /// <summary>
+    /// Remove both endpoints of all links and cancel outstanding offers on context exit;
+    /// accepted mappings retain independent lifetimes.
+    /// </summary>
     private void CloseLinks()
     {
         foreach (var link in peers.Values)
@@ -189,6 +226,10 @@ internal sealed partial class M1ContextMemory
         offers.Clear();
     }
 
+    /// <summary>
+    /// Validate peer identities on both endpoints and reconcile pending and accepted offers
+    /// with their source or recipient mappings.
+    /// </summary>
     internal void ValidateLinks()
     {
         foreach (var (id,link) in peers)

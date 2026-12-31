@@ -5,10 +5,19 @@ using Triad.Language;
 using Triad.Tir;
 using Triad.Tir.Text;
 
+// The process entry point dispatches the legacy/expanded VM tool commands.
 return TernaryVmCli.MainEntry(args);
 
+/// <summary>
+/// Provides command-line entry points for assembling, compiling, running and benchmarking
+/// legacy and expanded VM images.
+/// </summary>
 public static class TernaryVmCli
 {
+    /// <summary>
+    /// Route command-line arguments to the requested VM tool operation and return its process
+    /// exit code.
+    /// </summary>
     public static int MainEntry(string[] arguments)
     {
         if (arguments.Length == 0 || arguments[0] is "--help" or "-h")
@@ -37,6 +46,9 @@ public static class TernaryVmCli
         }
     }
 
+    /// <summary>
+    /// Parse an assembly source file and write the encoded VM image.
+    /// </summary>
     static int Assemble(string[] arguments)
     {
         if (arguments.Length is not (4 or 6) || arguments[2] != "-o")
@@ -56,6 +68,9 @@ public static class TernaryVmCli
         return 0;
     }
 
+    /// <summary>
+    /// Compile the supplied program through the selected VM backend and write the result.
+    /// </summary>
     static int Compile(string[] arguments)
     {
         if (arguments.Length < 4 || arguments[2] != "-o")
@@ -125,6 +140,10 @@ public static class TernaryVmCli
         return 0;
     }
 
+    /// <summary>
+    /// Parse execution options, load an image, run its machine and report the result or
+    /// architectural trap.
+    /// </summary>
     static int Run(string[] arguments)
     {
         if (arguments.Length < 2)
@@ -215,9 +234,16 @@ public static class TernaryVmCli
         }
     }
 
+    /// <summary>
+    /// Print modeled packed-metadata ALU work with the supplied output prefix.
+    /// </summary>
     static void PrintMetadataAlu(string prefix, PackedHeapAluWork work) =>
         Console.Error.WriteLine(FormattableString.Invariant($"{prefix} descriptorEncodes={work.DescriptorEncodes} descriptorDecodes={work.DescriptorDecodes} descriptorValidations={work.DescriptorValidations} wordValidations={work.WordValidations} fieldExtractions={work.FieldExtractions} extractedTrits={work.ExtractedTrits} fieldInsertions={work.FieldInsertions} insertedTrits={work.InsertedTrits} limbEncodes={work.LimbEncodes} encodedTrits={work.EncodedTrits} limbDecodes={work.LimbDecodes} decodedTrits={work.DecodedTrits} referenceArithmetic={work.ReferenceArithmetic} generationArithmetic={work.GenerationArithmetic} counterArithmetic={work.CounterArithmetic}"));
 
+    /// <summary>
+    /// Run repeatable host VM timing trials under the requested configuration and report
+    /// their statistics.
+    /// </summary>
     static int Benchmark(string[] arguments)
     {
         if (arguments.Length < 2) return InvalidCommand();
@@ -255,6 +281,7 @@ public static class TernaryVmCli
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
         var result = TernaryVmHostBenchmark.Measure(image, maxSteps, warmups, trials, mode, input, usePackedAllocator: packedAllocator);
         if (result.UsePackedAllocator) Console.Error.WriteLine("ALLOCATOR kind=packed");
+        // Emit a benchmark report line with invariant formatting.
         void Report(FormattableString line) => Console.Error.WriteLine(FormattableString.Invariant(line));
         Report($"BENCHMARK runtime={System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription} arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} os={System.Runtime.InteropServices.RuntimeInformation.OSDescription} serverGC={System.Runtime.GCSettings.IsServerGC} stopwatchHz={System.Diagnostics.Stopwatch.Frequency}");
         string programResult = result.Execution.StopReason == TernaryVmStopReason.Halted ? FormatResult(image, result.Execution.Result) : "n/a";
@@ -278,9 +305,13 @@ public static class TernaryVmCli
         return 0;
     }
 
+    /// <summary>
+    /// Print the VM's accumulated instruction and memory profiling counters.
+    /// </summary>
     static void PrintProfile(TernaryVmProfile profile)
     {
         Console.Error.WriteLine(FormattableString.Invariant($"PROFILE steps={profile.MachineSteps} fetchFaults={profile.FetchFaults} decodeFaults={profile.DecodeFaults} taken={profile.BranchTaken} notTaken={profile.BranchNotTaken} packs={profile.HandlePacks} unpacks={profile.HandleUnpacks}"));
+        // Print a named profiling category and its individual counter values.
         void Print<TKey>(string category, IReadOnlyDictionary<TKey, long> counts) where TKey : notnull
         {
             foreach (var pair in counts.OrderBy(p => p.Key))
@@ -298,6 +329,10 @@ public static class TernaryVmCli
         Console.Error.WriteLine(FormattableString.Invariant($"PROFILE allocator init={w.AllocatorInitCalls} allocate={w.AllocatorAllocateCalls} size={w.AllocatorSizeCalls} retain={w.AllocatorRetainCalls} release={w.AllocatorReleaseCalls} diagnostics={w.AllocatorDiagnosticsCalls} snapshot={w.AllocatorSnapshotCalls} validate={w.AllocatorValidateCalls}"));
     }
 
+    /// <summary>
+    /// Format the returned word or complex register pair according to the image's result
+    /// metadata.
+    /// </summary>
     static string FormatResult(TernaryVmImage image, TritNumber word, TritNumber? imaginary = null)
     {
         if (image.ResultFormat == TernaryVmResultFormat.Raw)
@@ -316,6 +351,9 @@ public static class TernaryVmCli
         }
     }
 
+    /// <summary>
+    /// Convert a balanced-ternary result word to a signed host integer.
+    /// </summary>
     static long TernaryVmIntegerValue(TritNumber number)
     {
         long result = 0;
@@ -324,12 +362,18 @@ public static class TernaryVmCli
         return result;
     }
 
+    /// <summary>
+    /// Report an unsupported command or invalid options and return a failure exit code.
+    /// </summary>
     static int InvalidCommand()
     {
         PrintUsage();
         return 2;
     }
 
+    /// <summary>
+    /// Print command syntax and recognized tool options.
+    /// </summary>
     static void PrintUsage()
     {
         Console.Error.WriteLine("Usage:");

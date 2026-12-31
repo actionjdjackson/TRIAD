@@ -2,6 +2,9 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements managed string-array reserve and adaptive append operations.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     private const int MaximumManagedStringArrayCapacity =
@@ -10,6 +13,10 @@ public sealed partial class ExpandedVmHeap
     // Keep the original adaptive scalar-array research trace/schema separate.
     internal ExpandedVmAdaptiveMetrics? ManagedStringArrayAdaptiveMetrics { get; set; }
 
+    /// <summary>
+    /// Enumerate supported capacity and factor candidates within the managed string-array
+    /// representation.
+    /// </summary>
     internal static IEnumerable<(int Capacity, int Factor)> ManagedStringArrayAdaptiveCandidates(int capacity)
     {
         // Same established order (3x, 2x, ceil(1.5x)), but the extra
@@ -33,6 +40,10 @@ public sealed partial class ExpandedVmHeap
         return ReserveManagedStringArray(array, minimum);
     }
 
+    /// <summary>
+    /// Grow a validated string array to the requested minimum without adding elements or
+    /// changing child ownership.
+    /// </summary>
     private TernaryVmTrap? ReserveManagedStringArray(StringArrayDescriptor array, long minimum)
     {
         if (minimum < 0) return TernaryVmTrap.InvalidAllocationSize;
@@ -74,12 +85,19 @@ public sealed partial class ExpandedVmHeap
         return trap;
     }
 
+    /// <summary>
+    /// Resolve and validate a managed string array before entering adaptive append.
+    /// </summary>
     private TernaryVmTrap? PushManagedStringAdaptiveCore(TritNumber reference, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
         return PushManagedStringAdaptiveCore(array, value);
     }
 
+    /// <summary>
+    /// Validate the child reference, prepare any necessary relocation and append with
+    /// ownership accounting.
+    /// </summary>
     private TernaryVmTrap? PushManagedStringAdaptiveCore(StringArrayDescriptor array, TritNumber value)
     {
         if (array.Length < array.Capacity)

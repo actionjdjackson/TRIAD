@@ -2,6 +2,10 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Logical fields of a two-word page entry: backing identity, extent origin, managed holds,
+/// mapping kind and data rights.
+/// </summary>
 internal readonly record struct M1PageEntry(long BackingId, int StartPage, int ManagedUsers,
     M1PageKind Kind, M1DataRights Rights);
 
@@ -15,8 +19,15 @@ internal static class M1MetadataCodec
     private const int Limb = 19_683; // 3^9
     private const int Users = 2_187; // 3^7
 
+    /// <summary>
+    /// Center an unsigned field residue within its own balanced radix before packing.
+    /// </summary>
     private static long Center(long n, int radix) => n > radix/2 ? n-radix : n;
 
+    /// <summary>
+    /// Extract the least-significant centered field, advance the packed word and restore its
+    /// unsigned residue.
+    /// </summary>
     private static int Take(ref long word, int radix)
     {
         long field = word % radix;
@@ -26,6 +37,9 @@ internal static class M1MetadataCodec
         return (int)(field < 0 ? field+radix : field);
     }
 
+    /// <summary>
+    /// Require the exact record length and signed 27-trit range for every encoded word.
+    /// </summary>
     private static bool Valid(ReadOnlySpan<long> words, int length)
     {
         if (words.Length != length) return false;
@@ -34,6 +48,10 @@ internal static class M1MetadataCodec
         return true;
     }
 
+    /// <summary>
+    /// Check page-entry field domains and permitted combinations of mapping kind, rights and
+    /// managed holds.
+    /// </summary>
     private static bool Legal(M1PageEntry entry) =>
         entry.BackingId is > 0 and <= M1LocalHandle.MaximumWord &&
         entry.StartPage is >= 0 and < Pages &&
@@ -49,6 +67,10 @@ internal static class M1MetadataCodec
             _ => false
         };
 
+    /// <summary>
+    /// Encode a valid page entry as two protected words with a layout marker in the second
+    /// word.
+    /// </summary>
     internal static bool TryPackPage(M1PageEntry entry, Span<long> words)
     {
         if (words.Length != PageWords || !Legal(entry)) return false;
@@ -58,6 +80,10 @@ internal static class M1MetadataCodec
         return true;
     }
 
+    /// <summary>
+    /// Decode the two-word page entry and reject invalid fields or an unexpected format
+    /// marker.
+    /// </summary>
     internal static bool TryUnpackPage(ReadOnlySpan<long> words, out M1PageEntry entry)
     {
         entry = default;
@@ -72,10 +98,17 @@ internal static class M1MetadataCodec
         return true;
     }
 
+    /// <summary>
+    /// Validate object type, base, positive extent and logical length before packing.
+    /// </summary>
     private static bool Legal(M1ObjectDescriptor d) =>
         d.Type > 0 && d.Base is >= 0 and < Words && d.ExtentWords > 0 &&
         d.ExtentWords <= Words-d.Base && d.LogicalLength >= 0 && d.LogicalLength <= d.ExtentWords;
 
+    /// <summary>
+    /// Pack a descriptor as three words with 18-trit address/size fields and split type
+    /// limbs; encode the full-space length with its marker.
+    /// </summary>
     internal static bool TryPackObject(M1ObjectDescriptor d, Span<long> words)
     {
         if (words.Length != ObjectWords || !Legal(d)) return false;
@@ -86,6 +119,10 @@ internal static class M1MetadataCodec
         return true;
     }
 
+    /// <summary>
+    /// Recover descriptor fields and type limbs, check the layout marker and reject
+    /// inconsistent or out-of-range records.
+    /// </summary>
     internal static bool TryUnpackObject(ReadOnlySpan<long> words, out M1ObjectDescriptor descriptor)
     {
         descriptor = default;

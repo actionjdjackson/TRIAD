@@ -2,6 +2,9 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Select the host-reference or modeled protected-word implementation of M1 metadata.
+/// </summary>
 internal enum M1PageMode { Host, Modeled }
 
 // One local store per address space. A nonzero root word names the fixed
@@ -13,6 +16,9 @@ internal sealed class M1PageMap(bool profile)
     internal long? Walks { get; private set; } = profile ? 0L : null;
     internal readonly Dictionary<int,M1PageExtent> Receipts = new();
 
+    /// <summary>
+    /// Decode a region-root pointer and occupancy count; zero means no second-level entries.
+    /// </summary>
     internal int Region(int r)
     {
         Span<long> root = stackalloc long[1];
@@ -23,8 +29,15 @@ internal sealed class M1PageMap(bool profile)
         return (int)count;
     }
 
+    /// <summary>
+    /// Calculate a page's fixed two-word entry address after the root table.
+    /// </summary>
     private static int Address(int page) => W+2*page;
 
+    /// <summary>
+    /// Walk the modeled root and entry, returning absence or a validated page descriptor and
+    /// accounting for the walk.
+    /// </summary>
     internal M1PageEntry? Lookup(int page)
     {
         Walks++;
@@ -37,12 +50,19 @@ internal sealed class M1PageMap(bool profile)
         return entry;
     }
 
+    /// <summary>
+    /// Encode and store one protected page entry.
+    /// </summary>
     internal void Write(int page, M1PageEntry entry)
     {
         if (!Store.TryWritePage(Address(page),entry))
             throw new InvalidOperationException("Unrepresentable page entry.");
     }
 
+    /// <summary>
+    /// Install a page and increment its region occupancy, reporting whether a new region
+    /// became active.
+    /// </summary>
     internal bool Install(int page, M1PageEntry entry)
     {
         int r = page/W, n = Region(r);
@@ -52,6 +72,10 @@ internal sealed class M1PageMap(bool profile)
         return n == 0;
     }
 
+    /// <summary>
+    /// Clear a page and decrement region occupancy, removing the root word when its final
+    /// entry disappears.
+    /// </summary>
     internal bool Remove(int page)
     {
         int r = page/W, n = Region(r);
@@ -62,12 +86,20 @@ internal sealed class M1PageMap(bool profile)
     }
 }
 
+/// <summary>
+/// Global backing presence record: one-based resident payload slot or demand zero, plus the
+/// number of mappings.
+/// </summary>
 internal readonly record struct M1BackingState(int Frame, long Mappings)
 {
     // 13 trits for a one-based payload slot (zero = demand zero).
     // Split the positive count to cover all PID × virtual-page combinations.
     private const long FrameRadix = 1_594_323, CountRadix = 847_288_609_443;
     internal const long Limit = (long)int.MaxValue * ExpandedMemoryGeometry.LogicalPages;
+    /// <summary>
+    /// Encode the resident frame index and split mapping count into two bounded positive
+    /// metadata words.
+    /// </summary>
     internal void Encode(Span<long> words)
     {
         if (Frame is < 0 or > ExpandedMemoryGeometry.LogicalPages || Mappings is < 1 or > Limit)
@@ -76,6 +108,10 @@ internal readonly record struct M1BackingState(int Frame, long Mappings)
         words[1] = CountRadix + Mappings%CountRadix;
     }
 
+    /// <summary>
+    /// Decode and validate a two-word backing record, including the presence marker, frame
+    /// and full mapping-count range.
+    /// </summary>
     internal static M1BackingState Decode(ReadOnlySpan<long> words)
     {
         if (words[0] < 0 || words[0]/FrameRadix > Limit/CountRadix ||
@@ -97,6 +133,10 @@ internal sealed class M1BackingMap(int capacity, bool profile)
     private readonly Dictionary<int,long[]> payload = new();
     private int hint = 1;
 
+    /// <summary>
+    /// Read a backing slot or recognize an all-zero absent record; reject a frame pointing at
+    /// a foreign payload slot.
+    /// </summary>
     private M1BackingState? Find(int id)
     {
         Span<long> words = stackalloc long[2];
@@ -109,8 +149,14 @@ internal sealed class M1BackingMap(int capacity, bool profile)
         return state;
     }
 
+    /// <summary>
+    /// Require the given backing ID to have a live protected record.
+    /// </summary>
     internal M1BackingState Read(int id) => Find(id) ??
         throw new InvalidOperationException("Missing backing.");
+    /// <summary>
+    /// Encode and store a two-word global backing record at its fixed address.
+    /// </summary>
     private void Write(int id, M1BackingState state)
     {
         Span<long> words = stackalloc long[2];
@@ -118,6 +164,10 @@ internal sealed class M1BackingMap(int capacity, bool profile)
         if (!Store.TryWrite(2L*(id-1),words)) throw new InvalidOperationException("Invalid backing address.");
     }
 
+    /// <summary>
+    /// Increment an existing backing's mapping count, or scan for a free identity and publish
+    /// a new demand-zero record.
+    /// </summary>
     internal int Add(int existing)
     {
         if (existing != 0)
@@ -137,8 +187,14 @@ internal sealed class M1BackingMap(int capacity, bool profile)
         throw new InvalidOperationException("Backing ledger exhausted after admission.");
     }
 
+    /// <summary>
+    /// Find the resident payload array only when the authoritative frame field is nonzero.
+    /// </summary>
     internal long[]? Frame(int id) => Read(id).Frame == 0 ? null : payload[id];
 
+    /// <summary>
+    /// Publish a newly staged payload array and set its authoritative residency field.
+    /// </summary>
     internal void Publish(int id,long[] frame)
     {
         var state = Read(id);
@@ -147,6 +203,10 @@ internal sealed class M1BackingMap(int capacity, bool profile)
         Write(id,state with { Frame = id });
     }
 
+    /// <summary>
+    /// Drop one mapping; on the final mapping, scrub and return the frame if resident, clear
+    /// metadata and recycle the ID.
+    /// </summary>
     internal bool Drop(int id,M1ReferenceFrames frames)
     {
         var state = Read(id);
@@ -165,6 +225,10 @@ internal sealed class M1BackingMap(int capacity, bool profile)
         return true;
     }
 
+    /// <summary>
+    /// Reconcile modeled commitments, mapping multiplicities, residency and host payload
+    /// membership against context walks.
+    /// </summary>
     internal void Validate(Dictionary<int,long> counts,int commitments,int residents)
     {
         if (counts.Count != commitments || Store.Usage.ActiveWords != 2L*commitments ||

@@ -2,12 +2,19 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements stable identities for managed string arrays, including shared-backing snapshots
+/// and independent copies.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // D7E-3, heap only. These sets certify allocation kinds, never counts
     // or links. Neither kind is accepted by the legacy array services.
     private readonly record struct ArrayIdentity(ExpandedVmHandle Handle, StringArrayDescriptor Storage);
 
+    /// <summary>
+    /// Resolve an identity's validated protected ownership and managed string-array backing.
+    /// </summary>
     private TernaryVmTrap? DescribeIdentity(TritNumber reference, out ArrayIdentity identity)
     {
         identity = default;
@@ -18,6 +25,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Check identity-to-backing links and trusted ownership-kind metadata for consistency.
+    /// </summary>
     private void ValidateArrayIdentities()
     {
         if (arrayIdentities is null && identityStorage is null) return;
@@ -58,6 +68,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Create a second identity sharing the current string-array backing.
+    /// </summary>
     internal TernaryVmTrap? SnapshotArrayIdentity(TritNumber reference, out TritNumber result)
     {
         result = Zero;
@@ -65,6 +78,9 @@ public sealed partial class ExpandedVmHeap
         return SnapshotIdentityBacking(id.Storage.Handle, out result);
     }
 
+    /// <summary>
+    /// Return the validated identity's logical length and capacity.
+    /// </summary>
     internal TernaryVmTrap? ArrayIdentitySize(TritNumber reference, out int length, out int capacity)
     {
         length = capacity = 0;
@@ -74,6 +90,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Load a bounds-checked child reference through the identity's current backing.
+    /// </summary>
     internal TernaryVmTrap? LoadArrayIdentity(TritNumber reference, long index, out TritNumber result)
     {
         result = Zero;
@@ -86,6 +105,9 @@ public sealed partial class ExpandedVmHeap
     private sealed record Projection(int Length, int Capacity, bool FixedCapacity,
         IEnumerable<(int Index, TritNumber Value)> Slots);
 
+    /// <summary>
+    /// Project the selected prefix of a string backing for a replacement transaction.
+    /// </summary>
     private Projection Project(StringArrayDescriptor a, int length) =>
         new(length, a.Capacity, a.FixedCapacity, NonzeroCopySpan(CopySpan(a, 0, length), 0));
 
@@ -99,6 +121,7 @@ public sealed partial class ExpandedVmHeap
         result = Zero;
         Projection[] images = suffix is null ? [first] : [first, suffix];
         var counts = new Dictionary<ExpandedVmHandle, int>();
+        // Validate a projected child edge and accumulate the retain requirements for it.
         TernaryVmTrap? Edge(TritNumber value)
         {
             if (DescribeString(value, out var child) is { } bad) return bad;
@@ -121,6 +144,7 @@ public sealed partial class ExpandedVmHeap
         if (newIdentity) words.Add(IdentityWords);
         if (!handles.TryPlanAllocations(words, out var starts)) return TernaryVmTrap.MemoryLimitExceeded;
         var cold = new HashSet<int>();
+        // Check each distinct cold page in the planned identity and backing initialization.
         bool Fits(int address) => memory.Lookup(address).State == ExpandedVmPageState.Resident ||
             !cold.Add(address / Width) || cold.Count <= FreeFrames;
         for (int i = 0; i < images.Length; i++)
@@ -155,6 +179,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Allocate a new empty or default-filled string-array identity with the requested
+    /// capacity policy.
+    /// </summary>
     internal TernaryVmTrap? CreateArrayIdentity(long length, long capacity, bool fixedCapacity, out TritNumber result)
     {
         result = Zero;
@@ -164,6 +192,9 @@ public sealed partial class ExpandedVmHeap
         return BuildStorage(new((int)length, (int)capacity, fixedCapacity, []), out _, out result, newIdentity: true);
     }
 
+    /// <summary>
+    /// Create an independent shallow or deep copy of the validated managed array identity.
+    /// </summary>
     internal TernaryVmTrap? CopyArrayIdentity(TritNumber reference, bool deep, out TritNumber result)
     {
         result = Zero;
@@ -172,6 +203,10 @@ public sealed partial class ExpandedVmHeap
             BuildStorage(Project(id.Storage, id.Storage.Length), out _, out result, newIdentity: true);
     }
 
+    /// <summary>
+    /// Construct an independent string-array identity containing a checked slice of child
+    /// references.
+    /// </summary>
     internal TernaryVmTrap? SliceArrayIdentity(TritNumber reference, long start, long count, out TritNumber result)
     {
         result = Zero;
@@ -184,6 +219,9 @@ public sealed partial class ExpandedVmHeap
             out _, out result, newIdentity: true);
     }
 
+    /// <summary>
+    /// Construct a new string-array identity with both input sequences concatenated.
+    /// </summary>
     internal TernaryVmTrap? ConcatArrayIdentities(TritNumber left, TritNumber right, out TritNumber result)
     {
         result = Zero;

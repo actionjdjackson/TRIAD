@@ -3,11 +3,19 @@ namespace Triad.TernaryVm.M1;
 /// <summary>A trusted retaining-store request; default reference represents null.</summary>
 internal readonly record struct M1OwningStore(int Offset, M1ReferenceWord Reference);
 
+/// <summary>
+/// Local slot-table extension for protected acyclic object graphs and iterative child
+/// ownership reclamation.
+/// </summary>
 internal sealed partial class M1LocalHandleTable
 {
     internal int OwningFieldCount => arena?.OwningFieldCount ?? 0;
     internal int OwningEdgeCount => arena?.OwningEdgeCount ?? 0;
 
+    /// <summary>
+    /// Resolve a parent handle and load its owning field as a borrow, never transferring the
+    /// stored owner's token.
+    /// </summary>
     internal M1HandleStatus TryLoadOwning(M1ReferenceWord parent, int offset, out M1ReferenceWord borrowed) =>
         LoadOwning(Resolve(parent)?.Backing, offset, out borrowed);
 
@@ -16,6 +24,10 @@ internal sealed partial class M1LocalHandleTable
     internal M1HandleStatus TryLoadOwningPin(M1KernelPin? pin, int offset, out M1ReferenceWord borrowed) =>
         LoadOwning(arena?.ResolvePin(pin), offset, out borrowed);
 
+    /// <summary>
+    /// Check the parent backing, offset and field layout, then return a validated borrow or
+    /// canonical null.
+    /// </summary>
     private M1HandleStatus LoadOwning(M1BackingRecord? parent, int offset, out M1ReferenceWord borrowed)
     {
         borrowed = default;
@@ -29,6 +41,10 @@ internal sealed partial class M1LocalHandleTable
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Apply a single retaining-store request through the same transactional preflight as a
+    /// multi-field update.
+    /// </summary>
     internal M1HandleStatus TryStoreOwning(M1ReferenceWord parent, int offset, M1ReferenceWord child) =>
         TryStoreOwning(parent, [new(offset, child)]);
 
@@ -102,6 +118,9 @@ internal sealed partial class M1LocalHandleTable
         return false;
     }
 
+    /// <summary>
+    /// Resolve an existing protected edge to its live child slot, requiring an owning token.
+    /// </summary>
     private Slot ResolveEdge(M1ReferenceWord edge) =>
         edge.Owner is not null && Resolve(edge) is { Backing: not null } slot
             ? slot : throw new InvalidOperationException("Invalid protected edge.");
@@ -115,6 +134,10 @@ internal sealed partial class M1LocalHandleTable
                 pending.Enqueue(child);
     }
 
+    /// <summary>
+    /// Validate unique edge tokens and the acyclic graph by topological traversal, counting
+    /// duplicate edges and pin-held orphan backings.
+    /// </summary>
     private void ValidateOwningGraph()
     {
         if (arena is null) return;

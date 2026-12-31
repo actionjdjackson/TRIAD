@@ -3,6 +3,10 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements comparison, concatenation and Unicode-scalar slicing of protected UTF-9T
+/// strings.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // All traversals below occur only after the complete immutable source
@@ -13,12 +17,18 @@ public sealed partial class ExpandedVmHeap
         return ScanString(descriptor, -1, out _);
     }
 
+    /// <summary>
+    /// Extract a UTF-9T code unit from the descriptor's packed payload.
+    /// </summary>
     private Utf9TCodeUnit StringUnit(StringDescriptor descriptor, int unit)
     {
         var word = new Utf9TWord(ToInt64(Read(descriptor.Handle, descriptor.HeaderWords + unit / 3)));
         return word.GetUnit(unit % 3);
     }
 
+    /// <summary>
+    /// Decode the next Unicode scalar and advance the code-unit cursor.
+    /// </summary>
     private int NextStringScalar(StringDescriptor descriptor, ref int unit)
     {
         Span<Utf9TCodeUnit> pair = stackalloc Utf9TCodeUnit[2];
@@ -28,6 +38,9 @@ public sealed partial class ExpandedVmHeap
         return Utf9TEncoding.DecodeScalar(pair[..width], out _);
     }
 
+    /// <summary>
+    /// Compare two validated strings by Unicode scalar order.
+    /// </summary>
     internal TernaryVmTrap? StringCompare(TritNumber left, TritNumber right, out int comparison)
     {
         comparison = 0;
@@ -56,6 +69,10 @@ public sealed partial class ExpandedVmHeap
         return Utf9TWord.Pack(lanes[..occupied]).Value;
     }
 
+    /// <summary>
+    /// Validate both inputs and build a new string from their combined scalar and code-unit
+    /// sequences.
+    /// </summary>
     internal TernaryVmTrap? StringConcat(TritNumber left, TritNumber right, out TritNumber reference)
     {
         reference = Zero;
@@ -75,6 +92,9 @@ public sealed partial class ExpandedVmHeap
             w => RepackedWord(units, w, readUnit), out reference);
     }
 
+    /// <summary>
+    /// Advance the code-unit position over a specified number of Unicode scalars.
+    /// </summary>
     private int AdvanceStringUnits(StringDescriptor descriptor, int unit, int scalars)
     {
         for (int i = 0; i < scalars; i++)
@@ -82,6 +102,9 @@ public sealed partial class ExpandedVmHeap
         return unit;
     }
 
+    /// <summary>
+    /// Validate a scalar-indexed range and construct a new string from its encoded units.
+    /// </summary>
     internal TernaryVmTrap? StringSlice(TritNumber source, long start, long count, out TritNumber reference)
     {
         reference = Zero;

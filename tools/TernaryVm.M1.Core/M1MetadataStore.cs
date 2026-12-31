@@ -2,6 +2,10 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Metadata footprint and transfer snapshot, distinguishing reserved space, active words,
+/// host block allocation and optional profiling counters.
+/// </summary>
 internal readonly record struct M1MetadataUsage(long ReservedWords, long ActiveWords, long PeakActiveWords,
     long AllocatedBlockWords, long PeakBlockWords, long? Reads, long? Writes);
 
@@ -10,6 +14,10 @@ internal readonly record struct M1MetadataUsage(long ReservedWords, long ActiveW
 internal sealed class M1MetadataStore
 {
     private const int Width = ExpandedMemoryGeometry.PageWords;
+    /// <summary>
+    /// Sparse 729-word metadata block; nullable cells distinguish unwritten words from
+    /// explicitly stored zero.
+    /// </summary>
     private sealed class Block
     {
         internal readonly long?[] Words = new long?[Width];
@@ -21,6 +29,10 @@ internal sealed class M1MetadataStore
     private readonly bool profile;
     private long active, peakActive, peakBlocks, reads, writes;
 
+    /// <summary>
+    /// Initialize a bounded protected word space, with optional read/write accounting and no
+    /// initial blocks.
+    /// </summary>
     internal M1MetadataStore(long reservedWords, bool profile)
     {
         if (reservedWords is < 1 or > M1LocalHandle.MaximumWord)
@@ -32,9 +44,16 @@ internal sealed class M1MetadataStore
     internal M1MetadataUsage Usage => new(capacity,active,peakActive,(long)blocks.Count*Width,
         peakBlocks,profile ? reads : null,profile ? writes : null);
 
+    /// <summary>
+    /// Validate a nonempty contiguous word interval against the reserved metadata range.
+    /// </summary>
     private bool Fits(long address, int count) =>
         address >= 0 && count > 0 && address <= capacity - count;
 
+    /// <summary>
+    /// Read stored words or demand-zero holes, counting every addressed word when profiling
+    /// is enabled.
+    /// </summary>
     internal bool TryRead(long address, Span<long> destination)
     {
         if (!Fits(address,destination.Length)) return false;
@@ -47,6 +66,10 @@ internal sealed class M1MetadataStore
         return true;
     }
 
+    /// <summary>
+    /// Validate the complete write and stage missing sparse blocks before modifying any
+    /// existing cells; update occupancy and transfer counts.
+    /// </summary>
     internal bool TryWrite(long address, ReadOnlySpan<long> source)
     {
         if (!Fits(address,source.Length)) return false;
@@ -99,12 +122,18 @@ internal sealed class M1MetadataStore
         return true;
     }
 
+    /// <summary>
+    /// Encode a page entry before storing its two words.
+    /// </summary>
     internal bool TryWritePage(long address, M1PageEntry entry)
     {
         Span<long> words = stackalloc long[M1MetadataCodec.PageWords];
         return M1MetadataCodec.TryPackPage(entry,words) && TryWrite(address,words);
     }
 
+    /// <summary>
+    /// Read two metadata words and decode a validated page entry.
+    /// </summary>
     internal bool TryReadPage(long address, out M1PageEntry entry)
     {
         entry = default;
@@ -112,12 +141,18 @@ internal sealed class M1MetadataStore
         return TryRead(address,words) && M1MetadataCodec.TryUnpackPage(words,out entry);
     }
 
+    /// <summary>
+    /// Encode a descriptor before storing its three protected words.
+    /// </summary>
     internal bool TryWriteObject(long address, M1ObjectDescriptor descriptor)
     {
         Span<long> words = stackalloc long[M1MetadataCodec.ObjectWords];
         return M1MetadataCodec.TryPackObject(descriptor,words) && TryWrite(address,words);
     }
 
+    /// <summary>
+    /// Read three metadata words and validate the object descriptor encoding.
+    /// </summary>
     internal bool TryReadObject(long address, out M1ObjectDescriptor descriptor)
     {
         descriptor = default;

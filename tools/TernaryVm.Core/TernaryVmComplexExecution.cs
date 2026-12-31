@@ -3,6 +3,10 @@ namespace Triad.TernaryVm;
 /// <summary>Version 6 register-pair arithmetic. Prepare all results before publishing any word.</summary>
 internal static class TernaryVmComplexExecution
 {
+    /// <summary>
+    /// Decode complex operands, dispatch the selected complex ALU operation, write results
+    /// and accumulate work or return a trap.
+    /// </summary>
     internal static TernaryVmTrap? Execute(TernaryVmInstruction instruction,
         TritNumber[] registers, ref TernaryComplexAluMetrics metrics)
     {
@@ -57,10 +61,16 @@ internal static class TernaryVmComplexExecution
         return null;
     }
 
+    /// <summary>
+    /// Decode adjacent registers into one complex value in the requested Float27 format.
+    /// </summary>
     private static TernaryComplexValue DecodePair(TritNumber[] registers, int pair, int formatId) =>
         new(TernaryVmFloatCodec.Decode(registers[pair], formatId),
             TernaryVmFloatCodec.Decode(registers[pair + 1], formatId));
 
+    /// <summary>
+    /// Combine two complex ALU measurements into cumulative execution metrics.
+    /// </summary>
     private static TernaryComplexAluMetrics Accumulate(TernaryComplexAluMetrics a, TernaryComplexAluMetrics b)
     {
         var x = a.DigitWork;

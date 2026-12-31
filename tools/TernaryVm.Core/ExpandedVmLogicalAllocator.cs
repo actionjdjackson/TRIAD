@@ -14,6 +14,10 @@ public sealed class ExpandedVmLogicalAllocator
     public int FreeExtentCount => free.Count;
     public int LiveExtentCount => live.Count;
 
+    /// <summary>
+    /// Initialize a bounded logical word partition with one free extent and no live
+    /// allocations.
+    /// </summary>
     public ExpandedVmLogicalAllocator(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords)
     {
         if (start < 0 || start > ExpandedVmMemoryProfile.LogicalWords)
@@ -63,6 +67,9 @@ public sealed class ExpandedVmLogicalAllocator
         return true;
     }
 
+    /// <summary>
+    /// Reserve the first fitting logical extent, splitting any unconsumed suffix.
+    /// </summary>
     public bool TryAllocate(int words, out int address)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(words);
@@ -83,9 +90,15 @@ public sealed class ExpandedVmLogicalAllocator
         return true;
     }
 
+    /// <summary>
+    /// Require an allocation's exact base and return its live word length.
+    /// </summary>
     public int GetSize(int address) => live.TryGetValue(address, out int words)
         ? words : throw new InvalidOperationException("Unknown allocation base.");
 
+    /// <summary>
+    /// Determine whether a word span lies entirely inside one live allocation.
+    /// </summary>
     public bool ContainsLiveSpan(int address, int words)
     {
         if (words <= 0 || address < Start || address >= EndExclusive) return false;
@@ -116,6 +129,9 @@ public sealed class ExpandedVmLogicalAllocator
         LiveWords -= released;
     }
 
+    /// <summary>
+    /// Release a live logical extent and merge adjacent free intervals on either side.
+    /// </summary>
     public void Release(int address)
     {
         int words = GetSize(address);
@@ -134,6 +150,10 @@ public sealed class ExpandedVmLogicalAllocator
         LiveWords -= words;
     }
 
+    /// <summary>
+    /// Check that free and live extents exactly partition the range with no gaps, overlaps or
+    /// adjacent free blocks.
+    /// </summary>
     public void ValidateInvariants()
     {
         int cursor = Start, used = 0;

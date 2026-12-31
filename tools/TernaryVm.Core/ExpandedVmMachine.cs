@@ -15,6 +15,10 @@ public sealed record ExpandedVmLayout
     public int StackLimit { get; }
     public int StackBase { get; }
 
+    /// <summary>
+    /// Validate image, stack reservation and heap boundaries for the expanded address-space
+    /// layout.
+    /// </summary>
     internal ExpandedVmLayout(int imageWords, int stackLimit, int stackBase)
     {
         ImageEnd = imageWords;
@@ -28,15 +32,27 @@ public sealed record ExpandedVmLayout
     }
 }
 
+/// <summary>
+/// Categories of expanded-memory transfer denial, separating access layout and physical
+/// backing failures.
+/// </summary>
 public enum ExpandedVmAccessFailure
 {
     OutsideAddressSpace, ReadOnlyImage, ImagePadding, ProtectedHeap, GuardPage,
     InactiveStack, Unassigned, Unmapped, FrameExhaustion, StackBounds
 }
 
+/// <summary>
+/// Diagnostic recording the memory opcode, attempted address and access-specific failure
+/// reason.
+/// </summary>
 public readonly record struct ExpandedVmAccessFault(
     TernaryVmOpcode Opcode, long Address, ExpandedVmAccessFailure Reason);
 
+/// <summary>
+/// Detached expanded-machine execution snapshot including CPU state, protected-memory layout
+/// and mapping/resource counts.
+/// </summary>
 public sealed record ExpandedVmSnapshot(TernaryVmState State, int ProgramCounter, int StackPointer,
     long MachineSteps, TernaryVmTrap? Trap, TernaryVmOpcode? UnsupportedOpcode,
     IReadOnlyList<TritNumber> Registers, ExpandedVmLayout Layout, int ImageFrames,
@@ -78,6 +94,10 @@ public sealed class ExpandedVmMachine
 
     public ExpandedVmAccessFault? AccessFault { get; private set; }
 
+    /// <summary>
+    /// Construct the expanded-profile machine with image, stack bounds, demand-zero memory,
+    /// independent heap service and optional research feature gates.
+    /// </summary>
     public ExpandedVmMachine(TernaryVmImage image,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit,
         int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false,
@@ -125,6 +145,10 @@ public sealed class ExpandedVmMachine
         StackPointer = Layout.StackBase;
     }
 
+    /// <summary>
+    /// Return the machine state and detached register view with current memory and heap
+    /// statistics.
+    /// </summary>
     public ExpandedVmSnapshot Snapshot() => new(State, ProgramCounter, StackPointer, MachineSteps,
         Trap, UnsupportedOpcode, Array.AsReadOnly((TritNumber[])registers.Clone()), Layout,
         Layout.HeapStart / Page, memory.ResidentPages - Layout.HeapStart / Page - Heap.ResidentPages,
@@ -142,6 +166,9 @@ public sealed class ExpandedVmMachine
         address >= 0 && address < Layout.ImageEnd ? memory.Read(address)
             : throw new ArgumentOutOfRangeException(nameof(address));
 
+    /// <summary>
+    /// Run the expanded guest to terminal state or the supplied instruction-attempt budget.
+    /// </summary>
     public TernaryVmStopReason Run(long maxInstructions)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
@@ -156,6 +183,10 @@ public sealed class ExpandedVmMachine
 
     private bool Terminal => State is TernaryVmState.Halted or TernaryVmState.Trapped;
 
+    /// <summary>
+    /// Attempt one guest fetch, version-aware decode and execution, recording machine traps
+    /// and unsupported opcodes.
+    /// </summary>
     public void Step()
     {
         if (Terminal) return;
@@ -280,6 +311,10 @@ public sealed class ExpandedVmMachine
         }
     }
 
+    /// <summary>
+    /// Dispatch scalar arithmetic, field, float, stack, memory, branch and halt operations in
+    /// the expanded profile.
+    /// </summary>
     private void ExecuteScalar(TernaryVmInstruction op)
     {
         var left = registers[op.SourceA];
@@ -319,6 +354,10 @@ public sealed class ExpandedVmMachine
         ProgramCounter++;
     }
 
+    /// <summary>
+    /// Dispatch supported expanded monitor calls by service and selector, checking profile
+    /// and feature gates before typed heap operations.
+    /// </summary>
     private void SystemCall(long service)
     {
         const int allocate = 5 * 729 + 1;
@@ -333,12 +372,15 @@ public sealed class ExpandedVmMachine
         }
 
         long selector = TernaryVmInteger.ToInt64(registers[5]);
+        // Inspect a reference's managed array identity type to select the appropriate
+        // protected array service.
         bool TryIdentityKind(TritNumber reference, out IdentityKind kind)
         {
             if (Heap.ClassifyArrayIdentity(reference, out kind) is not { } fault) return true;
             Fail(fault);
             return false;
         }
+        // Recognize a primitive array identity tag supported by the expanded services.
         static bool IsPrimitiveIdentityTag(long tag) => tag is >= 1 and <= 31 || tag == ExpandedVmMemoryProfile.CharArrayTag;
         switch (selector)
         {
@@ -985,6 +1027,10 @@ public sealed class ExpandedVmMachine
             i => TernaryVmInteger.ToInt64(memory.Read(start + i)), out reference);
     }
 
+    /// <summary>
+    /// Validate a stack-pointer transition against the reserved stack range and adjust mapped
+    /// stack pages accordingly.
+    /// </summary>
     private void AdjustStack(long adjustment)
     {
         // Validate the entire signed 24-trit adjustment before touching any mapping.
@@ -1018,6 +1064,10 @@ public sealed class ExpandedVmMachine
         ProgramCounter++;
     }
 
+    /// <summary>
+    /// Perform a checked expanded-memory load or store using the image/stack layout and
+    /// demand-zero memory, returning an access-specific fault if denied.
+    /// </summary>
     internal static ExpandedVmAccessFault? Transfer(ExpandedVmMemory space, ExpandedVmLayout layout,
         int sp, TritNumber[] registers, TernaryVmInstruction op)
     {
@@ -1052,6 +1102,9 @@ public sealed class ExpandedVmMachine
         return null;
     }
 
+    /// <summary>
+    /// Trap the expanded machine at the current instruction without advancing PC.
+    /// </summary>
     private void Fail(TernaryVmTrap trap)
     {
         Trap = trap;

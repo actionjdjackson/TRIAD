@@ -7,6 +7,10 @@ namespace Triad.TernaryVm.M1;
 // No supervisor reference, return register or lifetime hold enters the target.
 internal sealed partial class M1MemoryKernel
 {
+    /// <summary>
+    /// Authenticate a supervisor placement frame and delegation, reserve the target's lowest
+    /// free raw range and publish only an untagged audit receipt to the supervisor.
+    /// </summary>
     internal M1ExecutionStatus PlaceFromFrame(M1ServiceTicket ticket, out long receipt)
     {
         receipt = 0;
@@ -30,6 +34,10 @@ internal sealed partial class M1MemoryKernel
     }
 }
 
+/// <summary>
+/// Private subordinate placement state and explicit collection of the pending target-local
+/// owner.
+/// </summary>
 internal sealed partial class M1ContextMemory
 {
     private long hostLastPlacement;
@@ -44,6 +52,10 @@ internal sealed partial class M1ContextMemory
         }
     }
 
+    /// <summary>
+    /// Validate the pending placement owner and modeled record, or require the empty record
+    /// when nothing awaits collection.
+    /// </summary>
     internal M1PageExtent? PendingPlacement()
     {
         if (pendingOwner == default)
@@ -58,6 +70,10 @@ internal sealed partial class M1ContextMemory
         return e;
     }
 
+    /// <summary>
+    /// Publish an already reserved raw extent as the target's one pending owner and record
+    /// its base, page count and rights.
+    /// </summary>
     internal void PublishPlacement(M1PageExtent extent)
     {
         if (pendingOwner != default || !extents.Contains(extent) || extent.Kind != M1PageKind.Raw)
@@ -66,6 +82,9 @@ internal sealed partial class M1ContextMemory
         Control?.Write(M1ControlMap.Placement + 1, [pendingOwner.Word, extent.Base, extent.Pages, (long)extent.Rights]);
     }
 
+    /// <summary>
+    /// Transfer the pending owner for collection and clear the modeled placement record.
+    /// </summary>
     internal M1ReferenceWord CollectPlacement()
     {
         if (Handles.TryMove(ref pendingOwner, out var owner) != M1HandleStatus.Success)
@@ -75,10 +94,17 @@ internal sealed partial class M1ContextMemory
     }
 }
 
+/// <summary>
+/// Processor bindings for supervisor placement and subordinate collection services.
+/// </summary>
 internal sealed partial class M1Processor
 {
     internal const long PlacePagesSelector = 4392, CollectPlacementSelector = 4393;
 
+    /// <summary>
+    /// Decode selectors 4392 and 4393; validate supervisor mode and numeric request fields
+    /// before entering the protected service.
+    /// </summary>
     private M1ExecutionStatus ExecutePlacement(Context c, long selector)
     {
         M1HostRequest request = new(M1HostService.CollectPlacement);
@@ -99,6 +125,10 @@ internal sealed partial class M1Processor
         return entered == Success ? TryCompleteService(ticket, []) : entered;
     }
 
+    /// <summary>
+    /// Authenticate the saved placement frame and expose its supervisor root and request to
+    /// the trusted kernel.
+    /// </summary>
     internal bool ReadPlacementFrame(M1ServiceTicket ticket, out M1ContextMemory root, out M1HostRequest request)
     {
         root = null!;
@@ -110,6 +140,10 @@ internal sealed partial class M1Processor
         return true;
     }
 
+    /// <summary>
+    /// Complete placement or collection after checking output registers; return only the
+    /// declared audit receipt or subordinate owner and extent facts.
+    /// </summary>
     private M1ExecutionStatus CompletePlacement(ServiceFrame frame)
     {
         var bank = frame.Caller.Registers;

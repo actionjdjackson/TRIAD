@@ -2,8 +2,14 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Applies managed string-array mutations in place or by detaching shared backing storage.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
+    /// <summary>
+    /// Determine whether the array identity's backing has exactly one owner.
+    /// </summary>
     private bool Exclusive(ArrayIdentity id) =>
         IsExclusiveIdentityBacking(id.Storage.Handle);
 
@@ -23,6 +29,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Store a child reference with ownership updates, detaching from snapshots when
+    /// required.
+    /// </summary>
     internal TernaryVmTrap? StoreArrayIdentity(TritNumber reference, long index, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -33,6 +43,7 @@ public sealed partial class ExpandedVmHeap
         var old = Read(a.Handle, ManagedStringArrayHeaderWords + i);
         if (PlanStringEdge(old, 0, out _, out _) is { } fault) return fault;
         if (value.Equals(old)) return null;
+        // Project the existing slots with the replacement child reference substituted.
         IEnumerable<(int, TritNumber)> Edited()
         {
             foreach (var slot in NonzeroCopySpan(CopySpan(a, 0, i), 0)) yield return slot;
@@ -43,6 +54,9 @@ public sealed partial class ExpandedVmHeap
         return Detach(id, new(a.Length, a.Capacity, a.FixedCapacity, Edited()), out _);
     }
 
+    /// <summary>
+    /// Reserve capacity while preserving contents, ownership and the stable identity.
+    /// </summary>
     internal TernaryVmTrap? ReserveArrayIdentity(TritNumber reference, long minimum)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -53,6 +67,9 @@ public sealed partial class ExpandedVmHeap
         return Detach(id, Project(a, a.Length) with { Capacity = (int)minimum }, out _);
     }
 
+    /// <summary>
+    /// Append a child reference within existing capacity, detaching if necessary.
+    /// </summary>
     internal TernaryVmTrap? AppendArrayIdentity(TritNumber reference, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -65,6 +82,9 @@ public sealed partial class ExpandedVmHeap
         return AppendDetached(id, a.Length + 1L, slots, 0);
     }
 
+    /// <summary>
+    /// Push a child reference with permitted growth.
+    /// </summary>
     internal TernaryVmTrap? PushArrayIdentity(TritNumber reference, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -77,6 +97,9 @@ public sealed partial class ExpandedVmHeap
         return AppendDetached(id, a.Length + 1L, slots, -1);
     }
 
+    /// <summary>
+    /// Append another array's child references under the selected growth policy.
+    /// </summary>
     internal TernaryVmTrap? PushManyArrayIdentity(TritNumber reference, TritNumber source, long policy)
     {
         if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
@@ -90,6 +113,10 @@ public sealed partial class ExpandedVmHeap
         return AppendDetached(id, (long)a.Length + b.Length, slots, policy);
     }
 
+    /// <summary>
+    /// Stage a replacement backing with projected appended slots and publish it after
+    /// preflight.
+    /// </summary>
     private TernaryVmTrap? AppendDetached(ArrayIdentity id, long length,
         IEnumerable<(int, TritNumber)> slots, long policy)
     {
@@ -106,6 +133,9 @@ public sealed partial class ExpandedVmHeap
         return TernaryVmTrap.MemoryLimitExceeded;
     }
 
+    /// <summary>
+    /// Remove and return the final child reference with the required ownership transfer.
+    /// </summary>
     internal TernaryVmTrap? PopArrayIdentity(TritNumber reference, out TritNumber result)
     {
         result = Zero;
@@ -119,6 +149,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Clear the current logical sequence, releasing or detaching child edges as required.
+    /// </summary>
     internal TernaryVmTrap? ClearArrayIdentity(TritNumber reference)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -137,6 +170,9 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Reduce backing capacity to length when allowed while preserving remaining children.
+    /// </summary>
     internal TernaryVmTrap? ShrinkArrayIdentity(TritNumber reference)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -148,6 +184,10 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Remove a suffix into a new independent identity while preserving the retained prefix
+    /// and ownership.
+    /// </summary>
     internal TernaryVmTrap? PopManyArrayIdentity(TritNumber reference, long count, out TritNumber result)
     {
         result = Zero;

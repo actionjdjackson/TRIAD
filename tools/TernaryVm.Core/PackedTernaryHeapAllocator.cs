@@ -15,14 +15,27 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     private bool initializing;
     private PackedHeapAluCounters? activeAlu;
     private PackedHeapAluCounters? Alu => inspecting ? null : activeAlu;
+    /// <summary>
+    /// Names the non-nested allocator operation boundaries used for profiling.
+    /// </summary>
     private enum Operation { Initialize, Allocate, Size, Retain, Release, LiveWord, LiveSpan, Diagnostics, Snapshot, Validate }
+    /// <summary>
+    /// Accumulates metadata reads, writes, calls and modeled ALU work for one operation.
+    /// </summary>
     private sealed class OperationCounters { public long Calls, Reads, Writes; public readonly PackedHeapAluCounters Alu = new(); }
+    /// <summary>
+    /// Scopes an operation's profiling deltas and restores the previous ALU counter target.
+    /// </summary>
     private readonly struct OperationScope : IDisposable
     {
         private readonly PackedTernaryHeapAllocator owner;
         private readonly OperationCounters? target;
         private readonly long reads, writes;
         private readonly PackedHeapAluCounters? previousAlu;
+        /// <summary>
+        /// Capture starting traffic counts and activate the selected operation's ALU
+        /// counters.
+        /// </summary>
         public OperationScope(PackedTernaryHeapAllocator owner, Operation kind)
         {
             this.owner = owner;
@@ -34,6 +47,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             writes = c is null ? 0 : c.GlobalWrites + c.DescriptorWrites;
             if (target is not null) target.Calls++;
         }
+        /// <summary>
+        /// Restore the prior counter target and attribute traffic deltas to the scoped
+        /// operation.
+        /// </summary>
         public void Dispose()
         {
             owner.activeAlu = previousAlu;
@@ -48,6 +65,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     private OperationScope Begin(Operation kind) => new(this, kind);
     private MetadataCounters? Counting => inspecting ? null : counters;
 
+    /// <summary>
+    /// Stores mutable global and per-operation metadata traffic, algorithm and peak-usage
+    /// counters.
+    /// </summary>
     private sealed class MetadataCounters
     {
         public long GlobalReads, GlobalWrites, DescriptorReads, DescriptorWrites;
@@ -90,6 +111,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
     }
 
+    /// <summary>
+    /// Execute host-only inspection without charging it to the modeled allocator workload.
+    /// </summary>
     internal T Inspect<T>(Func<T> action)
     {
         bool previous = inspecting;
@@ -98,6 +122,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         finally { inspecting = previous; }
     }
 
+    /// <summary>
+    /// Read a protected metadata word and account for global or descriptor traffic.
+    /// </summary>
     private TritNumber ReadWord(int slot)
     {
         var value = memory[slot];
@@ -108,6 +135,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         return value;
     }
+    /// <summary>
+    /// Write a protected metadata word and account for its category and initialization
+    /// traffic.
+    /// </summary>
     private void WriteWord(int slot, TritNumber value)
     {
         memory[slot] = value;
@@ -121,6 +152,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     private const int Start = 0, End = 1, Count = 2, Capacity = 3, Live = 4, Peak = 5;
     private const int Generation = 6, Allocations = 8, Reclamations = 10, Reclaimed = 12, Failed = 14;
 
+    /// <summary>
+    /// Initialize the packed metadata arena, free extent and optional counters for the
+    /// specified legacy heap range.
+    /// </summary>
     public PackedTernaryHeapAllocator(int start, int endExclusive, bool enableProfiling = false)
     {
         if (start < 0 || endExclusive < start || endExclusive > TernaryVmMachine.RamWordCount)
@@ -161,11 +196,18 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         if (Alu is { } c) { c.LimbEncodes++; c.EncodedTrits += width; }
         return result;
     }
+    /// <summary>
+    /// Convert a balanced-ternary metadata word to its signed host value.
+    /// </summary>
     private static long Decode(TritNumber word)
     {
         long n = TernaryVmInteger.ToInt64(word);
         return n < 0 ? n + Radix : n;
     }
+    /// <summary>
+    /// Decode an unsigned counter limb from its centered representation and account for ALU
+    /// work.
+    /// </summary>
     private long DecodeLimb(TritNumber word, int width)
     {
         long result = width == 27 ? Decode(word) : TernaryVmInteger.ToInt64(word);
@@ -173,13 +215,22 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         if (Alu is { } c) { c.LimbDecodes++; c.DecodedTrits += width; }
         return result;
     }
+    /// <summary>
+    /// Read a global metadata integer.
+    /// </summary>
     private int Get(int slot) => checked((int)DecodeLimb(ReadWord(slot), 27));
+    /// <summary>
+    /// Store a global metadata integer.
+    /// </summary>
     private void Set(int slot, int value)
     {
         WriteWord(slot, Encode(value));
         if (slot == Count && Counting is { } c)
             c.PeakActiveWords = Math.Max(c.PeakActiveWords, GlobalWords + 3 * value);
     }
+    /// <summary>
+    /// Decode a wide counter from its global metadata limbs.
+    /// </summary>
     private long Counter(int slot)
     {
         var highWord = ReadWord(slot + 1);
@@ -188,6 +239,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         long high = DecodeLimb(highWord, 13);
         return checked((long)((ulong)DecodeLimb(ReadWord(slot), 27) + (ulong)Radix * (ulong)high));
     }
+    /// <summary>
+    /// Add a checked increment to a stored wide counter and return the new value.
+    /// </summary>
     private long AddCounter(int slot, long increment)
     {
         long result = checked(Counter(slot) + increment);
@@ -198,31 +252,55 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         return result;
     }
+    /// <summary>
+    /// Encode a wide counter into the reserved global metadata limbs.
+    /// </summary>
     private void SetCounter(int slot, long value)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
         WriteWord(slot, Encode(value % Radix));
         WriteWord(slot + 1, Encode(value / Radix, 13));
     }
+    /// <summary>
+    /// Compute the metadata word offset of a three-word block descriptor.
+    /// </summary>
     private static int Offset(int index) => GlobalWords + 3 * index;
+    /// <summary>
+    /// Read a descriptor's three packed metadata words.
+    /// </summary>
     private PackedHeapDescriptor Read(int index)
     {
         int p = Offset(index);
         return new(ReadWord(p), ReadWord(p + 1), ReadWord(p + 2));
     }
+    /// <summary>
+    /// Decode and validate the descriptor at the given block index.
+    /// </summary>
     private HeapBlockSnapshot Block(int index) => PackedHeapDescriptorCodec.Unpack(Read(index), Alu);
+    /// <summary>
+    /// Write a complete packed descriptor at the given metadata index.
+    /// </summary>
     private void Write(int index, PackedHeapDescriptor descriptor)
     {
         int p = Offset(index);
         WriteWord(p, descriptor.Word0); WriteWord(p + 1, descriptor.Word1); WriteWord(p + 2, descriptor.Word2);
     }
+    /// <summary>
+    /// Construct a canonical free-block descriptor for the specified extent.
+    /// </summary>
     private PackedHeapDescriptor Free(int address, int words) =>
         PackedHeapDescriptorCodec.Pack(new(address, words, HeapBlockState.Free, 0, 0), Alu);
+    /// <summary>
+    /// Insert a descriptor into the ordered table, shifting later metadata to make room.
+    /// </summary>
     private void Insert(int index, int count, PackedHeapDescriptor descriptor)
     {
         Shift(Offset(index), Offset(index + 1), 3 * (count - index));
         Write(index, descriptor); Set(Count, count + 1);
     }
+    /// <summary>
+    /// Remove a descriptor from the ordered table, compacting remaining metadata.
+    /// </summary>
     private void Remove(int index, int count)
     {
         Shift(Offset(index + 1), Offset(index), 3 * (count - index - 1));
@@ -231,6 +309,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         Set(Count, count - 1);
     }
 
+    /// <summary>
+    /// Move metadata words with overlap-safe ordering and track shift traffic.
+    /// </summary>
     private void Shift(int source, int destination, int words)
     {
         Array.Copy(memory, source, memory, destination, words);
@@ -247,6 +328,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
     /// <summary>Detached diagnostic copy, including inactive zero-filled slots.</summary>
     public IReadOnlyList<TritNumber> MetadataSnapshot() => Array.AsReadOnly((TritNumber[])memory.Clone());
 
+    /// <summary>
+    /// Find a first-fit extent, split if necessary and allocate a fresh generation-bearing
+    /// handle.
+    /// </summary>
     public bool TryAllocate(int words, out HeapHandle handle, bool pinned = false)
     {
         using var scope = Begin(Operation.Allocate);
@@ -276,6 +361,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         SetCounter(Failed, AddCounter(Failed, 1)); return false;
     }
+    /// <summary>
+    /// Locate and validate a live block with the handle's address and generation.
+    /// </summary>
     private int FindLive(HeapHandle handle)
     {
         int count = Get(Count);
@@ -291,9 +379,18 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         throw new InvalidOperationException("Unknown or stale allocation handle.");
     }
+    /// <summary>
+    /// Implement the allocator interface's one-word authority query.
+    /// </summary>
     bool ITernaryHeapAllocator.ContainsLiveWord(long address) => ContainsLiveWord(address);
+    /// <summary>
+    /// Implement the allocator interface's contiguous live-span authority query.
+    /// </summary>
     bool ITernaryHeapAllocator.ContainsLiveSpan(long address, long words) => ContainsLiveSpan(address, words);
 
+    /// <summary>
+    /// Check whether a word lies inside any live allocated or pinned extent.
+    /// </summary>
     internal bool ContainsLiveWord(long address)
     {
         using var scope = Begin(Operation.LiveWord);
@@ -306,6 +403,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         return false;
     }
+    /// <summary>
+    /// Check whether the entire span lies inside one live allocated or pinned extent.
+    /// </summary>
     internal bool ContainsLiveSpan(long address, long words)
     {
         using var scope = Begin(Operation.LiveSpan);
@@ -318,11 +418,17 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         return false;
     }
+    /// <summary>
+    /// Return the extent length for a validated live handle.
+    /// </summary>
     public int GetSize(HeapHandle handle)
     {
         using var scope = Begin(Operation.Size);
         return Block(FindLive(handle)).Words;
     }
+    /// <summary>
+    /// Increase a managed block's reference count according to the lifetime rules.
+    /// </summary>
     public void Retain(HeapHandle handle)
     {
         using var scope = Begin(Operation.Retain);
@@ -333,6 +439,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
             if (Counting is { } update) update.ReferenceUpdates++;
         }
     }
+    /// <summary>
+    /// Release a handle, coalescing adjacent free blocks when the final managed owner is
+    /// removed.
+    /// </summary>
     public bool Release(HeapHandle handle)
     {
         using var scope = Begin(Operation.Release);
@@ -372,6 +482,9 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         return true;
     }
+    /// <summary>
+    /// Decode the current ordered extent partition into detached inspection records.
+    /// </summary>
     public IReadOnlyList<HeapBlockSnapshot> Snapshot()
     {
         using var scope = Begin(Operation.Snapshot);
@@ -383,6 +496,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         }
         return Array.AsReadOnly(result);
     }
+    /// <summary>
+    /// Compute heap capacity, live and free space, fragmentation and lifetime statistics from
+    /// metadata.
+    /// </summary>
     public HeapDiagnostics Diagnostics()
     {
         using var scope = Begin(Operation.Diagnostics);
@@ -398,6 +515,10 @@ public sealed class PackedTernaryHeapAllocator : ITernaryHeapAllocator
         return new(capacity, live, pinned, capacity - live, largest, count - free, free, Get(Peak),
             Counter(Allocations), Counter(Reclamations), Counter(Reclaimed), Counter(Failed));
     }
+    /// <summary>
+    /// Verify descriptor canonicality, ordered extent coverage, ownership and accounting
+    /// invariants.
+    /// </summary>
     public void ValidateInvariants()
     {
         using var scope = Begin(Operation.Validate);

@@ -3,8 +3,13 @@ using Triad.Architecture;
 using Triad.Float;
 using Triad.TernaryVm.M1;
 
+// The process entry point delegates argument parsing and execution to the isolated M1 runner.
 return M1Cli.MainEntry(args, Console.Error);
 
+/// <summary>
+/// Provides the independent M1 command-line runner and its diagnostics, without using the
+/// legacy machine.
+/// </summary>
 public static class M1Cli
 {
     private const string Usage = "Usage: TernaryVm.M1 run IMAGE [--memory-words N] [--max-steps N] [--metadata host|modeled] [--profile-metadata]";
@@ -118,6 +123,8 @@ public static class M1Cli
                     var control = context.Control!.Store.Usage;
                     var sequence = kernel.Sequences!.Store.Usage;
                     var backing = kernel.Backings!.Store.Usage;
+                    // Format one modeled metadata region's access and storage counters for
+                    // the profile output.
                     static string Traffic(string name, M1MetadataUsage usage) =>
                         FormattableString.Invariant($" {name}Reads={usage.Reads} {name}Writes={usage.Writes} {name}Peak={usage.PeakActiveWords} {name}Reserved={usage.ReservedWords}");
                     diagnostics.WriteLine(FormattableString.Invariant($"METADATA mode=modeled walks={map.Walks} mapReads={pages.Reads} mapWrites={pages.Writes} backingReads={backing.Reads} backingWrites={backing.Writes} mapPeak={pages.PeakActiveWords} backingPeak={backing.PeakActiveWords} mapReserved={pages.ReservedWords} backingReserved={backing.ReservedWords} resident={kernel.ResidentPages} handleChecks={handles.Checks}") +
@@ -129,6 +136,9 @@ public static class M1Cli
         }
     }
 
+    /// <summary>
+    /// Parse a strictly positive decimal option value.
+    /// </summary>
     private static bool PositiveDecimal(string token, out long value)
     {
         value = 0;
@@ -136,6 +146,9 @@ public static class M1Cli
             long.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value > 0;
     }
 
+    /// <summary>
+    /// Print the invalid-command usage and return the corresponding process exit code.
+    /// </summary>
     private static int Invalid(TextWriter diagnostics)
     {
         diagnostics.WriteLine(Usage);

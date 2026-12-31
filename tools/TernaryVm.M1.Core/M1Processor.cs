@@ -1,6 +1,14 @@
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Processor privilege levels assigned by the trusted scheduler, separate from account
+/// numbers.
+/// </summary>
 internal enum M1ProcessorMode { User = -1, Supervisor = 0, Kernel = 1 }
+/// <summary>
+/// Guest execution and trusted scheduler outcomes, including protected-boundary, numeric,
+/// memory and explicit trap states.
+/// </summary>
 internal enum M1ExecutionStatus
 {
     Success, NoContext, ContextStopped, InvalidHandle, InvalidSystemCall,
@@ -11,9 +19,24 @@ internal enum M1ExecutionStatus
     InvalidAllocationSize, IndexOutOfBounds, BufferTypeMismatch, InvalidFloatEncoding, InvalidFloatConversion,
     HandleLimitExceeded, ReferenceOverflow, ObjectBounds, ObjectTypeMismatch
 }
+/// <summary>
+/// Trusted fault recovery choices: retry faulting instruction or continue at recorded
+/// successor.
+/// </summary>
 internal enum M1Recovery { Retry, Continue }
+/// <summary>
+/// Fault status, faulting instruction address and optional validated recovery destination.
+/// </summary>
 internal readonly record struct M1Fault(M1ExecutionStatus Status, long Pc, long? Continuation);
+/// <summary>
+/// Read-only register diagnostic containing a numeric word and provenance flags, not a
+/// transferable capability.
+/// </summary>
 internal readonly record struct M1RegisterObservation(long Word, bool Tagged, bool Owned);
+/// <summary>
+/// Immutable observation of scheduled context credentials, execution counters, PC/SP, stop
+/// state and copied register diagnostics.
+/// </summary>
 internal sealed record M1ProcessorObservation(
     M1ProcessorMode Mode, int Account, long Pc, int Sp, long Steps, long Budget,
     M1Fault? Fault, IReadOnlyList<M1RegisterObservation> Registers, bool Halted = false);
@@ -23,14 +46,32 @@ internal sealed record M1ProcessorObservation(
 // guest to choose a vector, output register set, target root or return state.
 internal enum M1HostService { Probe, Copy, RequestPages, ReleasePages, CreateObject, RetainObject, ReleaseObject, MoveOwner, ObjectLoad, ObjectStore, AssignQuota,
     CreateShared, Grant, AcceptGrant, ReleaseShared, Revoke, Publish, Acquire, PlacePages, CollectPlacement, SpillObject, BorrowObject, TakeObject }
+/// <summary>
+/// Validated host dispatch request; operand meanings depend on the selected service and are
+/// not arbitrary return state.
+/// </summary>
 internal readonly record struct M1HostRequest(M1HostService Kind, long Source = 0, long Destination = 0, long Count = 0);
+/// <summary>
+/// Harness-declared numeric service output identified by destination register.
+/// </summary>
 internal readonly record struct M1RegisterOutput(int Register, long Word);
+/// <summary>
+/// Opaque single-frame identity witness; holds no caller state or authority to choose a
+/// process.
+/// </summary>
 internal sealed class M1ServiceTicket { }
 
+/// <summary>
+/// Kernel integration of processor scheduling and context-incarnation liveness.
+/// </summary>
 internal sealed partial class M1MemoryKernel
 {
     private M1Processor? processor;
     internal M1Processor Processor => processor ??= new(this);
+    /// <summary>
+    /// Verify that a context is not closed and is the exact active instance in the kernel
+    /// directory.
+    /// </summary>
     internal bool IsLive(M1ContextMemory memory) =>
         !memory.Closed && contexts.TryGetValue(memory.Incarnation.ProcessId, out var found) &&
         ReferenceEquals(memory, found);
@@ -44,6 +85,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
 {
     internal const int RegisterCount = 9;
 
+    /// <summary>
+    /// Saved per-context execution state, using protected modeled words where enabled and a
+    /// separate host reference otherwise.
+    /// </summary>
     private sealed class Context
     {
         private readonly M1ExecutionMap? map;
@@ -53,6 +98,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         private M1Fault? fault;
         private bool halted;
 
+        /// <summary>
+        /// Initialize register bank, trusted mode/account, entry PC and initial instruction
+        /// budget for an activated image.
+        /// </summary>
         internal Context(M1ContextMemory memory, M1ProcessorMode mode, int account, long limit)
         {
             Memory = memory;
@@ -111,6 +160,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
             set { if (map is null) halted = value; else map.Write(M1ExecutionMap.Halted, [value ? 1 : 0]); }
         }
 
+        /// <summary>
+        /// Reconcile modeled scheduled-state marker with the trusted scheduler and
+        /// kernel-frame state.
+        /// </summary>
         internal void CheckSchedule(bool selected, bool inKernel)
         {
             if (map is not null && map.Word(M1ExecutionMap.Scheduled) != (inKernel ? 2 : selected ? 1 : 0))
@@ -140,6 +193,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Select a live registered runnable context while no service frame is active; update
+    /// modeled scheduled markers.
+    /// </summary>
     internal M1ExecutionStatus TrySchedule(M1ContextMemory memory)
     {
         if (kernelStack.Count != 0) return M1ExecutionStatus.PrivilegeViolation;
@@ -166,6 +223,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Require a scheduled, unstopped guest context and prohibit guest operations while
+    /// inside the kernel.
+    /// </summary>
     private M1ExecutionStatus Guest(out Context? c)
     {
         c = current;
@@ -176,6 +237,9 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Map expected memory-kernel outcomes to their corresponding execution statuses.
+    /// </summary>
     internal static M1ExecutionStatus FromMemory(M1MemoryStatus status) => status switch
     {
         M1MemoryStatus.Success => M1ExecutionStatus.Success,
@@ -193,6 +257,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         _ => throw new InvalidOperationException("Unexpected execution-time memory status.")
     };
 
+    /// <summary>
+    /// Stop a context with a precise fault at its current PC and optional recovery
+    /// continuation.
+    /// </summary>
     private static M1ExecutionStatus Stop(Context c, M1ExecutionStatus status, long? continuation)
     {
         c.Fault = new(status, c.Pc, continuation);
@@ -204,6 +272,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
     // admitted attempts, even fetch faults, cost exactly one guest step.
     private M1ExecutionStatus BeginAttempt(out Context? c) => BeginAttempt(out c, out _);
 
+    /// <summary>
+    /// Check runnable state and budget before charging one attempt and fetching the
+    /// instruction word; fetch faults have no continuation.
+    /// </summary>
     private M1ExecutionStatus BeginAttempt(out Context? c, out long word)
     {
         word = 0;
@@ -215,6 +287,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return status == M1ExecutionStatus.Success ? status : Stop(c, status, null);
     }
 
+    /// <summary>
+    /// Advance PC after a successful ordinary instruction, or record its precise fault and
+    /// candidate successor on denial.
+    /// </summary>
     private static M1ExecutionStatus FinishAttempt(Context c, M1ExecutionStatus status)
     {
         long next = c.Pc + 1;
@@ -230,21 +306,39 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return status == M1ExecutionStatus.Success ? FinishAttempt(c!, status) : status;
     }
 
+    /// <summary>
+    /// Harness event that charges an admitted instruction and stops it with an invalid-opcode
+    /// fault.
+    /// </summary>
     internal M1ExecutionStatus TryInvalidOpcode()
     {
         var status = BeginAttempt(out var c);
         return status == M1ExecutionStatus.Success ? FinishAttempt(c!, M1ExecutionStatus.InvalidOpcode) : status;
     }
 
+    /// <summary>
+    /// Harness event that tests denial of guest edits to protected state through the normal
+    /// attempt gate.
+    /// </summary>
     internal M1ExecutionStatus TryProtectedEdit()
     {
         var status = BeginAttempt(out var c);
         return status == M1ExecutionStatus.Success ? FinishAttempt(c!, M1ExecutionStatus.PrivilegeViolation) : status;
     }
 
+    /// <summary>
+    /// Check an architectural register index against the nine-register bank.
+    /// </summary>
     private static bool RegisterValid(int r) => r >= 0 && r < RegisterCount;
+    /// <summary>
+    /// Check a scalar against the signed 27-trit range.
+    /// </summary>
     private static bool WordValid(long word) => word >= -M1LocalHandle.MaximumWord && word <= M1LocalHandle.MaximumWord;
 
+    /// <summary>
+    /// Harness numeric-write event with instruction attempt accounting and operand
+    /// validation.
+    /// </summary>
     internal M1ExecutionStatus TryNumericWrite(int register, long word)
     {
         var status = BeginAttempt(out var c);
@@ -254,6 +348,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return FinishAttempt(c!, WriteNumeric(c!, register, word));
     }
 
+    /// <summary>
+    /// Harness register-copy event using the same borrow and destination-owner rules as the
+    /// guest MOVE instruction.
+    /// </summary>
     internal M1ExecutionStatus TryRegisterMove(int source, int destination)
     {
         var status = BeginAttempt(out var c);
@@ -263,6 +361,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return FinishAttempt(c!, MoveRegister(c!, source, destination));
     }
 
+    /// <summary>
+    /// Replace a register with a numeric word only if no live owner occupies it; do not
+    /// propagate a tag.
+    /// </summary>
     private static M1ExecutionStatus WriteNumeric(Context c, int register, long word)
     {
         if (c.Registers[register].Owner is not null) return M1ExecutionStatus.OwnershipViolation;
@@ -270,6 +372,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Copy numeric data or a validated borrow into a register, preserving an existing owner
+    /// on self-copy and forbidding destructive overwrite.
+    /// </summary>
     private static M1ExecutionStatus MoveRegister(Context c, int source, int destination)
     {
         var value = c.Registers[source];
@@ -300,6 +406,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Transfer an owner out of the selected guest register using the protected table and
+    /// clear its source.
+    /// </summary>
     internal M1ExecutionStatus TryTakeOwnerOut(int register, out M1ReferenceWord owner)
     {
         owner = default;
@@ -314,6 +424,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Inspect a register as a borrow for trusted harness use; accept canonical null but
+    /// never export its owner token.
+    /// </summary>
     internal M1ExecutionStatus TryBorrowRegister(int register, out M1ReferenceWord borrow)
     {
         borrow = default;
@@ -344,6 +458,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Extend a live context's budget through trusted recovery, checking positive increment
+    /// and Int64 overflow outside kernel service.
+    /// </summary>
     internal M1ExecutionStatus TryExtendBudget(M1ContextMemory memory, long additional)
     {
         if (kernelStack.Count != 0) return M1ExecutionStatus.PrivilegeViolation;
@@ -355,6 +473,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Detach the exiting context's processor state and cancel its active frame; context
+    /// teardown consumes the owners.
+    /// </summary>
     internal void OnExit(M1ContextMemory memory)
     {
         if (!states.Remove(memory, out var c)) return;
@@ -367,6 +489,10 @@ internal sealed partial class M1Processor(M1MemoryKernel kernel)
         // The detached bank is unreachable. Close clears its modeled records.
     }
 
+    /// <summary>
+    /// Reconcile scheduler selection, saved counters and modes, register provenance, unique
+    /// owners and the protected service frame.
+    /// </summary>
     internal void ValidateInvariants()
     {
         if (current is not null && (!states.TryGetValue(current.Memory, out var found) || !ReferenceEquals(found, current)))

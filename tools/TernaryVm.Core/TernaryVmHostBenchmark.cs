@@ -5,21 +5,36 @@ using System.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Selects which profiled or unprofiled legacy VM trial configurations to measure.
+/// </summary>
 public enum TernaryVmBenchmarkMode { Plain, Profiled, Compare }
 
+/// <summary>
+/// Records one host timing, allocation and garbage collection sample with its round and
+/// profiling mode.
+/// </summary>
 public sealed record TernaryVmHostTrial(int Round, bool Profiled, long ElapsedTicks,
     long AllocatedBytes, int Gen0, int Gen1, int Gen2)
 {
     public double Milliseconds => ElapsedTicks * 1000.0 / Stopwatch.Frequency;
 }
 
+/// <summary>
+/// Summarizes timing and allocation samples and optional guest steps-per-second throughput.
+/// </summary>
 public sealed record TernaryVmHostStatistics(double MedianMilliseconds, double P95Milliseconds,
     double MedianAllocatedBytes, double? StepsPerSecond)
 {
+    /// <summary>
+    /// Calculate aggregate host statistics for the supplied measured trials and guest step
+    /// count.
+    /// </summary>
     public static TernaryVmHostStatistics Calculate(IEnumerable<TernaryVmHostTrial> trials, long steps)
     {
         var samples = trials.ToArray();
         if (samples.Length == 0) throw new ArgumentException("At least one trial is required.", nameof(trials));
+        // Sort the sample and return its median, averaging the middle pair for even counts.
         static double Median(double[] values)
         {
             Array.Sort(values);
@@ -33,6 +48,10 @@ public sealed record TernaryVmHostStatistics(double MedianMilliseconds, double P
     }
 }
 
+/// <summary>
+/// Collects the reference execution, heap diagnostics, output fingerprint and measured host
+/// trials.
+/// </summary>
 public sealed record TernaryVmHostBenchmarkResult(TernaryVmRunResult Execution,
     HeapDiagnostics? Heap, string OutputSha256, int OutputCharacters,
     IReadOnlyList<TernaryVmHostTrial> Trials)
@@ -40,8 +59,16 @@ public sealed record TernaryVmHostBenchmarkResult(TernaryVmRunResult Execution,
     public bool UsePackedAllocator { get; init; }
 }
 
+/// <summary>
+/// Runs repeatable legacy VM workloads and measures host execution overhead separately from
+/// guest instruction counts.
+/// </summary>
 public static class TernaryVmHostBenchmark
 {
+    /// <summary>
+    /// Warm up and measure independent executions, checking consistent results and output
+    /// between configurations.
+    /// </summary>
     public static TernaryVmHostBenchmarkResult Measure(TernaryVmImage image,
         long maxSteps = 100_000, int warmups = 2, int trials = 5,
         TernaryVmBenchmarkMode mode = TernaryVmBenchmarkMode.Plain, string input = "", bool usePackedAllocator = false)
@@ -58,6 +85,7 @@ public static class TernaryVmHostBenchmark
         string? baselineOutput = null;
         IReadOnlyList<TritNumber>? baselineMemory = null;
 
+        // Execute one fresh machine, recording host measurements only for a timed trial.
         void Execute(int round, bool profiled, bool measured)
         {
             using var reader = new StringReader(input);

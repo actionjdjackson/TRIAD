@@ -1,9 +1,17 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Maps VM instruction records to 27-trit words and validates their versioned operand
+/// encodings.
+/// </summary>
 public static class TernaryVmInstructionCodec
 {
     public const int InstructionWidth = TernaryVmInteger.WordWidth;
 
+    /// <summary>
+    /// Encode a validated instruction, rejecting out-of-range operands and inconsistent
+    /// unused fields.
+    /// </summary>
     public static TritNumber Encode(TernaryVmInstruction instruction)
     {
         var opcode = instruction.Opcode;
@@ -119,6 +127,10 @@ public static class TernaryVmInstructionCodec
         return TritNumber.Parse(new string(digits));
     }
 
+    /// <summary>
+    /// Decode the opcode and fields, validating the instruction against the specified image
+    /// version.
+    /// </summary>
     public static TernaryVmInstruction Decode(TritNumber word, int imageVersion = 1)
     {
         ArgumentNullException.ThrowIfNull(word);
@@ -156,9 +168,15 @@ public static class TernaryVmInstructionCodec
         };
     }
 
+    /// <summary>
+    /// Check whether a trit field's start and width fit the word.
+    /// </summary>
     private static bool ValidField(int start, int width) =>
         start >= 0 && start < InstructionWidth && width >= 1 && width <= InstructionWidth - start;
 
+    /// <summary>
+    /// Decode the register and field operands of a field-ALU instruction.
+    /// </summary>
     private static TernaryVmInstruction DecodeField(string digits)
     {
         var function = (TernaryVmFieldFunction)ReadBalanced(digits, 3, 1);
@@ -184,20 +202,35 @@ public static class TernaryVmInstructionCodec
         return FormattableString.Invariant($"{mnemonic} r{instruction.Destination}, r{instruction.SourceA}, {instruction.FieldStart}, {instruction.FieldWidth}");
     }
 
+    /// <summary>
+    /// Identify float-family operations that require a second source operand.
+    /// </summary>
     internal static bool FloatBinary(TernaryVmFloatFunction function) =>
         function is TernaryVmFloatFunction.Add or TernaryVmFloatFunction.Subtract or
             TernaryVmFloatFunction.Multiply or TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare or
             TernaryVmFloatFunction.ComplexAdd or TernaryVmFloatFunction.ComplexSubtract or
             TernaryVmFloatFunction.ComplexMultiply or TernaryVmFloatFunction.ComplexDivide or TernaryVmFloatFunction.ComplexCompare;
 
+    /// <summary>
+    /// Identify instruction functions operating on complex values.
+    /// </summary>
     internal static bool IsComplexFunction(TernaryVmFloatFunction function) =>
         function is >= TernaryVmFloatFunction.ComplexAdd and <= TernaryVmFloatFunction.ComplexCompare;
 
+    /// <summary>
+    /// Check whether a register is an allowed base for a complex register pair.
+    /// </summary>
     internal static bool IsPairBase(int register) => register is 0 or 2 or 4 or 6;
 
+    /// <summary>
+    /// Identify complex instructions that return a paired-register result.
+    /// </summary>
     internal static bool HasPairDestination(TernaryVmFloatFunction function) =>
         IsComplexFunction(function) && function is not (TernaryVmFloatFunction.ComplexAbsSquared or TernaryVmFloatFunction.ComplexCompare);
 
+    /// <summary>
+    /// Validate the float-family function, mode, operands and register-pair restrictions.
+    /// </summary>
     private static void ValidateFloat(TernaryVmInstruction i)
     {
         if (!Enum.IsDefined(i.FloatFunction))
@@ -224,6 +257,10 @@ public static class TernaryVmInstructionCodec
             throw new TernaryVmDecodeException(TernaryVmTrap.InvalidEncoding, "Invalid aligned complex register pair.");
     }
 
+    /// <summary>
+    /// Decode a float-family instruction and enforce the version's supported operation and
+    /// format rules.
+    /// </summary>
     private static TernaryVmInstruction DecodeFloat(string digits, int imageVersion)
     {
         var function = (TernaryVmFloatFunction)(ReadBalanced(digits, 3, 3) + 13);
@@ -252,12 +289,19 @@ public static class TernaryVmInstructionCodec
         return result;
     }
 
+    /// <summary>
+    /// Decode an operandless instruction and require its remaining encoding fields to be
+    /// zero.
+    /// </summary>
     private static TernaryVmInstruction DecodeNoOperand(TernaryVmOpcode opcode, string digits)
     {
         RequireZero(digits, 3, 24);
         return new(opcode);
     }
 
+    /// <summary>
+    /// Decode a one-register instruction and validate reserved fields.
+    /// </summary>
     private static TernaryVmInstruction DecodeR(TernaryVmOpcode opcode, string digits)
     {
         int destination = ReadRegister(digits, 3);
@@ -266,6 +310,9 @@ public static class TernaryVmInstructionCodec
         return new(opcode, destination, sourceA);
     }
 
+    /// <summary>
+    /// Decode an instruction with destination and two source registers.
+    /// </summary>
     private static TernaryVmInstruction DecodeRrr(TernaryVmOpcode opcode, string digits)
     {
         int destination = ReadRegister(digits, 3);
@@ -275,6 +322,9 @@ public static class TernaryVmInstructionCodec
         return new(opcode, destination, sourceA, sourceB);
     }
 
+    /// <summary>
+    /// Decode the one-register and immediate instruction form.
+    /// </summary>
     private static TernaryVmInstruction DecodeRi(TernaryVmOpcode opcode, string digits)
     {
         int destination = ReadRegister(digits, 3);
@@ -282,6 +332,9 @@ public static class TernaryVmInstructionCodec
         return new(opcode, destination, Immediate: immediate);
     }
 
+    /// <summary>
+    /// Decode the destination, source register and immediate instruction form.
+    /// </summary>
     private static TernaryVmInstruction DecodeRri(TernaryVmOpcode opcode, string digits)
     {
         int destination = ReadRegister(digits, 3);
@@ -290,9 +343,15 @@ public static class TernaryVmInstructionCodec
         return new(opcode, destination, sourceA, Immediate: immediate);
     }
 
+    /// <summary>
+    /// Decode an unconditional relative branch displacement.
+    /// </summary>
     private static TernaryVmInstruction DecodeB(TernaryVmOpcode opcode, string digits) =>
         new(opcode, Immediate: ReadBalanced(digits, 3, 24));
 
+    /// <summary>
+    /// Decode a conditional branch's register and relative displacement.
+    /// </summary>
     private static TernaryVmInstruction DecodeBr(TernaryVmOpcode opcode, string digits)
     {
         int sourceA = ReadRegister(digits, 3);
@@ -300,6 +359,9 @@ public static class TernaryVmInstructionCodec
         return new(opcode, SourceA: sourceA, Immediate: immediate);
     }
 
+    /// <summary>
+    /// Decode a width-check instruction and validate its width operand.
+    /// </summary>
     private static TernaryVmInstruction DecodeCheckWidth(TernaryVmOpcode opcode, string digits)
     {
         int destination = ReadRegister(digits, 3);
@@ -307,9 +369,15 @@ public static class TernaryVmInstructionCodec
         return new(opcode, destination, Immediate: width);
     }
 
+    /// <summary>
+    /// Decode a stack-pointer immediate adjustment.
+    /// </summary>
     private static TernaryVmInstruction DecodeStackImmediate(TernaryVmOpcode opcode, string digits) =>
         new(opcode, Immediate: ReadBalanced(digits, 3, 24));
 
+    /// <summary>
+    /// Decode a stack-relative register transfer and offset.
+    /// </summary>
     private static TernaryVmInstruction DecodeStackRegister(TernaryVmOpcode opcode, string digits)
     {
         int register = ReadRegister(digits, 3);
@@ -317,6 +385,9 @@ public static class TernaryVmInstructionCodec
         return new(opcode, register, Immediate: immediate);
     }
 
+    /// <summary>
+    /// Decode a system-call service identifier, enforcing the image version's allowed range.
+    /// </summary>
     private static TernaryVmInstruction DecodeSystemCall(TernaryVmOpcode opcode, string digits, int imageVersion)
     {
         long serviceId = ReadBalanced(digits, 3, 2);
@@ -332,6 +403,10 @@ public static class TernaryVmInstructionCodec
         return new(opcode, Immediate: serviceId);
     }
 
+    /// <summary>
+    /// Reject populated instruction-record fields that are not part of the current encoding
+    /// form.
+    /// </summary>
     private static void EnsureUnused(
         TernaryVmInstruction instruction,
         bool hasRegisters,
@@ -346,6 +421,9 @@ public static class TernaryVmInstructionCodec
             throw new ArgumentException("Instruction contains operands not used by its opcode.", parameterName);
     }
 
+    /// <summary>
+    /// Encode a validated register number into the specified trit field.
+    /// </summary>
     private static void WriteRegister(char[] digits, int offset, int register)
     {
         if (register is < 0 or > 8)
@@ -353,9 +431,15 @@ public static class TernaryVmInstructionCodec
         WriteBalanced(digits, offset, 2, register - 4);
     }
 
+    /// <summary>
+    /// Decode and validate a register number from its field.
+    /// </summary>
     private static int ReadRegister(string digits, int offset) =>
         checked((int)ReadBalanced(digits, offset, 2) + 4);
 
+    /// <summary>
+    /// Encode a signed immediate into a balanced-ternary field of the given width.
+    /// </summary>
     private static void WriteBalanced(char[] digits, int offset, int width, long value)
     {
         for (int position = offset + width - 1; position >= offset; position--)
@@ -387,6 +471,9 @@ public static class TernaryVmInstructionCodec
             throw new ArgumentOutOfRangeException(nameof(value), "Value does not fit the encoded field.");
     }
 
+    /// <summary>
+    /// Read a signed balanced-ternary field from the instruction digits.
+    /// </summary>
     private static long ReadBalanced(string digits, int offset, int width)
     {
         long value = 0;
@@ -404,6 +491,9 @@ public static class TernaryVmInstructionCodec
         return value;
     }
 
+    /// <summary>
+    /// Reject nonzero trits in a reserved encoding field.
+    /// </summary>
     private static void RequireZero(string digits, int offset, int width)
     {
         for (int i = offset; i < offset + width; i++)

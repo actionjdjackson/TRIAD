@@ -1,5 +1,9 @@
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Fetch/decode execution paths for the M1 processor, including ordinary arithmetic, data
+/// access, branches and SYS dispatch.
+/// </summary>
 internal sealed partial class M1Processor
 {
     // Execute exactly the fetched word. The trusted scheduler, not the guest,
@@ -41,6 +45,10 @@ internal sealed partial class M1Processor
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Read a numeric register operand, denying owning tokens; borrowed encodings grant no
+    /// additional raw-memory authority.
+    /// </summary>
     private static M1ExecutionStatus ReadNumeric(Context c, int register, out long word)
     {
         word = 0;
@@ -51,6 +59,10 @@ internal sealed partial class M1Processor
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Test the branch condition and validate an executable taken target before updating PC;
+    /// otherwise advance normally.
+    /// </summary>
     private static M1ExecutionStatus Branch(Context c, M1Instruction op)
     {
         if (op.Opcode != M1Opcode.Branch)
@@ -72,6 +84,10 @@ internal sealed partial class M1Processor
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Dispatch non-control instructions to checked scalar, stack, memory, field, float and
+    /// explicit-trap handlers.
+    /// </summary>
     private static M1ExecutionStatus Execute(Context c, M1Instruction op)
     {
         switch (op.Opcode)
@@ -114,6 +130,10 @@ internal sealed partial class M1Processor
     // Author-approved M1 family 6, operations 1–10.
     internal const long CopyWordsSelector = 4375;
 
+    /// <summary>
+    /// Dispatch SYS 13 family-six selectors, reject the old raw bridge and validate positive
+    /// copy request operands before protected entry.
+    /// </summary>
     private M1ExecutionStatus ExecuteSystemCall(Context c, long service)
     {
         if (service != 13) return FinishAttempt(c, M1ExecutionStatus.InvalidSystemCall);
@@ -138,6 +158,10 @@ internal sealed partial class M1Processor
         return status == M1ExecutionStatus.Success ? TryCompleteService(ticket, []) : status;
     }
 
+    /// <summary>
+    /// Resolve stack-relative or base-plus-displacement memory operands, preflight
+    /// reads/stores and publish a numeric load only after successful access.
+    /// </summary>
     private static M1ExecutionStatus AccessMemory(Context c, M1Instruction op)
     {
         bool stack = op.Opcode is M1Opcode.LoadStack or M1Opcode.StoreStack;
@@ -165,6 +189,10 @@ internal sealed partial class M1Processor
         return read != M1ExecutionStatus.Success ? read : WriteNumeric(c, op.D, word);
     }
 
+    /// <summary>
+    /// Compute exact checked host-reference integer or field operations, validating operand
+    /// authority and signed word range before destination overwrite.
+    /// </summary>
     private static M1ExecutionStatus Arithmetic(Context c, M1Instruction op)
     {
         var status = ReadNumeric(c, op.A, out long a);

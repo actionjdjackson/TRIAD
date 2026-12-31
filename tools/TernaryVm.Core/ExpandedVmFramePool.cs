@@ -11,6 +11,10 @@ public sealed class ExpandedVmFramePool
     public int FreeFrames => frames.Length - AllocatedFrames;
     public int ResidentWords => AllocatedFrames * ExpandedVmMemoryProfile.PageWords;
 
+    /// <summary>
+    /// Allocate the lowest unused frame index and zero-fill its payload; report exhaustion
+    /// without modifying the pool.
+    /// </summary>
     public bool TryAllocate(out int frame)
     {
         for (int i = 0; i < frames.Length; i++)
@@ -27,6 +31,9 @@ public sealed class ExpandedVmFramePool
         return false;
     }
 
+    /// <summary>
+    /// Validate and release an allocated frame, reducing resident storage accounting.
+    /// </summary>
     public void Release(int frame)
     {
         _ = RequireFrame(frame);
@@ -34,12 +41,18 @@ public sealed class ExpandedVmFramePool
         AllocatedFrames--;
     }
 
+    /// <summary>
+    /// Read one payload word at a checked frame and offset.
+    /// </summary>
     public TritNumber Read(int frame, int offset)
     {
         ExpandedVmMemoryProfile.PhysicalAddress(frame, offset);
         return RequireFrame(frame)[offset];
     }
 
+    /// <summary>
+    /// Write exactly one 27-trit value to a validated frame offset.
+    /// </summary>
     public void Write(int frame, int offset, TritNumber value)
     {
         ExpandedVmMemoryProfile.PhysicalAddress(frame, offset);
@@ -49,6 +62,9 @@ public sealed class ExpandedVmFramePool
         RequireFrame(frame)[offset] = value;
     }
 
+    /// <summary>
+    /// Require a valid frame index whose payload array is currently allocated.
+    /// </summary>
     private TritNumber[] RequireFrame(int frame)
     {
         ExpandedVmMemoryProfile.PhysicalAddress(frame, 0);

@@ -1,5 +1,8 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Defines the legacy and expanded VM instruction opcode namespace.
+/// </summary>
 public enum TernaryVmOpcode
 {
     Halt = 1,
@@ -30,11 +33,17 @@ public enum TernaryVmOpcode
     Float = 26
 }
 
+/// <summary>
+/// Selects the ALU operation encoded by a trit-field instruction.
+/// </summary>
 public enum TernaryVmFieldFunction
 {
     Extract = -1, Insert = 1
 }
 
+/// <summary>
+/// Selects a floating-point or complex instruction operation.
+/// </summary>
 public enum TernaryVmFloatFunction
 {
     Add = 1, Subtract = 2, Multiply = 3, Divide = 4, Negate = 5,
@@ -43,6 +52,9 @@ public enum TernaryVmFloatFunction
     ComplexNegate = 18, ComplexConjugate = 19, ComplexAbsSquared = 20, ComplexCompare = 21
 }
 
+/// <summary>
+/// Identifies architectural traps reported by the VM's decoders, execution and services.
+/// </summary>
 public enum TernaryVmTrap
 {
     InvalidOpcode,
@@ -65,6 +77,9 @@ public enum TernaryVmTrap
     HeapGenerationExhausted
 }
 
+/// <summary>
+/// Represents the current machine execution state.
+/// </summary>
 public enum TernaryVmState
 {
     Ready,
@@ -74,6 +89,9 @@ public enum TernaryVmState
     Trapped
 }
 
+/// <summary>
+/// Describes why a run loop stopped.
+/// </summary>
 public enum TernaryVmStopReason
 {
     Halted,
@@ -82,6 +100,10 @@ public enum TernaryVmStopReason
     VmInstructionLimit
 }
 
+/// <summary>
+/// Carries the decoded operation, register operands, immediate and family-specific fields of
+/// one VM instruction.
+/// </summary>
 public readonly record struct TernaryVmInstruction(
     TernaryVmOpcode Opcode,
     int Destination = 0,
@@ -95,11 +117,18 @@ public readonly record struct TernaryVmInstruction(
     int FieldWidth = 0,
     int FloatFormatId = 0);
 
+/// <summary>
+/// Reports a malformed encoding with the corresponding architectural trap.
+/// </summary>
 public sealed class TernaryVmDecodeException(TernaryVmTrap trap, string message) : Exception(message)
 {
     public TernaryVmTrap Trap { get; } = trap;
 }
 
+/// <summary>
+/// Captures machine state, PC, SP, register values and optional memory at an observation
+/// boundary.
+/// </summary>
 public sealed record TernaryVmSnapshot(
     TernaryVmState State,
     int ProgramCounter,
@@ -113,6 +142,9 @@ public sealed record TernaryVmSnapshot(
     public int ImageVersion { get; init; } = 1;
 }
 
+/// <summary>
+/// Collects the run's stop reason, executed-step count, final snapshot and ALU work.
+/// </summary>
 public sealed record TernaryVmRunResult(
     TernaryVmStopReason StopReason,
     long StepsExecuted,

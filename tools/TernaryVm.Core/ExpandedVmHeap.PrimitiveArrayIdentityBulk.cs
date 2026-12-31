@@ -3,10 +3,20 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements independent copies, bulk appends and removals, slices and concatenation for
+/// primitive and complex identities.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
+    /// <summary>
+    /// Represents a source word span and its projected offset in a destination payload.
+    /// </summary>
     private readonly record struct PrimitiveArrayCopySpan(int Start, int Length, int ResultOffset);
 
+    /// <summary>
+    /// Translate an element range to a source word span using the backing's stride.
+    /// </summary>
     private PrimitiveArrayCopySpan PrimitiveCopySpan(PrimitiveBacking array, int start, int length, int resultOffset = 0)
     {
         // Public indices, lengths and capacities are elements; the sparse
@@ -16,6 +26,9 @@ public sealed partial class ExpandedVmHeap
         return new(address, checked(length * width), checked(resultOffset * width));
     }
 
+    /// <summary>
+    /// Enumerate nonzero stored words from up to two source spans in result-relative order.
+    /// </summary>
     private IEnumerable<(int Index, TritNumber Value)> PrimitiveNonzeroCopySlots(
         PrimitiveArrayCopySpan first, PrimitiveArrayCopySpan second = default)
     {
@@ -27,6 +40,10 @@ public sealed partial class ExpandedVmHeap
                 yield return slot;
     }
 
+    /// <summary>
+    /// Preflight and construct a new independent identity from one or two projected payload
+    /// spans.
+    /// </summary>
     private TernaryVmTrap? CopyPrimitiveArrayIdentitySpans(long tag, int length,
         PrimitiveArrayCopySpan first, PrimitiveArrayCopySpan second, out TritNumber result,
         int? capacity = null, long? signedTag = null)
@@ -47,6 +64,7 @@ public sealed partial class ExpandedVmHeap
             return TernaryVmTrap.MemoryLimitExceeded;
 
         var coldPages = new HashSet<int>();
+        // Account for each distinct cold destination page against the free-frame count.
         bool Fits(int address)
         {
             if (memory.Lookup(address).State == ExpandedVmPageState.Resident) return true;
@@ -77,12 +95,22 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Create an independent primitive copy after validating the source type.
+    /// </summary>
     internal TernaryVmTrap? CopyPrimitiveArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result) =>
         CopyUnmanagedArrayIdentity(reference, expectedTag, false, out result);
 
+    /// <summary>
+    /// Create an independent complex copy using paired-word element geometry.
+    /// </summary>
     internal TernaryVmTrap? CopyComplexArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result) =>
         CopyUnmanagedArrayIdentity(reference, expectedTag, true, out result);
 
+    /// <summary>
+    /// Validate the source and construct an independent identity with its selected backing
+    /// shape.
+    /// </summary>
     private TernaryVmTrap? CopyUnmanagedArrayIdentity(TritNumber reference, long expectedTag, bool complex,
         out TritNumber result)
     {
@@ -96,6 +124,10 @@ public sealed partial class ExpandedVmHeap
         return copyFault;
     }
 
+    /// <summary>
+    /// Enumerate permitted capacity choices that satisfy the required element count and
+    /// growth policy.
+    /// </summary>
     private static IEnumerable<int> PrimitiveBulkGrowthCandidates(int capacity, int required, long policy, int maximum)
     {
         if (required <= capacity)
@@ -131,6 +163,10 @@ public sealed partial class ExpandedVmHeap
         }
     }
 
+    /// <summary>
+    /// Project the existing destination followed by the incoming payload without losing
+    /// sparse zeros.
+    /// </summary>
     private IEnumerable<(int Index, TritNumber Value)> PrimitiveAppendProjection(
         PrimitiveBacking destination, PrimitiveBacking incoming)
     {
@@ -139,12 +175,22 @@ public sealed partial class ExpandedVmHeap
         foreach (var slot in PrimitiveNonzeroCopySlots(prefix, append)) yield return slot;
     }
 
+    /// <summary>
+    /// Append all elements of another primitive identity under the requested growth policy.
+    /// </summary>
     internal TernaryVmTrap? PushManyPrimitiveArrayIdentity(TritNumber reference, TritNumber source, long expectedTag, long policy) =>
         PushManyUnmanagedArrayIdentity(reference, source, expectedTag, policy, complex: false);
 
+    /// <summary>
+    /// Append all elements of another complex identity using paired-word storage.
+    /// </summary>
     internal TernaryVmTrap? PushManyComplexArrayIdentity(TritNumber reference, TritNumber source, long expectedTag, long policy) =>
         PushManyUnmanagedArrayIdentity(reference, source, expectedTag, policy, complex: true);
 
+    /// <summary>
+    /// Validate source and destination, handle overlap, and preflight bulk growth or
+    /// detachment before publishing the new length.
+    /// </summary>
     private TernaryVmTrap? PushManyUnmanagedArrayIdentity(TritNumber reference, TritNumber source, long expectedTag, long policy, bool complex)
     {
         if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
@@ -211,12 +257,22 @@ public sealed partial class ExpandedVmHeap
         return TernaryVmTrap.MemoryLimitExceeded;
     }
 
+    /// <summary>
+    /// Remove a suffix of primitive elements and return it in an independent identity.
+    /// </summary>
     internal TernaryVmTrap? PopManyPrimitiveArrayIdentity(TritNumber reference, long count, long expectedTag, out TritNumber result) =>
         PopManyUnmanagedArrayIdentity(reference, count, expectedTag, false, out result);
 
+    /// <summary>
+    /// Remove a suffix of complex elements and return a new paired-word array.
+    /// </summary>
     internal TernaryVmTrap? PopManyComplexArrayIdentity(TritNumber reference, long count, long expectedTag, out TritNumber result) =>
         PopManyUnmanagedArrayIdentity(reference, count, expectedTag, true, out result);
 
+    /// <summary>
+    /// Validate the count and stage both the extracted suffix and the retained prefix before
+    /// changing the source identity.
+    /// </summary>
     private TernaryVmTrap? PopManyUnmanagedArrayIdentity(TritNumber reference, long count, long expectedTag,
         bool complex, out TritNumber result)
     {
@@ -256,6 +312,7 @@ public sealed partial class ExpandedVmHeap
         int prefixLength = remaining;
         int prefixCapacity = source.Capacity;
         var coldPages = new HashSet<int>();
+        // Count a distinct destination page if it requires a physical frame.
         bool Fits(int address)
         {
             if (memory.Lookup(address).State == ExpandedVmPageState.Resident) return true;
@@ -263,6 +320,8 @@ public sealed partial class ExpandedVmHeap
             return coldPages.Count <= FreeFrames;
         }
 
+        // Check that the proposed backing header fits within the shared cold-page preflight
+        // budget.
         bool FitsBacking(int start, int length, int capacity, long signedTag)
         {
             return Fits(start) &&
@@ -304,12 +363,21 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Construct an independent primitive array from the specified element subrange.
+    /// </summary>
     internal TernaryVmTrap? SlicePrimitiveArrayIdentity(TritNumber reference, long start, long count, long expectedTag, out TritNumber result) =>
         SliceUnmanagedArrayIdentity(reference, start, count, expectedTag, false, out result);
 
+    /// <summary>
+    /// Construct an independent complex array from the specified element subrange.
+    /// </summary>
     internal TernaryVmTrap? SliceComplexArrayIdentity(TritNumber reference, long start, long count, long expectedTag, out TritNumber result) =>
         SliceUnmanagedArrayIdentity(reference, start, count, expectedTag, true, out result);
 
+    /// <summary>
+    /// Validate the range and project the selected backing span into a newly allocated array.
+    /// </summary>
     private TernaryVmTrap? SliceUnmanagedArrayIdentity(TritNumber reference, long start, long count,
         long expectedTag, bool complex, out TritNumber result)
     {
@@ -323,12 +391,21 @@ public sealed partial class ExpandedVmHeap
         return CopyPrimitiveArrayIdentitySpans(expectedTag, length, span, default, out result);
     }
 
+    /// <summary>
+    /// Return an independent concatenation of two compatible primitive arrays.
+    /// </summary>
     internal TernaryVmTrap? ConcatPrimitiveArrayIdentities(TritNumber left, TritNumber right, long expectedTag, out TritNumber result) =>
         ConcatUnmanagedArrayIdentities(left, right, expectedTag, false, out result);
 
+    /// <summary>
+    /// Return an independent concatenation of two compatible complex arrays.
+    /// </summary>
     internal TernaryVmTrap? ConcatComplexArrayIdentities(TritNumber left, TritNumber right, long expectedTag, out TritNumber result) =>
         ConcatUnmanagedArrayIdentities(left, right, expectedTag, true, out result);
 
+    /// <summary>
+    /// Validate both typed sources and result length, then copy the two spans in order.
+    /// </summary>
     private TernaryVmTrap? ConcatUnmanagedArrayIdentities(TritNumber left, TritNumber right, long expectedTag,
         bool complex, out TritNumber result)
     {

@@ -1,11 +1,22 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Identifies how the image's returned register value should be interpreted and formatted.
+/// </summary>
 public enum TernaryVmResultFormat { Raw, F27, F27Range, Complex, ComplexP }
 
+/// <summary>
+/// Represents immutable versioned VM instruction words, entry point and result-format
+/// metadata.
+/// </summary>
 public sealed class TernaryVmImage
 {
     private readonly TritNumber[] words;
 
+    /// <summary>
+    /// Validate and capture image words, entry point and the version's supported result
+    /// representation.
+    /// </summary>
     public TernaryVmImage(IEnumerable<TritNumber> words, int entryPoint = 0, int version = 1,
         TernaryVmResultFormat resultFormat = TernaryVmResultFormat.Raw)
     {
@@ -31,6 +42,9 @@ public sealed class TernaryVmImage
         Words = Array.AsReadOnly(this.words);
     }
 
+    /// <summary>
+    /// Return the maximum image word count permitted by the specified supported version.
+    /// </summary>
     internal static int MaximumWords(int version) => version is 5 or 6
         ? ExpandedVmMemoryProfile.InstalledWords : TernaryVmMachine.RamWordCount;
 

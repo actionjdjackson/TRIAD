@@ -1,5 +1,9 @@
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Shared-buffer publication and acquisition ordering through the common backing's monotonic
+/// sequence counter.
+/// </summary>
 internal sealed partial class M1ContextMemory
 {
     // One serialized instruction stream orders payload writes, publication
@@ -11,6 +15,10 @@ internal sealed partial class M1ContextMemory
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Authenticate a shared receipt, check acquisition readiness or advance a writable
+    /// original mapping's sequence without copying or pinning payload.
+    /// </summary>
     private M1ExecutionStatus SharedSequence(M1ReferenceWord receipt, bool publish, long requested, out long result)
     {
         result = 0;

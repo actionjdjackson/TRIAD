@@ -9,10 +9,18 @@ internal sealed class M1GrantToken(M1Incarnation issuer, M1PageExtent extent)
     internal M1PageExtent Extent { get; } = extent;
 }
 
+/// <summary>
+/// Kernel-wide shared-buffer commitment and publication accounting across isolated context
+/// roots.
+/// </summary>
 internal sealed partial class M1MemoryKernel
 {
     internal bool ServiceActive => processor?.KernelDepth > 0;
 
+    /// <summary>
+    /// Reconcile unique shared backing counts, mapped and resident pages, sequence records
+    /// and global capacity after deduplicating aliases.
+    /// </summary>
     private void ValidateSharedLedger()
     {
         foreach (var c in contexts.Values) c.ValidateLinks();
@@ -35,9 +43,20 @@ internal sealed partial class M1MemoryKernel
     }
 }
 
+/// <summary>
+/// Context extension for dedicated shared extents and protected local mapping receipts.
+/// </summary>
 internal sealed partial class M1ContextMemory
 {
+    /// <summary>
+    /// One shared page's host frame or modeled backing ID; all accepted aliases refer to the
+    /// same cell.
+    /// </summary>
     internal sealed class SharedCell { internal long[]? Frame; internal int Id; }
+    /// <summary>
+    /// Shared buffer backing with ordered page cells, alias count and host-reference
+    /// publication sequence.
+    /// </summary>
     internal sealed class SharedBuffer(int pages, M1BackingMap? backing)
     {
         internal readonly SharedCell[] Cells = Enumerable.Range(0, pages).Select(_ => new SharedCell()).ToArray();
@@ -47,12 +66,20 @@ internal sealed partial class M1ContextMemory
         internal long Published;
     }
 
+    /// <summary>
+    /// One local alias containing its retained receipt, optional revocation token and
+    /// originating offer ID.
+    /// </summary>
     private sealed class SharedMapping(SharedBuffer buffer)
     {
         internal readonly SharedBuffer Buffer = buffer;
         internal M1ReferenceWord Owner;
         internal M1GrantToken? Grant;
         internal long OfferId;
+        /// <summary>
+        /// Publish or authenticate the seven-word modeled grant record against the local
+        /// mapping witness.
+        /// </summary>
         internal void Record(M1ControlMap? control, M1PageExtent extent, bool publish = false)
         {
             if (control is null) return;
@@ -66,6 +93,9 @@ internal sealed partial class M1ContextMemory
 
     private readonly Dictionary<M1PageExtent, SharedMapping> shared = new();
 
+    /// <summary>
+    /// Resolve a shared mapping and validate its protected grant record if modeled.
+    /// </summary>
     private bool TryMapping(M1PageExtent extent,
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out SharedMapping? mapping)
     {
@@ -74,6 +104,9 @@ internal sealed partial class M1ContextMemory
         return true;
     }
 
+    /// <summary>
+    /// Enumerate and validate each local shared alias for global unique-backing accounting.
+    /// </summary>
     internal IEnumerable<SharedBuffer> SharedBuffers()
     {
         if (extents.Count(e => e.Kind == M1PageKind.Shared) != shared.Count)
@@ -90,6 +123,10 @@ internal sealed partial class M1ContextMemory
         }
     }
 
+    /// <summary>
+    /// Create a dedicated shared buffer through a trusted non-service entry with chosen
+    /// address and permissions.
+    /// </summary>
     internal M1MemoryStatus TryCreateShared(long start, long pages, M1DataRights rights,
         out M1ReferenceWord receipt)
     {
@@ -98,6 +135,10 @@ internal sealed partial class M1ContextMemory
         return MapShared(start, pages, rights, null, null, out receipt, out _);
     }
 
+    /// <summary>
+    /// Reserve new shared pages or map an existing backing at a validated recipient range,
+    /// retaining the owner internally and returning a local borrow.
+    /// </summary>
     private M1MemoryStatus MapShared(long start, long pages, M1DataRights rights,
         SharedBuffer? buffer, M1Incarnation? issuer, out M1ReferenceWord receipt, out M1GrantToken? token, long offerId = 0)
     {
@@ -122,6 +163,10 @@ internal sealed partial class M1ContextMemory
         return Success;
     }
 
+    /// <summary>
+    /// Trusted direct grant path: validate original grantor and non-escalating rights, then
+    /// install a recipient-local alias.
+    /// </summary>
     internal M1MemoryStatus TryGrantShared(M1ReferenceWord source, M1ContextMemory target,
         long start, M1DataRights rights, out M1ReferenceWord receipt, out M1GrantToken? token)
     {
@@ -135,6 +180,9 @@ internal sealed partial class M1ContextMemory
         return target.MapShared(start, extent.Pages, rights, mapping.Buffer, Incarnation, out receipt, out token);
     }
 
+    /// <summary>
+    /// Trusted release of a valid local shared receipt while no service is active.
+    /// </summary>
     internal M1MemoryStatus TryReleaseShared(M1ReferenceWord receipt)
     {
         if (!kernel.IsLive(this)) return InvalidHandle;
@@ -156,6 +204,10 @@ internal sealed partial class M1ContextMemory
         return DropShared(token.Extent, mapping);
     }
 
+    /// <summary>
+    /// Remove affected offers, unmap the local alias and consume its retained owner, leaving
+    /// other mappings intact.
+    /// </summary>
     private M1MemoryStatus DropShared(M1PageExtent extent, SharedMapping mapping)
     {
         ForgetShared(extent, mapping);

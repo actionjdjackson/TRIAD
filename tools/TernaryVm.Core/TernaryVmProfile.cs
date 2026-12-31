@@ -49,6 +49,10 @@ public sealed record TernaryVmWorkProfile
     public long TotalWriteWords => GuestWriteWords + StackWriteWords + MonitorWriteWords;
 }
 
+/// <summary>
+/// Accumulates the mutable instruction, memory and monitor counters used to build a legacy VM
+/// profile.
+/// </summary>
 internal sealed class TernaryVmProfileCounters
 {
     internal long FetchWords, GuestReadWords, GuestWriteWords, StackReadWords, StackWriteWords, MonitorReadWords, MonitorWriteWords;
@@ -61,9 +65,15 @@ internal sealed class TernaryVmProfileCounters
     internal readonly Dictionary<long, long> SystemCalls = new();
     internal readonly Dictionary<long, long> ExtendedSelectors = new();
 
+    /// <summary>
+    /// Increment the occurrence count for the supplied key.
+    /// </summary>
     internal static void Count<TKey>(Dictionary<TKey, long> counts, TKey key) where TKey : notnull
         => counts[key] = checked(counts.GetValueOrDefault(key) + 1);
 
+    /// <summary>
+    /// Account for an instruction dispatch and its applicable opcode or function category.
+    /// </summary>
     internal void Dispatch(TernaryVmInstruction instruction)
     {
         Count(Opcodes, instruction.Opcode);
@@ -71,9 +81,15 @@ internal sealed class TernaryVmProfileCounters
         if (instruction.Opcode == TernaryVmOpcode.Float) Count(FloatFunctions, instruction.FloatFunction);
     }
 
+    /// <summary>
+    /// Create a detached read-only copy of the counter dictionary.
+    /// </summary>
     private static IReadOnlyDictionary<TKey, long> Freeze<TKey>(Dictionary<TKey, long> counts) where TKey : notnull
         => new ReadOnlyDictionary<TKey, long>(new Dictionary<TKey, long>(counts));
 
+    /// <summary>
+    /// Capture accumulated counters and the supplied instruction count as a profile.
+    /// </summary>
     internal TernaryVmProfile Snapshot(long steps) => new(steps, FetchFaults, DecodeFaults,
         Freeze(Opcodes), Freeze(FieldFunctions), Freeze(FloatFunctions), Freeze(SystemCalls),
         Freeze(ExtendedSelectors), BranchTaken, BranchNotTaken, HandlePacks, HandleUnpacks)

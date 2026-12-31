@@ -2,8 +2,16 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements deep string-array copying with transactional allocation and preservation of
+/// repeated child topology.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
+    /// <summary>
+    /// Records a distinct source string descriptor and the number of references to it in the
+    /// source.
+    /// </summary>
     private readonly record struct DeepCopyChild(StringDescriptor Source, int Multiplicity);
 
     // D6A: preserve the source alias topology, not its identities. A new
@@ -16,6 +24,10 @@ public sealed partial class ExpandedVmHeap
         return DeepCopyManagedStringArray(array, out result, false);
     }
 
+    /// <summary>
+    /// Plan all cloned child strings and the result array before allocating, preserving alias
+    /// multiplicities within the copy.
+    /// </summary>
     private TernaryVmTrap? DeepCopyManagedStringArray(StringArrayDescriptor array, out TritNumber result, bool identity)
     {
         result = Zero;
@@ -59,6 +71,7 @@ public sealed partial class ExpandedVmHeap
         // This set is bounded by FreeFrames + 1, not logical capacity.
         var coldPages = new HashSet<int>();
         int frameBudget = FreeFrames;
+        // Check whether the preflighted write can be backed by an existing or budgeted frame.
         bool CanWrite(int address) =>
             memory.Lookup(address).State == ExpandedVmPageState.Resident ||
             !coldPages.Add(address / Width) || coldPages.Count <= frameBudget;

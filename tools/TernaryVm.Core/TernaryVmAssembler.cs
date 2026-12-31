@@ -2,8 +2,15 @@ using System.Globalization;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Assembles the legacy and expanded VM instruction language into versioned ternary images
+/// with resolved labels.
+/// </summary>
 public sealed class TernaryVmAssembler
 {
+    /// <summary>
+    /// Parse source lines, compute label addresses and emit the encoded instruction image.
+    /// </summary>
     public TernaryVmImage Assemble(string source, int? imageVersion = null)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -103,6 +110,10 @@ public sealed class TernaryVmAssembler
         return new TernaryVmImage(words, version: version);
     }
 
+    /// <summary>
+    /// Translate a parsed mnemonic and operands into encoded words, resolving relative
+    /// branches.
+    /// </summary>
     private static void Emit(ParsedLine line, IReadOnlyDictionary<string, int> labels, List<TritNumber> words)
     {
         string[] operands = line.Operands;
@@ -227,6 +238,10 @@ public sealed class TernaryVmAssembler
         Add(instruction, words);
     }
 
+    /// <summary>
+    /// Recognize a mnemonic belonging to the VM's floating-point or complex instruction
+    /// family.
+    /// </summary>
     private static TernaryVmFloatFunction? FloatFunction(string mnemonic) => (mnemonic.EndsWith(".R", StringComparison.Ordinal) ? mnemonic[..^2] : mnemonic) switch
     {
         "FADD" => TernaryVmFloatFunction.Add, "FSUB" => TernaryVmFloatFunction.Subtract,
@@ -242,6 +257,9 @@ public sealed class TernaryVmAssembler
         _ => null
     };
 
+    /// <summary>
+    /// Resolve a named operation mode or report a line-specific operand error.
+    /// </summary>
     private static int NamedMode(ParsedLine line, string value, params string[] names)
     {
         int mode = Array.FindIndex(names, n => string.Equals(value, n, StringComparison.OrdinalIgnoreCase));
@@ -249,6 +267,9 @@ public sealed class TernaryVmAssembler
         return mode;
     }
 
+    /// <summary>
+    /// Parse float-family operands and mode fields and emit the selected instruction.
+    /// </summary>
     private static void EmitFloat(ParsedLine line, TernaryVmFloatFunction function, List<TritNumber> words)
     {
         var operands = line.Operands;
@@ -282,6 +303,9 @@ public sealed class TernaryVmAssembler
             FloatFormatId: line.Mnemonic.EndsWith(".R", StringComparison.Ordinal) ? 1 : 0), words);
     }
 
+    /// <summary>
+    /// Parse and encode an assembly floating-point literal.
+    /// </summary>
     private static long FloatLiteral(ParsedLine line)
     {
         if (line.Operands.Length is not (2 or 3)) throw Error(line.LineNumber, "FLI expects a register, literal, and explicit rounding for finite values.");
@@ -323,6 +347,10 @@ public sealed class TernaryVmAssembler
         return checked((long)(value.Exponent * System.Numerics.BigInteger.Pow(3, format.P) + value.Significand));
     }
 
+    /// <summary>
+    /// Emit the instruction sequence needed to materialize a signed immediate in the
+    /// destination register.
+    /// </summary>
     private static void EmitLoadImmediate(ParsedLine line, int destination, long value, List<TritNumber> words)
     {
         long immediateMaximum = TernaryVmInteger.MaximumForWidth(22);
@@ -347,6 +375,9 @@ public sealed class TernaryVmAssembler
         }
     }
 
+    /// <summary>
+    /// Determine the number of encoded words needed by a parsed line for label resolution.
+    /// </summary>
     private static int GetInstructionCount(ParsedLine line)
     {
         if (line.Mnemonic != "LI")
@@ -367,6 +398,9 @@ public sealed class TernaryVmAssembler
         return count;
     }
 
+    /// <summary>
+    /// Resolve a label or numeric operand into a PC-relative branch displacement.
+    /// </summary>
     private static long ParseBranchOffset(ParsedLine line, string token, IReadOnlyDictionary<string, int> labels)
     {
         if (labels.TryGetValue(token, out int target))
@@ -374,6 +408,9 @@ public sealed class TernaryVmAssembler
         return ParseInt64(line, token);
     }
 
+    /// <summary>
+    /// Map a textual mnemonic to its VM opcode.
+    /// </summary>
     private static TernaryVmOpcode ParseOpcode(string mnemonic) => mnemonic switch
     {
         "ADD" => TernaryVmOpcode.Add,
@@ -385,6 +422,9 @@ public sealed class TernaryVmAssembler
         _ => throw new ArgumentOutOfRangeException(nameof(mnemonic))
     };
 
+    /// <summary>
+    /// Validate and decode the register operand, reporting source line errors.
+    /// </summary>
     private static int ParseRegister(ParsedLine line, string token)
     {
         if (token.Length < 2 || (token[0] is not ('r' or 'R')) ||
@@ -394,6 +434,9 @@ public sealed class TernaryVmAssembler
         return register;
     }
 
+    /// <summary>
+    /// Parse a signed decimal operand as a host integer using invariant culture.
+    /// </summary>
     private static long ParseInt64(ParsedLine line, string token)
     {
         if (!long.TryParse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value))
@@ -401,6 +444,9 @@ public sealed class TernaryVmAssembler
         return value;
     }
 
+    /// <summary>
+    /// Translate one textual balanced-ternary digit into its numerical value.
+    /// </summary>
     private static int DecodeTrit(char digit) => digit switch
     {
         '-' => -1,
@@ -409,21 +455,33 @@ public sealed class TernaryVmAssembler
         _ => throw new ArgumentOutOfRangeException(nameof(digit))
     };
 
+    /// <summary>
+    /// Encode and append an instruction word.
+    /// </summary>
     private static void Add(TernaryVmInstruction instruction, List<TritNumber> words) =>
         words.Add(TernaryVmInstructionCodec.Encode(instruction));
 
+    /// <summary>
+    /// Enforce the expected operand count for a parsed line.
+    /// </summary>
     private static void RequireCount(ParsedLine line, int expected)
     {
         if (line.Operands.Length != expected)
             throw Error(line.LineNumber, $"{line.Mnemonic} expects {expected} operand(s), but received {line.Operands.Length}.");
     }
 
+    /// <summary>
+    /// Remove assembly comment text before parsing.
+    /// </summary>
     private static string StripComment(string line)
     {
         int commentStart = line.IndexOf(';');
         return commentStart < 0 ? line : line[..commentStart];
     }
 
+    /// <summary>
+    /// Consume a leading label declaration and return its name.
+    /// </summary>
     private static bool TryReadLabel(ref string line, out string label)
     {
         int colon = line.IndexOf(':');
@@ -441,6 +499,9 @@ public sealed class TernaryVmAssembler
         return true;
     }
 
+    /// <summary>
+    /// Validate the spelling of an assembly label.
+    /// </summary>
     private static bool IsLabel(string value)
     {
         if (value.Length == 0 || !(char.IsAsciiLetter(value[0]) || value[0] == '_'))
@@ -451,8 +512,15 @@ public sealed class TernaryVmAssembler
         return true;
     }
 
+    /// <summary>
+    /// Create a format error with the original source line number and optional underlying
+    /// exception.
+    /// </summary>
     private static FormatException Error(int line, string message, Exception? inner = null) =>
         new($"Line {line}: {message}", inner);
 
+    /// <summary>
+    /// Carries a parsed instruction's source line, word address, mnemonic and operand tokens.
+    /// </summary>
     private sealed record ParsedLine(int LineNumber, int Address, string Mnemonic, string[] Operands);
 }

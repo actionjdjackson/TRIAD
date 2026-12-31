@@ -2,6 +2,10 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Processor-side bindings for raw page grants, reference-free managed objects, explicit
+/// owner movement and protected object spills.
+/// </summary>
 internal sealed partial class M1Processor
 {
     internal const long RequestPagesSelector = 4376, ReleasePagesSelector = 4377,
@@ -9,6 +13,9 @@ internal sealed partial class M1Processor
         MoveOwnerSelector = 4381, ObjectLoadSelector = 4382, ObjectStoreSelector = 4383;
     internal const int WordObjectType = 27;
 
+    /// <summary>
+    /// Translate local handle-table outcomes into guest execution statuses.
+    /// </summary>
     private static M1ExecutionStatus FromHandle(M1HandleStatus status) => status switch
     {
         M1HandleStatus.Success => M1ExecutionStatus.Success,
@@ -22,6 +29,9 @@ internal sealed partial class M1Processor
         _ => throw new InvalidOperationException("Unexpected M1 handle status.")
     };
 
+    /// <summary>
+    /// Check that a numeric register index may participate in the owner-transfer ABI.
+    /// </summary>
     private static bool TransferRegister(long register) => register is 0 or 1 or 2 or 6 or 7 or 8;
 
     // Only the encoded SYS dispatcher can enter these fixed contracts. The

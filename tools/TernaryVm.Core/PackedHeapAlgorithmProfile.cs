@@ -1,5 +1,8 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Records calls and metadata-word traffic for one named packed allocator operation.
+/// </summary>
 public sealed record PackedHeapOperationProfile(string Name, long Calls, long Reads, long Writes);
 
 /// <summary>Detached cumulative algorithm work and exclusive public-operation traffic.</summary>

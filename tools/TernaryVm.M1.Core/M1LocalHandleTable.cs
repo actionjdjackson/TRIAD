@@ -8,6 +8,10 @@ namespace Triad.TernaryVm.M1;
 /// </summary>
 internal sealed partial class M1LocalHandleTable
 {
+    /// <summary>
+    /// Live slot containing protected provenance, object or extent authority and independent
+    /// owner tokens; modeled owner counts are stored separately.
+    /// </summary>
     private sealed class Slot(M1ProtectedTag tag, M1ObjectDescriptor descriptor, M1OwnerToken token, M1BackingRecord? backing, M1PageExtent? extent = null)
     {
         internal M1ProtectedTag Tag { get; } = tag;
@@ -30,6 +34,10 @@ internal sealed partial class M1LocalHandleTable
     }
 
     private readonly M1ModeledHandles? map;
+    /// <summary>
+    /// Read the last issued generation from the active generation representation, including a
+    /// previously freed slot.
+    /// </summary>
     private int Previous(int id) => map?.Previous(id) ?? lastIssued.GetValueOrDefault(id);
     private readonly M1Incarnation incarnation;
     private readonly int maximumSlot;
@@ -45,6 +53,10 @@ internal sealed partial class M1LocalHandleTable
     internal int AvailableSlots => Closed ? 0 : reusable.Count + maximumSlot - next + 1;
     internal long TotalOwners { get; private set; }
 
+    /// <summary>
+    /// Create a standalone table with architectural slot and owner limits and a private
+    /// sparse backing arena.
+    /// </summary>
     internal M1LocalHandleTable(M1Incarnation incarnation) :
         this(incarnation, M1LocalHandle.MaximumSlot, M1LocalHandle.MaximumWord, 0,
             new M1BackingArena(ExpandedMemoryGeometry.LogicalWords, M1LocalHandle.MaximumWord)) { }
@@ -65,6 +77,10 @@ internal sealed partial class M1LocalHandleTable
     internal M1LocalHandleTable(M1Incarnation incarnation, int maximumSlot, long maximumOwners,
         int firstSlotLastIssued) : this(incarnation, maximumSlot, maximumOwners, firstSlotLastIssued, null) { }
 
+    /// <summary>
+    /// Validate table limits and optional test generation seed, initializing reuse state
+    /// without publishing any live slot.
+    /// </summary>
     private M1LocalHandleTable(M1Incarnation incarnation, int maximumSlot, long maximumOwners,
         int firstSlotLastIssued, M1BackingArena? arena)
     {
@@ -92,6 +108,10 @@ internal sealed partial class M1LocalHandleTable
     internal M1HandleStatus TryInstall(M1ObjectDescriptor descriptor, out M1ReferenceWord owner) =>
         TryInstall(descriptor, Array.Empty<int>(), out owner);
 
+    /// <summary>
+    /// Validate descriptor and owning-field layout, choose the lowest free slot, and reserve
+    /// backing before issuing a fresh generation and owner.
+    /// </summary>
     internal M1HandleStatus TryInstall(M1ObjectDescriptor descriptor, IReadOnlyList<int> owningOffsets,
         out M1ReferenceWord owner)
     {
@@ -135,6 +155,10 @@ internal sealed partial class M1LocalHandleTable
         return new(handle.Pack(), slot.Tag, token);
     }
 
+    /// <summary>
+    /// Authenticate the packed handle against incarnation, tag identity, live generation,
+    /// modeled record and optional active owner token.
+    /// </summary>
     private Slot? Resolve(M1ReferenceWord reference)
     {
         if (Closed || reference.Tag is not { } tag ||
@@ -150,6 +174,9 @@ internal sealed partial class M1LocalHandleTable
         return slot;
     }
 
+    /// <summary>
+    /// Inspect a live object descriptor and owner count; linear extent receipts are excluded.
+    /// </summary>
     internal M1HandleStatus TryInspect(M1ReferenceWord reference, out M1ObjectDescriptor descriptor, out long owners)
     {
         descriptor = default;
@@ -160,6 +187,9 @@ internal sealed partial class M1LocalHandleTable
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Return a non-owning tagged reference to a live slot without changing its count.
+    /// </summary>
     internal M1HandleStatus TryBorrow(M1ReferenceWord reference, out M1ReferenceWord borrowed)
     {
         borrowed = default;
@@ -168,6 +198,10 @@ internal sealed partial class M1LocalHandleTable
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Retain an object by issuing a distinct owner token, rejecting linear receipts and
+    /// count overflow.
+    /// </summary>
     internal M1HandleStatus TryRetain(M1ReferenceWord reference, out M1ReferenceWord retained)
     {
         retained = default;
@@ -182,6 +216,10 @@ internal sealed partial class M1LocalHandleTable
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Transfer an existing owner into a fresh token, consuming the source without changing
+    /// counts; shared receipts remain nontransferable.
+    /// </summary>
     internal M1HandleStatus TryMove(ref M1ReferenceWord source, out M1ReferenceWord moved)
     {
         moved = default;
@@ -197,6 +235,10 @@ internal sealed partial class M1LocalHandleTable
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Consume one valid object owner, returning a final local-release descriptor if needed
+    /// and iteratively releasing reclaimed child edges.
+    /// </summary>
     internal M1HandleStatus TryRelease(ref M1ReferenceWord reference, out M1ObjectDescriptor? finalRelease)
     {
         finalRelease = null;
@@ -208,6 +250,10 @@ internal sealed partial class M1LocalHandleTable
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Remove one owner, retire the slot on final release, and drop its arena hold while
+    /// preserving any outstanding pins.
+    /// </summary>
     private M1ReferenceWord[] ReleaseOne(Slot slot, M1OwnerToken token, out M1ObjectDescriptor? finalRelease)
     {
         finalRelease = null;
@@ -233,22 +279,36 @@ internal sealed partial class M1LocalHandleTable
     internal int NonzeroWords => arena?.NonzeroWords ?? 0;
     internal long ReclaimedCount => arena?.ReclaimedCount ?? 0;
 
+    /// <summary>
+    /// Resolve an object and read a scalar offset through its backing's protected bounds and
+    /// layout checks.
+    /// </summary>
     internal M1HandleStatus TryReadWord(M1ReferenceWord reference, int offset, out long word)
     {
         word = 0;
         return Resolve(reference)?.Backing is { } backing
             ? arena!.TryRead(backing, offset, out word) : M1HandleStatus.InvalidHandle;
     }
+    /// <summary>
+    /// Resolve an object and write a scalar offset through its backing without touching
+    /// owning fields.
+    /// </summary>
     internal M1HandleStatus TryWriteWord(M1ReferenceWord reference, int offset, long word) =>
         Resolve(reference)?.Backing is { } backing
             ? arena!.TryWrite(backing, offset, word) : M1HandleStatus.InvalidHandle;
 
+    /// <summary>
+    /// Acquire a kernel lifetime pin through a live backed object handle.
+    /// </summary>
     internal M1HandleStatus TryPin(M1ReferenceWord reference, out M1KernelPin? pin)
     {
         pin = null;
         return Resolve(reference)?.Backing is { } backing
             ? arena!.TryPin(backing, out pin) : M1HandleStatus.InvalidHandle;
     }
+    /// <summary>
+    /// Release a kernel pin and process outgoing edges if this was the last backing hold.
+    /// </summary>
     internal M1HandleStatus TryUnpin(M1KernelPin? pin)
     {
         if (arena is null) return M1HandleStatus.InvalidHandle;
@@ -256,18 +316,31 @@ internal sealed partial class M1LocalHandleTable
         if (status == M1HandleStatus.Success) ReleaseEdges(released);
         return status;
     }
+    /// <summary>
+    /// Inspect a descriptor through a valid arena pin without requiring a surviving local
+    /// slot.
+    /// </summary>
     internal M1HandleStatus TryInspectPin(M1KernelPin? pin, out M1ObjectDescriptor descriptor)
     {
         descriptor = default;
         return arena is not null ? arena.TryInspectPin(pin, out descriptor) : M1HandleStatus.InvalidHandle;
     }
+    /// <summary>
+    /// Read a scalar offset through arena pin authority.
+    /// </summary>
     internal M1HandleStatus TryReadPin(M1KernelPin? pin, int offset, out long word)
     {
         word = 0;
         return arena is not null ? arena.TryReadPin(pin, offset, out word) : M1HandleStatus.InvalidHandle;
     }
+    /// <summary>
+    /// Write a scalar offset through arena pin authority.
+    /// </summary>
     internal M1HandleStatus TryWritePin(M1KernelPin? pin, int offset, long word) =>
         arena?.TryWritePin(pin, offset, word) ?? M1HandleStatus.InvalidHandle;
+    /// <summary>
+    /// Resolve a live object and request overlap-safe relocation of its unpinned backing.
+    /// </summary>
     internal M1HandleStatus TryRelocate(M1ReferenceWord reference, int destination) =>
         Resolve(reference)?.Backing is { } backing
             ? arena!.TryRelocate(backing, destination) : M1HandleStatus.InvalidHandle;
@@ -275,6 +348,8 @@ internal sealed partial class M1LocalHandleTable
     // Trusted context teardown invalidates every local owner and borrow even
     // if their host values survive. Return one local-release record per live
     // slot, then cancel all remaining pins. Shared-process grants remain deferred.
+    // Integration note: M1ContextMemory.Close now calls CloseLinks before this
+    // local-table operation; this method remains responsible for local teardown.
     internal IReadOnlyList<M1ObjectDescriptor> Close()
     {
         if (Closed) return Array.Empty<M1ObjectDescriptor>();
@@ -296,6 +371,10 @@ internal sealed partial class M1LocalHandleTable
         return released;
     }
 
+    /// <summary>
+    /// Reconcile live, reusable and retired slots, generations, owner tokens, modeled
+    /// occupancy and backing graph invariants.
+    /// </summary>
     internal void ValidateInvariants()
     {
         arena?.ValidateInvariants(live.Values.Where(s => s.Extent is null).Select(s => s.Backing!));
@@ -352,6 +431,9 @@ internal sealed class M1ProcessDirectory
 {
     private readonly Dictionary<int, M1LocalHandleTable> active = new();
 
+    /// <summary>
+    /// Register a fresh standalone table for an unused positive process ID.
+    /// </summary>
     internal M1LocalHandleTable Create(int processId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
@@ -361,6 +443,10 @@ internal sealed class M1ProcessDirectory
         return table;
     }
 
+    /// <summary>
+    /// Derive final local releases and invalidate the exact active process table before
+    /// allowing PID reuse.
+    /// </summary>
     internal IReadOnlyList<M1ObjectDescriptor> Exit(int processId, M1LocalHandleTable table)
     {
         if (!active.TryGetValue(processId, out var found) || !ReferenceEquals(found, table))
