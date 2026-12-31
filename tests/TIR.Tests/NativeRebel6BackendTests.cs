@@ -29,7 +29,7 @@ public sealed class NativeRebel6BackendTests
     public void WidthAndUnsupportedOperationsFailBeforeEmission()
     {
         Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Parse("entry: %a: ti<13> = const 0 ret %a","ti<13>")));
-        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Parse("entry: %n: ti<2> = const 1 %b: buf<trit> = mem.alloc %n ret %n")));
+        Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(Parse("entry: %n: ti<2> = const 1 %b: buf<ti<13>> = mem.alloc %n ret %n")));
     }
 
     [TestMethod]

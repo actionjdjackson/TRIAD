@@ -5,7 +5,9 @@
 **Experimental execution.** R6B compares scalar programs on a modified R2R simulator.
 [R6C1](verification/r6c1/README.md) adds bounded spills and tests under register pressure.
 The historical Workbench encoding results below cover the earlier corpus.
-The new memory instructions still require independent assembly and execution checks.
+[R6C2D](verification/r6c2d/README.md) connects experimental LW.T/SW.T to the
+legacy simulator's actual tryte vector and checks a separate word-map oracle.
+Independent machine encoding and stock direct execution remain unverified.
 
 ## Emit a program
 

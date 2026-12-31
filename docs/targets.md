@@ -260,6 +260,8 @@ TIR buffers for bool, trit and ti<1..12>. [R6C2C](../verification/r6c2c/README.m
 mem.copy and a bounded subset of internal ti<40> indices. The source
 frontend can emit literals, indexed updates and element iteration for this
 subset. General wide results and array growth remain unsupported.
+[R6C2D](../verification/r6c2d/README.md) uses the legacy simulator RAM for
+direct word transfers, with checked frame regions and a separate comparison mode.
 
 MacOS_ARM64 also supports typed buffers as described below. RV32I `ti<N>` return
 values remain limited to widths through `ti<19>`; scalar widths above 12 trits

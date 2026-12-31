@@ -50,16 +50,40 @@ def build(root, out):
                   return;
                }
                executeSystem(name);''')
-    # R6C1 extension only in the disposable build tree.
-    handler = Path(__file__).resolve().parents[1] / "r6c1/execute.inc"
-    change(cpu, '#include "cpu.h"', '#include "cpu.h"\n#include <map>')
+    # R6D uses the legacy tryte vector, with an independent optional map oracle.
+    d = Path(__file__).resolve().parents[1] / "r6c2d"
+    shutil.copyfile(d / "ram.h", src / "r6d_ram.h")
+    header = src / "Assemblers/REBEL6/executableprogram.h"
+    change(header, "void calculateMemorySize();", """void calculateMemorySize();
+   std::uint32_t getInitializedDataTrytes() const { return m_heapSizeTrytes; }""")
+    change(cpu, '#include "cpu.h"', '#include "cpu.h"\n#include "r6d_ram.h"')
     init = "initRegisters(program.getProgramSizeTrytes());"
     change(cpu, init, init + """
          const Tint initialSp = m_registers.load("sp");
-         std::map<Tint, Tint> spillWords;""")
-    change(cpu, "switch (type)", handler.read_text() + "switch (type)")
+         R6DRam memory(program, initialSp);""")
+    change(cpu, "switch (type)", (d / "execute.inc").read_text() + "switch (type)")
     change(cpu, 'if (m_registers.load("a7") != 93)',
            'if (m_registers.load("sp") != initialSp || m_registers.load("a7") != 93)')
+    change(cpu, 'std::cout << "R6B exit="', 'memory.report();\n                  std::cout << "R6B exit="')
+    # Check sp writes immediately, even if no memory instructions follow.
+    change(cpu, "            ++m_numberOfRanInstructions;\n            m_PC",
+           """            if (!operands.empty() && (operands[0] == "sp" || operands[0] == "x2"))
+               memory.frame(m_registers.load("sp"));
+            ++m_numberOfRanInstructions;
+            m_PC""")
+    # Guard the original vector against invalid indices, including assembler data.
+    ram = src / "Assemblers/REBEL6/executableprogram.cpp"
+    change(ram, "   Trits trits;\n   TernaryLogic::tintToTrits",
+           """   if (heapAddress > m_memory.size() || numTrytes > m_memory.size() - heapAddress)
+      std::abort();
+   Trits trits;
+   TernaryLogic::tintToTrits""")
+    change(ram, "   for(std::uint8_t i = 0; i < numTrytes; ++i)\n   {\n      out.push_back",
+           """   if (heapAddress > m_memory.size() || numTrytes > m_memory.size() - heapAddress)
+      std::abort();
+   for(std::uint8_t i = 0; i < numTrytes; ++i)
+   {
+      out.push_back""")
     flags = ["c++", "-std=c++20", "-O2", "-I", str(src)]
     for header in "cstdint algorithm limits cmath cstring array".split():
         flags.extend(["-include", header])
