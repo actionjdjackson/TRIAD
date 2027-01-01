@@ -1,0 +1,31 @@
+func @sum() -> ti<12> {
+entry:
+    %n: ti<12> = const 4
+    %a: buf<ti<12>> = mem.alloc %n
+    %zero: ti<12> = const 0
+    %one: ti<12> = const 1
+    %two: ti<12> = const 2
+    %three: ti<12> = const 3
+    %v0: ti<12> = const 10
+    %v1: ti<12> = const 20
+    %v2: ti<12> = const 30
+    %v3: ti<12> = const 40
+    mem.store %a, %zero, %v0
+    mem.store %a, %one, %v1
+    mem.store %a, %two, %v2
+    mem.store %a, %three, %v3
+    %replacement: ti<12> = const 50
+    mem.store %a, %two, %replacement
+    %length: ti<12> = mem.len %a
+    br loop(%zero, %zero)
+loop(%i: ti<12>, %s: ti<12>):
+    %cmp: trit = tcmp3 %i, %length
+    switch3 %cmp, body, done, done
+body:
+    %v: ti<12> = mem.load %a, %i
+    %next: ti<12> = tadd.checked %i, %one
+    %total: ti<12> = tadd.checked %s, %v
+    br loop(%next, %total)
+done:
+    ret %s
+}

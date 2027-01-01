@@ -1,5 +1,8 @@
 using Triad.TernaryAlu.PackedResearch;
 
+// Host representation experiment entry point. Verify the unpacked and two-bit
+// codecs against the interpreter, then write storage and conversion measurements
+// to JSON. This does not execute arithmetic directly on packed digits.
 if (args.Length == 1 && args[0] is "--help" or "-h")
 {
     Console.WriteLine("Usage: dotnet run --project tools/TernaryAlu.PackedResearch -- [--output PATH]");

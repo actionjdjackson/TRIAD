@@ -6,11 +6,13 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex array identity differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexArrayIdentityDifferentialTests
 {
-    // The independent Python model fixes the complete sequence and expected
+    /// <summary>Verifies seeded heap replay matches independent pair model after every operation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        // The independent Python model fixes the complete sequence and expected
     // observable state; C# does not derive expected values from the heap.
     [TestMethod]
     public void SeededHeapReplayMatchesIndependentPairModelAfterEveryOperation()
@@ -82,7 +84,8 @@ public sealed class ExpandedVmComplexArrayIdentityDifferentialTests
         Assert.IsEmpty(roots);
         Assert.AreEqual(0, heap.LiveWords);
     }
-
+    /// <summary>Verifies seeded mutation replay matches independent pair model after every operation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SeededMutationReplayMatchesIndependentPairModelAfterEveryOperation()
     {
@@ -193,7 +196,13 @@ public sealed class ExpandedVmComplexArrayIdentityDifferentialTests
         Assert.IsEmpty(roots);
         Assert.AreEqual(0, heap.LiveWords);
     }
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="roots">The roots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="signedTag">The signed tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string State(ExpandedVmHeap heap, SortedDictionary<string, TritNumber> roots, int tag, bool signedTag = false)
     {
         var output = new StringBuilder();

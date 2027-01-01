@@ -4,15 +4,28 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains triad entry point behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadEntryPointTests
 {
-    private static Compilation C(string source, Dictionary<string,string>? modules=null)=>
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string source, Dictionary<string,string>? modules=null)=>
         TriadCompiler.Compile(source,"Main.triad",modules is null?null:name=>modules[name]);
-    private static TirValue Run(string source, Dictionary<string,string>? modules=null)=>
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string source, Dictionary<string,string>? modules=null)=>
         new TirInterpreter().Run(C(source,modules).Validated,output:TextWriter.Null);
-
+    /// <summary>Verifies implicit return preserves type behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("return 1", "ti<12>", "1")]
     [DataRow("return 10 <=> 20", "trit", "-1")]
@@ -27,7 +40,8 @@ public sealed class TriadEntryPointTests
         Assert.AreEqual(type,result.Type.ToString());
         Assert.AreEqual(value,result.DisplayValue());
     }
-
+    /// <summary>Verifies explicit and implicit entry have identical tir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitAndImplicitEntryHaveIdenticalTir()
     {
@@ -44,7 +58,8 @@ public sealed class TriadEntryPointTests
         Assert.AreEqual(R2RBackend.Emit(b.Validated),R2RBackend.Emit(a.Validated));
         Assert.AreEqual(NativeRebel6Backend.Emit(b.Validated),NativeRebel6Backend.Emit(a.Validated));
     }
-
+    /// <summary>Verifies module constants work with either entry point behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ModuleConstantsWorkWithEitherEntryPoint()
     {
@@ -55,7 +70,8 @@ public sealed class TriadEntryPointTests
         Assert.AreEqual(new BigInteger(16),Run("import Numbers\nreturn Numbers.Limit + Numbers.value()",modules).Number);
         Assert.AreEqual(new BigInteger(8),Run("import Numbers\nfunc main() -> ti<12> { return Numbers.value(); }",modules).Number);
     }
-
+    /// <summary>Verifies void programs and inline returns remain independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VoidProgramsAndInlineReturnsRemainIndependent()
     {
@@ -67,7 +83,8 @@ public sealed class TriadEntryPointTests
         Assert.AreEqual(TirType.Trit,Run("func helper() -> ti<12> { return 7; }\nreturn helper() <=> 8").Type);
         Assert.AreEqual(TirType.Trit,Run("if true { return 1 <=> 2; } else { return 2 <=> 1; }").Type);
     }
-
+    /// <summary>Verifies scoped algebra and rounding remain available behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScopedAlgebraAndRoundingRemainAvailable()
     {
@@ -78,7 +95,9 @@ public sealed class TriadEntryPointTests
             """;
         Assert.AreEqual(new TirValue(TirType.Trit,0),Run(source));
     }
-
+    /// <summary>Verifies invalid entry points are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("var x: ti<12> = 1\nfunc main() -> ti<12> { return 0; }")]
     [DataRow("func main() -> ti<12> { return 0; }\nprint(1)")]
@@ -91,7 +110,8 @@ public sealed class TriadEntryPointTests
     [DataRow("break")]
     [DataRow("let x: [ti<12>] = [1]\nreturn x")]
     public void InvalidEntryPointsAreRejected(string source)=>Assert.ThrowsExactly<TriadException>(()=>C(source));
-
+    /// <summary>Verifies imported entry points are rejected with module location behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedEntryPointsAreRejectedWithModuleLocation()
     {
@@ -101,14 +121,16 @@ public sealed class TriadEntryPointTests
             StringAssert.Contains(error.Message,"Other.triad(1,");
         }
     }
-
+    /// <summary>Verifies diagnostics retain original line numbers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DiagnosticsRetainOriginalLineNumbers()
     {
         var error=Assert.ThrowsExactly<TriadException>(()=>C("// comment\nreturn missing"));
         StringAssert.Contains(error.Message,"Main.triad(2,");
     }
-
+    /// <summary>Verifies checked arithmetic still traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CheckedArithmeticStillTraps()
     {

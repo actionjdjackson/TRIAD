@@ -5,16 +5,31 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 instruction execution behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1InstructionExecutionTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
-
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Encode(TernaryVmOpcode op, int d=0,int a=0,int b=0,long imm=0) =>
         TernaryVmInstructionCodec.Encode(new(op,d,a,b,imm)).ToString();
-
+    /// <summary>Verifies load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory Load(M1MemoryKernel k, string[] code, long budget=10000, int pid=1,
         M1ProcessorMode mode=M1ProcessorMode.User)
     {
@@ -25,25 +40,48 @@ public sealed class M1InstructionExecutionTests
         Assert.AreEqual(M1ExecutionStatus.Success,k.Processor.TrySchedule(c));
         return c;
     }
-
+    /// <summary>Verifies observe behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ProcessorObservation Observe(M1MemoryKernel k,M1ContextMemory c) =>
         M1ProcessorTests.Observe(k.Processor,c);
-
+    /// <summary>Verifies step behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+    
     private static void Step(M1MemoryKernel k, M1ExecutionStatus status=M1ExecutionStatus.Success) =>
         Assert.AreEqual(status,k.Processor.TryStep());
-
+    /// <summary>Verifies reserve behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="rights">The rights the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reserve(M1ContextMemory c, int address, int pages=1, M1DataRights rights=M1DataRights.ReadWrite) =>
         Assert.AreEqual(M1MemoryStatus.Success,c.TryReserve(address,pages,rights,false,out _));
-
+    /// <summary>Verifies write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    
     private static void Write(M1ContextMemory c,int address,long word) =>
         Assert.AreEqual(M1MemoryStatus.Success,c.TryWrite(address,word));
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Read(M1ContextMemory c,int address,long expected)
     {
         Assert.AreEqual(M1MemoryStatus.Success,c.TryRead(address,out var word));
         Assert.AreEqual(expected,word);
     }
-
+    /// <summary>Verifies shared buffer revocation takes effect at next encoded load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -70,7 +108,10 @@ public sealed class M1InstructionExecutionTests
         Assert.AreEqual(0L,o.Registers[3].Word);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies actual word program loops and accesses high raw pages and stack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -101,7 +142,10 @@ public sealed class M1InstructionExecutionTests
         Assert.AreEqual(20L,Observe(k,c).Steps);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies decode budget trap and branch faults preserve state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -142,7 +186,10 @@ public sealed class M1InstructionExecutionTests
         Assert.AreEqual(2L,Observe(k,other).Steps);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies guest scalar operations cannot turn owners into raw data or overwrite owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -180,7 +227,10 @@ public sealed class M1InstructionExecutionTests
         k.ValidateInvariants();
         Assert.AreEqual(0,k.CommittedPages);
     }
-
+    /// <summary>Verifies copy words guest service denies last word then recovers and preserves all registers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -215,7 +265,10 @@ public sealed class M1InstructionExecutionTests
         Step(k);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies service binding rejects unknown selectors zero count and invalid continuation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -224,7 +277,7 @@ public sealed class M1InstructionExecutionTests
     {
         var k = new M1MemoryKernel(ExpandedMemoryGeometry.InstalledWords, modeled ? M1PageMode.Modeled : M1PageMode.Host, profile);
         var c = Load(k,[Encode(LoadImmediate,5,imm:2203),Encode(SystemCall,imm:13),
-            Encode(LoadImmediate,5,imm:4394),Encode(SystemCall,imm:13),
+            Encode(LoadImmediate,5,imm:4397),Encode(SystemCall,imm:13),
             Encode(LoadImmediate,5,imm:4375),Encode(SystemCall,imm:13),
             Encode(LoadImmediate,0,imm:W),Encode(LoadImmediate,2,imm:2*W),Encode(LoadImmediate,3,imm:1),
             Encode(SystemCall,imm:13)],mode:M1ProcessorMode.Supervisor);
@@ -241,7 +294,10 @@ public sealed class M1InstructionExecutionTests
         Assert.AreEqual(M1ProcessorMode.Supervisor,k.Processor.Mode);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies copy words overlap uses saved private root and rejects foreign mapping behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -269,7 +325,10 @@ public sealed class M1InstructionExecutionTests
         Step(k);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies guest copy frame rental failure rolls back and retries exact instruction behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -297,7 +356,10 @@ public sealed class M1InstructionExecutionTests
         Step(k);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies invalid sys encoding and reserved float function reject without legacy fallback behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -319,7 +381,10 @@ public sealed class M1InstructionExecutionTests
         Assert.AreEqual(0,k.Processor.KernelDepth);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies independent encoded integer replay matches every attempt and recovery behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]

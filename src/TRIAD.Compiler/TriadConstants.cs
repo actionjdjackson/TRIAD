@@ -4,17 +4,41 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Compile-time constant lookup and exact arithmetic evaluation for the source frontend.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// A typed constant declaration with unevaluated initializer syntax, owning module,
+    /// export status, rounding policy and optional enum identity.
+    /// </summary>
+    /// <param name="At">Source declaration token.</param>
+    /// <param name="Type">Declared representation type.</param>
+    /// <param name="Initializer">Parsed initializer expression.</param>
+    /// <param name="Public">Whether the constant is exported.</param>
+    /// <param name="Rounding">Declared rounding mode for constant evaluation.</param>
+    /// <param name="Owner">Defining module and memoization owner.</param>
+    /// <param name="Nominal">Nominal enum identity when declared.</param>
     private sealed record TypedConstant(
         Token At, TirType Type, Expr Initializer, bool Public,
         string Rounding, Compiler Owner,EnumDefinition? Nominal=null);
 
+    /// <summary>
+    /// Compiler-session constant resolution, dependency checking and compile-time evaluation.
+    /// </summary>
     private sealed partial class Compiler
     {
         private readonly HashSet<TypedConstant> evaluatingConstants = [];
         private readonly Dictionary<TypedConstant, Bound> constantValues = [];
 
+        /// <summary>
+        /// Resolve a constant in lexical/module context without mistaking a local value for a
+        /// declaration; enforce explicit imports and exports.
+        /// </summary>
+        /// <param name="at">Name or qualified token to resolve.</param>
+        /// <param name="env">Local bindings with precedence over unqualified constants.</param>
+        /// <returns>Visible constant declaration, synthesized named trit constant, or null if no constant matches.</returns>
         private TypedConstant? LookupConstant(Token at, Dictionary<string,Binding> env)
         {
             // Local names take precedence over unqualified module constants.
@@ -50,6 +74,14 @@ public static partial class TriadCompiler
             return constant;
         }
 
+        /// <summary>
+        /// Determine whether a token names a visible constant and expose the declared type
+        /// for expression inference without emitting code.
+        /// </summary>
+        /// <param name="at">Candidate constant name token.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="type">Receives the declared type on success, otherwise null.</param>
+        /// <returns>True when a constant declaration resolves.</returns>
         private bool TryGetConstant(Token at, Dictionary<string,Binding> env, out TirType? type)
         {
             var constant = LookupConstant(at, env);
@@ -57,6 +89,12 @@ public static partial class TriadCompiler
             return constant is not null;
         }
 
+        /// <summary>
+        /// Resolve the nominal declaration behind a qualified enum member for compile-time
+        /// type checking.
+        /// </summary>
+        /// <param name="at">Possible local or imported enum-member token.</param>
+        /// <returns>Corresponding enum declaration if a member exists; otherwise null.</returns>
         private EnumDefinition? LookupEnumMember(Token at)
         {
             string[] parts=at.Text.Split('.');
@@ -72,6 +110,12 @@ public static partial class TriadCompiler
                    declaration.Members.ContainsKey(parts[index+1]) ? declaration : null;
         }
 
+        /// <summary>
+        /// Bind a visible constant to its evaluated typed value and preserve enum identity
+        /// for later compatibility checks.
+        /// </summary>
+        /// <param name="at">Visible constant or enum member token.</param>
+        /// <returns>Evaluated bound constant anchored to the use site with nominal identity retained.</returns>
         private Bound BindConstant(Token at)
         {
             var constant = LookupConstant(at, new Dictionary<string,Binding>())
@@ -81,6 +125,13 @@ public static partial class TriadCompiler
             return evaluated with {At = at, Nominal = constant.Nominal??member};
         }
 
+        /// <summary>
+        /// Memoize a constant evaluation in its defining module and detect circular
+        /// dependencies using the active evaluation set.
+        /// </summary>
+        /// <param name="constant">Typed declaration to evaluate in its owning module.</param>
+        /// <returns>Memoized or freshly folded bound constant.</returns>
+        /// <exception cref="TriadException">The dependency is circular or the initializer is not an admitted constant expression.</exception>
         private Bound EvaluateConstant(TypedConstant constant)
         {
             // All expressions are evaluated in the declaring module and use
@@ -98,6 +149,17 @@ public static partial class TriadCompiler
             finally { owner.evaluatingConstants.Remove(constant); }
         }
 
+        /// <summary>
+        /// Evaluate a supported constant expression recursively with the declared type,
+        /// nominal identity and rounding policy; fold checked operations without executing
+        /// guest code.
+        /// </summary>
+        /// <param name="expression">Parsed initializer or nested constant expression.</param>
+        /// <param name="type">Required result type.</param>
+        /// <param name="nominal">Required nominal enum identity, if any.</param>
+        /// <param name="rounding">Rounding mode used for floating computations.</param>
+        /// <param name="depth">Current recursion depth.</param>
+        /// <returns>Folded bound constant with its exact or canonical typed payload.</returns>
         private Bound EvaluateConstantExpression(Expr expression,TirType type,EnumDefinition? nominal,string rounding,int depth=0)
         {
             if(depth>128)throw Error(expression.At,"Constant expression exceeds maximum nesting depth.");
@@ -162,6 +224,9 @@ public static partial class TriadCompiler
                 throw Error(expression.At,$"Constants of type {type} are not supported.");
 
             TieMode mode=rounding=="towardzero"?TieMode.TowardZero:TieMode.EvenRank;
+            // Normalize the exact rational, round it to the declared finite float format or
+            // check integer representability, and produce the corresponding bound constant;
+            // reject nonfinite constant results.
             Bound Wrap(Rational exact,Token at)
             {
                 exact=exact.Normalize();
@@ -176,6 +241,8 @@ public static partial class TriadCompiler
                 if(exact.Numerator<type.MinValue||exact.Numerator>type.MaxValue)throw Error(at,$"Constant does not fit {type}.");
                 return new(at,type,"const",Number:exact.Numerator);
             }
+            // Recover an exact rational from a bound integer or finite float constant for
+            // subsequent compile-time arithmetic.
             static Rational Exact(Bound bound)=>bound.Operation=="const"
                 ?Rational.FromInteger(bound.Number):new Rational(bound.Number,bound.Denominator).Normalize();
             if(expression.Left is null&&expression.Right is null)
@@ -206,6 +273,15 @@ public static partial class TriadCompiler
             throw Error(expression.At,"Invalid compile-time constant expression.");
         }
 
+        /// <summary>
+        /// Evaluate supported struct constants field by field, validating initializer shape,
+        /// member types and required/default values.
+        /// </summary>
+        /// <param name="expression">Parsed compile-time struct constructor.</param>
+        /// <param name="type">Required struct type.</param>
+        /// <param name="rounding">Rounding mode applied when evaluating nested constants.</param>
+        /// <param name="depth">Current recursion depth.</param>
+        /// <returns>Bound structured constant with folded field values.</returns>
         private Bound EvaluateStructConstant(Expr expression,TirType type,string rounding,int depth)
         {
             var structure=FindStruct(expression.At)??throw Error(expression.At,"Struct constants require a struct construction or another struct constant.");

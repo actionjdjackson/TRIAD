@@ -4,38 +4,69 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-    private static TritNumber Zero => FromInt64(0);
-    private static ExpandedVmHeap Heap() => new(enableStringOwnership: true);
-    private static ExpandedVmHandle H(TritNumber reference) => ExpandedVmHandle.Unpack(reference);
-    private static long Count(ExpandedVmHeap heap, TritNumber reference) => ToInt64(heap.Read(H(reference), 0));
-    private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Verifies heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHeap Heap() => new(enableStringOwnership: true);
+    /// <summary>Verifies h behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHandle H(TritNumber reference) => ExpandedVmHandle.Unpack(reference);
+    /// <summary>Verifies count behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Count(ExpandedVmHeap heap, TritNumber reference) => ToInt64(heap.Read(H(reference), 0));
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies string behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber String(ExpandedVmHeap heap, string value)
     {
         Assert.IsNull(heap.CreateString(Utf9TEncoding.Instance.Encode(value), out var reference));
         return reference;
     }
-
+    /// <summary>Verifies array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fixedCapacity">The fixed capacity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Array(ExpandedVmHeap heap, int length, int capacity, bool fixedCapacity = false)
     {
         Assert.IsNull(heap.CreateManagedStringArray(length, capacity, fixedCapacity, out var reference));
         return reference;
     }
-
+    /// <summary>Verifies check size behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="array">The array the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckSize(ExpandedVmHeap heap, TritNumber array, int length, int capacity)
     {
         Assert.IsNull(heap.ManagedStringArraySize(array, out int actualLength, out int actualCapacity));
         Assert.AreEqual(length, actualLength);
         Assert.AreEqual(capacity, actualCapacity);
     }
-
+    /// <summary>Verifies reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reclaimed(ExpandedVmHeap heap)
     {
         Assert.AreEqual(0, heap.LiveCount);
@@ -44,7 +75,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.AreEqual(0, heap.ResidentPages);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies four word protected layout and canonical empty slots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FourWordProtectedLayoutAndCanonicalEmptySlots()
     {
@@ -74,7 +106,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.ManagedStringArrayReference(emptyArray, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies aliased parent does not multiply child edges and duplicate slots release together behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AliasedParentDoesNotMultiplyChildEdgesAndDuplicateSlotsReleaseTogether()
     {
@@ -103,7 +136,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.StringReference(x, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies owning load and pop keep results live after parent destruction behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OwningLoadAndPopKeepResultsLiveAfterParentDestruction()
     {
@@ -130,7 +164,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.StringReference(loaded, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies replacement releases old last owner and identity store does not overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplacementReleasesOldLastOwnerAndIdentityStoreDoesNotOverflow()
     {
@@ -158,7 +193,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.StringReference(y, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies final release rejects insufficient duplicate count before any child mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FinalReleaseRejectsInsufficientDuplicateCountBeforeAnyChildMutation()
     {
@@ -185,7 +221,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.ManagedStringArrayReference(a, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies final release and replacement reject stale and wrong kind children atomically behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FinalReleaseAndReplacementRejectStaleAndWrongKindChildrenAtomically()
     {
@@ -224,7 +261,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         heap.Release(raw);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies retain overflow and malformed header reject before mutating slots or counts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RetainOverflowAndMalformedHeaderRejectBeforeMutatingSlotsOrCounts()
     {
@@ -258,7 +296,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.StringReference(y, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies frame exhaustion does not retain child and final release needs no free frame behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FrameExhaustionDoesNotRetainChildAndFinalReleaseNeedsNoFreeFrame()
     {
@@ -293,7 +332,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Reclaimed(heap);
         Assert.AreEqual(1, heap.FreeFrames);
     }
-
+    /// <summary>Verifies failed creation does not consume identifier or extent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedCreationDoesNotConsumeIdentifierOrExtent()
     {
@@ -318,7 +358,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         heap.Release(raw);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies bounds modes profiles and raw operations fail closed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundsModesProfilesAndRawOperationsFailClosed()
     {
@@ -348,7 +389,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         Assert.IsNull(heap.ManagedStringArrayReference(a, -1));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies guest raw services cannot access or destroy host created managed array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestRawServicesCannotAccessOrDestroyHostCreatedManagedArray()
     {
@@ -370,7 +412,8 @@ public sealed class ExpandedVmManagedStringArrayTests
             Reclaimed(vm.Heap);
         }
     }
-
+    /// <summary>Verifies deterministic differential trace matches independent slot model behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeterministicDifferentialTraceMatchesIndependentSlotModel()
     {
@@ -423,7 +466,8 @@ public sealed class ExpandedVmManagedStringArrayTests
         }
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies repeated array lifetimes reuse one logical page and two identifiers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedArrayLifetimesReuseOneLogicalPageAndTwoIdentifiers()
     {

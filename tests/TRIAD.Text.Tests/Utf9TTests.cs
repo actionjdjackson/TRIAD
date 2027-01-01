@@ -4,10 +4,13 @@ using System.Text;
 
 namespace Triad.Text.Tests;
 
+/// <summary>Exercises exhaustive scalar and code-unit round trips, word packing, string indexing and malformed UTF-9T inputs.</summary>
 [TestClass]
 public class Utf9TTests
 {
+    /// <summary>Gets the shared UTF-9T encoder and decoder used by string-level tests.</summary>
     private static Utf9TEncoding Codec => Utf9TEncoding.Instance;
+    /// <summary>Checks every valid Unicode scalar for a canonical one- or two-unit encoding and exact decode length.</summary>
     [TestMethod]
     public void EveryUnicodeScalarRoundTrips()
     {
@@ -23,6 +26,7 @@ public class Utf9TTests
         }
         Assert.AreEqual(1112064, total);
     }
+    /// <summary>Reconstructs all signed nine-trit unit patterns from their control and payload fields.</summary>
     [TestMethod]
     public void EveryUnitPatternRoundTrips()
     {
@@ -32,6 +36,7 @@ public class Utf9TTests
             Assert.AreEqual(unit, Utf9TCodeUnit.Create(unit.Control, unit.Payload));
         }
     }
+    /// <summary>Checks known encodings at zero, ASCII, the unit-count transition and the maximum Unicode scalar.</summary>
     [TestMethod]
     public void BoundariesAndKnownVectors()
     {
@@ -48,6 +53,7 @@ public class Utf9TTests
         Assert.AreEqual(2, Utf9TEncoding.EncodeScalar(0x10FFFF, u));
         Assert.AreEqual(0x10FFFF, Utf9TEncoding.DecodeScalar(u, out _));
     }
+    /// <summary>Checks all 27 triples of control trits and each permitted word padding length.</summary>
     [TestMethod]
     public void EveryControlTripleAndPaddingMask()
     {
@@ -68,6 +74,7 @@ public class Utf9TTests
             }
         }
     }
+    /// <summary>Checks word extrema and 10,000 seeded random triples for lossless unit packing.</summary>
     [TestMethod]
     public void WordExtremesAndRandomPacking()
     {
@@ -84,6 +91,8 @@ public class Utf9TTests
             CollectionAssert.AreEqual(units, Enumerable.Range(0,3).Select(word.GetUnit).ToArray());
         }
     }
+    /// <summary>Checks whole-string round trips, scalar and unit counts, indexed scalar access and out-of-range rejection.</summary>
+    /// <param name="original">Test string containing the selected Unicode scalar sequence.</param>
     [TestMethod]
     [DataRow("")]
     [DataRow("Hello, ternary world!")]
@@ -103,6 +112,7 @@ public class Utf9TTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Codec.GetScalar(packed, scalars.Length));
         CollectionAssert.AreEqual(Encoding.UTF8.GetBytes(original), Encoding.UTF8.GetBytes(Codec.Decode(packed)));
     }
+    /// <summary>Checks a two-unit scalar that crosses a word boundary and requires zero-valued trailing padding.</summary>
     [TestMethod]
     public void CrossWordSequenceAndCanonicalPadding()
     {
@@ -115,10 +125,12 @@ public class Utf9TTests
         Assert.AreEqual(0,last.GetUnit(1).Value);
         Assert.AreEqual(0,last.GetUnit(2).Value);
     }
+    /// <summary>Rejects invalid control sequences, overlong encodings, invalid scalar values and unpaired UTF-16 surrogates.</summary>
     [TestMethod]
     public void RejectMalformedSequences()
     {
         var start = Utf9TControl.Start; var cont = Utf9TControl.Continuation;
+        // Construct a test code unit from its control and payload fields.
         Utf9TCodeUnit U(Utf9TControl c,int p) => Utf9TCodeUnit.Create(c,p);
         foreach (var units in new[] {
             new[] { U(cont,0) }, new[] { U(start,1) },
@@ -131,6 +143,7 @@ public class Utf9TTests
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Utf9TEncoding.EncodeScalar(bad,new Utf9TCodeUnit[2]));
         Assert.ThrowsExactly<FormatException>(() => Codec.Encode(new string((char)0xD800,1)));
     }
+    /// <summary>Rejects inconsistent counts, backing word lengths and noncanonical packed text descriptors.</summary>
     [TestMethod]
     public void RejectMalformedDescriptors()
     {

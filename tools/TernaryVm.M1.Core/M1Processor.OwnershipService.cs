@@ -2,6 +2,10 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Processor-side bindings for raw page grants, reference-free managed objects, explicit
+/// owner movement and protected object spills.
+/// </summary>
 internal sealed partial class M1Processor
 {
     internal const long RequestPagesSelector = 4376, ReleasePagesSelector = 4377,
@@ -9,6 +13,11 @@ internal sealed partial class M1Processor
         MoveOwnerSelector = 4381, ObjectLoadSelector = 4382, ObjectStoreSelector = 4383;
     internal const int WordObjectType = 27;
 
+    /// <summary>
+    /// Translate local handle-table outcomes into guest execution statuses.
+    /// </summary>
+    /// <param name="status">Handle-table outcome from a trusted operation.</param>
+    /// <returns>Corresponding guest execution status.</returns>
     private static M1ExecutionStatus FromHandle(M1HandleStatus status) => status switch
     {
         M1HandleStatus.Success => M1ExecutionStatus.Success,
@@ -22,14 +31,29 @@ internal sealed partial class M1Processor
         _ => throw new InvalidOperationException("Unexpected M1 handle status.")
     };
 
+    /// <summary>
+    /// Check that a numeric register index may participate in the owner-transfer ABI.
+    /// </summary>
+    /// <param name="register">Numeric candidate architectural register index.</param>
+    /// <returns>True only for approved owner-transfer registers 0, 1, 2, 6, 7 or 8.</returns>
     private static bool TransferRegister(long register) => register is 0 or 1 or 2 or 6 or 7 or 8;
 
     // Only the encoded SYS dispatcher can enter these fixed contracts. The
     // synthetic asynchronous host harness is still limited to Probe and Copy.
+    /// <summary>
+    /// Decode approved raw extent, object and protected spill selectors and check numeric
+    /// request shapes before entering the saved service frame.
+    /// </summary>
+    /// <param name="c">Scheduled caller.</param>
+    /// <param name="selector">Family-six selector word, already read from r5.</param>
+    /// <returns>Status of selector/operand validation and protected service entry or completion.</returns>
     private M1ExecutionStatus ExecuteOwnershipService(Context c, long selector)
     {
         var kind = selector switch
         {
+            4394 => M1HostService.SpillObject,
+            4395 => M1HostService.BorrowObject,
+            4396 => M1HostService.TakeObject,
             RequestPagesSelector => M1HostService.RequestPages,
             ReleasePagesSelector => M1HostService.ReleasePages,
             CreateObjectSelector => M1HostService.CreateObject,
@@ -47,6 +71,12 @@ internal sealed partial class M1Processor
         long a = 0, b = 0, d = 0;
         switch (kind)
         {
+            case M1HostService.SpillObject:
+            case M1HostService.BorrowObject:
+            case M1HostService.TakeObject:
+                status = ReadNumeric(c, 3, out a);
+                if (status != M1ExecutionStatus.Success) return FinishAttempt(c, status);
+                break;
             case M1HostService.RequestPages:
                 status = ReadNumeric(c, 0, out a);
                 if (status != M1ExecutionStatus.Success) return FinishAttempt(c, status);
@@ -84,6 +114,12 @@ internal sealed partial class M1Processor
     // The frame has been fully validated before this dispatch. No guest
     // callback or output mask is accepted. Stage/validate all destinations
     // before any allocation, retain, consuming move or release.
+    /// <summary>
+    /// Dispatch a validated ownership request, preserving owner destinations and publishing
+    /// only the authorized allocation, retain, move, release or scalar effect.
+    /// </summary>
+    /// <param name="frame">Authenticated saved service frame with protected caller and register state.</param>
+    /// <returns>Execution status of the fixed ownership operation.</returns>
     private static M1ExecutionStatus CompleteOwnershipService(ServiceFrame frame)
     {
         var c = frame.Caller;
@@ -94,6 +130,25 @@ internal sealed partial class M1Processor
         M1ExecutionStatus status;
         switch (request.Kind)
         {
+            case M1HostService.SpillObject:
+                if (table.TryInspectExtent(reference, out _)) return M1ExecutionStatus.ObjectTypeMismatch;
+                status = FromMemory(frame.Root.TryMoveToStack(request.Source, ref reference));
+                if (status == M1ExecutionStatus.Success) registers[0] = reference;
+                return status;
+            case M1HostService.BorrowObject:
+            case M1HostService.TakeObject:
+                if (registers[0].Owner is not null) return M1ExecutionStatus.OwnershipViolation;
+                status = FromMemory(frame.Root.TryLoadStackReference(request.Source, out var stackValue));
+                if (status != M1ExecutionStatus.Success) return status;
+                if (table.TryInspect(stackValue, out _, out _) != M1HandleStatus.Success)
+                    return M1ExecutionStatus.InvalidHandle;
+                if (request.Kind == M1HostService.TakeObject)
+                {
+                    status = FromMemory(frame.Root.TryTakeStackOwner(request.Source, out stackValue));
+                    if (status != M1ExecutionStatus.Success) return status;
+                }
+                registers[0] = stackValue;
+                return M1ExecutionStatus.Success;
             case M1HostService.RequestPages:
                 if (registers[0].Owner is not null || registers[2].Owner is not null)
                     return M1ExecutionStatus.OwnershipViolation;

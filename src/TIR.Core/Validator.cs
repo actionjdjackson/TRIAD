@@ -2,37 +2,97 @@ using Triad.Float;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Trust boundary for raw TIR programs, enforcing type validity, instruction-specific
+/// contracts, SSA uniqueness/dominance, reachable CFG structure and exact edge signatures on
+/// a copied graph.
+/// </summary>
 public static class TirValidator
 {
+    /// <summary>
+    /// Reject adaptive append instructions at targets that have not implemented the operation
+    /// rather than silently lowering incompatible semantics.
+    /// </summary>
+    /// <param name="validated">Validated graph to scan before target lowering.</param>
+    /// <exception cref="NotSupportedException">An adaptive append instruction is present.</exception>
     internal static void RejectAdaptivePush(ValidatedProgram validated)
     {
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushAdaptiveOp)))
             throw new NotSupportedException("mem.push.adaptive requires the TIR interpreter, NativeAOT, or expanded v5 with adaptive push enabled.");
     }
 
+    /// <summary>
+    /// Reject bulk mutation instructions at targets without the corresponding memory
+    /// contract.
+    /// </summary>
+    /// <param name="validated">Validated graph to scan before target lowering.</param>
+    /// <exception cref="NotSupportedException">A bulk append or bulk pop instruction is present.</exception>
     internal static void RejectBulkMutation(ValidatedProgram validated)
     {
         if (validated.Program.Blocks.Values.Any(b => b.Instructions.Any(op => op is PushManyOp or PopManyOp)))
             throw new NotSupportedException("mem.push.many and mem.pop.many require the TIR interpreter, NativeAOT, or expanded v5 array-identity bulk mutation.");
     }
 
+    /// <summary>
+    /// Identify explicitly admitted protected float formats, char, string and complex payload
+    /// types.
+    /// </summary>
+    /// <param name="t">Candidate element type, possibly null.</param>
+    /// <returns>True for the explicitly admitted protected float, char, string or complex types.</returns>
     private static bool ProtectedFloatCharStringOrComplex(TirType? t) =>
         t == TirType.Tf(18, 9) || t == TirType.Tf(21, 6) || t == TirType.Char || t == TirType.String || t?.IsComplex == true;
+    /// <summary>
+    /// Test the supported element types for the protected array instruction subset.
+    /// </summary>
+    /// <param name="t">Candidate element type, possibly null.</param>
+    /// <returns>True for protected array element types, including scalar widths at most 27.</returns>
     private static bool SupportedArrayElement(TirType? t) =>
         t is { IsScalar: true, Width: <= 27 } || ProtectedFloatCharStringOrComplex(t);
 
+    /// <summary>
+    /// Location and type of an SSA definition, including defining block and instruction
+    /// position for dominance checks.
+    /// </summary>
+    /// <param name="Type">Validated representation type of the definition.</param>
+    /// <param name="Block">Label of its defining basic block.</param>
+    /// <param name="Position">Definition position within the block, including the sentinel used for block parameters.</param>
     private sealed record Definition(TirType Type, string Block, int Position);
+    /// <summary>
+    /// Throw a coded semantic validation diagnostic.
+    /// </summary>
+    /// <param name="code">Stable diagnostic code.</param>
+    /// <param name="message">Human-readable validation message.</param>
+    /// <exception cref="TirValidationException">Always raised with the supplied code and message.</exception>
     private static void Fail(string code, string message) => throw new TirValidationException(code, message);
+    /// <summary>
+    /// Reject invalid or missing IR names before using them as graph keys.
+    /// </summary>
+    /// <param name="name">Candidate IR name, possibly absent.</param>
+    /// <param name="context">Context displayed when reporting an invalid name.</param>
     private static void Name(string? name, string context)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Any(char.IsWhiteSpace))
             Fail("InvalidName", $"Missing or whitespace-containing name in {context}.");
     }
+    /// <summary>
+    /// Reject malformed or unsupported TIR value-type descriptors before inspecting their
+    /// operands.
+    /// </summary>
+    /// <param name="type">Candidate descriptor, possibly absent.</param>
+    /// <param name="context">Context displayed when reporting an invalid type.</param>
     private static void Type(TirType? type, string context)
     {
         if (type is null || !type.IsValid) Fail("InvalidType", $"Invalid type in {context}.");
     }
 
+    /// <summary>
+    /// Snapshot the input graph, discover definitions and control-flow predecessors, validate
+    /// reachability/dominators and check every instruction, effect and terminator before
+    /// returning the trusted wrapper.
+    /// </summary>
+    /// <param name="program">Raw program graph; caller must not concurrently mutate its collections during validation.</param>
+    /// <returns>Trusted wrapper around the validated detached snapshot.</returns>
+    /// <exception cref="TirValidationException">The input fails shape, typing, control-flow or SSA validation.</exception>
     public static ValidatedProgram Validate(TirProgram program)
     {
         // Copy all caller-owned collections before checking them. Concurrent
@@ -42,6 +102,8 @@ public static class TirValidator
         var predecessors = p.Blocks.Keys.ToDictionary(k => k, _ => new HashSet<string>(StringComparer.Ordinal), StringComparer.Ordinal);
         foreach (var (label, block) in p.Blocks)
         {
+            // Register one globally unique typed SSA definition and reject invalid
+            // names/types or duplicate definitions.
             void Define(string name, TirType type, int position)
             {
                 Name(name, label);
@@ -143,6 +205,8 @@ public static class TirValidator
 
         foreach (var (label, block) in p.Blocks)
         {
+            // Resolve a use to its definition and enforce dominance, including same-block
+            // instruction ordering.
             TirType Use(string name, int position)
             {
                 Name(name, label);
@@ -157,6 +221,8 @@ public static class TirValidator
                     Fail("DominanceViolation", $"Definition of '{name}' in '{definition.Block}' does not dominate '{label}'.");
                 return definition.Type;
             }
+            // Validate matching operand/result types for a numeric binary operation and
+            // reject unsupported types before execution.
             void Binary(TirType result, string leftName, string rightName, string op, string? dest, int position)
             {
                 var left = Use(leftName, position);
@@ -455,6 +521,12 @@ public static class TirValidator
         return new ValidatedProgram(p);
     }
 
+    /// <summary>
+    /// Enumerate the successors of a terminator for CFG construction and analysis.
+    /// </summary>
+    /// <param name="terminator">Explicit block terminator.</param>
+    /// <returns>Successor targets in unconditional or negative/zero/positive order, empty for return.</returns>
+    /// <exception cref="TirValidationException">The terminator is absent or unrecognized.</exception>
     internal static IEnumerable<BranchTarget> Edges(TirTerminator terminator) => terminator switch
     {
         Branch b => [b.Target],
@@ -463,6 +535,12 @@ public static class TirValidator
         _ => throw new TirValidationException("InvalidTerminator", "Missing or unknown terminator.")
     };
 
+    /// <summary>
+    /// Defensively copy the raw program's collections, instruction member lists and
+    /// terminator arguments to prevent post-validation mutation of caller-owned storage.
+    /// </summary>
+    /// <param name="program">Caller-owned raw program graph.</param>
+    /// <returns>Detached program with copied block collections, enum member sets and edge arguments.</returns>
     private static TirProgram Snapshot(TirProgram program)
     {
         if (program is null) throw new TirValidationException("MalformedProgram", "Program is null.");
@@ -472,6 +550,8 @@ public static class TirValidator
         if (program.Blocks is null || program.Blocks.Count == 0)
             throw new TirValidationException("InvalidEntry", "Program must contain its entry block.");
         var blocks = new Dictionary<string, TirBlock>(StringComparer.Ordinal);
+        // Copy the ordered argument list of a successor edge rather than retaining the raw
+        // caller's mutable collection.
         BranchTarget CopyEdge(BranchTarget edge)
         {
             if (edge is null || edge.Arguments is null)

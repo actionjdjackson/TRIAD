@@ -3,24 +3,50 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm last use behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmLastUseTests
 {
     private static readonly TirType S = TirType.String;
     private static readonly TirType I = TirType.Ti(12);
-    private static TextConstOp Text(string name, string value) => new(name, TirValue.FromText(S, value));
-    private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
-    private static ValidatedProgram Program(params (string Label, TirBlock Block)[] blocks) =>
+    /// <summary>Verifies text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TextConstOp Text(string name, string value) => new(name, TirValue.FromText(S, value));
+    /// <summary>Verifies int behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="blocks">The blocks the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Program(params (string Label, TirBlock Block)[] blocks) =>
         TirValidator.Validate(new TirProgram("entry", TirType.Void, blocks.ToDictionary(b => b.Label, b => b.Block)));
-
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Number(Triad.TernaryAlu.TritNumber word)
     {
         long value = 0;
         for (int i = word.Width - 1; i >= 0; i--) value = checked(value * 3 + word.GetDigit(i));
         return value;
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="early">The early the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="optimized">The optimized the scenario value supplied by this test or contract helper.</param>
+    /// <param name="moving">The moving the scenario value supplied by this test or contract helper.</param>
+    /// <param name="edges">The edges the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reuse">The reuse the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reuseReferences">The reuse references the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmMachine Run(ValidatedProgram program, bool early, string expected, long budget = 100_000, bool optimized = false, bool moving = false, bool edges = false, bool reuse = false, bool reuseReferences = false)
     {
         using var actual = new StringWriter();
@@ -37,7 +63,10 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(d.PinnedWords, d.LiveWords);
         return vm;
     }
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (TernaryVmMachine Baseline, TernaryVmMachine Early) Compare(ValidatedProgram program)
     {
         using var expected = new StringWriter();
@@ -99,7 +128,8 @@ public sealed class TernaryVmLastUseTests
             TernaryVmBackend.Compile(program, reuseReferenceSlots: true).StackWords);
         return (baseline, early);
     }
-
+    /// <summary>Verifies sequential reference temporaries reuse one pair behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SequentialReferenceTemporariesReuseOnePair()
     {
@@ -118,7 +148,8 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(compact.Assembly, TernaryVmBackend.Compile(program, reuseReferenceSlots: true).Assembly);
         Assert.IsLessThan(baseline.Image.Words.Count, compact.Image.Words.Count);
     }
-
+    /// <summary>Verifies local pairs reuse across blocks without clobbering live through owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LocalPairsReuseAcrossBlocksWithoutClobberingLiveThroughOwners()
     {
@@ -136,7 +167,8 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(13, baseline.StackWords);
         Assert.AreEqual(9, compact.StackWords);
     }
-
+    /// <summary>Verifies independent temporaries and dead definitions reduce peak heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentTemporariesAndDeadDefinitionsReducePeakHeap()
     {
@@ -151,7 +183,8 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(4L, e.Reclamations);
         Assert.IsLessThan(b.PeakLiveWords, e.PeakLiveWords);
     }
-
+    /// <summary>Verifies loop swaps duplicate aliases and keeps dominating reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopSwapsDuplicateAliasesAndKeepsDominatingReference()
     {
@@ -166,7 +199,9 @@ public sealed class TernaryVmLastUseTests
         var (_, early) = Compare(program);
         Assert.AreEqual(3L, early.ManagedHeapDiagnostics!.Value.Reclamations);
     }
-
+    /// <summary>Verifies branch specific release preserves selected and direct live through behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="sign">The sign the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(-1)]
     [DataRow(0)]
@@ -182,7 +217,8 @@ public sealed class TernaryVmLastUseTests
         var (_, early) = Compare(program);
         Assert.AreEqual(2L, early.ManagedHeapDiagnostics!.Value.Reclamations);
     }
-
+    /// <summary>Verifies pinned literal cache survives loop and buffer copies remain independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PinnedLiteralCacheSurvivesLoopAndBufferCopiesRemainIndependent()
     {
@@ -205,7 +241,8 @@ public sealed class TernaryVmLastUseTests
         Assert.IsLessThan(baseline.ManagedHeapDiagnostics!.Value.PeakLiveWords,
             early.ManagedHeapDiagnostics!.Value.PeakLiveWords);
     }
-
+    /// <summary>Verifies known empty fresh homes and exit cleanup reduce code and steps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void KnownEmptyFreshHomesAndExitCleanupReduceCodeAndSteps()
     {
@@ -233,7 +270,8 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(600L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
         Assert.AreEqual(200L, Number(optimized.Snapshot().Registers[0]));
     }
-
+    /// <summary>Verifies dead forwarded owners move but live aliases and literal caches remain behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeadForwardedOwnersMoveButLiveAliasesAndLiteralCachesRemain()
     {
@@ -253,7 +291,8 @@ public sealed class TernaryVmLastUseTests
         Assert.IsLessThan(TernaryVmBackend.Compile(program, optimizeOwnership: true).Image.Words.Count,
             TernaryVmBackend.Compile(program, moveOwnership: true).Image.Words.Count);
     }
-
+    /// <summary>Verifies pure reference permutation and identity reduce edge work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PureReferencePermutationAndIdentityReduceEdgeWork()
     {
@@ -279,7 +318,8 @@ public sealed class TernaryVmLastUseTests
         Assert.IsLessThan(a.Image.Words.Count, b.Image.Words.Count);
         Assert.AreEqual(a.StackWords, b.StackWords);
     }
-
+    /// <summary>Verifies identity on mixed duplicate edge preserves additional owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityOnMixedDuplicateEdgePreservesAdditionalOwner()
     {
@@ -299,7 +339,8 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(2L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
         Assert.IsLessThan(baseline.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
     }
-
+    /// <summary>Verifies three cycle buffer permutation preserves aliased storage behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ThreeCycleBufferPermutationPreservesAliasedStorage()
     {
@@ -322,7 +363,8 @@ public sealed class TernaryVmLastUseTests
         Assert.AreEqual(2L, optimized.ManagedHeapDiagnostics!.Value.Reclamations);
         Assert.IsLessThan(baseline.Snapshot().MachineSteps, optimized.Snapshot().MachineSteps);
     }
-
+    /// <summary>Verifies cli budget alias rejects duplicates and preserves existing output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CliBudgetAliasRejectsDuplicatesAndPreservesExistingOutput()
     {

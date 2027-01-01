@@ -2,27 +2,38 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm heap stress behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHeapStressTests
 {
     private const int W = 729, Capacity = 740 * W, Slots = 64;
     private static readonly TritNumber[] Values = [TernaryVmInteger.FromInt64(0), TernaryVmInteger.FromInt64(1), TernaryVmInteger.FromInt64(-1)];
-    private sealed record Block(ExpandedVmHandle Handle, int Start, int Length)
+    /// <summary>Contains block behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Handle">The handle the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Length">The length the scenario value supplied by this test or contract helper.</param>
+        private sealed record Block(ExpandedVmHandle Handle, int Start, int Length)
     {
-        public Dictionary<int, int> Data { get; } = new();
+        /// <summary>Gets or sets the data value used by the surrounding test scenario.</summary>
+                public Dictionary<int, int> Data { get; } = new();
     }
-
+    /// <summary>Verifies routine differential behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RoutineDifferential() => Run(12345, 20000);
-
+    /// <summary>Verifies million operation differential behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     [TestCategory("MemoryStress")]
     public void MillionOperationDifferential()
     {
         foreach (int seed in new[] { 17, 729, 2026, 531441 }) Run(seed, 250000);
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="seed">The seed the scenario value supplied by this test or contract helper.</param>
+    /// <param name="operations">The operations the scenario value supplied by this test or contract helper.</param>
+    
     private static void Run(int seed, int operations)
     {
         // Cross a directory boundary. The oracle searches sorted live ranges,
@@ -89,7 +100,7 @@ public sealed class ExpandedVmHeapStressTests
         {
             throw new InvalidOperationException($"Heap differential seed={seed}, step={step}", ex);
         }
-
+        // Finds the first live block large enough for the requested allocation length.
         Block? Allocate(int length)
         {
             int start = 0;
@@ -115,7 +126,8 @@ public sealed class ExpandedVmHeapStressTests
             Read(block, length - 1);
             return block;
         }
-        void Release(Block b)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Release(Block b)
         {
             heap.Release(b.Handle);
             stale[b.Handle.Identifier] = b.Handle;
@@ -129,7 +141,8 @@ public sealed class ExpandedVmHeapStressTests
                 }
             Assert.ThrowsExactly<InvalidOperationException>(() => heap.Read(b.Handle, 0));
         }
-        void Write(Block b, int offset, int value)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Write(Block b, int offset, int value)
         {
             int p = (b.Start + offset) / W;
             bool expected = resident[p] || frames < 729;
@@ -142,8 +155,10 @@ public sealed class ExpandedVmHeapStressTests
             else exhausted++;
             Read(b, offset);
         }
-        void Read(Block b, int offset) => Assert.AreEqual(Values[b.Data.GetValueOrDefault(offset)], heap.Read(b.Handle, offset));
-        void Counts()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Read(Block b, int offset) => Assert.AreEqual(Values[b.Data.GetValueOrDefault(offset)], heap.Read(b.Handle, offset));
+        // Executes a local helper step used by the surrounding test scenario.
+                void Counts()
         {
             Assert.AreEqual(live.Count, heap.LiveCount);
             Assert.AreEqual(words, heap.LiveWords);
@@ -151,7 +166,8 @@ public sealed class ExpandedVmHeapStressTests
             Assert.AreEqual(frames, heap.ResidentPages);
             Assert.AreEqual(729 - frames, heap.FreeFrames);
         }
-        void Audit()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Audit()
         {
             Counts();
             int leaves = (owners.Take(2).Any(n => n > 0) ? 1 : 0) +

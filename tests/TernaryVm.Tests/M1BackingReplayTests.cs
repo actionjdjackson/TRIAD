@@ -2,24 +2,37 @@ using System.Globalization;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 backing replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1BackingReplayTests
 {
-    private sealed class Observation(M1ObjectDescriptor descriptor)
+    /// <summary>Contains observation behavior and validates the documented test or verification contract.</summary>
+    /// <param name="descriptor">The descriptor the scenario value supplied by this test or contract helper.</param>
+        private sealed class Observation(M1ObjectDescriptor descriptor)
     {
-        internal M1ObjectDescriptor Descriptor { get; } = descriptor;
-        internal long Owners { get; set; }
-        internal M1ReferenceWord Reference { get; set; }
-        internal List<M1KernelPin> Pins { get; } = [];
+        /// <summary>Gets or sets the descriptor value used by the surrounding test scenario.</summary>
+                internal M1ObjectDescriptor Descriptor { get; } = descriptor;
+        /// <summary>Gets or sets the owners value used by the surrounding test scenario.</summary>
+                internal long Owners { get; set; }
+        /// <summary>Gets or sets the reference value used by the surrounding test scenario.</summary>
+                internal M1ReferenceWord Reference { get; set; }
+        /// <summary>Gets or sets the pins value used by the surrounding test scenario.</summary>
+                internal List<M1KernelPin> Pins { get; } = [];
     }
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="table">The table the scenario value supplied by this test or contract helper.</param>
+    /// <param name="refs">The refs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pins">The pins the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Inspect every reachable extent and every cell through protected user
     // references or kernel pins, never through an unsafe diagnostic read.
     private static string State(M1LocalHandleTable table, List<M1ReferenceWord> refs, List<M1KernelPin?> pins)
     {
         var observed = new SortedDictionary<int, Observation>();
-        Observation At(M1ObjectDescriptor descriptor)
+        // Executes a local helper step used by the surrounding test scenario.
+                Observation At(M1ObjectDescriptor descriptor)
         {
             if (!observed.TryGetValue(descriptor.Base, out var entry))
                 observed.Add(descriptor.Base, entry = new(descriptor));
@@ -58,7 +71,8 @@ public sealed class M1BackingReplayTests
         string ledger = FormattableString.Invariant($"{table.LiveCount},{table.TotalOwners},{table.RetiredCount},{table.AvailableSlots},{table.BackingCount},{table.BackingWords},{table.PinCount},{table.NonzeroWords},{table.ReclaimedCount}");
         return ledger + "|" + string.Join(';', items);
     }
-
+    /// <summary>Verifies independent dense memory trace checks every backing and pin after each operation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentDenseMemoryTraceChecksEveryBackingAndPinAfterEachOperation()
     {
@@ -69,8 +83,10 @@ public sealed class M1BackingReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "m1e-b-vectors.tsv")))
         {
             var f = line.Split('\t');
-            int I(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
-            long L(int i) => long.Parse(f[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        int I(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long L(int i) => long.Parse(f[i], CultureInfo.InvariantCulture);
             if (I(1) == 0)
             {
                 foreach (var old in tables)

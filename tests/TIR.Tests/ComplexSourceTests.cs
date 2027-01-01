@@ -5,18 +5,23 @@ using Triad.Tir.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Tir.Tests;
+/// <summary>Contains complex source behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ComplexSourceTests
 {
-    private static TirValue Run(string source)
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string source)
     {
         var result = TriadCompiler.Compile(source);
         var value = new TirInterpreter().Run(result.Validated);
         Assert.AreEqual(value, new TirInterpreter().Run(TirParser.ParseAndValidate(result.TirText)));
         return value;
     }
-
+    /// <summary>Verifies both formats and contextual imaginary literals behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BothFormatsAndContextualImaginaryLiterals()
     {
@@ -33,7 +38,8 @@ public sealed class ComplexSourceTests
             Assert.AreEqual(BigInteger.One, Run(code.Replace("\n    &&", " &&")).Number);
         }
     }
-
+    /// <summary>Verifies loop index and inline call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopIndexAndInlineCall()
     {
@@ -46,7 +52,8 @@ public sealed class ComplexSourceTests
             }
             """).Number);
     }
-
+    /// <summary>Verifies invalid programs are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidProgramsAreRejected()
     {
@@ -61,7 +68,8 @@ public sealed class ComplexSourceTests
             "let n: ti<12> = 2; return n * 1i"
         }) Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile(source), source);
     }
-
+    /// <summary>Verifies inference and output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InferenceAndOutput()
     {
@@ -82,7 +90,8 @@ public sealed class ComplexSourceTests
         Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile("let n = 42"));
         Assert.ThrowsExactly<TriadException>(() => TriadCompiler.Compile("let n = float(4)"));
     }
-
+    /// <summary>Verifies special values and rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpecialValuesAndRounding()
     {
@@ -100,7 +109,8 @@ public sealed class ComplexSourceTests
         StringAssert.Contains(program.TirText, "cx.div");
         Assert.AreEqual(TirType.ComplexP, new TirInterpreter().Run(program.Validated).Type);
     }
-
+    /// <summary>Verifies constructor evaluates arguments once in order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConstructorEvaluatesArgumentsOnceInOrder()
     {
@@ -112,7 +122,8 @@ public sealed class ComplexSourceTests
         new TirInterpreter().Run(program.Validated, output:output);
         Assert.AreEqual("1\n2\n", output.ToString().ReplaceLineEndings("\n"));
     }
-
+    /// <summary>Verifies route complex programs to native aot and reject other compiled targets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RouteComplexProgramsToNativeAotAndRejectOtherCompiledTargets()
     {

@@ -5,11 +5,14 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains rebel6 compat control flow behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class Rebel6CompatControlFlowTests
 {
-    internal static IEnumerable<(ValidatedProgram Program,BigInteger? Expected)> Cases()
+    /// <summary>Verifies cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<(ValidatedProgram Program,BigInteger? Expected)> Cases()
     {
         foreach(var (expression,expected) in new[]{("false && trap()",0),("true || trap()",1),("true || false && false",1),("false || true && true",1)})
             yield return (TriadCompiler.Compile($"func trap() -> bool {{ var x: ti<1> = 1; x++; return true; }} func main() -> bool {{ return {expression}; }}").Validated,expected);
@@ -68,7 +71,8 @@ public sealed class Rebel6CompatControlFlowTests
         yield return (TirParser.ParseAndValidate("func @f() -> trit { entry: %a: ti<12> = const 2 %r: trit = tconvert.checked %a ret %r }"),null);
         yield return (TirParser.ParseAndValidate("func @f() -> ti<19> { entry: %a: ti<19> = const -581130733 %r: ti<19> = tneg.checked %a ret %r }"),TirType.Ti(19).MaxValue);
     }
-    [TestMethod]
+    /// <summary>Verifies comparisons branches and merge values match independent answers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ComparisonsBranchesAndMergeValuesMatchIndependentAnswers()
     {
         foreach(var (program,expected) in Cases())
@@ -79,7 +83,8 @@ public sealed class Rebel6CompatControlFlowTests
             if(expected is not null)Assert.AreEqual(expected.Value,result.ExpectedValue!.Value.Number);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies branch copies no longer reserve one register per parameter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BranchCopiesNoLongerReserveOneRegisterPerParameter()
     {
         string definitions=string.Join(" ",Enumerable.Range(0,9).Select(i=>$"%v{i}: ti<12> = const {i}"));
@@ -87,13 +92,16 @@ public sealed class Rebel6CompatControlFlowTests
         var p=TirParser.ParseAndValidate($"func @f() -> ti<12> {{ entry: {definitions} br merge(%v0,%v1,%v2,%v3,%v4,%v5) merge({parameters}): ret %p0 }}");
         Assert.AreEqual(BigInteger.Zero,Rebel6Rv32CompatBackend.Compile(p).ExpectedValue!.Value.Number);
     }
-    [TestMethod]
+    /// <summary>Verifies large graphs are rejected before reference execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void LargeGraphsAreRejectedBeforeReferenceExecution()
     {
         var blocks=Enumerable.Range(0,65).ToDictionary(i=>"b"+i,i=>new TirBlock([],i==0?[new ConstOp("%v",TirValue.Create(TirType.Ti(12),1))]:[],i==64?new Return("%v"):new Branch(new("b"+(i+1),[]))));
         Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(new TirProgram("b0",TirType.Ti(12),blocks)));
     }
-    [TestMethod]
+    /// <summary>Verifies malformed branch ir cannot reach emitter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("func @f() -> ti<12> { entry: br missing }")]
     [DataRow("func @f() -> ti<12> { entry: %v: trit = const 0 br merge(%v) merge(%x: ti<12>): ret %x }")]
     [DataRow("func @f() -> ti<12> { entry: br merge merge(%x: ti<12>): ret %x }")]

@@ -24,6 +24,13 @@ public static class ExpandedVmMemoryProfile
     public const int StringHeaderWords = 3;
     public const int MaximumSingleWordArrayCapacity = ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity;
 
+    /// <summary>
+    /// Split a validated logical word address into its directory, page and within-page
+    /// offset.
+    /// </summary>
+    /// <param name="address">Unsigned logical word address below LogicalWords.</param>
+    /// <returns>Directory, page and offset indices, each from zero through 728.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Address is outside the logical space.</exception>
     public static (int Directory, int Page, int Offset) Decode(long address)
     {
         if (address < 0 || address >= LogicalWords)
@@ -31,6 +38,14 @@ public static class ExpandedVmMemoryProfile
         return ((int)(address / LogicalPages), (int)(address / PageWords % PageWords), (int)(address % PageWords));
     }
 
+    /// <summary>
+    /// Combine three validated 6-trit unsigned address indices into one logical word address.
+    /// </summary>
+    /// <param name="directory">Unsigned directory index.</param>
+    /// <param name="page">Unsigned page index within the directory.</param>
+    /// <param name="offset">Unsigned word offset within the page.</param>
+    /// <returns>Combined logical word address.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An index falls outside zero through 728.</exception>
     public static int Encode(int directory, int page, int offset)
     {
         ValidateField(directory, nameof(directory));
@@ -39,6 +54,13 @@ public static class ExpandedVmMemoryProfile
         return (directory * PageWords + page) * PageWords + offset;
     }
 
+    /// <summary>
+    /// Compute a checked physical word address from frame and within-frame offset.
+    /// </summary>
+    /// <param name="frame">Installed physical frame index.</param>
+    /// <param name="offset">Word offset within the physical frame.</param>
+    /// <returns>Physical word address in installed payload memory.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Either index exceeds its geometry.</exception>
     public static int PhysicalAddress(int frame, int offset)
     {
         ValidateField(frame, nameof(frame));
@@ -46,6 +68,12 @@ public static class ExpandedVmMemoryProfile
         return frame * PageWords + offset;
     }
 
+    /// <summary>
+    /// Require an unsigned geometry field in the range zero through 728.
+    /// </summary>
+    /// <param name="value">Index to validate.</param>
+    /// <param name="name">Parameter name for diagnostic exceptions.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Index is outside zero through 728.</exception>
     private static void ValidateField(int value, string name)
     {
         if (value < 0 || value >= PageWords)

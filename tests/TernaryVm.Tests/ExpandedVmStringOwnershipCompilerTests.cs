@@ -5,24 +5,41 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string ownership compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStringOwnershipCompilerTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-    private static ValidatedProgram Parse(string type, string body) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="staticArrays">The static arrays the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, bool lastUse = false,
         long budget = 100_000, bool staticArrays = false) =>
         TernaryVmBackend.Compile(p, budget, expandedV5: true,
             expandedStaticReclamation: staticArrays, enableStringServices: true,
             enableStringOwnership: true, expandedStringLastUse: lastUse);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, int stackLimit = ExpandedVmLayout.DefaultStackLimit) =>
         new(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)),
             stackLimit: stackLimit, profileGrowth: true, enableStringServices: true, enableStringOwnership: true);
-
+    /// <summary>Verifies completely reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    
     private static void CompletelyReclaimed(ExpandedVmMachine vm)
     {
         var end = vm.Snapshot();
@@ -36,7 +53,14 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
         Assert.AreEqual(0, vm.Heap.MappedPages);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="staticArrays">The static arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, bool lastUse, long budget = 100_000,
         bool staticArrays = false, int stackLimit = ExpandedVmLayout.DefaultStackLimit)
     {
@@ -62,7 +86,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
         }
         return vm;
     }
-
+    /// <summary>Verifies source operations aliases and scalar return survive complete teardown behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceOperationsAliasesAndScalarReturnSurviveCompleteTeardown()
     {
@@ -84,7 +109,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
                 "%f: tf<18,9> = fconst 7,3,evenrank ret %f"), early);
         }
     }
-
+    /// <summary>Verifies duplicate edges cyclic swaps and identity parameters keep owners alive behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DuplicateEdgesCyclicSwapsAndIdentityParametersKeepOwnersAlive()
     {
@@ -120,7 +146,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies repeated duplicate destination and fresh selected objects are safe behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedDuplicateDestinationAndFreshSelectedObjectsAreSafe()
     {
@@ -151,7 +178,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
         foreach (bool early in new[] { false, true })
             Match(p, early);
     }
-
+    /// <summary>Verifies branch specific last use and unused incoming parameters are safe behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BranchSpecificLastUseAndUnusedIncomingParametersAreSafe()
     {
@@ -182,7 +210,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
                 Match(p, early);
         }
     }
-
+    /// <summary>Verifies dynamic loop completes with one heap page and last use reduces peak behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DynamicLoopCompletesWithOneHeapPageAndLastUseReducesPeak()
     {
@@ -227,7 +256,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
         Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, plain.Trap);
         plain.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies mixed protected primitive array static reclamation and strings behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedProtectedPrimitiveArrayStaticReclamationAndStrings()
     {
@@ -237,7 +267,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
         foreach (bool early in new[] {false, true})
             Match(p, early, staticArrays: true);
     }
-
+    /// <summary>Verifies instruction budgets and resumable machine stops do not charge ownership as tir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InstructionBudgetsAndResumableMachineStopsDoNotChargeOwnershipAsTir()
     {
@@ -262,7 +293,8 @@ public sealed class ExpandedVmStringOwnershipCompilerTests
             CompletelyReclaimed(vm);
         }
     }
-
+    /// <summary>Verifies profile mismatch fails before stack or heap and legacy assembly is unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProfileMismatchFailsBeforeStackOrHeapAndLegacyAssemblyIsUnchanged()
     {

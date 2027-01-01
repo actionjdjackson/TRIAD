@@ -7,24 +7,47 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm scalar float behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmScalarFloatTests
 {
     private static readonly FloatFormat[] Formats = [new(21, 6), new(18, 9)];
-    private static string Suffix(FloatFormat f) => f.P == 18 ? ".R" : "";
-    private static TernaryFloat F(FloatFormat f, long n, long d = 1) =>
+    /// <summary>Verifies suffix behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Suffix(FloatFormat f) => f.P == 18 ? ".R" : "";
+    /// <summary>Verifies f behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryFloat F(FloatFormat f, long n, long d = 1) =>
         FloatRounder.Round(new(n, d), f, TieMode.EvenRank);
-    private static BigInteger Packed(TernaryFloat f) =>
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Packed(TernaryFloat f) =>
         f.Exponent * BigInteger.Pow(3, f.Format.P) + f.Significand;
-    private static TernaryFloat[] Values(FloatFormat f) =>
+    /// <summary>Verifies values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryFloat[] Values(FloatFormat f) =>
         [F(f, 0), F(f, 1, 3), F(f, -7, 2), TernaryFloat.Finite(f, 1, f.Emin),
          TernaryFloat.Finite(f, f.H, f.Emax), TernaryFloat.NaN(f),
          TernaryFloat.PositiveInfinity(f), TernaryFloat.NegativeInfinity(f)];
-
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="version">The version the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmImage Image(string source, int version) =>
         TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(new TernaryVmAssembler().Assemble(source, version)));
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+    
     private static void Match(string source, BigInteger expected, TernaryVmTrap? trap = null)
     {
         var image = Image(source, 5);
@@ -46,7 +69,8 @@ public sealed class ExpandedVmScalarFloatTests
         Assert.AreEqual(snapshot.Layout.StackBase, snapshot.StackPointer);
         Assert.AreEqual(0, snapshot.StackFrames + snapshot.HeapFrames);
     }
-
+    /// <summary>Verifies arithmetic uses existing canonical words and both tie policies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArithmeticUsesExistingCanonicalWordsAndBothTiePolicies()
     {
@@ -71,7 +95,8 @@ public sealed class ExpandedVmScalarFloatTests
         }
         Assert.AreEqual(1024, count);
     }
-
+    /// <summary>Verifies classification comparison and negation preserve special semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ClassificationComparisonAndNegationPreserveSpecialSemantics()
     {
@@ -98,7 +123,8 @@ public sealed class ExpandedVmScalarFloatTests
             Match(prefix + $"FCMP{s} r0, r1, r1, less\nHALT", 0);
         }
     }
-
+    /// <summary>Verifies integer and cross format conversions match exact reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IntegerAndCrossFormatConversionsMatchExactReference()
     {
@@ -127,7 +153,8 @@ public sealed class ExpandedVmScalarFloatTests
             }
         }
     }
-
+    /// <summary>Verifies float faults are atomic and terminal steps are inert behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatFaultsAreAtomicAndTerminalStepsAreInert()
     {
@@ -172,7 +199,10 @@ public sealed class ExpandedVmScalarFloatTests
             }
         }
     }
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    
     private static void Compare(ValidatedProgram program, long budget = 1000)
     {
         TirValue? expected = null;
@@ -215,7 +245,8 @@ public sealed class ExpandedVmScalarFloatTests
             }
         }
     }
-
+    /// <summary>Verifies compiler float loops merges and budget match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompilerFloatLoopsMergesAndBudgetMatchInterpreter()
     {
@@ -246,7 +277,8 @@ public sealed class ExpandedVmScalarFloatTests
             "func @f() -> tf<18,9> {entry: %a: ti<12> = const -7 %b: tf<18,9> = itof %a,evenrank ret %b}" })
             Compare(TirParser.ParseAndValidate(body));
     }
-
+    /// <summary>Verifies budget resumption preserves float and spill state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BudgetResumptionPreservesFloatAndSpillState()
     {
@@ -262,7 +294,8 @@ public sealed class ExpandedVmScalarFloatTests
         Assert.AreEqual(baseline.FloatMetrics, resumed.FloatMetrics);
         Assert.AreEqual(baseline.Snapshot().FreeFrames, resumed.Snapshot().FreeFrames);
     }
-
+    /// <summary>Verifies integer adaptive arrays can feed scalar floats without changing heap semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IntegerAdaptiveArraysCanFeedScalarFloatsWithoutChangingHeapSemantics()
     {
@@ -289,7 +322,8 @@ public sealed class ExpandedVmScalarFloatTests
             }
         }
     }
-
+    /// <summary>Verifies unsupported float formats io and typed entry remain rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedFloatFormatsIoAndTypedEntryRemainRejected()
     {

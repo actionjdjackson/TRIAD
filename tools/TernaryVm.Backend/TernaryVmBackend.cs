@@ -1,20 +1,46 @@
 using System.Globalization;
 using System.Text;
 using System.Numerics;
+using Triad.Architecture;
 using Triad.Float;
 using Triad.Tir;
 using Triad.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Collects the emitted VM assembly, encoded versioned image and allocated stack size in
+/// words.
+/// </summary>
+/// <param name="Assembly">Emitted VM assembly source.</param>
+/// <param name="Image">Corresponding assembled versioned VM image.</param>
+/// <param name="StackWords">Reserved stack area measured in VM words.</param>
 public sealed record TernaryVmArtifact(string Assembly, TernaryVmImage Image, int StackWords);
 
 /// <summary>Scalar TIR emission only: never executes the reference program.</summary>
 public static class TernaryVmBackend
 {
+    // The original scalar-only route has since acquired explicitly gated buffer,
+    // ownership, expanded-image and local M1 lowering. Compile still emits code
+    // rather than executing the reference TIR or guest program.
     public const long MaximumTirBudget = 3_812_798_742_493;
+    /// <summary>
+    /// Recognize the two registered one-word Float27 VM formats.
+    /// </summary>
+    /// <param name="f">Candidate ternary floating-point format.</param>
+    /// <returns>True only for the VM's tf&lt;21,6&gt; and tf&lt;18,9&gt; formats.</returns>
     private static bool SupportedFloat(FloatFormat f) => f == new FloatFormat(21, 6) || f == new FloatFormat(18, 9);
+    /// <summary>
+    /// Identify the range-oriented Float27 type whose assembly uses the range-mode suffix.
+    /// </summary>
+    /// <param name="type">Candidate TIR type.</param>
+    /// <returns>True for tf&lt;18,9&gt; scalar float.</returns>
     private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
+    /// <summary>
+    /// Select the native assembly suffix for the operand's Float27 format.
+    /// </summary>
+    /// <param name="type">TIR operand type.</param>
+    /// <returns>Range-format assembly suffix .R for tf&lt;18,9&gt;, otherwise an empty string.</returns>
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
     // Deliberately not a general interval analysis or a general wide arithmetic
@@ -22,6 +48,15 @@ public static class TernaryVmBackend
     // word-safe count is admitted (string in v5, also complex in v6). Work from the complete validated SSA definition map, not block
     // enumeration order, and never infer a range from a mutable buffer's length
     // at some earlier program point.
+    /// <summary>
+    /// Verify that admitted wide managed-array length subtraction can be lowered without
+    /// overflowing a signed VM word, using complete validated SSA definitions and conservative
+    /// operand range inference.
+    /// </summary>
+    /// <param name="program">Validated TIR program whose ti&lt;40&gt; subtraction operations are checked.</param>
+    /// <param name="types">Map of every SSA value to its validated type.</param>
+    /// <param name="complexIdentities">True when complex identity arrays are permitted in addition to managed string arrays.</param>
+    /// <exception cref="NotSupportedException">A wide subtraction is outside the admitted length pattern or cannot be proven word-sized.</exception>
     private static void ValidateManagedLengthSubtractions(TirProgram program,
         IReadOnlyDictionary<string, TirType> types, bool complexIdentities)
     {
@@ -31,6 +66,8 @@ public static class TernaryVmBackend
         var definitions = instructions.Where(op => op.Dest is not null)
             .ToDictionary(op => op.Dest!, StringComparer.Ordinal);
 
+        // Infer a value's conservative bounds from its type and supported checked conversion
+        // history for wide index/count validation.
         (BigInteger Minimum, BigInteger Maximum) CountRange(string name)
         {
             var type = types[name];
@@ -88,10 +125,118 @@ public static class TernaryVmBackend
         }
     }
 
+    /// <summary>
+    /// Validate a TIR program and compile it into a VM artifact under the selected memory and
+    /// optimization capabilities.
+    /// </summary>
+    /// <param name="program">Raw input TIR program, validated before lowering.</param>
+    /// <param name="maxInstructions">Maximum positive TIR instruction/terminator budget encoded in the emitted program, distinct from VM instruction steps.</param>
+    /// <param name="managedMemory">Use the legacy managed allocator for supported buffer payloads.</param>
+    /// <param name="ownershipSlots">Track legacy reference ownership in protected spill homes.</param>
+    /// <param name="lastUseReclamation">Enable legacy last-use reclamation for owned references.</param>
+    /// <param name="optimizeOwnership">Enable the legacy ownership optimization profile and its last-use cleanup.</param>
+    /// <param name="moveOwnership">Enable ownership movement where the lowering proves a consuming move is safe.</param>
+    /// <param name="optimizeEdges">Enable optimized owner transfers and permutations on parallel control-flow edges.</param>
+    /// <param name="reuseScalarSlots">Use interference coloring to reuse scalar stack words.</param>
+    /// <param name="reuseReferenceSlots">Reuse proven closed block-local owned reference homes.</param>
+    /// <param name="compactReferences">Use compact one-word legacy reference handles instead of paired words.</param>
+    /// <param name="compactStaging">Enable compact edge staging of one-word handles and scalars.</param>
+    /// <param name="compactText">Enable native compact text operations in the owned legacy profile.</param>
+    /// <param name="compactBuffer">Enable native compact buffer operations, also enabling compact text and dependent options.</param>
+    /// <param name="monitorEntry">Accept the supported register monitor entry ABI rather than requiring a parameterless entry.</param>
+    /// <param name="typedEntry">Accept typed entry arguments through the supported typed-entry route; mutually exclusive with monitor entry.</param>
+    /// <param name="expandedV5">Select expanded v5 image and associated protected memory lowering.</param>
+    /// <param name="expandedStaticReclamation">Use the expanded raw-buffer static last-use release pass; not admitted for v6.</param>
+    /// <param name="enableAdaptivePush">Admit the expanded adaptive push operations and lower through the supported services.</param>
+    /// <param name="enableStringServices">Enable expanded string operations through managed string services.</param>
+    /// <param name="enableStringOwnership">Track ownership of expanded managed string roots; requires string services.</param>
+    /// <param name="expandedStringLastUse">Enable last-use analysis of expanded managed reference roots.</param>
+    /// <param name="enableStringArrays">Enable expanded managed string-array operations; requires string ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Admit expanded array bulk mutation operations under the selected supported memory profile.</param>
+    /// <param name="enableStringArrayIdentities">Select protected array identities for buffers in the expanded identity profile.</param>
+    /// <param name="expandedV6">Select expanded v6 rather than v5, with paired complex values and identity-profile restrictions.</param>
+    /// <returns>VM assembly, corresponding encoded image and reserved stack words.</returns>
     public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
         Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
 
-    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false)
+    /// <summary>
+    /// Compile validated TIR using the explicitly selected VM runtime and ownership options.
+    /// </summary>
+    /// <param name="validated">Validated input TIR snapshot.</param>
+    /// <param name="maxInstructions">Maximum positive TIR instruction/terminator budget encoded in the emitted program, distinct from VM instruction steps.</param>
+    /// <param name="managedMemory">Use the legacy managed allocator for supported buffer payloads.</param>
+    /// <param name="ownershipSlots">Track legacy reference ownership in protected spill homes.</param>
+    /// <param name="lastUseReclamation">Enable legacy last-use reclamation for owned references.</param>
+    /// <param name="optimizeOwnership">Enable the legacy ownership optimization profile and its last-use cleanup.</param>
+    /// <param name="moveOwnership">Enable ownership movement where the lowering proves a consuming move is safe.</param>
+    /// <param name="optimizeEdges">Enable optimized owner transfers and permutations on parallel control-flow edges.</param>
+    /// <param name="reuseScalarSlots">Use interference coloring to reuse scalar stack words.</param>
+    /// <param name="reuseReferenceSlots">Reuse proven closed block-local owned reference homes.</param>
+    /// <param name="compactReferences">Use compact one-word legacy reference handles instead of paired words.</param>
+    /// <param name="compactStaging">Enable compact edge staging of one-word handles and scalars.</param>
+    /// <param name="compactText">Enable native compact text operations in the owned legacy profile.</param>
+    /// <param name="compactBuffer">Enable native compact buffer operations, also enabling compact text and dependent options.</param>
+    /// <param name="monitorEntry">Accept the supported register monitor entry ABI rather than requiring a parameterless entry.</param>
+    /// <param name="typedEntry">Accept typed entry arguments through the supported typed-entry route; mutually exclusive with monitor entry.</param>
+    /// <param name="expandedV5">Select expanded v5 image and associated protected memory lowering.</param>
+    /// <param name="expandedStaticReclamation">Use the expanded raw-buffer static last-use release pass; not admitted for v6.</param>
+    /// <param name="enableAdaptivePush">Admit the expanded adaptive push operations and lower through the supported services.</param>
+    /// <param name="enableStringServices">Enable expanded string operations through managed string services.</param>
+    /// <param name="enableStringOwnership">Track ownership of expanded managed string roots; requires string services.</param>
+    /// <param name="expandedStringLastUse">Enable last-use analysis of expanded managed reference roots.</param>
+    /// <param name="enableStringArrays">Enable expanded managed string-array operations; requires string ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Admit expanded array bulk mutation operations under the selected supported memory profile.</param>
+    /// <param name="enableStringArrayIdentities">Select protected array identities for buffers in the expanded identity profile.</param>
+    /// <param name="expandedV6">Select expanded v6 rather than v5, with paired complex values and identity-profile restrictions.</param>
+    /// <returns>VM assembly, corresponding encoded image and reserved stack words.</returns>
+    public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
+        CompileCore(validated, maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
+
+    /// <summary>
+    /// Enter the shared lowering path for M1 local numeric buffers, optionally enabling
+    /// block-local lifetime reclamation.
+    /// </summary>
+    /// <param name="program">Validated TIR in the restricted M1 buffer subset.</param>
+    /// <param name="budget">Maximum TIR instructions or terminators to charge before trapping.</param>
+    /// <param name="lastUse">Enable block-local buffer lifetime planning and reusable owner homes.</param>
+    /// <returns>Shared lowering artifact, whose image is repackaged by the isolated M1 backend.</returns>
+    internal static TernaryVmArtifact CompileM1Buffer(ValidatedProgram program, long budget, bool lastUse) =>
+        CompileCore(program, budget, m1Buffer: true, localM1: lastUse);
+
+    /// <summary>
+    /// Validate capability combinations and TIR operations, assign stack and ownership homes,
+    /// and generate versioned VM instructions with checked semantics.
+    /// </summary>
+    /// <param name="validated">Validated TIR snapshot used for shared lowering.</param>
+    /// <param name="maxInstructions">Maximum positive TIR instruction/terminator budget encoded in the emitted program, distinct from VM instruction steps.</param>
+    /// <param name="managedMemory">Use the legacy managed allocator for supported buffer payloads.</param>
+    /// <param name="ownershipSlots">Track legacy reference ownership in protected spill homes.</param>
+    /// <param name="lastUseReclamation">Enable legacy last-use reclamation for owned references.</param>
+    /// <param name="optimizeOwnership">Enable the legacy ownership optimization profile and its last-use cleanup.</param>
+    /// <param name="moveOwnership">Enable ownership movement where the lowering proves a consuming move is safe.</param>
+    /// <param name="optimizeEdges">Enable optimized owner transfers and permutations on parallel control-flow edges.</param>
+    /// <param name="reuseScalarSlots">Use interference coloring to reuse scalar stack words.</param>
+    /// <param name="reuseReferenceSlots">Reuse proven closed block-local owned reference homes.</param>
+    /// <param name="compactReferences">Use compact one-word legacy reference handles instead of paired words.</param>
+    /// <param name="compactStaging">Enable compact edge staging of one-word handles and scalars.</param>
+    /// <param name="compactText">Enable native compact text operations in the owned legacy profile.</param>
+    /// <param name="compactBuffer">Enable native compact buffer operations, also enabling compact text and dependent options.</param>
+    /// <param name="monitorEntry">Accept the supported register monitor entry ABI rather than requiring a parameterless entry.</param>
+    /// <param name="typedEntry">Accept typed entry arguments through the supported typed-entry route; mutually exclusive with monitor entry.</param>
+    /// <param name="expandedV5">Select expanded v5 image and associated protected memory lowering.</param>
+    /// <param name="expandedStaticReclamation">Use the expanded raw-buffer static last-use release pass; not admitted for v6.</param>
+    /// <param name="enableAdaptivePush">Admit the expanded adaptive push operations and lower through the supported services.</param>
+    /// <param name="enableStringServices">Enable expanded string operations through managed string services.</param>
+    /// <param name="enableStringOwnership">Track ownership of expanded managed string roots; requires string services.</param>
+    /// <param name="expandedStringLastUse">Enable last-use analysis of expanded managed reference roots.</param>
+    /// <param name="enableStringArrays">Enable expanded managed string-array operations; requires string ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Admit expanded array bulk mutation operations under the selected supported memory profile.</param>
+    /// <param name="enableStringArrayIdentities">Select protected array identities for buffers in the expanded identity profile.</param>
+    /// <param name="expandedV6">Select expanded v6 rather than v5, with paired complex values and identity-profile restrictions.</param>
+    /// <param name="m1Buffer">Enable the restricted M1 numeric-buffer lowering path.</param>
+    /// <param name="localM1">Enable the block-local M1 lifetime plan and owner spills when lowering M1 buffers.</param>
+    /// <returns>VM assembly, corresponding encoded image and reserved stack words.</returns>
+    private static TernaryVmArtifact CompileCore(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false, bool m1Buffer = false, bool localM1 = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
         bool fixedLengths = validated.Program.Blocks.Values.Any(b =>
@@ -136,6 +281,7 @@ public static class TernaryVmBackend
         if (typedEntry)
         {
             validated.RejectComplex("TernaryVM");
+            // Recognize a numeric scalar that can occupy a single VM register word.
             static bool NumericWord(TirType type) => type.IsScalar && type.Width <= 27 ||
                 type.IsFloat && SupportedFloat(type.FloatFormat);
             if (validated.EntryParameters.Any(p => !(NumericWord(p.Type) || p.Type.IsText ||
@@ -148,8 +294,12 @@ public static class TernaryVmBackend
         if (maxInstructions < 1 || maxInstructions > MaximumTirBudget)
             throw new ArgumentOutOfRangeException(nameof(maxInstructions));
         var program = validated.Program;
+        // Identify a buffer of managed string elements.
         static bool IsStringArray(TirType t) => t.Kind == "buf" && t.ElementType == TirType.String;
+        // Recognize buffers lowered with the enabled protected array identity representation.
         bool IsIdentityArray(TirType t) => enableStringArrayIdentities && t.Kind == "buf";
+        // Identify array operations routed to expanded managed-array services under the
+        // selected capability flags.
         bool IsExpandedArrayOperation(TirType t) => enableStringArrays && (IsStringArray(t) || IsIdentityArray(t));
         if (expanded)
         {
@@ -157,12 +307,19 @@ public static class TernaryVmBackend
                 optimizeEdges || reuseScalarSlots || reuseReferenceSlots || compactReferences || compactStaging ||
                 compactText || compactBuffer || monitorEntry || typedEntry)
                 throw new NotSupportedException($"{expandedProfile} scalar target does not support legacy backend profiles.");
+            // Recognize integer-like scalar types fitting a VM word.
             static bool IntegerScalar(TirType t) => t.IsScalar && t.Width is >= 1 and <= 27;
+            // Recognize a supported one-word scalar, including character and registered float
+            // values.
             static bool Scalar(TirType t) => IntegerScalar(t) || t.IsFloat && SupportedFloat(t.FloatFormat) || t == TirType.Char;
+            // Validate buffer element representations against the selected image version and
+            // enabled runtime capabilities.
             bool Buffer(TirType t) => (!expandedV6 || enableStringArrayIdentities) && t.Kind == "buf" &&
                 (Scalar(t.ElementType!) || enableStringArrays && IsStringArray(t) ||
                     expandedV6 && enableStringArrayIdentities && t.ElementType!.IsComplex);
+            // Recognize paired-register complex values in the expanded v6 image mode.
             bool Pair(TirType t) => expandedV6 && t.IsComplex;
+            // Recognize a supported single-word, paired or enabled string value type.
             bool Value(TirType t) => Scalar(t) || Pair(t) || enableStringServices && t == TirType.String;
             if (program.ReturnType != TirType.Void && !Scalar(program.ReturnType) && !Pair(program.ReturnType))
                 throw new NotSupportedException($"{expandedProfile} requires a scalar return type.");
@@ -220,13 +377,18 @@ public static class TernaryVmBackend
                 }
             }
         }
+        // Reject unsupported scalar types and widths before emission.
         static void CheckType(TirType type)
         {
             if (type.IsFloat && SupportedFloat(type.FloatFormat)) return;
             if (!type.IsScalar || type.Width > 27)
                 throw new NotSupportedException($"Ternary VM requires bool, trit, ti<1..27> or tf<21,6>/tf<18,9>, not {type}.");
         }
-        if (program.ReturnType != TirType.Void && !(expandedV6 && program.ReturnType.IsComplex) &&
+        // Array.count uses ti<40>, but an M1 length is bounded by logical memory.
+        bool m1LengthResult = m1Buffer && program.ReturnType == TirType.Ti(40) &&
+            program.Blocks.Values.All(b => b.Terminator is not Return returned ||
+                b.Instructions.OfType<LengthOp>().Any(op => op.Dest == returned.Value));
+        if (!m1LengthResult && program.ReturnType != TirType.Void && !(expandedV6 && program.ReturnType.IsComplex) &&
             !((typedEntry || expanded) && program.ReturnType == TirType.Char)) CheckType(program.ReturnType);
         bool usesFloat = program.ReturnType.IsFloat;
         bool usesRangeFloat = RangeFloat(program.ReturnType);
@@ -236,7 +398,11 @@ public static class TernaryVmBackend
         var types = new Dictionary<string, TirType>(StringComparer.Ordinal);
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         int nextHome = 0;
+        // Return the number of scalar value words required by the type, using a pair for
+        // complex values.
         static int ValueWords(TirType type) => type.IsComplex ? 2 : 1;
+        // Validate the SSA value type and assign its spill home and representation, including
+        // supported bounded wide uses.
         void Define(string name, TirType type, bool boundedWide = false)
         {
             if (expandedV6 && !enableStringArrayIdentities && (type.Kind == "buf" || type == TirType.String))
@@ -304,7 +470,7 @@ public static class TernaryVmBackend
                 {
                     ConstOp c => BigInteger.Abs(c.Value.Number) <= MaximumTirBudget,
                     LengthOp or CapacityOp or TextCountOp => true, // bounded by target logical memory
-                    ConvertOp when expanded => true, // all admitted inputs fit one word
+                    ConvertOp when expanded || m1Buffer => true, // all admitted inputs fit one word
                     SubOp when expanded && enableStringArrays => true, // provisional, checked below
                     _ => false
                 });
@@ -359,6 +525,8 @@ public static class TernaryVmBackend
         bool early = (lastUseReclamation || optimizeOwnership) && owned;
         bool optimize = optimizeOwnership && owned;
         var ownership = owned || reuseScalarSlots ? OwnershipAnalysis.Analyze(validated) : null;
+        // Determine whether ownership lowering tracks the specified SSA definition as a
+        // reference.
         bool IsReference(string name) => owned && ownership?.Values[name].IsReference == true;
         // Expanded protected roots are independent of the legacy paired ABI.
         // Each string or managed parent home owns one obligation, except null.
@@ -366,6 +534,7 @@ public static class TernaryVmBackend
         // child edges. Raw scalar-array homes are never managed roots.
         bool ManagedRootType(TirType type) => enableStringOwnership &&
             (type == TirType.String || enableStringArrays && IsStringArray(type) || IsIdentityArray(type));
+        // Identify a named value whose type uses a managed root in the selected runtime mode.
         bool OwnsManagedRoot(string name) => ManagedRootType(types[name]);
         bool hasManagedRoots = types.Values.Any(ManagedRootType);
         var managedLifetimes = expandedStringLastUse && hasManagedRoots
@@ -382,7 +551,7 @@ public static class TernaryVmBackend
                 homeWords += IsReference(name) ? 2 : 1;
             }
         }
-        if (managed) imageVersion = Math.Max(imageVersion, 2);
+        if (managed || m1Buffer) imageVersion = Math.Max(imageVersion, 2);
 
         // Full fixed-capacity buffers already reject growth. Only programs
         // that can shorten an array need a companion word per buffer SSA
@@ -405,9 +574,18 @@ public static class TernaryVmBackend
         // Compact handles and scalars each fit in one word. Paired mode
         // and the Phase 3E.3 comparison mode keep their original stride.
         int stagingStride = owned && !(compact && compactStaging) ? 2 : 1;
+        const int page = ExpandedMemoryGeometry.PageWords;
+        const int m1Base = ((TernaryVmMachine.RamWordCount + page - 1) / page) * page;
+        const int m1Capacity = ExpandedMemoryGeometry.LogicalWords - m1Base - page;
+        var plans = localM1 ? program.Blocks.ToDictionary(b => b.Key,
+            b => new M1LocalPlan(b.Value, m1Base, m1Capacity), StringComparer.Ordinal) : null;
         int scratch = checked(homeWords + staging * stagingStride);
         int frame = checked(scratch + (owned || hasManagedRoots
             ? ValueWords(program.ReturnType) : 0));
+        int spillBase = frame;
+        if (plans is not null)
+            frame = checked(frame + Math.Max(0, plans.Values.SelectMany(p => p.Homes.Values)
+                .Select(h => h.Owner).DefaultIfEmpty().Max() - 2));
         // Expanded strings reuse their permanent, unique literal SSA homes
         // as caches. Temporary staging is separate and exists only at a miss.
         var expandedLiterals = expanded && enableStringServices
@@ -426,9 +604,90 @@ public static class TernaryVmBackend
         var labels = program.Blocks.Keys.Select((n, i) => (n, label: "block" + i))
             .ToDictionary(p => p.n, p => p.label, StringComparer.Ordinal);
         var text = new StringBuilder();
+        // Append one VM assembly line.
         void Line(string line) => text.AppendLine(line);
+        // Load an SSA home's raw word into the chosen guest register.
         void LoadRaw(string name, int register) => Line($"LDSP r{register}, {slots[name]}");
+        // Emit a SYS 13 monitor call with its service selector in r5.
         void CompactCall(int selector) { Line($"LI r5, {selector}"); Line("SYS 13"); }
+        // Keep owners out of numeric stack homes. Each home holds only its length.
+        Dictionary<string, int>? m1Owners = m1Buffer ? new(StringComparer.Ordinal) : null;
+
+        // Emit the M1 owner move service using the specified source and destination owner
+        // registers.
+        void MoveM1Owner(int from, int to)
+        {
+            Line($"LI r3, {from}"); Line($"LI r4, {to}"); CompactCall(4381);
+        }
+        M1LocalPlan? plan = null;
+        // Move a planned M1 local owner from r0 into its assigned home on creation, or take
+        // it back and release it on cleanup.
+        void TransferLocal(M1LocalPlan.Home home, bool create)
+        {
+            if (home.Owner > 2)
+            {
+                Line($"LI r3, {spillBase + home.Owner - 3}");
+                CompactCall(create ? 4394 : 4396);
+                if (!create) CompactCall(4380);
+                return;
+            }
+            int register = 8 - home.Owner;
+            if (create) MoveM1Owner(0, register);
+            else { MoveM1Owner(register, 0); CompactCall(4380); }
+        }
+        // Borrow an M1 buffer from its live register or protected spill home into the service
+        // operand register.
+        void BorrowLocal(string buffer)
+        {
+            if (plan is null) { Line($"MOV r0, r{m1Owners![buffer]}"); return; }
+            int owner = plan.Homes[buffer].Owner;
+            if (owner > 2)
+            {
+                // Preserve the word index across the stack-relative borrow.
+                Line("MOV r1, r3"); Line($"LI r3, {spillBase + owner - 3}");
+                CompactCall(4395); Line("MOV r3, r1");
+            }
+            else if (owner != 0) Line($"MOV r0, r{8 - owner}");
+        }
+        // Emit checked creation of a local M1 buffer at its planned extent, optionally
+        // copying from a live source.
+        void CreateLocal(string dest, string? source)
+        {
+            var home = plan!.Homes[dest];
+            if (home.Length < 0) { Line("TRAP 10"); return; }
+            if (home.Length > m1Capacity) { Line("TRAP 11"); return; }
+            if (home.Length > 0)
+            {
+                Line("LI r0, 27"); Line($"LI r2, {home.Length}");
+                Line($"LI r3, {home.Address}"); CompactCall(4378);
+                TransferLocal(home, true);
+                if (source is not null)
+                {
+                    string loop = Fresh();
+                    Line($"LI r4, {home.Length}"); Line("LI r3, 0");
+                    Line(loop + ":");
+                    BorrowLocal(source); CompactCall(4382);
+                    BorrowLocal(dest); CompactCall(4383);
+                    Line("ADDI r3, r3, 1"); Line("CMP r1, r3, r4"); Line($"BRN r1, {loop}");
+                }
+            }
+            Line($"LI r0, {home.Length}");
+        }
+        // Emit a checked M1 buffer access, borrowing its owner and calling the protected word
+        // load or store service.
+        void M1Access(string buffer, string index, string? value)
+        {
+            LoadRaw(index, 3);
+            Line("BRN r3, buffer_index_error");
+            LoadRaw(buffer, 1);
+            Line("CMP r1, r3, r1");
+            Line("BRZ r1, buffer_index_error"); Line("BRP r1, buffer_index_error");
+            BorrowLocal(buffer);
+            if (value is null) { CompactCall(4382); Line("MOV r0, r2"); }
+            else { LoadRaw(value, 2); CompactCall(4383); }
+        }
+        // Load an SSA operand, decoding compact references for services that require raw
+        // address operands.
         void Load(string name, int register)
         {
             if (!compact || !IsReference(name)) { LoadRaw(name, register); return; }
@@ -439,12 +698,15 @@ public static class TernaryVmBackend
             LoadRaw(name, 0); CompactCall(2201);
             if (register == 2) { Line("MOV r2, r0"); Line("MOV r0, r6"); }
         }
+        // Store the current r0 result to the SSA value's stack home.
         void Store(string name) => Line($"STSP r0, {slots[name]}");
+        // Load the two consecutive words of a complex value into the chosen register pair.
         void LoadPair(string name, int pairBase)
         {
             LoadRaw(name, pairBase);
             Line($"LDSP r{pairBase + 1}, {slots[name] + 1}");
         }
+        // Store the current complex result pair into consecutive words of its stack home.
         void StorePair(string name)
         {
             Store(name);
@@ -456,6 +718,8 @@ public static class TernaryVmBackend
         {
             Line($"LI r2, {operation}"); CompactCall(3663);
         }
+        // Install a managed root, retaining a borrowed incoming reference before releasing
+        // any previous occupant of the home.
         void InstallManagedRoot(string name, bool borrowed)
         {
             // Retain before releasing the previous occupant, even if they
@@ -465,11 +729,15 @@ public static class TernaryVmBackend
             LoadRaw(name, 0); ManagedRef(-1);
             Line("MOV r0, r6"); Store(name);
         }
+        // Release the managed reference held by a root and replace its home with canonical
+        // null.
         void ClearManagedRoot(string name)
         {
             LoadRaw(name, 0); ManagedRef(-1);
             Line("LI r0, 0"); Store(name);
         }
+        // Emit cleanup for proven last uses of managed roots, preserving cached literal
+        // roots.
         void ClearLastManagedUses(IEnumerable<string> names)
         {
             // Literal definitions are cache roots even after their last TIR
@@ -480,6 +748,8 @@ public static class TernaryVmBackend
                          .Distinct(StringComparer.Ordinal).OrderBy(n => slots[n]))
                 ClearManagedRoot(name);
         }
+        // Load a reference's address and generation into the monitor convention, unpacking
+        // compact handles when enabled.
         void LoadReference(string name)
         {
             if (compact) { LoadRaw(name, 0); CompactCall(2201); }
@@ -498,8 +768,11 @@ public static class TernaryVmBackend
         // repeated execution would allocate another permanent literal each time.
         bool CanClearEarly(string name) => IsReference(name) &&
             ownership!.Values[name].Origin != ReferenceOrigin.PinnedLiteral;
+        // Enumerate all values that die at an instruction, including its unused definition.
         IEnumerable<string> InstructionClears(InstructionLifetime point) =>
             point.DeadDefinition is { } dead ? point.LastUses.Append(dead) : point.LastUses;
+        // Enumerate references ending on a CFG edge except names being installed as
+        // destination block parameters.
         IEnumerable<string> EdgeClears(BranchTarget edge, EdgeLifetime lifetime)
         {
             var newHomes = program.Blocks[edge.Block].Parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
@@ -516,12 +789,16 @@ public static class TernaryVmBackend
         if (typedEntry && optimize)
             occupiedEntry[program.Entry].UnionWith(validated.EntryParameters.Select(p => p.Name).Where(IsReference));
         var occupiedExit = new HashSet<string>(StringComparer.Ordinal);
+        // Record a newly defined reference as present in the current ownership-state
+        // analysis.
         void ApplyDefinition(HashSet<string> state, TirInstruction op)
         {
             if (op.Dest is { } dest && IsReference(dest)) state.Add(dest);
         }
+        // Remove references eligible for early clearing from the analysis state.
         void ApplyClears(HashSet<string> state, IEnumerable<string> names) =>
             state.ExceptWith(names.Where(CanClearEarly));
+        // Record reference parameters installed by the selected CFG edge.
         void ApplyParameters(HashSet<string> state, BranchTarget edge) =>
             state.UnionWith(program.Blocks[edge.Block].Parameters.Select(p => p.Name).Where(IsReference));
         if (optimize)
@@ -557,6 +834,8 @@ public static class TernaryVmBackend
                 }
             } while (changed);
         }
+        // Emit releases and clearing for distinct proven-dead reference homes, avoiding
+        // absent or already-cleared owners when tracked.
         void ClearEarly(IEnumerable<string> names, HashSet<string>? state)
         {
             foreach (string name in names.Where(CanClearEarly).Distinct(StringComparer.Ordinal).OrderBy(n => slots[n]))
@@ -566,7 +845,9 @@ public static class TernaryVmBackend
             }
         }
         int serial = 0;
+        // Allocate a unique internal VM assembly label.
         string Fresh() => "local" + serial++;
+        // Emit the checked TIR instruction budget decrement using reserved r8.
         void Step()
         {
             string ready = Fresh();
@@ -575,6 +856,8 @@ public static class TernaryVmBackend
             Line(ready + ":");
             Line("ADDI r8, r8, -1");
         }
+        // Lower a control-flow edge by staging parallel copies and ownership changes, then
+        // installing the target block parameters and jumping.
         void Edge(BranchTarget edge, EdgeLifetime? lifetime, HashSet<string>? incomingState,
             EdgeLifetime? managedLifetime = null)
         {
@@ -671,6 +954,8 @@ public static class TernaryVmBackend
             }
             bool permutation = optimizeEdges && owned && distinctSources &&
                 sourceHomes.Count != 0 && sourceHomes.SetEquals(destinationHomes);
+            // Identify self-assignments whose existing reference owner can remain in place
+            // during an optimized or managed edge transfer.
             bool Identity(int i) => edge.Arguments[i] == parameters[i].Name &&
                 (optimizeEdges && owned && IsReference(parameters[i].Name) || OwnsManagedRoot(parameters[i].Name));
             for (int i = 0; i < edge.Arguments.Count; i++)
@@ -746,6 +1031,8 @@ public static class TernaryVmBackend
             }
             Line($"BR {labels[edge.Block]}");
         }
+        // Load the binary operands, emit the register operation and check the result width
+        // when requested.
         void Binary(string opcode, string left, string right, TirType? type)
         {
             Load(left, 0); Load(right, 1);
@@ -753,6 +1040,8 @@ public static class TernaryVmBackend
             if (type is not null) Line($"CHK r0, {type.Width}");
         }
 
+        // Materialize an already rounded Float27 reference value exactly into a register
+        // without a textual round trip.
         void FloatConstant(TernaryFloat value, int register = 0)
         {
             // Pack the already rounded reference value exactly; never round via decimal text.
@@ -760,12 +1049,15 @@ public static class TernaryVmBackend
             Line($"LI r{register}, {packed.ToString(CultureInfo.InvariantCulture)}");
         }
 
+        // Return the legacy monitor's element tag for the given supported scalar or string
+        // type.
         static int ElementTag(TirType type) => type.Kind switch
         {
             "bool" => 1, "trit" => 2, "char" => TernaryVmTypedEntry.CharTag, "string" => TernaryVmTypedEntry.StringTag, "ti" => 100 + type.Width,
             "tf" => 10000 + 256 * type.Width + type.ExponentWidth,
             _ => throw new NotSupportedException($"Unsupported buffer element {type}.")
         };
+        // Return the expanded protected array element tag for the selected representation.
         static int ExpandedElementTag(TirType element) => element.Kind switch
         {
             "bool" => 29, "trit" => 28, "ti" => element.Width,
@@ -789,6 +1081,8 @@ public static class TernaryVmBackend
             FloatConstant(TernaryFloat.Finite(element.FloatFormat, 0, element.FloatFormat.Emin), register);
             Line(done + ":");
         }
+        // Validate the canonical scalar float word and translate its zero to the protected
+        // payload sentinel while preserving the handle and offset registers.
         void EncodeExpandedFloatCell(TirType element)
         {
             // Validate the scalar first, then replace its unique zero encoding.
@@ -817,6 +1111,7 @@ public static class TernaryVmBackend
             Line(invalid + ":"); Line("TRAP 0"); // Existing InvalidEncoding trap in v5.
             Line(valid + ":");
         }
+        // Load a legacy buffer reference and validate its stored element tag before access.
         void BufferHeader(string name)
         {
             Load(name, 0);
@@ -825,6 +1120,7 @@ public static class TernaryVmBackend
             Line("CMP r2, r2, r3");
             string valid = Fresh(); Line($"BRZ r2, {valid}"); Line("TRAP 13"); Line(valid + ":");
         }
+        // Validate a legacy buffer index and compute the corresponding payload address.
         void BufferAddress(string buffer, string index)
         {
             BufferHeader(buffer); Load(index, 1);
@@ -833,6 +1129,8 @@ public static class TernaryVmBackend
             string valid = Fresh(); Line($"BRN r2, {valid}"); Line("BR buffer_index_error");
             Line(valid + ":"); Line("ADD r0, r0, r1"); Line("ADDI r0, r0, 2");
         }
+        // Read and validate the expanded raw buffer descriptor, leaving its checked logical
+        // length available for subsequent operations.
         void ExpandedBufferLength(string buffer)
         {
             LoadRaw(buffer, 0);
@@ -845,6 +1143,8 @@ public static class TernaryVmBackend
             Line("TRAP 13"); Line(validTag + ":");
             Line("LI r2, 0"); CompactCall(3648);
         }
+        // Validate the expanded buffer index against its descriptor and compute the protected
+        // element offset.
         void ExpandedBufferAddress(string buffer, string index)
         {
             ExpandedBufferLength(buffer);
@@ -853,6 +1153,8 @@ public static class TernaryVmBackend
             Line("CMP r4, r2, r3"); Line("BRZ r4, buffer_index_error"); Line("BRP r4, buffer_index_error");
             Line("ADDI r2, r2, 3");
         }
+        // Emit array construction using the enabled expanded representation, respecting the
+        // requested length, capacity and fixed-capacity policy.
         void AllocateExpanded(TirType type, string length, string capacity, bool fixedCapacity)
         {
             if (IsStringArray(type))
@@ -891,6 +1193,8 @@ public static class TernaryVmBackend
             if (fixedCapacity) tag = -tag;
             Line("LI r2, 2"); Line($"LI r3, {tag}"); CompactCall(3649);
         }
+        // Select the enabled expanded, M1, native-buffer or legacy allocation sequence for a
+        // TIR allocation instruction.
         void Allocate(AllocOp a)
         {
             if (expanded) AllocateExpanded(a.ResultType, a.Count, a.Count, false);
@@ -900,6 +1204,8 @@ public static class TernaryVmBackend
             }
             else { Load(a.Count, 1); AllocateBuffer(a.ResultType); }
         }
+        // Emit allocation checks and initialization for a legacy buffer using the configured
+        // heap mode.
         void AllocateBuffer(TirType type)
         {
             Line("BRN r1, buffer_size_error");
@@ -930,10 +1236,14 @@ public static class TernaryVmBackend
             Line($"BR {loop}"); Line(done + ":"); Line("MOV r0, r4");
         }
 
+        // Load a compact buffer reference and place its expected element tag in the monitor
+        // operand register.
         void CompactBufferOperand(string name)
         {
             LoadRaw(name, 0); Line($"LI r2, {ElementTag(types[name].ElementType!)}");
         }
+        // Lower independent buffer copying through the selected runtime representation and
+        // its required ownership and allocation services.
         void CopyBuffer(BufferCopyOp a)
         {
             if (expanded)
@@ -1018,7 +1328,7 @@ public static class TernaryVmBackend
             Line($"LI r0, {TernaryVmMachine.RamWordCount - frame}");
             CompactCall(compact ? 2202 : 2194); Line("MOV r7, r3");
         }
-        else if (usesBuffers && !expanded)
+        else if (usesBuffers && !expanded && !m1Buffer)
         {
             Line("LI r7, 0 ; heap-start relocation");
             Line($"LI r6, {TernaryVmMachine.RamWordCount - frame}");
@@ -1097,6 +1407,7 @@ public static class TernaryVmBackend
         Line($"BR {labels[program.Entry]}");
         foreach (var (name, block) in program.Blocks)
         {
+            plan = plans?[name];
             Line(labels[name] + ":");
             var state = optimize ? new HashSet<string>(occupiedEntry[name], StringComparer.Ordinal) : null;
             int instructionIndex = 0;
@@ -1160,6 +1471,45 @@ public static class TernaryVmBackend
                             CompactCall(3681); Line("MOV r0, r3");
                         }
                         else { LoadRaw(a.Buffer, 0); Line("LI r2, 1"); CompactCall(3648); Line("MOV r0, r3"); }
+                        if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        break;
+                    case AllocOp a when localM1: CreateLocal(a.Dest!, null); break;
+                    case BufferCopyOp a when localM1: CreateLocal(a.Dest!, a.Buffer); break;
+                    case AllocOp a when m1Buffer:
+                    {
+                        m1Owners!.Add(a.Dest!, 7);
+                        string empty = Fresh();
+                        LoadRaw(a.Count, 2);
+                        Line("BRN r2, buffer_size_error"); Line($"BRZ r2, {empty}");
+                        Line($"LI r1, {m1Capacity}");
+                        Line("CMP r1, r2, r1"); Line("BRP r1, buffer_memory_error");
+                        Line("LI r0, 27"); Line($"LI r3, {m1Base}"); CompactCall(4378);
+                        MoveM1Owner(0, 7);
+                        Line(empty + ":"); LoadRaw(a.Count, 0);
+                        break;
+                    }
+                    case BufferCopyOp a when m1Buffer:
+                    {
+                        m1Owners!.Add(a.Dest!, 6);
+                        string empty = Fresh(), loop = Fresh();
+                        LoadRaw(a.Buffer, 2); Line($"BRZ r2, {empty}");
+                        Line($"LI r1, {m1Capacity / 2}");
+                        Line("CMP r1, r2, r1"); Line("BRP r1, buffer_memory_error");
+                        Line("LI r0, 27"); Line($"LI r3, {m1Base}"); Line("ADD r3, r3, r2");
+                        CompactCall(4378); MoveM1Owner(0, 6);
+                        // SYS 13 preserves r3 (index) and r4 (length) for both word services.
+                        LoadRaw(a.Buffer, 4); Line("LI r3, 0");
+                        Line(loop + ":");
+                        Line("MOV r0, r7"); CompactCall(4382);
+                        Line("MOV r0, r6"); CompactCall(4383);
+                        Line("ADDI r3, r3, 1"); Line("CMP r1, r3, r4"); Line($"BRN r1, {loop}");
+                        Line(empty + ":"); LoadRaw(a.Buffer, 0);
+                        break;
+                    }
+                    case LoadOp a when m1Buffer: M1Access(a.Buffer, a.Index, null); break;
+                    case StoreOp a when m1Buffer: M1Access(a.Buffer, a.Index, a.Value); break;
+                    case LengthOp a when m1Buffer:
+                        LoadRaw(a.Buffer, 0);
                         if (a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case AllocOp a: Allocate(a); break;
@@ -1495,6 +1845,8 @@ public static class TernaryVmBackend
                             Line("CMP r2, r1, r2"); Line("BRP r2, buffer_memory_error");
                             Line("MOV r4, r7");
                         }
+                        // Write the given encoded string-literal metadata or payload word at
+                        // its preallocated address plus offset.
                         void WriteWord(long value, int offset)
                         {
                             Line($"LI r0, {value.ToString(CultureInfo.InvariantCulture)}");
@@ -1602,13 +1954,15 @@ public static class TernaryVmBackend
                         Load(a.Operand, 0); Line("NEG r0, r0"); Line($"CHK r0, {a.ResultType.Width}"); break;
                     case ConvertOp a:
                         Load(a.Operand, 0);
-                        if (!expanded || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
+                        if ((!expanded && !m1Buffer) || a.ResultType.Width <= 27) Line($"CHK r0, {a.ResultType.Width}");
                         break;
                     case Cmp3Op a: Binary("CMP", a.Left, a.Right, null); break;
                     case Select3Op a:
                         string negative = Fresh(), zero = Fresh(), done = Fresh();
                         Load(a.Condition, 0);
                         Line($"BRN r0, {negative}"); Line($"BRZ r0, {zero}");
+                        // Load the selected scalar, reference or pair and propagate the
+                        // associated length-state flag when present.
                         void LoadChoice(string name)
                         {
                             if (lengthFlags.TryGetValue(a.Dest!, out int choiceFlag))
@@ -1681,9 +2035,20 @@ public static class TernaryVmBackend
                         LoadRaw(release.Allocation, 0); CompactCall(3647);
                     }
                 }
+                if (plan is not null && plan.Releases.TryGetValue(instructionIndex, out var finished))
+                    foreach (var home in finished) TransferLocal(home, false);
                 instructionIndex++;
             }
             Step();
+            if (m1Buffer && !localM1)
+            {
+                var allocation = block.Instructions.OfType<AllocOp>().Single();
+                string done = Fresh();
+                LoadRaw(allocation.Dest!, 0); Line($"BRZ r0, {done}");
+                if (m1Owners!.Count == 2) { MoveM1Owner(6, 0); CompactCall(4380); }
+                MoveM1Owner(7, 0); CompactCall(4380);
+                Line(done + ":");
+            }
             switch (block.Terminator)
             {
                 case Return a:
@@ -1758,7 +2123,7 @@ public static class TernaryVmBackend
         try
         {
             image = new TernaryVmAssembler().Assemble(assembly, imageVersion);
-            if (usesBuffers && !managed && !expanded)
+            if (usesBuffers && !managed && !expanded && !m1Buffer)
             {
                 // RAM addresses <=4096 always fit a single LI; relocation cannot change code size.
                 assembly = assembly.Replace("LI r7, 0 ; heap-start relocation",

@@ -4,6 +4,7 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.M1.M1MetadataCodec;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 metadata behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1MetadataTests
@@ -11,7 +12,8 @@ public sealed class M1MetadataTests
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int N = ExpandedMemoryGeometry.LogicalWords;
     private const long Max = M1LocalHandle.MaximumWord;
-
+    /// <summary>Verifies independent digit vectors match both directions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentDigitVectorsMatchBothDirections()
     {
@@ -45,7 +47,8 @@ public sealed class M1MetadataTests
         }
         Assert.AreEqual((73,192),(pages,objects));
     }
-
+    /// <summary>Verifies malformed page fields cannot mint entries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedPageFieldsCannotMintEntries()
     {
@@ -67,7 +70,8 @@ public sealed class M1MetadataTests
             Assert.AreEqual(default(M1PageEntry),entry);
         }
     }
-
+    /// <summary>Verifies rejects invalid descriptors and noncanonical full length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsInvalidDescriptorsAndNoncanonicalFullLength()
     {
@@ -81,7 +85,8 @@ public sealed class M1MetadataTests
             [long.MinValue,0,9L*N], [N,Max+1,9L*N] })
             Assert.IsFalse(TryUnpackObject(raw,out _));
     }
-
+    /// <summary>Verifies sparse typed records cross blocks and read from stored words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SparseTypedRecordsCrossBlocksAndReadFromStoredWords()
     {
@@ -102,7 +107,8 @@ public sealed class M1MetadataTests
         Assert.IsTrue(store.TryClear(Max-2,2));
         Assert.AreEqual(new M1MetadataUsage(Max,0,5,0,3*W,8,11),store.Usage);
     }
-
+    /// <summary>Verifies rejected spans preserve words counters and read destination behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectedSpansPreserveWordsCountersAndReadDestination()
     {
@@ -126,7 +132,8 @@ public sealed class M1MetadataTests
         Assert.IsTrue(s.TryRead(W-1,destination));
         CollectionAssert.AreEqual(new long[]{Max,-Max},destination);
     }
-
+    /// <summary>Verifies profiled and unprofiled stores match dense reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProfiledAndUnprofiledStoresMatchDenseReference()
     {
@@ -173,7 +180,8 @@ public sealed class M1MetadataTests
             Assert.AreEqual(on.Usage with { Reads=null, Writes=null },off.Usage);
         }
     }
-
+    /// <summary>Verifies seeded object round trips cover all type limbs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SeededObjectRoundTripsCoverAllTypeLimbs()
     {

@@ -2,26 +2,65 @@ using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements bulk string-array operations and their child-reference ownership transactions.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
     // Temporary multiplicity-table diagnostic, independent of the scalar
     // growth and copy/release schemas. Never authoritative heap state.
+    /// <summary>
+    /// Maximum observed distinct child entries in the temporary bulk-edge multiplicity
+    /// dictionary.
+    /// </summary>
     internal int ManagedStringArrayBulkScratchPeakEntries { get; private set; }
 
     // H1 host experiment only. The harness owns a fresh, single-site image.
     // No guest instruction or ordinary machine enables the experiment.
+    /// <summary>
+    /// Optional host-only experiment that attempts a designated initial capacity before
+    /// production fallback candidates.
+    /// </summary>
+    /// <param name="batch">Incoming element count that identifies the intended first-growth trial.</param>
+    /// <param name="target">Experimental initial target capacity in child slots.</param>
     internal sealed class FirstGrowthTrial(int batch, int target)
     {
+        /// <summary>
+        /// Required incoming batch length in elements for the one-shot trial.
+        /// </summary>
         internal int Batch { get; } = batch;
+        /// <summary>
+        /// Experimental initial target capacity in child slots.
+        /// </summary>
         internal int Target { get; } = target;
+        /// <summary>
+        /// Whether the designated experimental candidate has been attempted.
+        /// </summary>
         internal bool Attempted { get; set; }
+        /// <summary>
+        /// Whether the experimental target was successfully selected.
+        /// </summary>
         internal bool Accepted { get; set; }
+        /// <summary>
+        /// Optional rejection phase, extent, staging or append, for the experimental candidate.
+        /// </summary>
         internal string? Rejection { get; set; }
     }
 
+    /// <summary>
+    /// Optional one-shot first-growth trial supplied solely by the host research harness.
+    /// </summary>
     internal FirstGrowthTrial? ResearchFirstGrowth { get; set; }
 
     // The caller has checked the required length against the managed limit.
+    /// <summary>
+    /// Enumerate distinct geometric bulk growth candidates meeting the required element count
+    /// under the selected policy.
+    /// </summary>
+    /// <param name="capacity">Current capacity in child slots.</param>
+    /// <param name="required">Required total logical element count.</param>
+    /// <param name="policy">Growth selector: -1 adaptive, 0 no growth, 1 three-halves, 2 double, 3 triple.</param>
+    /// <returns>Deferred candidate capacities above current capacity; empty for invalid or unnecessary growth.</returns>
     internal static IEnumerable<int> ManagedStringArrayBulkCandidates(int capacity, int required, long policy)
     {
         if (required <= capacity || required > MaximumManagedStringArrayCapacity ||
@@ -39,6 +78,14 @@ public sealed partial class ExpandedVmHeap
 
     // Validate every transferred or borrowed nonzero incoming slot and
     // aggregate duplicates by full generation-tagged child identity.
+    /// <summary>
+    /// Validate every distinct nonzero source child and aggregate edge counts before any retain
+    /// or transfer.
+    /// </summary>
+    /// <param name="span">Source span of packed child slots.</param>
+    /// <param name="retain">Whether to check room for additional retains as well as sufficient existing edges.</param>
+    /// <param name="multiplicities">Receives multiplicities keyed by generation-qualified child handle; use only on success.</param>
+    /// <returns>Null on success or child validation, insufficient count or count overflow trap.</returns>
     private TernaryVmTrap? PlanBulkEdges(StringArrayCopySpan span, bool retain,
         out Dictionary<ExpandedVmHandle, int> multiplicities)
     {
@@ -60,6 +107,12 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Apply preflighted retain counts for each distinct child, including repeated
+    /// references.
+    /// </summary>
+    /// <param name="multiplicities">Preflighted distinct child handles and number of new edges for each.</param>
+    /// <exception cref="InvalidOperationException">The preflighted addition fails or creates an invalid live count.</exception>
     private void RetainBulkEdges(Dictionary<ExpandedVmHandle, int> multiplicities)
     {
         foreach (var (child, count) in multiplicities)
@@ -74,6 +127,13 @@ public sealed partial class ExpandedVmHeap
     // The caller enumerates increasing destination addresses. Page residency
     // is inspected, not changed. 'last' carries the final staged page into
     // the append pass so a shared cold page is never charged twice.
+    /// <summary>
+    /// Count distinct cold pages needed by nonzero source child writes at a destination span.
+    /// </summary>
+    /// <param name="start">First absolute destination payload word address.</param>
+    /// <param name="span">Source child slots to project.</param>
+    /// <param name="last">Last examined destination page number, updated during the ordered scan so a boundary page is counted once.</param>
+    /// <returns>Number of additional nonresident destination pages requiring backing.</returns>
     private int CountBulkColdPages(int start, StringArrayCopySpan span, ref int last)
     {
         int cold = 0;
@@ -87,6 +147,17 @@ public sealed partial class ExpandedVmHeap
         return cold;
     }
 
+    /// <summary>
+    /// Prepare a string-array relocation and report cold-page requirements, reclaimed frames
+    /// and failure phase.
+    /// </summary>
+    /// <param name="plan">Reserved relocation plan with source and destination word ranges.</param>
+    /// <param name="destination">Validated destination descriptor before growth.</param>
+    /// <param name="incoming">Stable span of incoming child slots, possibly the source prefix itself.</param>
+    /// <param name="cold">Receives staging cold-frame requirement, or combined requirement on append rejection.</param>
+    /// <param name="reclaimed">Receives number of reclaimable frames counted when append preflight fails; otherwise zero.</param>
+    /// <param name="framePhase">Receives staging or append failure phase.</param>
+    /// <returns>True after prefix staging commits; false before attachment on insufficient frame resources.</returns>
     private bool PrepareBulkGrowth(ExpandedVmHandleAllocator.GrowthPlan plan,
         StringArrayDescriptor destination, StringArrayCopySpan incoming,
         out int cold, out int reclaimed, out string framePhase)
@@ -148,6 +219,14 @@ public sealed partial class ExpandedVmHeap
     // Heap-only entry. Borrow both parents. A successful mutation changes
     // the destination's length once, with the incoming length captured before
     // growth; source/destination equality needs no separate snapshot object.
+    /// <summary>
+    /// Append a whole direct managed string array, preserving the destination handle through
+    /// any necessary relocation and retaining each incoming child occurrence.
+    /// </summary>
+    /// <param name="reference">Packed destination parent reference.</param>
+    /// <param name="source">Packed source parent reference, which may equal destination.</param>
+    /// <param name="policy">Growth selector from -1 through 3.</param>
+    /// <returns>Null on success or mode, validation, capacity, count or resource trap.</returns>
     internal TernaryVmTrap? PushManyManagedStrings(TritNumber reference, TritNumber source, long policy)
     {
         if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
@@ -156,6 +235,14 @@ public sealed partial class ExpandedVmHeap
         return PushManyManagedStrings(destination, incoming, policy);
     }
 
+    /// <summary>
+    /// Validate and append all incoming string slots, retaining child edges before publishing
+    /// the expanded length.
+    /// </summary>
+    /// <param name="destination">Validated destination parent or exclusive backing descriptor.</param>
+    /// <param name="incoming">Validated incoming descriptor with length captured before relocation.</param>
+    /// <param name="policy">Growth selector selecting no growth, geometric growth or adaptive fallback.</param>
+    /// <returns>Null on success or shape, capacity, ownership or resource trap. Successful relocation precedes child retains and final length publication.</returns>
     private TernaryVmTrap? PushManyManagedStrings(StringArrayDescriptor destination,
         StringArrayDescriptor incoming, long policy)
     {
@@ -261,6 +348,14 @@ public sealed partial class ExpandedVmHeap
     // Transfer suffix obligations into a fresh parent. No retain/release
     // arithmetic, even at maximum child count. The source capacity and
     // signed tag are unchanged. Count zero still allocates a distinct parent.
+    /// <summary>
+    /// Move a suffix of child ownership edges into a newly allocated direct parent without
+    /// retain/release arithmetic.
+    /// </summary>
+    /// <param name="reference">Packed source parent being shortened.</param>
+    /// <param name="count">Number of suffix elements to transfer.</param>
+    /// <param name="result">Receives new independently owned packed parent, initially zero; zero count also creates a new empty parent.</param>
+    /// <returns>Null on success or validation, bounds, count or resource trap.</returns>
     internal TernaryVmTrap? PopManyManagedStrings(TritNumber reference, long count, out TritNumber result)
     {
         result = Zero;

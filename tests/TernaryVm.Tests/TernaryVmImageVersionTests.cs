@@ -2,11 +2,13 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm image version behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmImageVersionTests
 {
-    [TestMethod]
+    /// <summary>Verifies legacy defaults and version two round trip with entry and snapshots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void LegacyDefaultsAndVersionTwoRoundTripWithEntryAndSnapshots()
     {
         var words = new TernaryVmAssembler().Assemble("LI r0, 7\nHALT").Words;
@@ -29,7 +31,8 @@ public sealed class TernaryVmImageVersionTests
             Assert.AreEqual(version,run.Snapshot.ImageVersion);
         }
     }
-
+    /// <summary>Verifies unknown or malformed versions are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnknownOrMalformedVersionsAreRejected()
     {
@@ -43,7 +46,8 @@ public sealed class TernaryVmImageVersionTests
         foreach (string header in new[] {"TRIADVM 0","TRIADVM 7","TRIADVM 02","TRIADVM +2","TRIADVM 2 ","TRIADVM","triadvm 2"})
             Assert.ThrowsExactly<FormatException>(()=>TernaryVmImageCodec.Parse(text.Replace("TRIADVM 1",header)));
     }
-
+    /// <summary>Verifies both profiles reject reserved float function behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BothProfilesRejectReservedFloatFunction()
     {
@@ -57,7 +61,8 @@ public sealed class TernaryVmImageVersionTests
             Assert.AreEqual(version,result.Snapshot.ImageVersion);
         }
     }
-
+    /// <summary>Verifies version two retains container and branch validation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VersionTwoRetainsContainerAndBranchValidation()
     {
@@ -71,7 +76,8 @@ public sealed class TernaryVmImageVersionTests
         Assert.ThrowsExactly<FormatException>(()=>TernaryVmImageCodec.Parse(
             TernaryVmImageCodec.Serialize(new TernaryVmImage([branch],version:2))));
     }
-
+    /// <summary>Verifies assembly cli version selection is explicit and validated behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssemblyCliVersionSelectionIsExplicitAndValidated()
     {

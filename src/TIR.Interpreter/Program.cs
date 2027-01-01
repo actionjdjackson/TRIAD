@@ -1,3 +1,5 @@
+// Standalone reference TIR runner: parse and validate a textual program, then execute
+// it with configurable instruction and memory limits. With no file, run the examples.
 using System.Globalization;
 using Triad.Tir;
 using Triad.Tir.Text;
@@ -16,6 +18,7 @@ if (args.Length == 1 && args[0] is "--help" or "-h")
 {
     Console.WriteLine(usage); return 0;
 }
+// Parse invocations separately from execution so invalid options return a usage error.
 bool checkOnly = false;
 long maxSteps = 100_000, maxCells = 1_000_000, maxAllocations = 10_000;
 string? path = null;
@@ -37,6 +40,8 @@ for (int i = 0; i < args.Length; i++)
     else { Console.Error.WriteLine(usage); return 2; }
 }
 if (path is null) { Console.Error.WriteLine(usage); return 2; }
+// The same parser/validator is used in check-only and execution modes. Runtime traps
+// have a distinct exit status from malformed input and file errors.
 try
 {
     var program = TirParser.ParseAndValidate(File.ReadAllText(path), path);

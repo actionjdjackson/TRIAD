@@ -5,16 +5,22 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Float;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains float validation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public class FloatValidationTests
 {
     private static readonly FloatFormat Small = new(2, 2);
     private static readonly FloatFormat OddPrecision = new(3, 2);
-
+    /// <summary>Verifies q behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational Q(long n, long d = 1)
         => new Rational(n, d);
-
+    /// <summary>Verifies rejects significand overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsSignificandOverflow()
     {
@@ -22,7 +28,8 @@ public class FloatValidationTests
             () => TernaryFloat.Finite(
                 Small, Small.H + 1, Small.Emin));
     }
-
+    /// <summary>Verifies rejects invalid exponent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsInvalidExponent()
     {
@@ -30,7 +37,8 @@ public class FloatValidationTests
             () => TernaryFloat.Finite(
                 Small, Small.L, Small.Emax + 1));
     }
-
+    /// <summary>Verifies rejects noncanonical normal behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsNoncanonicalNormal()
     {
@@ -38,7 +46,8 @@ public class FloatValidationTests
             () => TernaryFloat.Finite(
                 Small, 1, Small.Emin + 1));
     }
-
+    /// <summary>Verifies rejects noncanonical zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsNoncanonicalZero()
     {
@@ -46,7 +55,8 @@ public class FloatValidationTests
             () => TernaryFloat.Finite(
                 Small, 0, Small.Emin + 1));
     }
-
+    /// <summary>Verifies accepts subnormal behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AcceptsSubnormal()
     {
@@ -56,7 +66,8 @@ public class FloatValidationTests
         Assert.IsTrue(value.IsSubnormal);
         Assert.IsFalse(value.IsNormal);
     }
-
+    /// <summary>Verifies accepts smallest normal behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AcceptsSmallestNormal()
     {
@@ -66,7 +77,8 @@ public class FloatValidationTests
         Assert.IsTrue(value.IsNormal);
         Assert.IsFalse(value.IsSubnormal);
     }
-
+    /// <summary>Verifies canonical special values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CanonicalSpecialValues()
     {
@@ -87,7 +99,8 @@ public class FloatValidationTests
         Assert.AreEqual(-Small.H, neg.Significand);
         Assert.AreEqual(BigInteger.Zero, nan.Significand);
     }
-
+    /// <summary>Verifies just above maximum rounds to maximum behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void JustAboveMaximumRoundsToMaximum()
     {
@@ -100,7 +113,8 @@ public class FloatValidationTests
         Assert.AreEqual(0,
             result.ToExactRational().CompareTo(Q(36)));
     }
-
+    /// <summary>Verifies beyond overflow midpoint returns infinity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BeyondOverflowMidpointReturnsInfinity()
     {
@@ -112,7 +126,8 @@ public class FloatValidationTests
         Assert.AreEqual(
             FloatKind.PositiveInfinity, result.Kind);
     }
-
+    /// <summary>Verifies even rank midpoint overflows for even precision behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EvenRankMidpointOverflowsForEvenPrecision()
     {
@@ -124,7 +139,8 @@ public class FloatValidationTests
         Assert.AreEqual(
             FloatKind.PositiveInfinity, result.Kind);
     }
-
+    /// <summary>Verifies toward zero midpoint stays finite behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TowardZeroMidpointStaysFinite()
     {
@@ -136,7 +152,8 @@ public class FloatValidationTests
         Assert.AreEqual(0,
             result.ToExactRational().CompareTo(Q(36)));
     }
-
+    /// <summary>Verifies even rank midpoint stays finite for odd precision behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EvenRankMidpointStaysFiniteForOddPrecision()
     {
@@ -151,7 +168,8 @@ public class FloatValidationTests
         Assert.AreEqual(0,
             result.ToExactRational().CompareTo(Q(39)));
     }
-
+    /// <summary>Verifies negative overflow preserves sign behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NegativeOverflowPreservesSign()
     {
@@ -161,7 +179,8 @@ public class FloatValidationTests
         Assert.AreEqual(
             FloatKind.NegativeInfinity, result.Kind);
     }
-
+    /// <summary>Verifies default format has expected boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DefaultFormatHasExpectedBoundary()
     {

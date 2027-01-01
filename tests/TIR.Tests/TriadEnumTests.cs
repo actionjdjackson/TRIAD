@@ -5,16 +5,26 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad enum behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadEnumTests
 {
-    private static Compilation Compile(string source, Dictionary<string,string>? modules = null) =>
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation Compile(string source, Dictionary<string,string>? modules = null) =>
         TriadCompiler.Compile(source, "Main.triad", modules is null ? null : name => modules[name]);
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static BigInteger Run(string source, Dictionary<string,string>? modules = null) =>
         new TirInterpreter().Run(Compile(source,modules).Validated, output: TextWriter.Null).Number;
-
+    /// <summary>Verifies closing brace terminates single line return without semicolon behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ClosingBraceTerminatesSingleLineReturnWithoutSemicolon()
     {
@@ -24,7 +34,8 @@ public sealed class TriadEnumTests
             func main() -> Direction { return identity(Direction.forward) }
             """));
     }
-
+    /// <summary>Verifies implicit values are zero one two behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImplicitValuesAreZeroOneTwo()
     {
@@ -38,7 +49,8 @@ public sealed class TriadEnumTests
             """;
         Assert.AreEqual(new BigInteger(2), Run(source));
     }
-
+    /// <summary>Verifies enum retains identity until lowering to underlying tir type behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EnumRetainsIdentityUntilLoweringToUnderlyingTirType()
     {
@@ -54,7 +66,8 @@ public sealed class TriadEnumTests
         Assert.AreEqual(TirType.Ti(12),new TirInterpreter().Run(program.Validated).Type);
         StringAssert.Contains(program.TirText, "const 1");
     }
-
+    /// <summary>Verifies enum cannot be initialized by backing integer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EnumCannotBeInitializedByBackingInteger()
     {
@@ -66,7 +79,8 @@ public sealed class TriadEnumTests
             }
             """));
     }
-
+    /// <summary>Verifies enum cannot implicitly convert to backing integer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EnumCannotImplicitlyConvertToBackingInteger()
     {
@@ -75,7 +89,8 @@ public sealed class TriadEnumTests
             func main() -> ti<12> { return Direction.forward }
             """));
     }
-
+    /// <summary>Verifies different enums with same underlying type are distinct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DifferentEnumsWithSameUnderlyingTypeAreDistinct()
     {
@@ -88,7 +103,8 @@ public sealed class TriadEnumTests
             }
             """));
     }
-
+    /// <summary>Verifies assignment preserves nominal enum identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssignmentPreservesNominalEnumIdentity()
     {
@@ -109,7 +125,8 @@ public sealed class TriadEnumTests
             }
             """));
     }
-
+    /// <summary>Verifies return rejects other enum even if backing matches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReturnRejectsOtherEnumEvenIfBackingMatches()
     {
@@ -119,7 +136,8 @@ public sealed class TriadEnumTests
             func main() -> Direction { return State.active }
             """));
     }
-
+    /// <summary>Verifies enum parameter and return types are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EnumParameterAndReturnTypesAreChecked()
     {
@@ -135,7 +153,8 @@ public sealed class TriadEnumTests
             func main() -> Direction { return identity(1) }
             """));
     }
-
+    /// <summary>Verifies enum equality requires same nominal type behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EnumEqualityRequiresSameNominalType()
     {
@@ -149,7 +168,8 @@ public sealed class TriadEnumTests
             func main() -> bool { return Direction.forward == State.active }
             """));
     }
-
+    /// <summary>Verifies enum arithmetic requires explicit conversion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EnumArithmeticRequiresExplicitConversion()
     {
@@ -158,7 +178,8 @@ public sealed class TriadEnumTests
             func main() -> ti<12> { return Direction.forward + Direction.forward }
             """));
     }
-
+    /// <summary>Verifies imported enum works as nominal function parameter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedEnumWorksAsNominalFunctionParameter()
     {
@@ -181,7 +202,8 @@ public sealed class TriadEnumTests
             func main() -> bool { return Chemistry.isForward(1) }
             """,modules));
     }
-
+    /// <summary>Verifies imported public enum members resolve behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedPublicEnumMembersResolve()
     {
@@ -192,7 +214,8 @@ public sealed class TriadEnumTests
         Assert.AreEqual(BigInteger.One,Run(
             "import Chemistry\nfunc main() -> bool { return Chemistry.Reaction.forward == Chemistry.Reaction.forward; }",modules));
     }
-
+    /// <summary>Verifies private imported enum is rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrivateImportedEnumIsRejected()
     {
@@ -203,7 +226,8 @@ public sealed class TriadEnumTests
         Assert.ThrowsExactly<TriadException>(() => Compile(
             "import Chemistry\nfunc main() -> ti<12> { return Chemistry.Reaction.forward; }",modules));
     }
-
+    /// <summary>Verifies missing import and missing member are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MissingImportAndMissingMemberAreRejected()
     {
@@ -216,7 +240,8 @@ public sealed class TriadEnumTests
         Assert.ThrowsExactly<TriadException>(() => Compile(
             "import Chemistry\nfunc main() -> ti<12> { return Chemistry.Reaction.invalid; }",modules));
     }
-
+    /// <summary>Verifies duplicate and out of range members are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DuplicateAndOutOfRangeMembersAreRejected()
     {

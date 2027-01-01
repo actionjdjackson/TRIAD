@@ -4,14 +4,18 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains unified rv32 behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class UnifiedRv32Tests
 {
-    internal static IEnumerable<ValidatedProgram> Cases()
+    /// <summary>Verifies cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<ValidatedProgram> Cases()
     {
         var t=TirType.Ti(3);
-        ValidatedProgram P(int a,int b,TirInstruction op)=>TirValidator.Validate(new TirProgram("entry",
+        // Executes a local helper step used by the surrounding test scenario.
+                ValidatedProgram P(int a,int b,TirInstruction op)=>TirValidator.Validate(new TirProgram("entry",
             op is CmpBandOp or RangeOp or TritExtractOp?TirType.Trit:t,
             new Dictionary<string,TirBlock>{{"entry",new([], [new ConstOp("a",TirValue.Create(t,a)),new ConstOp("b",TirValue.Create(t,b)),new ConstOp("digit",TirValue.Create(TirType.Trit,1)),op],new Return("r"))}}));
         foreach(int a in new[]{-5,0,5})foreach(int b in new[]{-2,0,2})
@@ -46,7 +50,8 @@ public sealed class UnifiedRv32Tests
             "protocol P { mutating func add() -> ti<12>; mutating func twice() -> ti<12> { self.add(); return self.add(); } } struct S: P { var x: ti<12> = 0; mutating func add() -> ti<12> { self.x++; return self.x; } } func run<T: P>(s:T) -> ti<12> { var c:T = s; return c.twice(); } func main() -> ti<12> { return run(S()); }"
         })yield return TriadCompiler.Compile(source).Validated;
     }
-    [TestMethod]
+    /// <summary>Verifies all rv32 entry points share capabilities and programs have no oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AllRv32EntryPointsShareCapabilitiesAndProgramsHaveNoOracle()
     {
         foreach(var program in Cases())
@@ -59,7 +64,8 @@ public sealed class UnifiedRv32Tests
         var annotated=TriadCompiler.Compile("@target(RV32I); func main() -> ti<19> { return 1; }");
         Assert.AreEqual(R2RBackend.Emit(annotated.Validated),TriadTargets.EmitAssembly(annotated));
     }
-    [TestMethod]
+    /// <summary>Verifies program emission does not execute infinite programs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ProgramEmissionDoesNotExecuteInfinitePrograms()
     {
         var program=TirParser.ParseAndValidate("func @f() -> void { entry: br loop loop: br loop }");

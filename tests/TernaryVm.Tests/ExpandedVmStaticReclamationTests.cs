@@ -4,11 +4,16 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm static reclamation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStaticReclamationTests
 {
-    private static ExpandedVmMachine Run(ValidatedProgram p, bool reclaim)
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmMachine Run(ValidatedProgram p, bool reclaim)
     {
         var expected = new TirInterpreter().Run(p, 10000);
         var vm = new ExpandedVmMachine(TernaryVmBackend.Compile(p, expandedV5: true,
@@ -17,7 +22,8 @@ public sealed class ExpandedVmStaticReclamationTests
         Assert.AreEqual(expected.Number, new BigInteger(TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0])));
         return vm;
     }
-
+    /// <summary>Verifies copies and unused arrays are released after results are stored behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopiesAndUnusedArraysAreReleasedAfterResultsAreStored()
     {
@@ -35,7 +41,8 @@ public sealed class ExpandedVmStaticReclamationTests
         Assert.AreEqual(0, released.Heap.MappedPages);
         Assert.IsGreaterThan(retained.Heap.FreeFrames, released.Heap.FreeFrames);
     }
-
+    /// <summary>Verifies loop temporaries are released but carried aliases remain live behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopTemporariesAreReleasedButCarriedAliasesRemainLive()
     {
@@ -55,7 +62,8 @@ public sealed class ExpandedVmStaticReclamationTests
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(released.Heap.Read(new ExpandedVmHandle(0, 1), 732)));
         Assert.IsGreaterThan(retained.Heap.FreeFrames, released.Heap.FreeFrames);
     }
-
+    /// <summary>Verifies static policy requires expanded profile and default is unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaticPolicyRequiresExpandedProfileAndDefaultIsUnchanged()
     {

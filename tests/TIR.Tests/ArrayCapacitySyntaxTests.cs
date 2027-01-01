@@ -5,17 +5,22 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains array capacity syntax behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ArrayCapacitySyntaxTests
 {
-    private static void Check(string code,int expected)
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        private static void Check(string code,int expected)
     {
         var c=TriadCompiler.Compile(code);
         foreach(var v in new[]{c.Validated,TirParser.ParseAndValidate(c.TirText)})
             Assert.AreEqual(new BigInteger(expected),new TirInterpreter().Run(v).Number,code);
     }
-
+    /// <summary>Verifies literal runtime and inferred capacity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LiteralRuntimeAndInferredCapacity()
     {
@@ -26,14 +31,16 @@ public sealed class ArrayCapacitySyntaxTests
         Check("var a: [float] = []; a.push(1.5); return a.count;",1);
         Check("var a: float[0] = []; a.push(1.5); return a.count;",1);
     }
-
+    /// <summary>Verifies evaluate size once before initializer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EvaluateSizeOnceBeforeInitializer()
     {
         Check("var ns: [ti<12>] = [5,9]; var a: ti<12>[ns.pop] = [ns.pop]; return a.capacity + ns.count;",9);
         Check("let n: ti<12> = 3; var a: float[n+2!] = []; a.push(1.5); a.pop; return a.capacity;",5);
     }
-
+    /// <summary>Verifies fixed length pads and allows indexed writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedLengthPadsAndAllowsIndexedWrites()
     {
@@ -43,14 +50,16 @@ public sealed class ArrayCapacitySyntaxTests
         Check("let n: ti<12> = 10; var a: float[n=] = []; return a.count;",10);
         Check("var a: float[0=] = []; return a.count;",0);
     }
-
+    /// <summary>Verifies fixed capacity preserves slack across mutations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedCapacityPreservesSlackAcrossMutations()
     {
         Check("var a: float[10!] = [1.5,2.6,3.7]; a.push([2.0,3.0]); a.pop(2); return a.capacity+a.count;",13);
         Check("var a: ti<12>[2!] = [1,2]; a.pop; a.push(5); return a[1];",5);
     }
-
+    /// <summary>Verifies invalid lengths and overflow trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidLengthsAndOverflowTrap()
     {
@@ -64,7 +73,8 @@ public sealed class ArrayCapacitySyntaxTests
             Assert.AreEqual("IndexOutOfBounds",Assert.ThrowsExactly<MemoryTrapException>(()=>
                 new TirInterpreter().Run(TriadCompiler.Compile(code).Validated)).Code);
     }
-
+    /// <summary>Verifies rebinding keeps original limit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RebindingKeepsOriginalLimit()
     {
@@ -72,7 +82,8 @@ public sealed class ArrayCapacitySyntaxTests
         Check("var a: float[5!] = []; a=[1.5]; return a.count+a.capacity;",6);
         Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile("var a: float[5!] = []; var b: [float] = []; a=b;"));
     }
-
+    /// <summary>Verifies invalid declarations fail early behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidDeclarationsFailEarly()
     {

@@ -1,5 +1,8 @@
 using Triad.TernaryAlu;
 
+// Standalone integer ALU CLI: parse balanced-digit operands, run a digit
+// operation, and distinguish successful results, arithmetic traps and input errors.
+// Report algorithm work separately from the result.
 if (args.Length < 2)
 {
     PrintUsage();
@@ -60,6 +63,7 @@ catch (Exception error) when (error is ArgumentException or FormatException)
     return 2;
 }
 
+// Resolve CLI arithmetic mnemonics or Boolean predicates to the corresponding ALU operation.
 static bool TryOperation(string name, out AluOperation operation, out BooleanComparison? predicate)
 {
     predicate = name switch
@@ -92,8 +96,10 @@ static bool TryOperation(string name, out AluOperation operation, out BooleanCom
     return Enum.IsDefined(operation);
 }
 
+// Print accepted operation spellings and operand syntax to standard error.
 static void PrintUsage() =>
     Console.Error.WriteLine("Usage: TernaryAlu <add|sub|mul|div|rem|neg|cmp|lt|le|gt|ge|eq|ne> <digits> [digits]");
 
+// Print per-call digit-work counters separately from the arithmetic outcome.
 static void PrintMetrics(AluMetrics metrics) =>
     Console.WriteLine($"steps: full-adder={metrics.FullAdderSteps}, trit-products={metrics.SingleTritProducts}, compare-digits={metrics.ComparisonDigitChecks}, sign-digits={metrics.SignDigitChecks}, digit-negations={metrics.DigitwiseNegations}, division-subtractions={metrics.DivisionSubtractions}");

@@ -4,6 +4,9 @@ using Triad.TernaryAlu.Runner;
 using Triad.Tir;
 using Triad.Tir.Text;
 
+// Hybrid TIR execution tool: compile TRIAD or parse textual TIR, then run the
+// interpreter with digit-level integer and scalar float adapters. Guest outputs
+// go to stdout; diagnostics and research counters go to stderr.
 if (args.Length < 2 || args[0] != "run")
 {
     Console.Error.WriteLine("Usage: ternary-alu-runner run file.triad|file.tir [max-instructions] [--tir] [--max-cells N] [--max-allocations N]");
@@ -124,6 +127,8 @@ catch (Exception error) when (error is OverflowException or DivideByZeroExceptio
     return 1;
 }
 
+// Report integer and float operation counts, conversion volume and algorithm work to standard
+// error, separately from the program result.
 static void PrintMetrics(TirAluMetrics metrics)
 {
     Console.Error.WriteLine(

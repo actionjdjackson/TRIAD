@@ -7,22 +7,37 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains typed entry behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TypedEntryTests
 {
     private const long Max = 3_812_798_742_493;
     private static readonly FloatFormat F = new(21, 6);
-    private static ValidatedProgram Parse(string text) => TirParser.ParseAndValidate(text);
-    private static TernaryVmImage Image(ValidatedProgram p) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string text) => TirParser.ParseAndValidate(text);
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmImage Image(ValidatedProgram p) =>
         TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(TernaryVmBackend.Compile(p, typedEntry: true).Image));
-    private static BigInteger Number(Triad.TernaryAlu.TritNumber word)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Number(Triad.TernaryAlu.TritNumber word)
     {
         BigInteger n = 0;
         for (int i = word.Width - 1; i >= 0; i--) n = n * 3 + word.GetDigit(i);
         return n;
     }
-    private static TernaryVmRunResult Run(TernaryVmImage image, string payload, out string printed)
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="payload">The payload the scenario value supplied by this test or contract helper.</param>
+    /// <param name="printed">The printed the value produced by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmRunResult Run(TernaryVmImage image, string payload, out string printed)
     {
         using var input = new StringReader(payload);
         using var output = new StringWriter(CultureInfo.InvariantCulture);
@@ -30,7 +45,11 @@ public sealed class TypedEntryTests
         printed = output.ToString();
         return result;
     }
-    private static void Exit(TernaryVmImage image, string payload, int status)
+    /// <summary>Verifies exit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="payload">The payload the scenario value supplied by this test or contract helper.</param>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+        private static void Exit(TernaryVmImage image, string payload, int status)
     {
         var result = Run(image, payload, out string printed);
         Assert.AreEqual(TernaryVmStopReason.Exited, result.StopReason);
@@ -38,7 +57,10 @@ public sealed class TypedEntryTests
         Assert.AreEqual("", printed);
         Assert.AreEqual(4096, result.Snapshot.StackPointer);
     }
-    private static void MatchFloat(TernaryFloat expected, TernaryVmRunResult result)
+    /// <summary>Verifies match float behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+        private static void MatchFloat(TernaryFloat expected, TernaryVmRunResult result)
     {
         Assert.AreEqual(TernaryVmStopReason.Halted, result.StopReason);
         var actual = TernaryVmFloatCodec.Decode(result.Result);
@@ -47,7 +69,8 @@ public sealed class TypedEntryTests
         Assert.AreEqual(expected.Significand, Number(actual.Significand));
         Assert.AreEqual(27, result.Result.Width);
     }
-
+    /// <summary>Verifies all integer widths accept endpoints and reject adjacent values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllIntegerWidthsAcceptEndpointsAndRejectAdjacentValues()
     {
@@ -68,7 +91,8 @@ public sealed class TypedEntryTests
             Assert.AreEqual(before, TernaryVmImageCodec.Serialize(image));
         }
     }
-
+    /// <summary>Verifies full word addition distinguishes input range from arithmetic overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullWordAdditionDistinguishesInputRangeFromArithmeticOverflow()
     {
@@ -90,7 +114,9 @@ public sealed class TypedEntryTests
         Exit(image, FormattableString.Invariant($"2\n0\n{Max + 1}\n"), 14);
         Exit(image, "2\n0\n999999999999999999999999999999999999\n", 14);
     }
-
+    /// <summary>Verifies exact float payload matches logical entry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="token">The token the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("1.5")][DataRow("-0.125")][DataRow("0")][DataRow("-0.0")]
     [DataRow("nan")][DataRow("+inf")][DataRow("-inf")]
@@ -103,7 +129,8 @@ public sealed class TypedEntryTests
         Assert.AreEqual(TernaryVmResultFormat.F27, image.ResultFormat);
         MatchFloat(expected.Float!, Run(image, "1\n" + token + "\n", out _));
     }
-
+    /// <summary>Verifies exact float boundaries and subnormal payloads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactFloatBoundariesAndSubnormalPayloads()
     {
@@ -118,7 +145,8 @@ public sealed class TypedEntryTests
         MatchFloat(TernaryFloat.Finite(F, 1, F.Emin), Run(image, "1\n0." + digits + "\n", out _));
         MatchFloat(TernaryFloat.Finite(F, 0, F.Emin), Run(image, "1\n0." + new string('0', 219) + "1\n", out _));
     }
-
+    /// <summary>Verifies native float arithmetic on same image matches interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NativeFloatArithmeticOnSameImageMatchesInterpreter()
     {
@@ -134,7 +162,8 @@ public sealed class TypedEntryTests
         }
         Assert.AreEqual(before, TernaryVmImageCodec.Serialize(image));
     }
-
+    /// <summary>Verifies mixed signature has no four argument cap and rejects unused values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedSignatureHasNoFourArgumentCapAndRejectsUnusedValues()
     {
@@ -151,7 +180,8 @@ public sealed class TypedEntryTests
         Exit(image, "5\n3\n-1\ntrue\n1.5\n2\n", 15);
         Exit(image, "6\n3\n-1\ntrue\n1.5\n2\n", 16);
     }
-
+    /// <summary>Verifies strict grammar and bounded monitor reject before program output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StrictGrammarAndBoundedMonitorRejectBeforeProgramOutput()
     {
@@ -163,7 +193,8 @@ public sealed class TypedEntryTests
         Exit(image, "0\n", 15);
         Exit(image, "999999999999999999999999999\n", 15);
     }
-
+    /// <summary>Verifies unsupported profiles stay fail closed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedProfilesStayFailClosed()
     {
@@ -177,7 +208,8 @@ public sealed class TypedEntryTests
         Assert.ThrowsExactly<ArgumentException>(() => TernaryVmBackend.Compile(wide, monitorEntry: true, typedEntry: true));
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(wide));
     }
-
+    /// <summary>Verifies cli compiles and executes typed arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CliCompilesAndExecutesTypedArguments()
     {

@@ -4,12 +4,14 @@ using C = Triad.Float.TernaryComplex;
 using T = Triad.Float.TernaryFloat;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains complex arithmetic behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ComplexArithmeticTests
 {
     private const TieMode Even = TieMode.EvenRank;
-
+    /// <summary>Verifies fraction oracle matches encoded components behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FractionOracleMatchesEncodedComponents()
     {
@@ -21,7 +23,8 @@ public sealed class ComplexArithmeticTests
             int p = int.Parse(fields[0], CultureInfo.InvariantCulture);
             var format = new FloatFormat(p, 27 - p);
             var mode = Enum.Parse<TieMode>(fields[1]);
-            T Input(int index)
+            // Executes a local helper step used by the surrounding test scenario.
+                        T Input(int index)
             {
                 var pair = fields[index].Split(':');
                 return T.Finite(format, BigInteger.Parse(pair[0], CultureInfo.InvariantCulture),
@@ -53,7 +56,8 @@ public sealed class ComplexArithmeticTests
             }
         }
     }
-
+    /// <summary>Verifies component specials and division behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComponentSpecialsAndDivision()
     {
@@ -92,7 +96,8 @@ public sealed class ComplexArithmeticTests
             Assert.AreEqual(FloatKind.PositiveInfinity, prod.Real.Kind);
         }
     }
-
+    /// <summary>Verifies validation precedes special handling behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ValidationPrecedesSpecialHandling()
     {

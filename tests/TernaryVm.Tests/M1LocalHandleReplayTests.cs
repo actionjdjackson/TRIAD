@@ -2,11 +2,13 @@ using System.Globalization;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 local handle replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1LocalHandleReplayTests
 {
-    [TestMethod]
+    /// <summary>Verifies independent generated two context replay behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void IndependentGeneratedTwoContextReplay()
     {
         var descriptor = new M1ObjectDescriptor(1, 729, 6, 4);
@@ -16,8 +18,10 @@ public sealed class M1LocalHandleReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "m1e-a-vectors.tsv")))
         {
             var f = line.Split('\t');
-            int Int(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
-            long Long(int i) => long.Parse(f[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        int Int(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long Long(int i) => long.Parse(f[i], CultureInfo.InvariantCulture);
             if (Int(1) == 0)
             {
                 if (tables.Length != 0)

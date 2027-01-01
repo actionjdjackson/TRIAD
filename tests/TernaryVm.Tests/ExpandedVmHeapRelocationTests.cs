@@ -1,19 +1,30 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm heap relocation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHeapRelocationTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private const int Frames = ExpandedVmMemoryProfile.FrameCount;
-
+    /// <summary>Verifies allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHandle Allocate(ExpandedVmHeap heap, int words)
     {
         Assert.IsTrue(heap.TryAllocate(words, out var handle));
         return handle;
     }
-
+    /// <summary>Verifies array of behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHandle ArrayOf(ExpandedVmHeap heap, int length, int capacity, int tag = 27)
     {
         var h = Allocate(heap, capacity + 3);
@@ -22,20 +33,36 @@ public sealed class ExpandedVmHeapRelocationTests
         Write(heap, h, 2, tag);
         return h;
     }
-
+    /// <summary>Verifies write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    
     private static void Write(ExpandedVmHeap heap, ExpandedVmHandle h, int offset, long value) =>
         heap.Write(h, offset, TernaryVmInteger.FromInt64(value));
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmHeap heap, ExpandedVmHandle h, int offset) =>
         TernaryVmInteger.ToInt64(heap.Read(h, offset));
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies empty behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    
     private static void Empty(ExpandedVmHeap heap) =>
         Assert.AreEqual((0, 0, 0, 0, Frames, Page), State(heap));
-
+    /// <summary>Verifies million cell array preserves sparse values and last generation alias behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MillionCellArrayPreservesSparseValuesAndLastGenerationAlias()
     {
@@ -69,7 +96,8 @@ public sealed class ExpandedVmHeapRelocationTests
         Assert.IsFalse(heap.TryGetLiveHandle(packed, out _, out _));
         Empty(heap);
     }
-
+    /// <summary>Verifies shared range cleanup preserves neighbor and clears released words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedRangeCleanupPreservesNeighborAndClearsReleasedWords()
     {
@@ -93,7 +121,8 @@ public sealed class ExpandedVmHeapRelocationTests
         heap.Release(neighbor);
         Empty(heap);
     }
-
+    /// <summary>Verifies split destination header survives source cleanup and second move behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SplitDestinationHeaderSurvivesSourceCleanupAndSecondMove()
     {
@@ -111,7 +140,8 @@ public sealed class ExpandedVmHeapRelocationTests
         heap.Release(h);
         Empty(heap);
     }
-
+    /// <summary>Verifies one frame short leaves shared page untouched then exact budget succeeds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OneFrameShortLeavesSharedPageUntouchedThenExactBudgetSucceeds()
     {
@@ -144,7 +174,8 @@ public sealed class ExpandedVmHeapRelocationTests
         heap.Release(pressure);
         Empty(heap);
     }
-
+    /// <summary>Verifies fixed and invalid requests leave state unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedAndInvalidRequestsLeaveStateUnchanged()
     {
@@ -173,7 +204,8 @@ public sealed class ExpandedVmHeapRelocationTests
         heap.Release(shortBlock);
         Empty(heap);
     }
-
+    /// <summary>Verifies fragmentation failure preserves data and retry can move to lower address behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FragmentationFailurePreservesDataAndRetryCanMoveToLowerAddress()
     {

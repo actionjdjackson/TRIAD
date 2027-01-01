@@ -5,10 +5,21 @@ using Triad.Language;
 using Triad.Tir;
 using Triad.Tir.Text;
 
+// The process entry point dispatches the legacy/expanded VM tool commands.
 return TernaryVmCli.MainEntry(args);
 
+/// <summary>
+/// Provides command-line entry points for assembling, compiling, running and benchmarking
+/// legacy and expanded VM images.
+/// </summary>
 public static class TernaryVmCli
 {
+    /// <summary>
+    /// Route command-line arguments to the requested VM tool operation and return its process
+    /// exit code.
+    /// </summary>
+    /// <param name="arguments">Command name followed by operation-specific file paths and flags; no executable name.</param>
+    /// <returns>Zero success, one guest failure or limit, two command or input error.</returns>
     public static int MainEntry(string[] arguments)
     {
         if (arguments.Length == 0 || arguments[0] is "--help" or "-h")
@@ -37,6 +48,11 @@ public static class TernaryVmCli
         }
     }
 
+    /// <summary>
+    /// Parse an assembly source file and write the encoded VM image.
+    /// </summary>
+    /// <param name="arguments">Assemble command, source path, -o destination and optional --image-version from one through six.</param>
+    /// <returns>Zero after writing image, two for invalid command syntax.</returns>
     static int Assemble(string[] arguments)
     {
         if (arguments.Length is not (4 or 6) || arguments[2] != "-o")
@@ -56,16 +72,22 @@ public static class TernaryVmCli
         return 0;
     }
 
+    /// <summary>
+    /// Compile the supplied program through the selected VM backend and write the result.
+    /// </summary>
+    /// <param name="arguments">Compile command, input and -o destination, optional TIR budget and compatible VM profile/optimization flags listed by PrintUsage. M1 accepts only the TIR budget and last-use reclamation options.</param>
+    /// <returns>Zero after writing image, two on invalid syntax; compilation errors propagate to MainEntry.</returns>
     static int Compile(string[] arguments)
     {
         if (arguments.Length < 4 || arguments[2] != "-o")
             return InvalidCommand();
-        bool identities = false;
+        bool identities = false, m1 = false;
         long budget = 100_000;
         bool managed = false, owned = false, early = false, optimized = false, moving = false, edges = false, reuse = false, reuseReferences = false, compact = false, compactStaging = false, compactText = false, compactBuffer = false, budgetSet = false, monitorEntry = false, typedEntry = false, expandedV5 = false, expandedV6 = false, expandedStaticReclamation = false;
         for (int i = 4; i < arguments.Length; i++)
         {
-            if (arguments[i] == "--expanded-v5" && !expandedV5 && !expandedV6) expandedV5 = true;
+            if (arguments[i] == "--m1" && !m1) m1 = true;
+            else if (arguments[i] == "--expanded-v5" && !expandedV5 && !expandedV6) expandedV5 = true;
             else if (arguments[i] == "--expanded-v6" && !expandedV6 && !expandedV5) expandedV6 = true;
             else if (arguments[i] == "--string-array-identities" && !identities) identities = true;
             else if (arguments[i] == "--expanded-static-reclamation" && !expandedStaticReclamation) expandedStaticReclamation = true;
@@ -88,6 +110,8 @@ public static class TernaryVmCli
                 budget >= 1 && budget <= TernaryVmBackend.MaximumTirBudget) budgetSet = true;
             else return InvalidCommand();
         }
+        if (m1 && arguments.Length != (budgetSet ? 7 : 5) + (early ? 1 : 0))
+            throw new ArgumentException("--m1 accepts only --last-use-reclamation and an optional TIR budget.");
         string input = Path.GetFullPath(arguments[1]), output = Path.GetFullPath(arguments[3]);
         if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Input and output must differ.");
@@ -106,6 +130,13 @@ public static class TernaryVmCli
                 throw new NotSupportedException("VM compilation requires unannotated source; existing @target names select other backends.");
             program = compilation.Validated;
         }
+        if (m1)
+        {
+            string image = M1ScalarBackend.Compile(program, budget, early);
+            File.WriteAllText(output, image);
+            Console.Error.WriteLine($"Compiled M1 image to {output}.");
+            return 0;
+        }
         var artifact = TernaryVmBackend.Compile(program, budget, managed, owned, early, optimized, moving, edges, reuse, reuseReferences, compact, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation,
             enableAdaptivePush: identities, enableStringServices: identities,
             enableStringOwnership: identities, enableStringArrays: identities,
@@ -115,6 +146,12 @@ public static class TernaryVmCli
         return 0;
     }
 
+    /// <summary>
+    /// Parse execution options, load an image, run its machine and report the result or
+    /// architectural trap.
+    /// </summary>
+    /// <param name="arguments">Run command and image path, optional positive machine step limit, legacy profiling/packed allocator, expanded identity flag or legacy entry tokens after --.</param>
+    /// <returns>Zero on HALT or zero exit; one on trap, limit or nonzero guest exit; two for invalid syntax.</returns>
     static int Run(string[] arguments)
     {
         if (arguments.Length < 2)
@@ -205,9 +242,20 @@ public static class TernaryVmCli
         }
     }
 
+    /// <summary>
+    /// Print modeled packed-metadata ALU work with the supplied output prefix.
+    /// </summary>
+    /// <param name="prefix">Diagnostic line prefix identifying total or operation-specific metadata work.</param>
+    /// <param name="work">Modeled packed allocator ALU work counters to emit to stderr.</param>
     static void PrintMetadataAlu(string prefix, PackedHeapAluWork work) =>
         Console.Error.WriteLine(FormattableString.Invariant($"{prefix} descriptorEncodes={work.DescriptorEncodes} descriptorDecodes={work.DescriptorDecodes} descriptorValidations={work.DescriptorValidations} wordValidations={work.WordValidations} fieldExtractions={work.FieldExtractions} extractedTrits={work.ExtractedTrits} fieldInsertions={work.FieldInsertions} insertedTrits={work.InsertedTrits} limbEncodes={work.LimbEncodes} encodedTrits={work.EncodedTrits} limbDecodes={work.LimbDecodes} decodedTrits={work.DecodedTrits} referenceArithmetic={work.ReferenceArithmetic} generationArithmetic={work.GenerationArithmetic} counterArithmetic={work.CounterArithmetic}"));
 
+    /// <summary>
+    /// Run repeatable host VM timing trials under the requested configuration and report
+    /// their statistics.
+    /// </summary>
+    /// <param name="arguments">Benchmark command and image path, warmup/trial counts, step limit, optional input file, allocator and profiling mode.</param>
+    /// <returns>Zero after successful equivalent trials and diagnostic output, two on invalid syntax.</returns>
     static int Benchmark(string[] arguments)
     {
         if (arguments.Length < 2) return InvalidCommand();
@@ -245,6 +293,7 @@ public static class TernaryVmCli
         var image = TernaryVmImageCodec.Parse(File.ReadAllText(arguments[1]));
         var result = TernaryVmHostBenchmark.Measure(image, maxSteps, warmups, trials, mode, input, usePackedAllocator: packedAllocator);
         if (result.UsePackedAllocator) Console.Error.WriteLine("ALLOCATOR kind=packed");
+        // Emit a benchmark report line with invariant formatting.
         void Report(FormattableString line) => Console.Error.WriteLine(FormattableString.Invariant(line));
         Report($"BENCHMARK runtime={System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription} arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} os={System.Runtime.InteropServices.RuntimeInformation.OSDescription} serverGC={System.Runtime.GCSettings.IsServerGC} stopwatchHz={System.Diagnostics.Stopwatch.Frequency}");
         string programResult = result.Execution.StopReason == TernaryVmStopReason.Halted ? FormatResult(image, result.Execution.Result) : "n/a";
@@ -268,9 +317,14 @@ public static class TernaryVmCli
         return 0;
     }
 
+    /// <summary>
+    /// Print the VM's accumulated instruction and memory profiling counters.
+    /// </summary>
+    /// <param name="profile">Detached legacy VM profile with occurrence, transfer, routing and allocator counters; emits invariant diagnostic lines to stderr.</param>
     static void PrintProfile(TernaryVmProfile profile)
     {
         Console.Error.WriteLine(FormattableString.Invariant($"PROFILE steps={profile.MachineSteps} fetchFaults={profile.FetchFaults} decodeFaults={profile.DecodeFaults} taken={profile.BranchTaken} notTaken={profile.BranchNotTaken} packs={profile.HandlePacks} unpacks={profile.HandleUnpacks}"));
+        // Print a named profiling category and its individual counter values.
         void Print<TKey>(string category, IReadOnlyDictionary<TKey, long> counts) where TKey : notnull
         {
             foreach (var pair in counts.OrderBy(p => p.Key))
@@ -288,6 +342,15 @@ public static class TernaryVmCli
         Console.Error.WriteLine(FormattableString.Invariant($"PROFILE allocator init={w.AllocatorInitCalls} allocate={w.AllocatorAllocateCalls} size={w.AllocatorSizeCalls} retain={w.AllocatorRetainCalls} release={w.AllocatorReleaseCalls} diagnostics={w.AllocatorDiagnosticsCalls} snapshot={w.AllocatorSnapshotCalls} validate={w.AllocatorValidateCalls}"));
     }
 
+    /// <summary>
+    /// Format the returned word or complex register pair according to the image's result
+    /// metadata.
+    /// </summary>
+    /// <param name="image">Image supplying declared result format metadata.</param>
+    /// <param name="word">Raw result or real component word.</param>
+    /// <param name="imaginary">Optional imaginary component word required by complex result metadata.</param>
+    /// <returns>Invariant integer, Float27 decimal or complex display string.</returns>
+    /// <exception cref="FormatException">Floating result is not canonical or the required imaginary word is missing.</exception>
     static string FormatResult(TernaryVmImage image, TritNumber word, TritNumber? imaginary = null)
     {
         if (image.ResultFormat == TernaryVmResultFormat.Raw)
@@ -306,6 +369,12 @@ public static class TernaryVmCli
         }
     }
 
+    /// <summary>
+    /// Convert a balanced-ternary result word to a signed host integer.
+    /// </summary>
+    /// <param name="number">Balanced-ternary word whose signed value fits Int64.</param>
+    /// <returns>Signed host integer reconstructed from digits.</returns>
+    /// <exception cref="OverflowException">Value exceeds host range.</exception>
     static long TernaryVmIntegerValue(TritNumber number)
     {
         long result = 0;
@@ -314,16 +383,24 @@ public static class TernaryVmCli
         return result;
     }
 
+    /// <summary>
+    /// Report an unsupported command or invalid options and return a failure exit code.
+    /// </summary>
+    /// <returns>Process exit code two after writing usage to stderr.</returns>
     static int InvalidCommand()
     {
         PrintUsage();
         return 2;
     }
 
+    /// <summary>
+    /// Print command syntax and recognized tool options.
+    /// </summary>
     static void PrintUsage()
     {
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  ternaryvm assemble <source.asm> -o <program.tvm> [--image-version 1|2|3|4|5|6]");
+        Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> --m1 [--last-use-reclamation] [--tir-budget <positive-integer>]");
         Console.Error.WriteLine("  ternaryvm compile <source.triad|program.tir> -o <program.tvm> [--expanded-v5 | --expanded-v6] [--string-array-identities] [--expanded-static-reclamation] [--tir-budget <positive-integer> | --tir-max-steps <positive-integer>] [--managed-heap] [--ownership-slots] [--last-use-reclamation] [--optimize-ownership] [--move-ownership] [--optimize-edges] [--reuse-scalar-slots] [--reuse-reference-slots] [--compact-references] [--compact-staging] [--compact-text] [--compact-buffer] [--monitor-entry | --typed-entry]");
         Console.Error.WriteLine("  ternaryvm run <program.tvm> [--string-array-identities] [--max-steps <positive-integer>] [--profile] [--packed-allocator] [-- <entry tokens...>]");
         Console.Error.WriteLine("    Typed text arguments use one JSON string token each (escape CR/LF/NUL). Numeric tokens are unchanged.");

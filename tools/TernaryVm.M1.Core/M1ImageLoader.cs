@@ -3,13 +3,34 @@ using Triad.Architecture;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Result-display metadata for raw integer and the two supported scalar F27 formats.
+/// </summary>
 internal enum M1ResultFormat { Raw, F27, F27Range }
+/// <summary>
+/// Activated image facts retained separately from page padding: entry PC, executable word
+/// length and result display.
+/// </summary>
+/// <param name="EntryPoint">Validated entry instruction word address.</param>
+/// <param name="CodeWords">Exact executable length in words, excluding page padding.</param>
+/// <param name="ResultFormat">Result display format selected by the optional image header.</param>
 internal readonly record struct M1ActivatedImage(int EntryPoint, int CodeWords, M1ResultFormat ResultFormat);
 
+/// <summary>
+/// M1 kernel image loading and activation, independent of legacy VM formats.
+/// </summary>
 internal sealed partial class M1MemoryKernel
 {
     // M1-only textual input, never fall back to the legacy/expanded loaders.
     // All parsing and staged installation precede directory publication.
+    /// <summary>
+    /// Parse the strict M1 text container, validate size and encoding, stage code pages and
+    /// activate a fresh context before publishing its PID.
+    /// </summary>
+    /// <param name="pid">Unused positive process ID.</param>
+    /// <param name="text">Complete textual image with M1 profile header, optional F27 result, and signed trit words.</param>
+    /// <param name="context">Receives activated context on success; null on rejection.</param>
+    /// <returns>Success or invalid-request, busy-PID, image, bounds or resource status.</returns>
     internal M1MemoryStatus TryLoad(int pid, string text, out M1ContextMemory? context)
     {
         context = null;
@@ -68,6 +89,14 @@ internal sealed partial class M1MemoryKernel
         return M1MemoryStatus.Success;
     }
 
+    /// <summary>
+    /// Parse a required prefixed, nonnegative ASCII decimal image-header field without signs
+    /// or locale dependence.
+    /// </summary>
+    /// <param name="line">Candidate header line, possibly absent.</param>
+    /// <param name="prefix">Exact required leading field label.</param>
+    /// <param name="value">Receives parsed nonnegative Int32 on success; initialized to zero otherwise.</param>
+    /// <returns>True for a matching prefix followed only by representable ASCII decimal digits.</returns>
     private static bool TryDecimal(string? line, string prefix, out int value)
     {
         value = 0;

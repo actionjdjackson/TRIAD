@@ -3,11 +3,13 @@ using Triad.Language;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm profile behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmProfileTests
 {
-    [TestMethod]
+    /// <summary>Verifies branches and suspended runs have exact cumulative counts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BranchesAndSuspendedRunsHaveExactCumulativeCounts()
     {
         var image = new TernaryVmAssembler().Assemble("""
@@ -46,7 +48,8 @@ public sealed class TernaryVmProfileTests
         Assert.AreEqual(expected.Snapshot.MachineSteps, final.Snapshot.MachineSteps);
         CollectionAssert.AreEqual(expected.Snapshot.Registers.ToArray(), final.Snapshot.Registers.ToArray());
     }
-
+    /// <summary>Verifies compact services and guest fields count separately behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactServicesAndGuestFieldsCountSeparately()
     {
@@ -90,7 +93,8 @@ public sealed class TernaryVmProfileTests
         Assert.AreEqual(p.Opcodes[TernaryVmOpcode.Field], p.FieldFunctions.Values.Sum());
         Assert.AreEqual(p.MachineSteps, p.Opcodes.Values.Sum());
     }
-
+    /// <summary>Verifies decode faults and failed services are counted as attempts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DecodeFaultsAndFailedServicesAreCountedAsAttempts()
     {
@@ -106,7 +110,8 @@ public sealed class TernaryVmProfileTests
         Assert.AreEqual(1L, vm.Profile!.SystemCalls[13]);
         Assert.AreEqual(2L, vm.Profile!.MachineSteps);
     }
-
+    /// <summary>Verifies float functions and failed fetch reconcile with steps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatFunctionsAndFailedFetchReconcileWithSteps()
     {
@@ -120,7 +125,8 @@ public sealed class TernaryVmProfileTests
         Assert.AreEqual(1L, vm.Profile!.FetchFaults);
         Assert.AreEqual(2L, vm.Profile!.MachineSteps);
     }
-
+    /// <summary>Verifies profile does not change compiled text output memory or heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProfileDoesNotChangeCompiledTextOutputMemoryOrHeap()
     {
@@ -157,7 +163,8 @@ public sealed class TernaryVmProfileTests
             Assert.AreEqual(p.SystemCalls[13], p.ExtendedSelectors.Values.Sum());
         }
     }
-
+    /// <summary>Verifies cli accepts profile in either order and rejects duplicate flags behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CliAcceptsProfileInEitherOrderAndRejectsDuplicateFlags()
     {

@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm logical allocator behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmLogicalAllocatorTests
 {
-    [TestMethod]
+    /// <summary>Verifies full address space and exhaustion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FullAddressSpaceAndExhaustion()
     {
         var allocator = new ExpandedVmLogicalAllocator();
@@ -23,7 +25,8 @@ public sealed class ExpandedVmLogicalAllocatorTests
         Assert.AreEqual(1, allocator.FreeExtentCount);
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies first fit coalescing and bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FirstFitCoalescingAndBounds()
     {
@@ -48,7 +51,8 @@ public sealed class ExpandedVmLogicalAllocatorTests
         Assert.AreEqual(30, allocator.LargestFreeExtent);
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies differential against word bitmap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DifferentialAgainstWordBitmap()
     {
@@ -98,7 +102,8 @@ public sealed class ExpandedVmLogicalAllocatorTests
         Assert.AreEqual(capacity, allocator.LargestFreeExtent);
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies batch first fit matches independent bitmap and does not mutate on probe behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BatchFirstFitMatchesIndependentBitmapAndDoesNotMutateOnProbe()
     {
@@ -161,7 +166,8 @@ public sealed class ExpandedVmLogicalAllocatorTests
             allocator.ValidateInvariants();
         }
     }
-
+    /// <summary>Verifies empty range and invalid requests behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyRangeAndInvalidRequests()
     {

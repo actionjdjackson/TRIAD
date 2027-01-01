@@ -4,6 +4,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains adaptive push behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class AdaptivePushTests
@@ -11,10 +12,14 @@ public sealed class AdaptivePushTests
     private const string Setup = "%n: ti<27> = const 5 %a: buf<ti<27>> = mem.alloc %n ";
     private const string Push = "mem.push.adaptive %a,%n ";
     private const string Capacity = "%c: ti<27> = mem.capacity %a ret %c";
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string body) =>
         TirParser.ParseAndValidate($"func @f() -> ti<27> {{ entry: {body} }}");
-
+    /// <summary>Verifies effect round trips and tracks both operands behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EffectRoundTripsAndTracksBothOperands()
     {
@@ -27,7 +32,8 @@ public sealed class AdaptivePushTests
         CollectionAssert.AreEqual(new[] { "%a", "%n" }, OwnershipAnalysis.Uses(op).ToArray());
         Assert.AreEqual<int?>(2, ProtectedArrayLifetimeAnalysis.Analyze(p)["%a"].ReleaseAfterInstruction);
     }
-
+    /// <summary>Verifies requires matching word sized integer operands behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RequiresMatchingWordSizedIntegerOperands()
     {
@@ -44,7 +50,8 @@ public sealed class AdaptivePushTests
         Assert.AreEqual("UndefinedValue", Assert.ThrowsExactly<TirValidationException>(
             () => Parse(Setup + "mem.push.adaptive %a,%missing ret %n")).Code);
     }
-
+    /// <summary>Verifies adaptive push accepts distinct trit and boolean elements behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushAcceptsDistinctTritAndBooleanElements()
     {
@@ -58,7 +65,8 @@ public sealed class AdaptivePushTests
             StringAssert.Contains(NativeAotBackend.EmitCSharp(program), "memory.PushAdaptive(");
         }
     }
-
+    /// <summary>Verifies first feasible replacement includes original charge behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FirstFeasibleReplacementIncludesOriginalCharge()
     {
@@ -72,7 +80,8 @@ public sealed class AdaptivePushTests
         Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(
             () => interpreter.Run(p, maxInstructions: 3, maxCells: 12)).Code);
     }
-
+    /// <summary>Verifies failure leaves storage payload and budget intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailureLeavesStoragePayloadAndBudgetIntact()
     {
@@ -89,7 +98,8 @@ public sealed class AdaptivePushTests
         Assert.AreEqual(new BigInteger(-7), buffer.Cells[4].Number);
         memory.Allocate(TirType.Buffer(type), 7);
     }
-
+    /// <summary>Verifies empty growth refunds old storage and keeps one identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyGrowthRefundsOldStorageAndKeepsOneIdentity()
     {
@@ -101,7 +111,8 @@ public sealed class AdaptivePushTests
         var p = Parse(start + append + append + append + append + Capacity);
         Assert.AreEqual(new BigInteger(9), interpreter.Run(p, maxCells: 12, maxAllocations: 1).Number);
     }
-
+    /// <summary>Verifies fixed spare and self pop succeed but full traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedSpareAndSelfPopSucceedButFullTraps()
     {
@@ -113,7 +124,8 @@ public sealed class AdaptivePushTests
         Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
             () => new TirInterpreter().Run(full, maxCells: 1)).Code);
     }
-
+    /// <summary>Verifies alias sees append and copy remains independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AliasSeesAppendAndCopyRemainsIndependent()
     {
@@ -125,7 +137,8 @@ public sealed class AdaptivePushTests
         Assert.AreEqual(new BigInteger(25), new TirInterpreter().Run(p).Number);
         Assert.IsNull(ProtectedArrayLifetimeAnalysis.Analyze(p)["%a"].ReleaseAfterInstruction);
     }
-
+    /// <summary>Verifies native aot lowers adaptive effects and other native targets reject them behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NativeAotLowersAdaptiveEffectsAndOtherNativeTargetsRejectThem()
     {

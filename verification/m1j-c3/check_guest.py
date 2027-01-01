@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 
 
+# Encode signed n as exactly width balanced trits, most significant first;
+# raise ValueError if the field cannot represent it.
 def trits(n, width):
     digits = ""
     for _ in range(width):
@@ -14,10 +16,13 @@ def trits(n, width):
     return digits
 
 
+# Construct the 27-trit load-immediate instruction for register and value.
 def li(register, value):
     return trits(2 - 13, 3) + trits(register - 4, 2) + trits(value, 22)
 
 
+# Execute the negative-result halt and instruction-budget fault in all metadata modes; verify profiled traffic.
+# Uses a temporary image and the Release runner; raises on mismatch.
 def check():
     root = Path(__file__).resolve().parents[2]
     runner = root / "tools/TernaryVm.M1/bin/Release/net10.0/TernaryVm.M1.dll"

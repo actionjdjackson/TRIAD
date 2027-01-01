@@ -1,16 +1,25 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm heap service behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHeapServiceTests
 {
     private const string Allocate = "LI r5, 3646\nSYS 13\n";
     private const string Free = "LI r5, 3647\nSYS 13\n";
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string code, int limit = ExpandedVmLayout.DefaultStackLimit) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(code).Words, version: 5), limit);
-
+    /// <summary>Verifies fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="setup">The setup the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Fault(ExpandedVmMachine vm, int setup, TernaryVmTrap expected)
     {
         Assert.AreEqual(TernaryVmStopReason.VmInstructionLimit, vm.Run(setup));
@@ -34,7 +43,8 @@ public sealed class ExpandedVmHeapServiceTests
         Assert.AreEqual(words, vm.Heap.LiveWords);
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
     }
-
+    /// <summary>Verifies allocate and release resume at instruction boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllocateAndReleaseResumeAtInstructionBoundaries()
     {
@@ -63,20 +73,23 @@ public sealed class ExpandedVmHeapServiceTests
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(end.Registers[2]));
         Assert.AreEqual(3647L, TernaryVmInteger.ToInt64(end.Registers[5]));
     }
-
+    /// <summary>Verifies nonpositive sizes trap before allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NonpositiveSizesTrapBeforeAllocation()
     {
         foreach (int count in new[] { 0, -1 })
             Fault(Machine($"LI r0, {count}\nLI r1, 7\n" + Allocate), 3, TernaryVmTrap.InvalidAllocationSize);
     }
-
+    /// <summary>Verifies large count cannot wrap to one word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LargeCountCannotWrapToOneWord()
     {
         Fault(Machine("LI r0, 4294967297\n" + Allocate), 2, TernaryVmTrap.MemoryLimitExceeded);
     }
-
+    /// <summary>Verifies full logical heap preserves first allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullLogicalHeapPreservesFirstAllocation()
     {
@@ -85,14 +98,16 @@ public sealed class ExpandedVmHeapServiceTests
         Assert.AreEqual(729, vm.Heap.LiveWords);
         Assert.AreEqual(0, vm.Snapshot().HeapFrames);
     }
-
+    /// <summary>Verifies null malformed and unknown handles trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NullMalformedAndUnknownHandlesTrap()
     {
         foreach (int packed in new[] { 0, 1, -1, 531441 })
             Fault(Machine($"LI r0, {packed}\n" + Free), 2, TernaryVmTrap.MemoryBounds);
     }
-
+    /// <summary>Verifies double free traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DoubleFreeTraps()
     {
@@ -100,7 +115,8 @@ public sealed class ExpandedVmHeapServiceTests
         Fault(vm, 5, TernaryVmTrap.MemoryBounds);
         Assert.AreEqual(0, vm.Heap.LiveCount);
     }
-
+    /// <summary>Verifies stale stack copy cannot release replacement behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleStackCopyCannotReleaseReplacement()
     {
@@ -116,7 +132,8 @@ public sealed class ExpandedVmHeapServiceTests
         Fault(vm, 2, TernaryVmTrap.MemoryBounds);
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Heap.Read(current, 0)));
     }
-
+    /// <summary>Verifies unsupported services and selectors never enter legacy monitor behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedServicesAndSelectorsNeverEnterLegacyMonitor()
     {

@@ -2,13 +2,19 @@ using Triad.TernaryVm;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm array allocation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmArrayAllocationTests
 {
-    private static ExpandedVmMachine Machine(string body, string result = "ti<27>") =>
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmMachine Machine(string body, string result = "ti<27>") =>
         new(TernaryVmBackend.Compile(TirParser.ParseAndValidate($"func @f() -> {result} {{ entry: {body} }}"), expandedV5: true).Image);
-
+    /// <summary>Verifies header and sparse payload use protected heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void HeaderAndSparsePayloadUseProtectedHeap()
     {
@@ -31,7 +37,8 @@ public sealed class ExpandedVmArrayAllocationTests
             Assert.AreEqual(1, vm.Snapshot().HeapFrames);
         }
     }
-
+    /// <summary>Verifies invalid counts and narrow length trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidCountsAndNarrowLengthTrap()
     {
@@ -46,7 +53,8 @@ public sealed class ExpandedVmArrayAllocationTests
         Assert.AreEqual(TernaryVmStopReason.Trapped, narrow.Run(1000));
         Assert.AreEqual(TernaryVmTrap.ArithmeticOverflow, narrow.Snapshot().Trap);
     }
-
+    /// <summary>Verifies wide arithmetic and deferred operations remain rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WideArithmeticAndDeferredOperationsRemainRejected()
     {

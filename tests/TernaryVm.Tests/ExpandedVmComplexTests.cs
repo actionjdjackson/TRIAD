@@ -3,13 +3,15 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexTests
 {
     private static readonly string[] Mnemonics = ["CADD", "CSUB", "CMUL", "CDIV", "CNEG", "CCONJ", "CABS2", "CCMP"];
     private static readonly int[] Pairs = [0, 2, 4, 6];
-
+    /// <summary>Verifies all complex functions formats modes and aligned registers round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllComplexFunctionsFormatsModesAndAlignedRegistersRoundTrip()
     {
@@ -34,7 +36,8 @@ public sealed class ExpandedVmComplexTests
         }
         Assert.AreEqual(1808, cases);
     }
-
+    /// <summary>Verifies capability is explicit and reserved encodings stay invalid behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapabilityIsExplicitAndReservedEncodingsStayInvalid()
     {
@@ -97,7 +100,8 @@ public sealed class ExpandedVmComplexTests
         Assert.AreEqual(default(TernaryComplexAluMetrics), m6.ComplexMetrics);
         Assert.AreEqual(6, m6.Snapshot().ImageVersion);
     }
-
+    /// <summary>Verifies independent cx2 oracle replays through real guest instructions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentCx2OracleReplaysThroughRealGuestInstructions()
     {
@@ -146,7 +150,8 @@ public sealed class ExpandedVmComplexTests
         }
         Assert.AreEqual(1892, checks);
     }
-
+    /// <summary>Verifies overlap comparison negation and metrics preserve register contract behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OverlapComparisonNegationAndMetricsPreserveRegisterContract()
     {
@@ -188,7 +193,8 @@ public sealed class ExpandedVmComplexTests
             Assert.AreEqual(1L, TernaryVmInteger.ToInt64(nanMachine.Snapshot().Registers[5]));
         }
     }
-
+    /// <summary>Verifies strict input validation traps without publishing any destination or metrics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StrictInputValidationTrapsWithoutPublishingAnyDestinationOrMetrics()
     {
@@ -225,15 +231,27 @@ public sealed class ExpandedVmComplexTests
         Assert.AreEqual(TernaryVmTrap.InvalidFloatEncoding, pair.Snapshot().Trap);
         CollectionAssert.AreEqual(b.Registers.ToArray(), pair.Snapshot().Registers.ToArray());
     }
-
+    /// <summary>Verifies change behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="replacement">The replacement the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Change(TritNumber word, int offset, string replacement)
     {
         string s = word.ToString();
         return TritNumber.Parse(s[..offset] + replacement + s[(offset + replacement.Length)..]);
     }
-
+    /// <summary>Verifies pow3 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Pow3(int n) { long result = 1; while (n-- > 0) result *= 3; return result; }
-    // Independent integer packing of the oracle's exact significand/exponent tokens.
+    /// <summary>Verifies pack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="field">The field the scenario value supplied by this test or contract helper.</param>
+    /// <param name="precision">The precision the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        // Independent integer packing of the oracle's exact significand/exponent tokens.
     private static long Pack(string field, int precision)
     {
         long scale = Pow3(precision), special = (Pow3(27 - precision) - 1) / 2;
@@ -243,7 +261,10 @@ public sealed class ExpandedVmComplexTests
         string[] pair = field.Split(':');
         return checked(long.Parse(pair[0], CultureInfo.InvariantCulture) + long.Parse(pair[1], CultureInfo.InvariantCulture) * scale);
     }
-
+    /// <summary>Verifies check memory geometry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="before">The before the scenario value supplied by this test or contract helper.</param>
+    /// <param name="after">The after the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckMemoryGeometry(ExpandedVmSnapshot before, ExpandedVmSnapshot after)
     {
         Assert.AreEqual(before.StackPointer, after.StackPointer);

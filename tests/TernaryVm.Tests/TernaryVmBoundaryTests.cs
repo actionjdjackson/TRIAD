@@ -2,11 +2,13 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm boundary behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmBoundaryTests
 {
-    [TestMethod]
+    /// <summary>Verifies terminal outcome on last attempt wins over budget stop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TerminalOutcomeOnLastAttemptWinsOverBudgetStop()
     {
         var halt = new TernaryVmMachine(new TernaryVmAssembler().Assemble("HALT"));
@@ -17,7 +19,8 @@ public sealed class TernaryVmBoundaryTests
         Assert.AreEqual(TernaryVmTrap.InvalidOpcode,trap.Snapshot().Trap);
         Assert.AreEqual(1,trap.Step().MachineSteps);
     }
-
+    /// <summary>Verifies invalid fetch consumes attempt and snapshots remain independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidFetchConsumesAttemptAndSnapshotsRemainIndependent()
     {
@@ -33,7 +36,8 @@ public sealed class TernaryVmBoundaryTests
         Assert.AreEqual(new string('0',27),before.Registers[0].ToString());
         Assert.AreEqual(image.Words[0],before.Memory[0]);
     }
-
+    /// <summary>Verifies writable code is decoded again and cannot escape image bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WritableCodeIsDecodedAgainAndCannotEscapeImageBounds()
     {

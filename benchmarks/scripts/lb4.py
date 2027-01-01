@@ -20,6 +20,8 @@ FLAGS = ['--startup-file=no','--history-file=no','--color=no','--threads=1']
 PILOT = lb3.PILOT
 
 
+# Build the Julia source inventory for ids with relative paths and hashes; reject extra sources
+# for a full suite.
 def items_for(ids):
     root = JULIA/'baseline/sources'
     paths = {key:root/(key+'.jl') for key in ids}
@@ -29,6 +31,7 @@ def items_for(ids):
             for k,p in paths.items()]
 
 
+# Yield each item and source text for full and import-adjusted measurement views.
 def sources(items):
     for item in items:
         text = (ROOT/item['path']).read_text(encoding='utf8')
@@ -37,6 +40,7 @@ def sources(items):
             yield item,view,src
 
 
+# Require the Julia items and runs to agree with case identity and expected behavior.
 def validate(items,runs):
     lookup = {c['id']:c for c in cases()}
     require(len(items)==len(runs),'Julia coverage mismatch')
@@ -46,6 +50,8 @@ def validate(items,runs):
                 'Julia outcome mismatch '+item['case_id']+' '+repr((r['stdout'],r['stderr']))[:500])
 
 
+# Invoke Julia with isolated depot, fixed flags, temp working directory, args and stdin; return
+# captured process result.
 def invoke(temp,*args,stdin=''):
     exe = os.environ.get('JULIA','julia')
     env = dict(os.environ,JULIA_DEPOT_PATH=str(temp)+os.pathsep,JULIA_LOAD_PATH='@stdlib',
@@ -54,11 +60,14 @@ def invoke(temp,*args,stdin=''):
                           capture_output=True,input=stdin,timeout=120)
 
 
+# Run a Julia item in temp and return its run record, including exit code and output streams.
 def execute(temp,item):
     result = invoke(temp,ROOT/item['path'])
     return dict(item,phase='run',exit=result.returncode,stdout=result.stdout,stderr=result.stderr)
 
 
+# Hex-encode texts for the Julia tokenizer in temp, check process and stream coverage, and
+# return decoded token streams.
 def tokenize(temp,texts):
     data = ''.join(text.encode().hex()+'\n' for text in texts)
     result = invoke(temp,JULIA/'tokens.jl',stdin=data)
@@ -68,6 +77,8 @@ def tokenize(temp,texts):
     return streams
 
 
+# Run the pinned Julia pilot cases and verify tokenizer fixture behavior in temp before
+# measuring the full suite.
 def pilot(temp):
     items = items_for(PILOT)
     runs = [execute(temp,i) for i in items]
@@ -82,6 +93,7 @@ def pilot(temp):
     print('Pilot and lexer fixtures passed',flush=True)
 
 
+# Pair items and token streams to yield source metric rows for both views.
 def measurements(items,streams):
     require(len(streams)==2*len(items),'Julia token inventory mismatch')
     for (item,view,src),tokens in zip(sources(items),streams):
@@ -90,6 +102,7 @@ def measurements(items,streams):
                    tokens=len(tokens))
 
 
+# Yield automated Julia review records for runs with version, source hash and case metadata.
 def review(runs,version):
     lookup = {c['id']:c for c in cases()}
     for i,r in enumerate(runs):
@@ -100,6 +113,8 @@ def review(runs,version):
                    notes=' '.join(['julia',*FLAGS,r['path']]))
 
 
+# Verify the earlier snapshot, run the Julia suite and tokenizer and write fresh combined LB-4
+# evidence into out.
 def build(out):
     old,rows = lb3.verify()
     with tempfile.TemporaryDirectory() as td:
@@ -126,6 +141,8 @@ def build(out):
     print(len(old)+len(runs),'verified programs,',len(rows),'measurements')
 
 
+# Revalidate archived LB-4 data in folder against the prior snapshot and Julia integrity lock;
+# return combined runs and metrics.
 def verify(folder=RESULTS):
     old,rows = lb3.verify()
     lock = json.loads(LOCK.read_text())

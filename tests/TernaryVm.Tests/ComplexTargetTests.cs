@@ -2,11 +2,13 @@ using Triad.Language;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains complex target behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ComplexTargetTests
 {
-    [TestMethod]
+    /// <summary>Verifies no vm entry path silently accepts complex operations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NoVmEntryPathSilentlyAcceptsComplexOperations()
     {
         var program = TriadCompiler.Compile("return (3 + 4i).real").Validated;
@@ -14,7 +16,8 @@ public sealed class ComplexTargetTests
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(program, expandedV5:true));
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(program, typedEntry:true));
     }
-
+    /// <summary>Verifies complex buffer requires explicit v6 identity compiler profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComplexBufferRequiresExplicitV6IdentityCompilerProfile()
     {

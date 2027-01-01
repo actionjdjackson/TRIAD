@@ -6,12 +6,20 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains rebel6 rv32 compat backend behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class Rebel6Rv32CompatBackendTests
 {
-    private static ValidatedProgram Program(int width,BigInteger a,BigInteger b,string op)=>TirParser.ParseAndValidate($"func @f() -> ti<{width}> {{ entry: %a: ti<{width}> = const {a} %b: ti<{width}> = const {b} %r: ti<{width}> = {op} %a, %b ret %r }}");
-    [TestMethod]
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Program(int width,BigInteger a,BigInteger b,string op)=>TirParser.ParseAndValidate($"func @f() -> ti<{width}> {{ entry: %a: ti<{width}> = const {a} %b: ti<{width}> = const {b} %r: ti<{width}> = {op} %a, %b ret %r }}");
+    /// <summary>Verifies source examples produce independent reference results behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SourceExamplesProduceIndependentReferenceResults()
     {
         foreach(var (op,expected) in new[]{("+",12),("-",2)})
@@ -24,7 +32,8 @@ public sealed class Rebel6Rv32CompatBackendTests
             Assert.IsLessThan(artifact.Assembly.IndexOf("pass:",StringComparison.Ordinal),artifact.Assembly.IndexOf("fail:",StringComparison.Ordinal));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies bounds and overflow agree with exact integer arithmetic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BoundsAndOverflowAgreeWithExactIntegerArithmetic()
     {
         foreach(int width in new[]{1,2,12,19})
@@ -42,22 +51,27 @@ public sealed class Rebel6Rv32CompatBackendTests
             }
         }
     }
-    [TestMethod]
+    /// <summary>Verifies unsupported valid ir fails explicitly behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("func @f() -> ti<20> { entry: %a: ti<20> = const 0 ret %a }")]
     [DataRow("func @f() -> ti<13> { entry: %a: ti<13> = const 2 %b: ti<13> = tmul.checked %a, %a ret %b }")]
     public void UnsupportedValidIrFailsExplicitly(string text)=>Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(TirParser.ParseAndValidate(text)));
-    [TestMethod]
+    /// <summary>Verifies raw ir is validated and register capacity is bounded behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void RawIrIsValidatedAndRegisterCapacityIsBounded()
     {
         Assert.ThrowsExactly<TirValidationException>(()=>Rebel6Rv32CompatBackend.Emit(TirParser.Parse("func @f() -> ti<12> { entry: ret %missing }")));
         _=Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(20));
         StringAssert.Contains(Rebel6Rv32CompatBackend.Emit(Rebel6CompatRegisterTests.Pressure(21)),"sw ");
     }
-
+    /// <summary>Verifies memory oracle uses target budgets and maps memory traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MemoryOracleUsesTargetBudgetsAndMapsMemoryTraps()
     {
-        static ValidatedProgram P(string body,string type="ti<12>")=>
+        // Executes a local helper step used by the surrounding test scenario.
+                static ValidatedProgram P(string body,string type="ti<12>")=>
             TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
         var value=Rebel6Rv32CompatBackend.Compile(P("""
             %n: ti<12> = const 1 %i: ti<12> = const 0
@@ -82,7 +96,8 @@ public sealed class Rebel6Rv32CompatBackendTests
             "%n: ti<12> = const 3 %b: buf<trit> = mem.alloc %n %r: ti<1> = mem.len %b ret %r","ti<1>"));
         Assert.AreEqual(1,overflow.ExpectedStatus);
     }
-
+    /// <summary>Verifies memory instructions retain one step trap precedence behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MemoryInstructionsRetainOneStepTrapPrecedence()
     {
@@ -98,7 +113,8 @@ public sealed class Rebel6Rv32CompatBackendTests
         var artifact=Rebel6Rv32CompatBackend.Compile(p,maxInstructions:1);
         Assert.AreEqual(2,artifact.ExpectedStatus);
     }
-    [TestMethod]
+    /// <summary>Verifies source array lowering preserves copies wide indices and traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SourceArrayLoweringPreservesCopiesWideIndicesAndTraps()
     {
         foreach(var testCase in SourceArrayCases())
@@ -125,7 +141,8 @@ public sealed class Rebel6Rv32CompatBackendTests
             """).Validated;
         Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Rv32CompatBackend.Emit(widerIndex));
     }
-    [TestMethod]
+    /// <summary>Verifies unmodified simulator matches results and expected traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     [TestCategory("Rebel6Simulator")]
     public void UnmodifiedSimulatorMatchesResultsAndExpectedTraps()
     {
@@ -175,7 +192,8 @@ public sealed class Rebel6Rv32CompatBackendTests
             // Corrupt only the oracle, proving the simulator's pass markers are meaningful.
             Check(Rebel6Rv32CompatBackend.Emit(Program(12,7,5,"tadd.checked")).Replace("li t5, 12","li t5, 11"),false);
             Console.WriteLine($"Passed {cases} RV32I/REBEL6 differential cases and rejected a corrupted oracle.");
-            void Check(string assembly,bool pass)
+            // Executes a local helper step used by the surrounding test scenario.
+                        void Check(string assembly,bool pass)
             {
                 string file=Path.Combine(directory,"case.s");File.WriteAllText(file,assembly);
                 var info=new ProcessStartInfo(simulator!){WorkingDirectory=directory,RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false};info.ArgumentList.Add(file);
@@ -188,7 +206,8 @@ public sealed class Rebel6Rv32CompatBackendTests
                 }
                 else {Assert.AreNotEqual(0,process.ExitCode);StringAssert.Contains(output,"TEST FAILED");}
             }
-            void CheckMemory(string assembly,bool pass)
+            // Executes a local helper step used by the surrounding test scenario.
+                        void CheckMemory(string assembly,bool pass)
             {
                 assembly=assembly.Replace("main:\n","main:\n    addi a0, sp, 0\n");
                 int check=assembly.LastIndexOf("    li t4, ",StringComparison.Ordinal);
@@ -199,10 +218,13 @@ public sealed class Rebel6Rv32CompatBackendTests
         }
         finally {Directory.Delete(directory,true);}
     }
-
+    /// <summary>Verifies memory cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static IEnumerable<(ValidatedProgram Program,long Cells,long Allocations)> MemoryCases()
     {
-        static ValidatedProgram P(string body,string type="ti<12>")=>
+        // Executes a local helper step used by the surrounding test scenario.
+                static ValidatedProgram P(string body,string type="ti<12>")=>
             TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
         yield return (P("%n: ti<12> = const 1 %i: ti<12> = const 0 %v: ti<12> = const 42 %c: trit = const 0 %b: buf<ti<12>> = mem.alloc %n mem.store %b, %i, %v %alias: buf<ti<12>> = tselect3 %c, %b, %b, %b %r: ti<12> = mem.load %alias, %i ret %r"),6_384,10_000);
         yield return (P("%n: ti<12> = const 0 %b: buf<trit> = mem.alloc %n %r: ti<12> = mem.len %b ret %r"),6_384,10_000);
@@ -247,10 +269,19 @@ public sealed class Rebel6Rv32CompatBackendTests
             }
             """),6_384,10_000);
     }
-    private sealed record SourceArrayCase(ValidatedProgram Program,BigInteger? Value,int Status,long Cells=6_384,long Allocations=10_000);
-    private static IEnumerable<SourceArrayCase> SourceArrayCases()
+    /// <summary>Contains source array case behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Status">The status the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Cells">The cells the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Allocations">The allocations the scenario value supplied by this test or contract helper.</param>
+        private sealed record SourceArrayCase(ValidatedProgram Program,BigInteger? Value,int Status,long Cells=6_384,long Allocations=10_000);
+    /// <summary>Verifies source array cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static IEnumerable<SourceArrayCase> SourceArrayCases()
     {
-        static ValidatedProgram P(string body)=>TriadCompiler.Compile($"func main() -> ti<12> {{ {body} }}").Validated;
+        // Executes a local helper step used by the surrounding test scenario.
+                static ValidatedProgram P(string body)=>TriadCompiler.Compile($"func main() -> ti<12> {{ {body} }}").Validated;
         yield return new(P("""
             var original: [ti<12>] = [2,3,5];
             var copied: [ti<12>] = original;

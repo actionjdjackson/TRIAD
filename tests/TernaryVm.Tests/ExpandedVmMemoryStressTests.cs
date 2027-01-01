@@ -2,6 +2,7 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm memory stress behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmMemoryStressTests
@@ -10,17 +11,22 @@ public sealed class ExpandedVmMemoryStressTests
         TritNumber.Parse(new string('0', 27)),
         TritNumber.Parse(new string('0', 26) + "+"),
         TritNumber.Parse(new string('0', 26) + "-")];
-
+    /// <summary>Verifies routine differential behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RoutineDifferential() => Run(12345, 20000);
-
+    /// <summary>Verifies million operation differential behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     [TestCategory("MemoryStress")]
     public void MillionOperationDifferential()
     {
         foreach (int seed in new[] { 17, 729, 2026, 531441 }) Run(seed, 250000);
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="seed">The seed the scenario value supplied by this test or contract helper.</param>
+    /// <param name="operations">The operations the scenario value supplied by this test or contract helper.</param>
+    
     private static void Run(int seed, int operations)
     {
         var random = new Random(seed);
@@ -90,7 +96,7 @@ public sealed class ExpandedVmMemoryStressTests
         CheckCounts();
         Assert.AreEqual(0, memory.AllocatedFrames);
         Assert.AreEqual(729, memory.ReservedTableEntries);
-
+        // Maps one modeled page and updates the stress model's directory and leaf counts.
         void Map(int page)
         {
             memory.Map(page * 729L);
@@ -98,14 +104,16 @@ public sealed class ExpandedVmMemoryStressTests
             if (directories[page / 729]++ == 0) leaves++;
             Assert.AreEqual(Values[0], memory.Read(page * 729L + 728));
         }
-        void Unmap(int page)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Unmap(int page)
         {
             memory.Unmap(page * 729L);
             if (model[page] is not null) resident--;
             model.Remove(page);
             if (--directories[page / 729] == 0) leaves--;
         }
-        void Write(int page, int offset, int value)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Write(int page, int offset, int value)
         {
             var payload = model[page];
             bool expected = payload is not null || resident < 729;
@@ -121,7 +129,8 @@ public sealed class ExpandedVmMemoryStressTests
             }
             payload[offset] = value;
         }
-        void CheckCounts()
+        // Executes a local helper step used by the surrounding test scenario.
+                void CheckCounts()
         {
             Assert.HasCount(memory.MappedPages, model);
             Assert.AreEqual(resident, memory.ResidentPages);
@@ -130,7 +139,8 @@ public sealed class ExpandedVmMemoryStressTests
             Assert.AreEqual(resident * 729, memory.ResidentWords);
             Assert.AreEqual((1 + leaves) * 729, memory.ReservedTableEntries);
         }
-        void Audit()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Audit()
         {
             var frames = new HashSet<int>();
             foreach (var (page, payload) in model)

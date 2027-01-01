@@ -19,18 +19,43 @@ internal static partial class StringBulkResearch
     private static readonly string[] Policies = ["three-halves", "double", "triple", "adaptive"];
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
+    /// <summary>
+    /// Computes a stable content hash for research artifacts.
+    /// </summary>
+    /// <param name="text">Text encoded as UTF-8 before hashing.</param>
+    /// <returns>Lowercase hexadecimal SHA-256 digest.</returns>
     private static string Hash(string text) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 
+    /// <summary>
+    /// Rejects an experiment if a checked condition fails.
+    /// </summary>
+    /// <param name="condition">Invariant that must be true.</param>
+    /// <param name="detail">Failure diagnostic.</param>
+    /// <exception cref="InvalidOperationException">The condition is false.</exception>
     private static void Require(bool condition, string detail)
     {
         if (!condition) throw new InvalidOperationException(detail);
     }
 
+    /// <summary>
+    /// Generates a deterministic seed string; the sparse pattern has a single nonempty entry.
+    /// </summary>
+    /// <param name="pattern">Sparse or mixed value pattern.</param>
+    /// <param name="i">Zero-based element index.</param>
+    /// <returns>Expected seed element.</returns>
     private static string Element(string pattern, int i) => pattern == "sparse"
         ? (i == 0 ? "😀" : "")
         : (i % 3 == 0 ? "A" : i % 3 == 1 ? "😀" : "BB");
 
+    /// <summary>
+    /// Builds a TRIAD workload that checks seed contents and repeated push/pop results in the
+    /// guest.
+    /// </summary>
+    /// <param name="n">Seed array length.</param>
+    /// <param name="workload">Self-cycle or accumulate pattern.</param>
+    /// <param name="pattern">Sparse or mixed seed contents.</param>
+    /// <returns>Complete TRIAD entry function source.</returns>
     private static string Source(int n, string workload, string pattern)
     {
         string values = string.Join(",", Enumerable.Range(0, n).Select(i => "\"" + Element(pattern, i) + "\""));
@@ -84,6 +109,14 @@ internal static partial class StringBulkResearch
             """;
     }
 
+    /// <summary>
+    /// Compiles matched source with the requested growth policy and bulk mutation switch.
+    /// </summary>
+    /// <param name="source">TRIAD source text.</param>
+    /// <param name="policy">Adaptive or fixed growth policy label.</param>
+    /// <param name="bulk">Whether to enable bulk string-array mutations.</param>
+    /// <returns>Compilation containing validated TIR.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Unknown fixed policy.</exception>
     private static Compilation Compile(string source, string policy, bool bulk) =>
         policy == "adaptive" ? TriadCompiler.CompileWithAdaptivePush(source, bulk)
         : TriadCompiler.CompileWithGrowingPush(source, policy switch
@@ -97,6 +130,9 @@ internal static partial class StringBulkResearch
     // The source count type is ti<40>, while expanded scalar returns must
     // fit one word. Narrow only the returns, using a checked TIR conversion.
     // Every source success returns an exact length, every failure returns -1.
+    /// <summary>Adapts the research count return to the expanded VM's scalar word.</summary>
+    /// <param name="program">Validated-shape TIR program returning ti&lt;40&gt;.</param>
+    /// <returns>Revalidated program returning ti&lt;27&gt; via checked conversions.</returns>
     private static ValidatedProgram WordResult(TirProgram program)
     {
         Require(program.ReturnType == TirType.Ti(40), "source must return the count type");
@@ -115,6 +151,39 @@ internal static partial class StringBulkResearch
         return TirValidator.Validate(program with { ReturnType = TirType.Ti(27), Blocks = blocks });
     }
 
+    /// <summary>
+    /// Captures one profiled configuration, matching ordinary execution, input hashes, image and
+    /// stack sizes, steps, mutation counters and peak/final memory observations.
+    /// </summary>
+    /// <param name="Workload">Workload label.</param>
+    /// <param name="Pattern">Seed content distribution.</param>
+    /// <param name="Size">Seed array length.</param>
+    /// <param name="Policy">Growth policy label.</param>
+    /// <param name="Bulk">Whether fused mutation is enabled.</param>
+    /// <param name="Expected">Expected returned count.</param>
+    /// <param name="Actual">Profiled guest result.</param>
+    /// <param name="UnprofiledActual">Unprofiled guest result.</param>
+    /// <param name="UnprofiledSteps">Unprofiled guest instruction steps.</param>
+    /// <param name="SourceHash">SHA-256 of input source text.</param>
+    /// <param name="TirHash">SHA-256 of original TIR text.</param>
+    /// <param name="ImageHash">SHA-256 of serialized guest image.</param>
+    /// <param name="ImageWords">Guest image length in words.</param>
+    /// <param name="StackWords">Compiler-reported stack words.</param>
+    /// <param name="MachineSteps">Profiled guest instruction steps.</param>
+    /// <param name="Parents">Managed string-array parent allocations.</param>
+    /// <param name="ParentReleases">Managed string-array parent releases.</param>
+    /// <param name="InitialParentWords">Initial parent allocation words.</param>
+    /// <param name="BulkRelocations">Successful bulk array growth relocations.</param>
+    /// <param name="BulkReplacementWords">Words in replacement parent extents.</param>
+    /// <param name="GrossParentWords">Initial plus replacement parent words.</param>
+    /// <param name="BulkPushes">Successful bulk push operations.</param>
+    /// <param name="BulkPops">Successful bulk pop operations.</param>
+    /// <param name="PeakLogicalHeapWords">Peak live logical heap words.</param>
+    /// <param name="PeakAllocatedFrames">Peak allocated physical frames including the image.</param>
+    /// <param name="FinalLiveCount">Live heap handles at halt.</param>
+    /// <param name="FinalLiveWords">Live logical heap words at halt.</param>
+    /// <param name="FinalHeapPages">Mapped heap pages at halt.</param>
+    /// <param name="FinalHeapFrames">Resident heap pages at halt.</param>
     private sealed record Case(string Workload, string Pattern, int Size, string Policy, bool Bulk,
         long Expected, long Actual, long UnprofiledActual, long UnprofiledSteps, string SourceHash, string TirHash, string ImageHash, int ImageWords, int StackWords,
         long MachineSteps, long Parents, long ParentReleases, long InitialParentWords,
@@ -122,13 +191,34 @@ internal static partial class StringBulkResearch
         long BulkPushes, long BulkPops, int PeakLogicalHeapWords, int PeakAllocatedFrames,
         int FinalLiveCount, int FinalLiveWords, int FinalHeapPages, int FinalHeapFrames);
 
+    /// <summary>
+    /// Pairs the verified control profile with its guest image for reuse in pressure and timing
+    /// probes.
+    /// </summary>
+    /// <param name="Profile">Verified unconstrained result and metrics.</param>
+    /// <param name="Image">Executable guest image used for the profile.</param>
     private sealed record Prepared(Case Profile, TernaryVmImage Image);
 
+    /// <summary>
+    /// Constructs a fresh guest machine with the matching compiler feature switches.
+    /// </summary>
+    /// <param name="image">Guest executable image.</param>
+    /// <param name="policy">Growth policy label.</param>
+    /// <param name="bulk">Enable bulk string-array mutation services.</param>
+    /// <param name="profile">Collect growth instrumentation.</param>
+    /// <returns>Fresh expanded machine.</returns>
     private static ExpandedVmMachine Machine(TernaryVmImage image, string policy, bool bulk, bool profile) =>
         new(image, profileGrowth: profile, enableAdaptivePush: policy == "adaptive",
             enableStringServices: true, enableStringOwnership: true, enableStringArrays: true,
             enableStringArrayBulkMutation: bulk);
 
+    /// <summary>
+    /// Checks a successful return, optional step parity, teardown and allocator invariants.
+    /// </summary>
+    /// <param name="vm">Executed guest machine.</param>
+    /// <param name="stop">Actual stop reason.</param>
+    /// <param name="expected">Expected returned count.</param>
+    /// <param name="expectedSteps">Optional expected guest step count.</param>
     private static void Verify(ExpandedVmMachine vm, TernaryVmStopReason stop, long expected, long? expectedSteps = null)
     {
         Require(stop == TernaryVmStopReason.Halted && vm.Trap is null,
@@ -141,6 +231,21 @@ internal static partial class StringBulkResearch
         vm.Heap.ValidateAllocationInvariants();
     }
 
+    /// <summary>
+    /// Compiles, validates and profiles one configuration, saves its TIR/assembly/image evidence and
+    /// checks the plain run against the profiled run.
+    /// </summary>
+    /// <param name="directory">Directory for case artifacts.</param>
+    /// <param name="source">TRIAD input text.</param>
+    /// <param name="workload">Workload label.</param>
+    /// <param name="pattern">Seed contents label.</param>
+    /// <param name="n">Seed length.</param>
+    /// <param name="policy">Growth policy label.</param>
+    /// <param name="bulk">Enable bulk string-array mutation.</param>
+    /// <param name="expected">Expected guest result.</param>
+    /// <param name="tirBudget">Maximum TIR instruction budget.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
+    /// <returns>Verified control profile and reusable guest image.</returns>
     private static Prepared Profile(string directory, string source, string workload, string pattern,
         int n, string policy, bool bulk, long expected, long tirBudget, long vmBudget)
     {
@@ -203,8 +308,22 @@ internal static partial class StringBulkResearch
         return new(row, image);
     }
 
+    /// <summary>
+    /// Writes a JSON artifact using the shared indented formatting settings.
+    /// </summary>
+    /// <param name="path">Destination file path.</param>
+    /// <param name="value">Object to serialize.</param>
     private static void Write(string path, object value) => File.WriteAllText(path, JsonSerializer.Serialize(value, Pretty));
 
+    /// <summary>
+    /// Runs the selected matched-source string-array comparison and records profile evidence and
+    /// optional paired timing.
+    /// </summary>
+    /// <param name="output">Existing experiment directory.</param>
+    /// <param name="revision">Revision label in the manifest.</param>
+    /// <param name="mode">Pilot, standard or timing mode name.</param>
+    /// <param name="tirBudget">Maximum TIR instruction budget.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
     public static void Run(string output, string revision, string mode, long tirBudget, long vmBudget)
     {
         int[] sizes = mode == "string-bulk-standard" ? [8, 64, 243] : [8];

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>TRIAD.Architecture</name>
+    </assembly>
+    <members>
+        <member name="T:Triad.Architecture.AdaptiveArrayGrowth">
+            <summary>Ordered replacement capacities. Each runtime checks its own storage constraints.</summary>
+        </member>
+        <member name="M:Triad.Architecture.AdaptiveArrayGrowth.Candidates(System.Int32)">
+            <summary>
+            Yield distinct increasing replacement capacities in preference order (3x, 2x, 1.5x,
+            rounded up and clamped to the single-word array limit). Factor is in halves; zero
+            capacity starts at one. The caller determines feasibility.
+            </summary>
+            <param name="capacity">Current logical capacity in elements; zero denotes the initial allocation.</param>
+            <returns>Preferred replacement capacities with growth-factor numerators (denominator two); zero factor denotes the initial allocation.</returns>
+        </member>
+        <member name="T:Triad.Architecture.ExpandedMemoryGeometry">
+            <summary>Shared geometry of the experimental expanded VM target.</summary>
+        </member>
+    </members>
+</doc>

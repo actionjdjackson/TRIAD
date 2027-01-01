@@ -1,18 +1,23 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains packed heap algorithm profile behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PackedHeapAlgorithmProfileTests
 {
-    private static void Reconciles(PackedHeapMemoryProfile memory, PackedHeapAlgorithmProfile algorithm)
+    /// <summary>Verifies reconciles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="memory">The memory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="algorithm">The algorithm the scenario value supplied by this test or contract helper.</param>
+        private static void Reconciles(PackedHeapMemoryProfile memory, PackedHeapAlgorithmProfile algorithm)
     {
         Assert.AreEqual(memory.TotalReads, algorithm.Operations.Sum(x => x.Reads));
         Assert.AreEqual(memory.TotalWrites, algorithm.Operations.Sum(x => x.Writes));
         Assert.AreEqual(memory.ShiftReads, algorithm.ShiftedDescriptors * 3);
         Assert.AreEqual(memory.ShiftWrites, algorithm.ShiftedDescriptors * 3);
     }
-
+    /// <summary>Verifies exact operation traffic and search counts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactOperationTrafficAndSearchCounts()
     {
@@ -35,7 +40,8 @@ public sealed class PackedHeapAlgorithmProfileTests
         Reconciles(heap.MemoryProfile!, profile);
         Assert.IsNull(new PackedTernaryHeapAllocator(100, 112).AlgorithmProfile);
     }
-
+    /// <summary>Verifies fragmentation queries and failures are attributed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FragmentationQueriesAndFailuresAreAttributed()
     {
@@ -74,7 +80,8 @@ public sealed class PackedHeapAlgorithmProfileTests
         Assert.AreEqual(1L, heap.AlgorithmProfile!.MergeRight);
         Reconciles(heap.MemoryProfile!, heap.AlgorithmProfile!);
     }
-
+    /// <summary>Verifies vm inspection is excluded from both profiles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VmInspectionIsExcludedFromBothProfiles()
     {

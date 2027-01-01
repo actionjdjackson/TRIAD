@@ -4,13 +4,18 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm float codec behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmFloatCodecTests
 {
     private const long H = 5_230_176_601;
     private const long L = 1_743_392_201;
-
+    /// <summary>Verifies digits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Independent integer field conversion used only by tests.
     private static string Digits(long value, int width)
     {
@@ -26,14 +31,18 @@ public sealed class TernaryVmFloatCodecTests
         Assert.AreEqual(0,value);
         return new string(chars);
     }
-
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static BigInteger Number(TritNumber word)
     {
         BigInteger value = 0;
         for (int i = word.Width-1; i >= 0; i--) value = value*3+word.GetDigit(i);
         return value;
     }
-
+    /// <summary>Verifies all exponent boundaries agree with reference canonical rules behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllExponentBoundariesAgreeWithReferenceCanonicalRules()
     {
@@ -73,7 +82,8 @@ public sealed class TernaryVmFloatCodecTests
         Assert.AreEqual(6561,accepted+rejected);
         Console.WriteLine($"F27 boundary words: {accepted} canonical round trips, {rejected} rejected encodings.");
     }
-
+    /// <summary>Verifies special words and exact thirds have specified field layout behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpecialWordsAndExactThirdsHaveSpecifiedFieldLayout()
     {
@@ -92,7 +102,8 @@ public sealed class TernaryVmFloatCodecTests
             Assert.AreEqual(Digits(e,6)+Digits(sign*3_486_784_401L,21),TernaryVmFloatCodec.Encode(value).ToString());
         }
     }
-
+    /// <summary>Verifies random canonical values round trip without rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RandomCanonicalValuesRoundTripWithoutRounding()
     {
@@ -108,7 +119,8 @@ public sealed class TernaryVmFloatCodecTests
             Assert.AreEqual(value.Exponent,decoded.Exponent);
         }
     }
-
+    /// <summary>Verifies rejects other widths formats and null arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsOtherWidthsFormatsAndNullArguments()
     {
@@ -123,7 +135,8 @@ public sealed class TernaryVmFloatCodecTests
         Assert.ThrowsExactly<ArgumentNullException>(()=>TernaryVmFloatCodec.Encode(null!));
         Assert.ThrowsExactly<ArgumentNullException>(()=>TernaryVmFloatCodec.Decode(null!));
     }
-
+    /// <summary>Verifies integer moves and stack spills preserve packed float words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IntegerMovesAndStackSpillsPreservePackedFloatWords()
     {

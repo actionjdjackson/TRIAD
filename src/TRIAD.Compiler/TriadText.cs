@@ -3,9 +3,20 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Source character/string literal lexing, interpolation parsing and TIR text emission.
+/// </summary>
 public static partial class TriadCompiler
 {
     // Source interpolation is lexical syntax. TIR text.const never interpolates.
+    /// <summary>
+    /// Advance over a source escape, validating braced Unicode escapes and rejecting line
+    /// continuations.
+    /// </summary>
+    /// <param name="text">Original source text.</param>
+    /// <param name="start">Zero-based UTF-16 index of the escape's backslash.</param>
+    /// <returns>Exclusive index immediately following the escape.</returns>
+    /// <exception cref="FormatException">The escape is incomplete, crosses a line or has invalid Unicode syntax.</exception>
     private static int EscapeEnd(string text,int start)
     {
         int end=start+2;
@@ -19,6 +30,15 @@ public static partial class TriadCompiler
         }
         return end;
     }
+    /// <summary>
+    /// Locate the matching end of an interpolation expression, respecting nested braces,
+    /// quoted literals and the source nesting limit.
+    /// </summary>
+    /// <param name="text">Original source text.</param>
+    /// <param name="start">Zero-based UTF-16 index immediately after the opening interpolation brace.</param>
+    /// <param name="nesting">Current interpolation nesting depth.</param>
+    /// <returns>Index of the matching closing brace (not consumed).</returns>
+    /// <exception cref="FormatException">The region is unterminated or violates newline, comment or depth rules.</exception>
     private static int InterpolationEnd(string text,int start,int nesting)
     {
         if(nesting>128)throw new FormatException("Interpolation nesting exceeds 128.");
@@ -40,6 +60,15 @@ public static partial class TriadCompiler
         }
         throw new FormatException("Unterminated interpolation; expected '}'.");
     }
+    /// <summary>
+    /// Find the end of a quoted source literal while skipping escaped characters and nested
+    /// interpolation regions.
+    /// </summary>
+    /// <param name="text">Original source text.</param>
+    /// <param name="start">Zero-based UTF-16 index of the opening quote.</param>
+    /// <param name="nesting">Current nested literal/interpolation depth.</param>
+    /// <returns>Exclusive index following the closing quote.</returns>
+    /// <exception cref="FormatException">The source literal is malformed or unterminated.</exception>
     private static int SourceLiteralEnd(string text,int start,int nesting=0)
     {
         if(nesting>128)throw new FormatException("Interpolation nesting exceeds 128.");
@@ -62,16 +91,34 @@ public static partial class TriadCompiler
         }
         throw new FormatException("Unterminated text literal.");
     }
+    /// <summary>
+    /// Compiler-session text expression parsing and emission.
+    /// </summary>
     private sealed partial class Compiler
     {
+        /// <summary>
+        /// Parse a quoted literal into a source expression and translate literal-format
+        /// errors into source diagnostics.
+        /// </summary>
+        /// <param name="literal">Quoted source token with coordinates.</param>
+        /// <returns>Parsed text or interpolation expression.</returns>
+        /// <exception cref="TriadException">The literal contains invalid source text syntax.</exception>
         private Expr StringExpression(Token literal)
         {
             try {return ParseStringExpression(literal);}
             catch(FormatException error){throw Error(literal,error.Message);}
         }
+        /// <summary>
+        /// Split a string literal into decoded text chunks and nested source expressions,
+        /// preserving interpolation order and source coordinates.
+        /// </summary>
+        /// <param name="literal">Quoted string token with source coordinates.</param>
+        /// <returns>Literal-chunk or interpolation expression with source-ordered pieces.</returns>
         private Expr ParseStringExpression(Token literal)
         {
             var parts=new List<Expr>();var raw=new StringBuilder();
+            // Flush the accumulated literal chunk into the interpolation expression list
+            // without emitting an empty piece.
             void Flush()
             {
                 if(raw.Length==0)return;
@@ -103,6 +150,14 @@ public static partial class TriadCompiler
             if(parts.Count==0)return new(literal with {Text="#text-chunk"},Text:"");
             return new(literal with {Text="#interpolation"},Arguments:parts.ToArray());
         }
+        /// <summary>
+        /// Lower bound text operations to TIR; format interpolation pieces, evaluate operands
+        /// in source order and use the shared text literal encoder.
+        /// </summary>
+        /// <param name="e">Typed text operation or interpolation.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="current">Current block, updated by nested evaluation.</param>
+        /// <returns>SSA identifier for the text or indexed character/count result.</returns>
         private string TextValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation=="text-interpolation")

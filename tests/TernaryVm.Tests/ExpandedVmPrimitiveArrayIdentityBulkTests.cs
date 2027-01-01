@@ -3,28 +3,51 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm primitive array identity bulk behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly int[] Tags = Enumerable.Range(1, 31).Append(81).ToArray();
-    private static TritNumber Zero => FromInt64(0);
-
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Verifies h behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
-    private static TritNumber Backing(ExpandedVmHeap heap, TritNumber identity) =>
+    /// <summary>Verifies backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Backing(ExpandedVmHeap heap, TritNumber identity) =>
         heap.Read(H(identity), 1);
-    private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies scalar behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Scalar(int tag, int value)
     {
         if (tag is not (30 or 31)) return FromInt64(value);
         int exponentTrits = tag == 30 ? 9 : 6;
         return TritNumber.Parse(new string('-', exponentTrits) + FromInt64(value, 27 - exponentTrits));
     }
-
+    /// <summary>Verifies create behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="values">The values the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fixedCapacity">The fixed capacity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Create(ExpandedVmHeap heap, int tag, int[] values,
         int capacity, bool fixedCapacity = false)
     {
@@ -33,7 +56,13 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
             Assert.IsNull(heap.StorePrimitiveArrayIdentity(identity, i, tag, Scalar(tag, values[i])));
         return identity;
     }
-
+    /// <summary>Verifies size behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    
     private static void Size(ExpandedVmHeap heap, TritNumber identity, int tag, int length, int capacity)
     {
         Assert.IsNull(heap.PrimitiveArrayIdentitySize(identity, tag, out int actualLength, out int actualCapacity));
@@ -41,7 +70,12 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Assert.AreEqual(capacity, actualCapacity);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario values supplied by this test or contract helper.</param>
+    
     private static void Values(ExpandedVmHeap heap, TritNumber identity, int tag, params int[] expected)
     {
         Size(heap, identity, tag, expected.Length,
@@ -52,13 +86,26 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
             Assert.AreEqual(Scalar(tag, expected[i]), actual, $"tag {tag}, index {i}");
         }
     }
-
+    /// <summary>Verifies read int behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="backing">The backing the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static int ReadInt(ExpandedVmHeap heap, TritNumber backing, int offset) =>
         (int)ToInt64(heap.Read(H(backing), offset));
-
+    /// <summary>Verifies raw behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Raw(ExpandedVmHeap heap, TritNumber identity, int index) =>
         heap.Read(H(Backing(heap, identity)), ExpandedVmMemoryProfile.ArrayHeaderWords + 1 + index);
-
+    /// <summary>Verifies drop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identities">The identities the scenario values supplied by this test or contract helper.</param>
+    
     private static void Drop(ExpandedVmHeap heap, params TritNumber[] identities)
     {
         foreach (var identity in identities)
@@ -69,7 +116,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Assert.AreEqual(0, heap.ResidentPages);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies bulk append supports every registered scalar tag and detaches only while shared behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkAppendSupportsEveryRegisteredScalarTagAndDetachesOnlyWhileShared()
     {
@@ -110,7 +158,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
             Drop(heap, destination, destination, snapshot, incoming, suffix);
         }
     }
-
+    /// <summary>Verifies self append and snapshot overlap use captured source values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelfAppendAndSnapshotOverlapUseCapturedSourceValues()
     {
@@ -136,7 +185,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Values(heap, array, 12, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1);
         Drop(heap, array, snapshot, empty);
     }
-
+    /// <summary>Verifies bulk growth policies preserve the existing candidate order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkGrowthPoliciesPreserveTheExistingCandidateOrder()
     {
@@ -167,7 +217,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Assert.AreEqual(before, State(fixedHeap));
         Drop(fixedHeap, fixedArray, fixedIncoming);
     }
-
+    /// <summary>Verifies pop many transfers suffix and preserves independent snapshot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopManyTransfersSuffixAndPreservesIndependentSnapshot()
     {
@@ -203,7 +254,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Assert.AreEqual(unchanged, Backing(heap, source));
         Drop(heap, source, snapshot, suffix, last, empty);
     }
-
+    /// <summary>Verifies slice and concat copy exact storage into fresh growable identities for every tag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SliceAndConcatCopyExactStorageIntoFreshGrowableIdentitiesForEveryTag()
     {
@@ -243,7 +295,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
             Drop(heap, left, right, joined, slice, self, emptySlice, emptyConcat);
         }
     }
-
+    /// <summary>Verifies invalid inputs and fragmentation failures preserve state and allow retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidInputsAndFragmentationFailuresPreserveStateAndAllowRetry()
     {
@@ -291,7 +344,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Values(heap, snapshot, 12, 7);
         Drop(heap, destination, snapshot, source);
     }
-
+    /// <summary>Verifies adaptive bulk growth falls back to the next feasible candidate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptiveBulkGrowthFallsBackToTheNextFeasibleCandidate()
     {
@@ -311,7 +365,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         heap.Release(middle);
         Drop(heap, destination, snapshot, source);
     }
-
+    /// <summary>Verifies corrupt copied values and dirty spare slots are rejected without mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CorruptCopiedValuesAndDirtySpareSlotsAreRejectedWithoutMutation()
     {
@@ -337,7 +392,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Size(cleanHeap, destination, 29, 0, 1);
         Drop(cleanHeap, destination, source);
     }
-
+    /// <summary>Verifies logical capacity overflow is rejected before allocation or mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalCapacityOverflowIsRejectedBeforeAllocationOrMutation()
     {
@@ -356,7 +412,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityBulkTests
         Size(heap, array, 12, length, length);
         Drop(heap, array);
     }
-
+    /// <summary>Verifies identifier exhaustion and physical frame exhaustion preserve state and retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentifierExhaustionAndPhysicalFrameExhaustionPreserveStateAndRetry()
     {

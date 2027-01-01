@@ -2,13 +2,15 @@ using Triad.TernaryVm;
 using Triad.TernaryAlu;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm heap behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHeapTests
 {
     private static readonly TritNumber Zero = TernaryVmInteger.FromInt64(0);
     private static readonly TritNumber One = TernaryVmInteger.FromInt64(1);
-
+    /// <summary>Verifies sparse allocation and reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SparseAllocationAndReclamation()
     {
@@ -28,7 +30,8 @@ public sealed class ExpandedVmHeapTests
         Assert.AreEqual(729, heap.FreeFrames);
         Assert.ThrowsExactly<InvalidOperationException>(() => heap.Read(a, 0));
     }
-
+    /// <summary>Verifies shared page reuse and bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedPageReuseAndBounds()
     {
@@ -50,7 +53,8 @@ public sealed class ExpandedVmHeapTests
         Assert.AreEqual(0, heap.MappedPages);
         Assert.AreEqual(0, heap.ResidentPages);
     }
-
+    /// <summary>Verifies exhaustion preserves data and allows reuse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustionPreservesDataAndAllowsReuse()
     {
@@ -68,7 +72,8 @@ public sealed class ExpandedVmHeapTests
         heap.Release(b);
         Assert.AreEqual(729, heap.FreeFrames);
     }
-
+    /// <summary>Verifies nonresident shared release and capacity failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NonresidentSharedReleaseAndCapacityFailure()
     {

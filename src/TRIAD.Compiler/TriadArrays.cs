@@ -3,24 +3,69 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Array syntax, profile-dependent ownership lowering, capacity/growth operations and
+/// collection iteration.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Recognize the protected floating-point and character element formats admitted by the
+    /// experimental VM array paths.
+    /// </summary>
+    /// <param name="t">Candidate array element type.</param>
+    /// <returns>True for either protected 27-trit float format or char.</returns>
     private static bool ProtectedFloatOrChar(TirType t) => t == TirType.Tf(18,9) || t == TirType.Tf(21,6) || t == TirType.Char;
+    /// <summary>
+    /// Test the element-type eligibility of the experimental named-array identity profile.
+    /// </summary>
+    /// <param name="t">Candidate array element type.</param>
+    /// <returns>True for identity-profile eligible scalar, protected float/char, string or complex types.</returns>
     private static bool IdentityArrayElement(TirType t) =>
         t is { IsScalar: true, Width: <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String || t.IsComplex;
+    /// <summary>
+    /// Test element eligibility for the earlier adaptive mutation profile without widening
+    /// its supported scalar set.
+    /// </summary>
+    /// <param name="t">Candidate array element type.</param>
+    /// <returns>True for ti widths 1 through 27, protected float/char, string or complex.</returns>
     private static bool LegacyAdaptiveArrayElement(TirType t) =>
         t is { Kind: "ti", Width: >= 1 and <= 27 } || ProtectedFloatOrChar(t) || t == TirType.String || t.IsComplex;
     private static readonly TirType CountType=TirType.Ti(40);
+    /// <summary>
+    /// Identify parser nodes that require collection/member binding rather than ordinary
+    /// scalar arithmetic.
+    /// </summary>
+    /// <param name="e">Parsed expression.</param>
+    /// <returns>True for recognized array, index, range or member syntax requiring non-scalar binding.</returns>
     private static bool IsArrayExpression(Expr e)=>e.At.Text is "#array" or "#index" or "#range"||e.At.Text.StartsWith(".",StringComparison.Ordinal);
+    /// <summary>
+    /// Compiler-session helpers for homogeneous arrays, collection expressions and receiver
+    /// mutation.
+    /// </summary>
     private sealed partial class Compiler
     {
         // Preserve contextual element widths for unconstrained integer literals.
+        /// <summary>
+        /// Detect whether the leftmost receiver of an array copy, slice, range or concatenation
+        /// is an array literal, so contextual widths can reach untyped elements.
+        /// </summary>
+        /// <param name="expression">Expression to inspect through the supported receiver chain.</param>
+        /// <returns>True if the chain ends at an array literal.</returns>
         private static bool HasArrayLiteralReceiver(Expr expression)
         {
             while(expression.Left is { } left && expression.At.Text is "+" or "#range" or ".slice" or ".copy" or ".deepCopy")
                 expression=left;
             return expression.At.Text=="#array";
         }
+        /// <summary>
+        /// Infer an array literal's element type from its first constrained element, or infer
+        /// the result type of collection indexing, length, capacity and mutation.
+        /// </summary>
+        /// <param name="e">Parsed array literal or member expression.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="nesting">Current expression inference depth.</param>
+        /// <returns>Natural array/member result type, or null if context must establish it.</returns>
         private TirType? ArrayNatural(Expr e,Dictionary<string,Binding> env,int nesting)
         {
             if(nesting>128)throw Error(e.At,"Expression depth exceeds 128.");
@@ -35,12 +80,30 @@ public static partial class TriadCompiler
             var receiver=Natural(e.Left!,env,nesting+1);
             return e.At.Text switch {".count" or ".capacity"=>CountType,"#index"=>receiver==TirType.String?TirType.Char:receiver?.ElementType,".pop" when e.Arguments is null or {Length:0}=>receiver?.ElementType,_=>receiver};
         }
+        /// <summary>
+        /// Bind a collection index or count in its explicit integer type or the default count
+        /// width; reject non-integer indices.
+        /// </summary>
+        /// <param name="e">Parsed index or count expression.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="nesting">Current binding depth.</param>
+        /// <returns>Bound ti expression using its inferred integer type or the default count type.</returns>
         private Bound BindIndex(Expr e,Dictionary<string,Binding> env,int nesting)
         {
             var value=Bind(e,env,Natural(e,env,nesting)??CountType,nesting);
             if(value.Type.Kind!="ti")throw Error(e.At,"Array indices and pop counts require ti<N> values.");
             return value;
         }
+        /// <summary>
+        /// Type-check array literals, accessors, slices, copies and push/pop syntax. Enforce
+        /// the homogeneous element type and named var receiver requirements before lowering
+        /// effects.
+        /// </summary>
+        /// <param name="e">Parsed array, text or collection member syntax.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="expected">Optional contextual result type, used for literal elements and appropriate receivers.</param>
+        /// <param name="nesting">Current binding depth.</param>
+        /// <returns>Typed collection operation or literal prior to emission.</returns>
         private Bound BindArray(Expr e,Dictionary<string,Binding> env,TirType? expected,int nesting)
         {
             if(e.At.Text=="#array")
@@ -108,6 +171,14 @@ public static partial class TriadCompiler
         // Strings are leaves, so shallow and deep copies have the same
         // allocation effect. Primitive value scalars already copy by value.
         // Array assignment/mutability and graph copies are separate contracts.
+        /// <summary>
+        /// Select an explicit value-copy operation according to source type and requested copy
+        /// depth.
+        /// </summary>
+        /// <param name="value">Bound value to copy.</param>
+        /// <param name="at">Source token for diagnostics.</param>
+        /// <param name="deep">Whether to request a deep copy, which distinguishes string arrays.</param>
+        /// <returns>Bound copy expression, or the original scalar expression where copying is already by value.</returns>
         private Bound ExplicitCopy(Bound value,Token at,bool deep)
         {
             if(value.Type==TirType.String)return new(at,TirType.String,"text-copy",Left:value);
@@ -118,13 +189,38 @@ public static partial class TriadCompiler
             if(value.Type.IsScalar||value.Type.IsComplex||value.Type.IsFloat||value.Type==TirType.Char)return value;
             throw Error(at,"Explicit copy currently supports scalar values, strings and arrays. Aggregate copies are deferred.");
         }
+        /// <summary>
+        /// Append a destinationless TIR effect to the current block, charging compiler
+        /// expansion work.
+        /// </summary>
+        /// <param name="b">Block receiving the side-effecting instruction.</param>
+        /// <param name="op">Operation text with its operands and no SSA destination.</param>
         private void Effect(Block b,string op){Work();b.Instructions.Add(op);}
+        /// <summary>
+        /// Copy arrays at a value boundary unless the bound operation already creates an
+        /// independent allocation; preserve non-array values.
+        /// </summary>
+        /// <param name="expression">Bound expression whose operation may already allocate independent storage.</param>
+        /// <param name="value">Evaluated SSA or aggregate identifier.</param>
+        /// <param name="current">Block receiving any required buffer copy.</param>
+        /// <returns>Value identifier after applying the copy-at-boundary rule.</returns>
         private string CopyAtBoundary(Bound expression,string value,Block current)=>
             expression.Operation is "array-copy" or "array-deep-copy" or "array-range" or "array-slice" or "array-concat"?value:CopyIfArray(expression.Type,value,current);
         // Same-SSA mutable aliases need no additional VM home. If control flow
         // forwards an alias into a distinct home, normal HREF ownership handles it.
         // Do not treat temporary expression results or interprocedural boundaries
         // as named source bindings.
+        /// <summary>
+        /// Choose the local binding's identity, snapshot or copy lowering without conflating
+        /// named aliasing and temporary value boundaries.
+        /// </summary>
+        /// <param name="expression">Typed initializer/replacement expression.</param>
+        /// <param name="value">Already evaluated value identifier.</param>
+        /// <param name="current">Block receiving a snapshot or copy if needed.</param>
+        /// <param name="env">Current visible bindings including the named source's mutability.</param>
+        /// <param name="mutable">Whether the destination binding is mutable.</param>
+        /// <param name="update">Assignment spelling when present, including explicit snapshot assignment.</param>
+        /// <returns>Value identifier to install in the destination binding.</returns>
         private string BindArrayLocal(Bound expression,string value,Block current,
             Dictionary<string,Binding> env,bool mutable,string? update)
         {
@@ -141,6 +237,14 @@ public static partial class TriadCompiler
             }
             return CopyAtBoundary(expression,value,current);
         }
+        /// <summary>
+        /// Recursively copy buffer fields of value structs or copy a buffer directly; scalar
+        /// leaves already have value semantics.
+        /// </summary>
+        /// <param name="type">Static type of the value.</param>
+        /// <param name="value">SSA or aggregate identifier.</param>
+        /// <param name="current">Block receiving copies of buffer leaves.</param>
+        /// <returns>Original scalar, copied buffer or reconstructed aggregate identifier.</returns>
         private string CopyIfArray(TirType type,string value,Block current)=>IsStruct(type)
             ?Pack(structTypes[type].Fields.Select((f,i)=>CopyIfArray(f.Type,aggregates[value][i],current)).ToArray())
             :type.Kind=="buf"?Emit(current,type,$"mem.copy {value}"):value;
@@ -150,6 +254,15 @@ public static partial class TriadCompiler
         // those operands. Nested mutations must follow that same identity,
         // including when the heap replaces its backing during a detach.
         private int capturedStringArrayDepth;
+        /// <summary>
+        /// Evaluate an operand while tracking an earlier captured string-array receiver for
+        /// legacy mutation profiles; restore the depth even if lowering fails.
+        /// </summary>
+        /// <param name="e">Bound operand to evaluate.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="current">Current block, updated by expression lowering.</param>
+        /// <param name="captured">Whether a legacy string-array receiver has already been captured.</param>
+        /// <returns>Operand result identifier with capture depth restored on exit.</returns>
         private string ValueWithCapturedStringArray(Bound e,Dictionary<string,Binding> env,
             ref Block current,bool captured)
         {
@@ -158,6 +271,16 @@ public static partial class TriadCompiler
             try{return Value(e,env,ref current);}
             finally{capturedStringArrayDepth--;}
         }
+        /// <summary>
+        /// Detach a nested string-array mutation from an already captured legacy receiver,
+        /// updating the binding to an independent allocation while preserving capacity and
+        /// policy.
+        /// </summary>
+        /// <param name="name">Name of the array binding being mutated.</param>
+        /// <param name="binding">Current binding snapshot.</param>
+        /// <param name="env">Lexical environment updated after detachment.</param>
+        /// <param name="current">Block receiving any copy.</param>
+        /// <returns>Original receiver if no detachment is needed, otherwise the independent copied buffer.</returns>
         private string DetachCapturedStringReceiver(string name,Binding binding,
             Dictionary<string,Binding> env,Block current)
         {
@@ -168,6 +291,16 @@ public static partial class TriadCompiler
             env[name]=binding with {Value=copy};
             return copy;
         }
+        /// <summary>
+        /// Emit the fixed-factor append CFG: test spare capacity, calculate and clamp the
+        /// requested growth, reserve if needed, then append in place.
+        /// </summary>
+        /// <param name="source">SSA identifier of the source array.</param>
+        /// <param name="argument">Evaluated element identifier to append.</param>
+        /// <param name="elementType">Array element type, which determines the supported capacity ceiling.</param>
+        /// <param name="policy">Fixed-factor growth policy.</param>
+        /// <param name="current">Current block, advanced to the append continuation.</param>
+        /// <exception cref="ArgumentOutOfRangeException">The growth policy is not recognized.</exception>
         private void GrowingPush(string source, string argument, TirType elementType, ArrayGrowthPolicy policy, ref Block current)
         {
             var growthCountType = TirType.Ti(ExpandedMemoryGeometry.WordTrits);
@@ -207,6 +340,15 @@ public static partial class TriadCompiler
             Effect(append,$"mem.push.inplace {source}, {argument}");
             current=append;
         }
+        /// <summary>
+        /// Lower concatenation or slicing after evaluating the receiver and endpoints in
+        /// source order. Convert range endpoints to checked word widths and keep reversed
+        /// closed ranges invalid.
+        /// </summary>
+        /// <param name="e">Bound concat, slice or range expression.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="current">Current block, updated by operand evaluation.</param>
+        /// <returns>SSA identifier of the new buffer or text slice.</returns>
         private string SliceOrConcat(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             string source=Value(e.Left!,env,ref current);
@@ -226,6 +368,8 @@ public static partial class TriadCompiler
             // Endpoints execute once in source order. Use checked word arithmetic
             // so the expanded target needs no general ti<40> arithmetic.
             var word=TirType.Ti(ExpandedMemoryGeometry.WordTrits);
+            // Evaluate a captured range endpoint once and emit a checked conversion to the
+            // expanded VM word-width index type if necessary.
             string Endpoint(Bound bound,ref Block block)
             {
                 string value=ValueWithCapturedStringArray(bound,env,ref block,captured);
@@ -247,6 +391,17 @@ public static partial class TriadCompiler
             }
             return Emit(current,e.Type,$"{(text?"text.slice":"mem.slice")} {source}, {start}, {count}");
         }
+        /// <summary>
+        /// Allocate a homogeneous buffer with the initializer length and optional capacity
+        /// policy, then evaluate and store each initializer in order; the runtime fills any
+        /// remaining fixed-length slots.
+        /// </summary>
+        /// <param name="e">Bound literal with ordered initializer elements.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="current">Current block, advanced as initializers are evaluated.</param>
+        /// <param name="capacity">Optional evaluated capacity or fixed-length SSA identifier.</param>
+        /// <param name="policy">Allocation policy suffix when explicit capacity is supplied.</param>
+        /// <returns>SSA identifier of the allocated and initialized buffer.</returns>
         private string ArrayLiteral(Bound e,Dictionary<string,Binding> env,ref Block current,
             string? capacity=null,string? policy=null)
         {
@@ -260,6 +415,15 @@ public static partial class TriadCompiler
             }
             return buffer;
         }
+        /// <summary>
+        /// Lower bound array operations to TIR memory instructions. Evaluate mutation
+        /// arguments before reading the latest named binding; select adaptive, fixed-factor
+        /// or copy-based behavior by profile.
+        /// </summary>
+        /// <param name="e">Typed array operation with receiver, arguments and optional named mutation target.</param>
+        /// <param name="env">Lexical bindings, updated for mutations that replace a receiver.</param>
+        /// <param name="current">Current block, updated by evaluation or growth branches.</param>
+        /// <returns>Result identifier appropriate to the operation.</returns>
         private string ArrayValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             if(e.Operation is "array-concat" or "array-slice" or "array-range")
@@ -349,6 +513,14 @@ public static partial class TriadCompiler
             string shortened=Emit(current,binding.Type,$"mem.slice {source}, {start}, {remaining}");
             env[e.Name!]=binding with {Value=shortened};return removed;
         }
+        /// <summary>
+        /// Lower for-in over arrays or strings using a captured collection value, hidden
+        /// index and explicit loop; delegate integer ranges to their dedicated lowering path.
+        /// </summary>
+        /// <param name="statement">Parsed for-in statement with loop variable, iterable and body.</param>
+        /// <param name="env">Outer bindings to be updated on loop exit.</param>
+        /// <param name="current">Live predecessor block.</param>
+        /// <returns>Live loop exit block, or null if no path falls through.</returns>
         private Block? LowerFor(Statement statement,Dictionary<string,Binding> env,Block current)
         {
             if(env.ContainsKey(statement.Name!))throw Error(statement.At,"Loop variable cannot shadow an existing name.");
@@ -364,7 +536,10 @@ public static partial class TriadCompiler
             bool complexArray=iterable.Type.ElementType?.IsComplex==true;
             TirType indexType=complexArray?TirType.Ti(27):CountType;
             var scoped=new Dictionary<string,Binding>(env){[arrayName]=new(iterable.Type,false,snapshot),[indexName]=new(indexType,true,Const(current,indexType,0))};
+            // Create a synthetic token anchored to the enclosing for statement for
+            // diagnostics.
             Token At(string s)=>statement.At with {Text=s};
+            // Construct a name expression for the compiler-generated loop binding.
             Expr NameExpr(string s)=>new(At(s));
             var array=NameExpr(arrayName);var index=NameExpr(indexName);
             Expr length=new(At(".count"),Left:array);

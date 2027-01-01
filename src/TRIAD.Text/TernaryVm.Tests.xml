@@ -1,0 +1,291 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>TRIAD.Text</name>
+    </assembly>
+    <members>
+        <member name="T:Triad.Text.ITernaryTextEncoding">
+            <summary>
+            Separates immutable packed-text storage from encoding-specific Unicode scalar conversion,
+            validation and indexing.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.ITernaryTextEncoding.EncodingId">
+            <summary>
+            Stable encoding identifier stored in text descriptors.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.ITernaryTextEncoding.Name">
+            <summary>
+            Human-readable name of the encoding.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.ITernaryTextEncoding.Encode(System.String)">
+            <summary>
+            Encode strict host text into the implementation's packed descriptor.
+            </summary>
+            <param name="text">Host Unicode text to encode.</param>
+            <returns>Packed ternary text descriptor and payload.</returns>
+        </member>
+        <member name="M:Triad.Text.ITernaryTextEncoding.Decode(Triad.Text.PackedTernaryText)">
+            <summary>
+            Validate and decode the descriptor to host Unicode text without normalization.
+            </summary>
+            <param name="text">Packed text in this encoding.</param>
+            <returns>Decoded host Unicode text.</returns>
+        </member>
+        <member name="M:Triad.Text.ITernaryTextEncoding.Validate(Triad.Text.PackedTernaryText)">
+            <summary>
+            Verify the descriptor and canonical sequence under this encoding.
+            </summary>
+            <param name="text">Packed text descriptor and payload to validate.</param>
+        </member>
+        <member name="M:Triad.Text.ITernaryTextEncoding.GetScalar(Triad.Text.PackedTernaryText,System.Int32)">
+            <summary>
+            Return the scalar at a zero-based scalar index rather than a code-unit or grapheme
+            offset.
+            </summary>
+            <param name="text">Packed text in this encoding.</param>
+            <param name="scalarIndex">Zero-based Unicode scalar index, not a code-unit or word index.</param>
+            <returns>Unicode scalar value at that position.</returns>
+        </member>
+        <member name="T:Triad.Text.PackedTernaryText">
+            <summary>Encoding-neutral descriptor and immutable sequence of 27-trit word values.
+            Counts and encoding-specific canonicality are checked by the codec.</summary>
+        </member>
+        <member name="P:Triad.Text.PackedTernaryText.EncodingId">
+            <summary>
+            Identifier selecting the payload's encoding.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.PackedTernaryText.ScalarCount">
+            <summary>
+            Number of decoded Unicode scalars.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.PackedTernaryText.CodeUnitCount">
+            <summary>
+            Number of occupied code units, excluding unused padding.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.PackedTernaryText.Words">
+            <summary>
+            Read-only view of the owned packed payload words.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.PackedTernaryText.#ctor(System.Int32,System.Int32,System.Int32,System.ReadOnlySpan{System.Int64})">
+            <summary>
+            Validate basic descriptor bounds and copy the payload into immutable storage; the
+            codec separately checks counts and sequence canonicality.
+            </summary>
+            <param name="encodingId">Identifier selecting the payload encoding.</param>
+            <param name="scalarCount">Number of Unicode scalars declared by the caller.</param>
+            <param name="codeUnitCount">Number of occupied code units.</param>
+            <param name="words">Payload words copied into private storage.</param>
+        </member>
+        <member name="T:Triad.Text.UnicodeScalar">
+            <summary>
+            Shared Unicode scalar range checks, excluding UTF-16 surrogate code points.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.UnicodeScalar.IsValid(System.Int32)">
+            <summary>
+            Accept only values from U+0000 through U+10FFFF outside the surrogate range.
+            </summary>
+            <param name="value">Integer code point to test.</param>
+            <returns>True for Unicode scalar values from zero through U+10FFFF excluding surrogate code points.</returns>
+        </member>
+        <member name="M:Triad.Text.UnicodeScalar.RequireValid(System.Int32)">
+            <summary>
+            Throw an argument-range error if a value is not a Unicode scalar.
+            </summary>
+            <param name="value">Integer code point that must be a Unicode scalar.</param>
+        </member>
+        <member name="T:Triad.Text.Utf9TControl">
+            <summary>
+            Defines the leading balanced trit of a nine-trit unit: continuation, standalone scalar or
+            start of a two-unit scalar.
+            </summary>
+        </member>
+        <member name="T:Triad.Text.Utf9TCodeUnit">
+            <summary>A nine-trit pattern represented by its signed balanced numeric value.</summary>
+        </member>
+        <member name="P:Triad.Text.Utf9TCodeUnit.Value">
+            <summary>
+            Signed nine-trit code-unit value.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.Utf9TCodeUnit.#ctor(System.Int32)">
+            <summary>
+            Validate that a signed host value fits exactly nine balanced trits.
+            </summary>
+            <param name="value">Code-unit value within the signed nine-trit range.</param>
+        </member>
+        <member name="P:Triad.Text.Utf9TCodeUnit.Control">
+            <summary>
+            Single, start or continuation control decoded from the high trit.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.Utf9TCodeUnit.Payload">
+            <summary>
+            Unsigned eight-trit payload value after removing the control and bias.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.Utf9TCodeUnit.Create(Triad.Text.Utf9TControl,System.Int32)">
+            <summary>
+            Combine a valid control trit with an unsigned eight-trit payload by subtracting the
+            payload bias.
+            </summary>
+            <param name="control">Control trit selecting the code-unit kind.</param>
+            <param name="payload">Unsigned payload within the radix-6561 range.</param>
+            <returns>Canonical signed code unit combining those fields.</returns>
+        </member>
+        <member name="T:Triad.Text.Utf9TEncoding">
+            <summary>
+            Implements experimental UTF-9T v0.1 with one or two nine-trit units per scalar and three
+            units per signed 27-trit word. The ID is local to this library.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.Utf9TEncoding.EncodingId">
+            <summary>
+            Stable UTF-9T identifier used in packed descriptors.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.Utf9TEncoding.Name">
+            <summary>
+            Human-readable name and version of this encoding.
+            </summary>
+        </member>
+        <member name="P:Triad.Text.Utf9TEncoding.Instance">
+            <summary>
+            Shared stateless encoder and decoder.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.EncodeScalar(System.Int32,System.Span{Triad.Text.Utf9TCodeUnit})">
+            <summary>
+            Encode a scalar canonically as one unit below radix 6561 or a start and continuation
+            containing its radix-6561 digits; check destination length before writing.
+            </summary>
+            <param name="scalar">Unicode scalar value to encode.</param>
+            <param name="destination">Destination span with room for one or two units.</param>
+            <returns>Number of code units written.</returns>
+            <exception cref="T:System.ArgumentException">Destination is too short for the scalar.</exception>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.DecodeScalar(System.ReadOnlySpan{Triad.Text.Utf9TCodeUnit},System.Int32@)">
+            <summary>
+            Decode one canonical scalar, reporting the number of consumed units; reject invalid
+            controls, truncated or overlong encodings and nonscalar values.
+            </summary>
+            <param name="units">Span beginning with a complete canonical scalar encoding.</param>
+            <param name="consumed">Number of units consumed on success; zero before validation.</param>
+            <returns>Decoded Unicode scalar.</returns>
+            <exception cref="T:System.FormatException">Missing, malformed, overlong or nonscalar encoding.</exception>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.Encode(System.String)">
+            <summary>
+            Decode strict UTF-16 into scalars, pack consecutive UTF-9T units into words and record
+            exact scalar and unit counts, allowing a scalar to cross word boundaries.
+            </summary>
+            <param name="text">Host UTF-16 text with paired surrogates.</param>
+            <returns>Canonical UTF-9T descriptor with exact counts and zero padding.</returns>
+            <exception cref="T:System.FormatException">Input includes an unpaired surrogate.</exception>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.Decode(Triad.Text.PackedTernaryText)">
+            <summary>
+            Scan and validate the complete payload while appending scalar values as UTF-16 text.
+            </summary>
+            <param name="text">Packed UTF-9T descriptor and payload.</param>
+            <returns>Validated UTF-16 string.</returns>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.Validate(Triad.Text.PackedTernaryText)">
+            <summary>
+            Check all descriptor and canonicality rules without constructing decoded text.
+            </summary>
+            <param name="text">Packed descriptor whose encoding, counts, padding and scalar sequences must be valid.</param>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.GetScalar(Triad.Text.PackedTernaryText,System.Int32)">
+            <summary>
+            Validate the complete descriptor before finding a scalar start in its occupied lanes and
+            decoding that scalar.
+            </summary>
+            <param name="text">Packed UTF-9T descriptor.</param>
+            <param name="scalarIndex">Zero-based Unicode scalar index.</param>
+            <returns>Decoded scalar, including one spanning two words.</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Index is outside the declared scalar count.</exception>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.UnitAt(Triad.Text.PackedTernaryText,System.Int32)">
+            <summary>
+            Read the indexed nine-trit unit from its word and lane.
+            </summary>
+            <param name="text">Packed text whose unit is requested.</param>
+            <param name="index">Zero-based code-unit index.</param>
+            <returns>Signed nine-trit unit at the corresponding word and lane.</returns>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.ReadScalar(Triad.Text.PackedTernaryText,System.Int32,System.Int32@)">
+            <summary>
+            Read one scalar starting at a unit index, fetching a continuation even across a word
+            boundary if present.
+            </summary>
+            <param name="text">Packed UTF-9T text.</param>
+            <param name="index">Code-unit index where the scalar starts.</param>
+            <param name="consumed">Number of units consumed by the canonical scalar.</param>
+            <returns>Decoded Unicode scalar.</returns>
+        </member>
+        <member name="M:Triad.Text.Utf9TEncoding.Scan(Triad.Text.PackedTernaryText,System.Action{System.Int32})">
+            <summary>
+            Validate encoding ID, count consistency, exact word count, zero padding and every
+            scalar sequence; optionally emit each decoded scalar.
+            </summary>
+            <param name="text">Packed text descriptor and payload.</param>
+            <param name="emit">Optional callback invoked with each decoded scalar in order; null validates only.</param>
+            <exception cref="T:System.FormatException">Encoding ID, counts, padding or scalar sequence is invalid.</exception>
+        </member>
+        <member name="T:Triad.Text.Utf9TWord">
+            <summary>Three nine-trit lanes, lane zero at the least significant end.</summary>
+        </member>
+        <member name="P:Triad.Text.Utf9TWord.Value">
+            <summary>
+            Signed packed 27-trit word.
+            </summary>
+        </member>
+        <member name="M:Triad.Text.Utf9TWord.#ctor(System.Int64)">
+            <summary>
+            Reject host values outside the signed 27-trit word range.
+            </summary>
+            <param name="value">Host integer within the balanced 27-trit word range.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">Value exceeds the signed word range.</exception>
+        </member>
+        <member name="M:Triad.Text.Utf9TWord.Pack(System.ReadOnlySpan{Triad.Text.Utf9TCodeUnit})">
+            <summary>
+            Pack up to three units in increasing significance, leaving omitted lanes all-zero.
+            </summary>
+            <param name="units">Span containing zero through three code units, least significant first.</param>
+            <returns>Packed word with unused lanes zeroed.</returns>
+        </member>
+        <member name="M:Triad.Text.Utf9TWord.GetUnit(System.Int32)">
+            <summary>
+            Recover a signed nine-trit lane by centered radix-19683 residue extraction with carry
+            correction, including negative words.
+            </summary>
+            <param name="index">Lane index zero through two, least significant first.</param>
+            <returns>Extracted signed code unit.</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Lane index is outside the word.</exception>
+        </member>
+        <member name="M:Triad.Text.Utf9TWord.ScalarStartMask(System.Int32)">
+            <summary>
+            Build a bit mask of occupied lanes whose control is not continuation, without validating
+            the complete scalar sequence.
+            </summary>
+            <param name="occupiedUnits">Number of occupied lanes from zero through three.</param>
+            <returns>Bit mask with bit i set for a scalar start in lane i.</returns>
+        </member>
+        <member name="M:Triad.Text.Utf9TWord.CountScalarStarts(System.Int32)">
+            <summary>
+            Count scalar-start controls only in occupied lanes; this does not validate sequence
+            structure.
+            </summary>
+            <param name="occupiedUnits">Number of occupied lanes from zero through three.</param>
+            <returns>Number of single or start controls in those lanes.</returns>
+        </member>
+    </members>
+</doc>

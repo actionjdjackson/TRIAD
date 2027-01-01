@@ -16,26 +16,31 @@ VIEWS = ('full', 'no_imports')
 CLI = REPO / 'src/TRIAD.Cli/bin/Release/net10.0/triad.dll'
 
 
+# Raise ValueError(message) for a false condition.
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
 
+# Return the SHA-256 hex digest of bytes read from path.
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# Create a new formatted UTF-8 JSON file at path containing data, refusing overwrite.
 def save(path, data):
     with path.open('x', encoding='utf8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write('\n')
 
 
+# Read the UTF-8 CSV at path and return a list of row mappings.
 def read_csv(path):
     with path.open(encoding='utf8', newline='') as f:
         return list(csv.DictReader(f))
 
 
+# Check the frozen manifest hash and uniqueness of its 47 case IDs; return case records.
 def cases():
     require(digest(MANIFEST) == SPEC['manifest_sha256'], 'LB-1 manifest changed')
     rows = json.loads(MANIFEST.read_text(encoding='utf8'))['cases']
@@ -43,6 +48,8 @@ def cases():
     return rows
 
 
+# Validate manifest, archive and language source hashes, reject extra sources and return the
+# ordered benchmark source inventory.
 def inventory():
     require(digest(ORIGINAL) == SPEC['original_csv_sha256'], 'Archived CSV changed')
     rust = json.loads((RUST/'verification.json').read_text())
@@ -65,6 +72,8 @@ def inventory():
     return items
 
 
+# Render the expected display value from case c, including multiline printed/maximum results
+# where applicable.
 def expected_text(c):
     value = c['expected']['value']
     if isinstance(value, dict):
@@ -72,6 +81,8 @@ def expected_text(c):
     return str(c['expected'].get('display',value))
 
 
+# Check case c, language lang, exit code, stdout and stderr against the expected success or
+# overflow contract; return Boolean agreement.
 def matches(c, lang, code, stdout, stderr):
     if c['expected']['status'] == 'overflow':
         if code != 1 or stdout:
@@ -88,6 +99,8 @@ def matches(c, lang, code, stdout, stderr):
     return code == 0 and not stderr and stdout == value + ('' if lang == 'cpp' else '\n')
 
 
+# Validate folder's recorded runs against the current locked inventory and output contract;
+# return verified source items.
 def verified(folder):
     report = json.loads((folder/'verification.json').read_text(encoding='utf8'))
     items = inventory()

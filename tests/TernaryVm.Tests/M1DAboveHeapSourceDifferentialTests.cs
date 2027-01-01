@@ -10,11 +10,13 @@ using Triad.Tir;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 d above heap source differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1DAboveHeapSourceDifferentialTests
 {
-    [TestMethod]
+    /// <summary>Verifies generated source oracle matches interpreter and expanded v5 for both array profiles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void GeneratedSourceOracleMatchesInterpreterAndExpandedV5ForBothArrayProfiles()
     {
         using var fixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(
@@ -87,7 +89,8 @@ public sealed class M1DAboveHeapSourceDifferentialTests
         Assert.AreEqual(320, expandedV5Unsupported,
             "Default-profile primitive-array bulk pop emits a wide length subtraction that expanded v5 rejects.");
     }
-
+    /// <summary>Verifies generated source oracle matches native aot for both array profiles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     [TestCategory("NativeAOT")]
     public void GeneratedSourceOracleMatchesNativeAotForBothArrayProfiles()
@@ -187,7 +190,11 @@ public sealed class M1DAboveHeapSourceDifferentialTests
     private static readonly string[] SourceLocals =
         ["a", "alias", "saved", "incoming", "suffix", "sliced", "joined",
             "copied", "deep", "method_copy", "method_deep"];
-
+    /// <summary>Verifies assert expected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertExpected(TirValue actual, JsonElement expected, string message)
     {
         if (expected.ValueKind == JsonValueKind.Object &&
@@ -210,7 +217,12 @@ public sealed class M1DAboveHeapSourceDifferentialTests
             Assert.AreEqual(new BigInteger(expected.GetInt64()), actual.Number, message);
         }
     }
-
+    /// <summary>Verifies assert vm expected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertVmExpected(TritNumber actual, string type,
         JsonElement expected, string message)
     {

@@ -3,12 +3,26 @@ using Triad.Architecture;
 namespace Triad.TernaryVm.M1;
 
 /// <summary>Stable protected metadata; relocation changes the descriptor, not the backing identity.</summary>
+/// <param name="descriptor">Initial object layout with logical base, extent, length and type.</param>
+/// <param name="owningOffsets">Distinct logical offsets of protected owning cells.</param>
 internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyList<int> owningOffsets)
 {
     private M1ObjectDescriptor host = descriptor;
     private M1ModeledHandles? map;
+    /// <summary>
+    /// Positive modeled backing ID after publication; zero in the standalone host
+    /// representation.
+    /// </summary>
     internal int Id { get; private set; }
+    /// <summary>
+    /// Current authoritative descriptor, read from protected storage when modeled.
+    /// </summary>
     internal M1ObjectDescriptor Descriptor => map?.Descriptor(Id) ?? host;
+    /// <summary>
+    /// Transfer the descriptor and owning-field layout into protected modeled records, then
+    /// discard the host descriptor.
+    /// </summary>
+    /// <param name="records">Protected slot, descriptor and owning-field store receiving the record.</param>
     internal void Publish(M1ModeledHandles records)
     {
         Id = records.Allocate(host);
@@ -16,11 +30,25 @@ internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyLi
         foreach (int offset in OwningFields.Keys) map.SetField(host.Base + offset, 0);
         host = default;
     }
+    /// <summary>
+    /// Whether a live local handle slot still holds this backing, independently of kernel pins.
+    /// </summary>
     internal bool HasLocalSlot { get; private set; } = true;
     // Modeled entries hold only host capability witnesses. Load numeric
     // words and check the layout marker on every access, including scalar IO.
+    /// <summary>
+    /// Owning-cell offsets mapped to host capability witnesses; modeled numeric words reside in
+    /// the protected store.
+    /// </summary>
     internal Dictionary<int, M1ReferenceWord> OwningFields { get; } =
         owningOffsets.ToDictionary(offset => offset, _ => default(M1ReferenceWord));
+    /// <summary>
+    /// Resolve an owning field by offset; in modeled mode reconcile its stored word with the
+    /// retained host capability witness.
+    /// </summary>
+    /// <param name="offset">Object-relative word offset.</param>
+    /// <param name="field">Receives the field reference, or the default word if absent; modeled mode reconciles the numeric word.</param>
+    /// <returns>True for a declared owning field, including a null field.</returns>
     internal bool TryField(int offset, out M1ReferenceWord field)
     {
         bool found = OwningFields.TryGetValue(offset, out field);
@@ -32,6 +60,10 @@ internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyLi
         return found;
     }
 
+    /// <summary>
+    /// Enumerate current reference words of all declared owning cells, including nulls,
+    /// reconciling modeled fields as needed.
+    /// </summary>
     internal IEnumerable<M1ReferenceWord> Edges
     {
         get
@@ -44,6 +76,12 @@ internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyLi
         }
     }
 
+    /// <summary>
+    /// Replace a protected owning field, keeping its numeric encoding in the modeled store
+    /// when enabled.
+    /// </summary>
+    /// <param name="offset">Declared owning-cell offset.</param>
+    /// <param name="field">Replacement owned reference with numeric word and capability witness.</param>
     internal void StoreField(int offset, M1ReferenceWord field)
     {
         if (map is null) OwningFields[offset] = field;
@@ -54,6 +92,10 @@ internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyLi
         }
     }
 
+    /// <summary>
+    /// Remove all owning-field records from both the modeled map and the host witness
+    /// collection.
+    /// </summary>
     internal void ClearFields()
     {
         if (map is not null)
@@ -61,6 +103,11 @@ internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyLi
         OwningFields.Clear();
     }
 
+    /// <summary>
+    /// Move the descriptor base and owning-field records without changing backing identity;
+    /// stage fields before clearing overlapping addresses.
+    /// </summary>
+    /// <param name="destination">New logical base address in words; extent and type remain unchanged.</param>
     internal void Relocate(int destination)
     {
         var current = Descriptor;
@@ -76,14 +123,28 @@ internal sealed class M1BackingRecord(M1ObjectDescriptor descriptor, IReadOnlyLi
         foreach (var field in fields) map.SetField(destination + field.offset, field.Word);
         map.Update(Id, updated);
     }
+    /// <summary>
+    /// Mark the local slot invalidated while allowing outstanding kernel pins to preserve the
+    /// backing.
+    /// </summary>
     internal void DropLocalSlot() => HasLocalSlot = false;
 }
 
 /// <summary>Trusted kernel lifetime token; not a guest handle, and never transferable as a numeric word.</summary>
+/// <param name="backing">Backing whose lifetime the independent pin preserves.</param>
 internal sealed class M1KernelPin(M1BackingRecord backing)
 {
+    /// <summary>
+    /// Protected backing associated with this pin.
+    /// </summary>
     internal M1BackingRecord Backing { get; } = backing;
+    /// <summary>
+    /// Whether this pin has not yet been consumed.
+    /// </summary>
     internal bool Active { get; private set; } = true;
+    /// <summary>
+    /// Invalidate the kernel pin after its lifetime hold has been released.
+    /// </summary>
     internal void Consume() => Active = false;
 }
 
@@ -93,6 +154,9 @@ internal sealed class M1KernelPin(M1BackingRecord backing)
 /// </summary>
 internal sealed class M1BackingArena
 {
+    // The standalone arena does not implement paging itself. In the integrated
+    // processor, managed scalar payload resides in M1ContextMemory page frames;
+    // shared grants are coordinated separately by the context and kernel.
     private readonly int capacity;
     private readonly long maximumPins;
     private readonly HashSet<M1BackingRecord> live = new();
@@ -102,6 +166,14 @@ internal sealed class M1BackingArena
     private readonly Dictionary<int, long> words = new();
     private readonly M1ContextMemory? memory;
 
+    /// <summary>
+    /// Construct the arena with bounded logical capacity and pin limit; an integrated context
+    /// supplies managed page storage.
+    /// </summary>
+    /// <param name="capacity">Maximum logical words addressable in the arena.</param>
+    /// <param name="maximumPins">Maximum simultaneous live pins.</param>
+    /// <param name="memory">Optional context providing page-backed managed payload and modeled metadata; null for the standalone fixture.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Capacity or pin limit falls outside its supported domain.</exception>
     internal M1BackingArena(int capacity, long maximumPins, M1ContextMemory? memory = null)
     {
         if (capacity is < 1 or > ExpandedMemoryGeometry.LogicalWords)
@@ -113,21 +185,68 @@ internal sealed class M1BackingArena
         this.memory = memory;
     }
 
+    /// <summary>
+    /// Number of unreclaimed objects, including pinned orphans.
+    /// </summary>
     internal int LiveCount => live.Count;
+    /// <summary>
+    /// Total logical extent words of unreclaimed objects.
+    /// </summary>
     internal int LiveWords { get; private set; }
+    /// <summary>
+    /// Number of active kernel pins.
+    /// </summary>
     internal int PinCount => pins.Count;
+    /// <summary>
+    /// Number of nonzero scalar payload words, excluding owning-field metadata.
+    /// </summary>
     internal int NonzeroWords => memory?.ManagedNonzeroWords ?? words.Count;
+    /// <summary>
+    /// Cumulative count of backings reclaimed since arena creation.
+    /// </summary>
     internal long ReclaimedCount { get; private set; }
+    /// <summary>
+    /// Live backing records, for trusted inspection and reconciliation.
+    /// </summary>
     internal IEnumerable<M1BackingRecord> Records => live;
+    /// <summary>
+    /// Total declared owning cells across live records, including null fields.
+    /// </summary>
     internal int OwningFieldCount => live.Sum(r => r.OwningFields.Count);
+    /// <summary>
+    /// Count of populated owning cells, counting duplicate child references separately.
+    /// </summary>
     internal int OwningEdgeCount => live.Sum(r => r.Edges.Count(v => v != default));
 
+    /// <summary>
+    /// Check that a positive extent lies completely inside the arena without overflowing its
+    /// endpoint.
+    /// </summary>
+    /// <param name="start">Proposed logical starting word.</param>
+    /// <param name="count">Positive extent length in words.</param>
+    /// <returns>True when the entire nonempty extent lies within capacity.</returns>
     internal bool InRange(int start, int count) => start >= 0 && start < capacity &&
         count > 0 && count <= capacity - start;
+    /// <summary>
+    /// Detect intersection with a live backing, optionally excluding the record being
+    /// relocated.
+    /// </summary>
+    /// <param name="start">Proposed starting word.</param>
+    /// <param name="count">Extent length in words.</param>
+    /// <param name="except">Optional existing backing omitted from the overlap check.</param>
+    /// <returns>True when the interval intersects any other live extent.</returns>
     private bool Overlaps(int start, int count, M1BackingRecord? except = null) =>
         live.Any(r => !ReferenceEquals(r, except) && start < r.Descriptor.Base + r.Descriptor.ExtentWords &&
             r.Descriptor.Base < start + count);
 
+    /// <summary>
+    /// Reserve a nonoverlapping object extent and its owning-field layout; acquire managed
+    /// page holds before publishing a live backing.
+    /// </summary>
+    /// <param name="descriptor">Proposed object descriptor.</param>
+    /// <param name="owningOffsets">Declared owning-cell layout offsets.</param>
+    /// <param name="backing">Receives the new live backing on success; null on denial.</param>
+    /// <returns>Success, ObjectBounds or MemoryLimitExceeded.</returns>
     internal M1HandleStatus TryAllocate(M1ObjectDescriptor descriptor, IReadOnlyList<int> owningOffsets, out M1BackingRecord? backing)
     {
         backing = null;
@@ -143,8 +262,20 @@ internal sealed class M1BackingArena
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Obtain the authoritative pin count from modeled records or count the live host pin
+    /// witnesses.
+    /// </summary>
+    /// <param name="record">Live backing whose pin count is needed.</param>
+    /// <returns>Count of pins from the selected metadata implementation.</returns>
     private long CountPins(M1BackingRecord record) => memory?.HandleMap?.Pins(record.Id) ?? pins.Count(p => ReferenceEquals(p.Backing, record));
 
+    /// <summary>
+    /// Issue a new independent kernel pin for a live local backing, respecting the pin limit.
+    /// </summary>
+    /// <param name="record">Live backing with a valid local slot.</param>
+    /// <param name="pin">Receives a distinct active pin on success; otherwise null.</param>
+    /// <returns>Success, InvalidHandle or ReferenceOverflow.</returns>
     internal M1HandleStatus TryPin(M1BackingRecord record, out M1KernelPin? pin)
     {
         pin = null;
@@ -157,9 +288,21 @@ internal sealed class M1BackingArena
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Resolve a still-active pin belonging to this arena, including a pinned orphan whose
+    /// local slot was released.
+    /// </summary>
+    /// <param name="pin">Candidate trusted pin, possibly null or consumed.</param>
+    /// <returns>Pinned live backing when the token belongs to this arena; otherwise null.</returns>
     internal M1BackingRecord? ResolvePin(M1KernelPin? pin) =>
         pin is not null && pin.Active && pins.Contains(pin) && live.Contains(pin.Backing) ? pin.Backing : null;
 
+    /// <summary>
+    /// Read the current protected descriptor through a valid kernel pin.
+    /// </summary>
+    /// <param name="pin">Candidate trusted pin.</param>
+    /// <param name="descriptor">Receives the current descriptor on success; otherwise default.</param>
+    /// <returns>Success or InvalidHandle.</returns>
     internal M1HandleStatus TryInspectPin(M1KernelPin? pin, out M1ObjectDescriptor descriptor)
     {
         descriptor = default;
@@ -168,6 +311,13 @@ internal sealed class M1BackingArena
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Consume a pin and reclaim the backing if no other lifetime holds remain; return child
+    /// owners for release.
+    /// </summary>
+    /// <param name="pin">Trusted pin to consume.</param>
+    /// <param name="released">Receives outgoing owned edges if final reclamation occurs; otherwise an empty array.</param>
+    /// <returns>Success or InvalidHandle.</returns>
     internal M1HandleStatus TryUnpin(M1KernelPin? pin, out M1ReferenceWord[] released)
     {
         released = [];
@@ -179,6 +329,12 @@ internal sealed class M1BackingArena
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Drop the local slot's lifetime hold; reclaim only if the backing is no longer pinned.
+    /// </summary>
+    /// <param name="record">Backing whose local slot has been invalidated.</param>
+    /// <returns>Outgoing owner references if the backing is reclaimed, otherwise an empty array.</returns>
+    /// <exception cref="InvalidOperationException">Backing is not live or its local hold was already dropped.</exception>
     internal M1ReferenceWord[] ReleaseLocal(M1BackingRecord record)
     {
         if (!live.Contains(record) || !record.HasLocalSlot)
@@ -187,10 +343,22 @@ internal sealed class M1BackingArena
         return ReclaimIfUnheld(record);
     }
 
+    /// <summary>
+    /// Enumerate nonzero scalar payload within an extent, using managed frames or the
+    /// standalone sparse fixture.
+    /// </summary>
+    /// <param name="d">Descriptor specifying the logical payload range.</param>
+    /// <returns>Nonzero scalar word entries with absolute logical addresses.</returns>
     private IEnumerable<KeyValuePair<int, long>> ExtentPayload(M1ObjectDescriptor d) =>
         memory is not null ? memory.ManagedPayload(d.Base, d.ExtentWords) :
             words.Where(pair => pair.Key >= d.Base && pair.Key < d.Base + d.ExtentWords);
 
+    /// <summary>
+    /// Reclaim an unheld backing exactly once, clear its payload and fields, drop page holds
+    /// and return outgoing child owners.
+    /// </summary>
+    /// <param name="record">Backing whose local slot or pin hold may have ended.</param>
+    /// <returns>Outgoing owners to release if the backing was reclaimed; otherwise an empty array.</returns>
     private M1ReferenceWord[] ReclaimIfUnheld(M1BackingRecord record)
     {
         if (record.HasLocalSlot || CountPins(record) != 0) return [];
@@ -212,6 +380,14 @@ internal sealed class M1BackingArena
         return released;
     }
 
+    /// <summary>
+    /// Read a checked scalar offset of a live backing; owning-field offsets are inaccessible
+    /// through the scalar path.
+    /// </summary>
+    /// <param name="record">Live backing, including one retained by a kernel pin.</param>
+    /// <param name="offset">Word offset within the backing extent.</param>
+    /// <param name="word">Receives scalar data or zero on failure or an untouched word.</param>
+    /// <returns>Success or a handle, bounds or ownership rejection.</returns>
     internal M1HandleStatus TryRead(M1BackingRecord record, int offset, out long word)
     {
         word = 0;
@@ -222,6 +398,15 @@ internal sealed class M1BackingArena
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Write a checked scalar word into a live backing; stage demand-zero frame allocation
+    /// and forbid writes to owning fields.
+    /// </summary>
+    /// <param name="record">Live backing.</param>
+    /// <param name="offset">Word offset within the backing extent.</param>
+    /// <param name="word">Signed 27-trit value to store.</param>
+    /// <returns>Success or a handle, bounds, ownership or memory-limit rejection.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Word is not representable in the signed word range.</exception>
     internal M1HandleStatus TryWrite(M1BackingRecord record, int offset, long word)
     {
         if (!live.Contains(record)) return M1HandleStatus.InvalidHandle;
@@ -237,14 +422,36 @@ internal sealed class M1BackingArena
         return M1HandleStatus.Success;
     }
 
+    /// <summary>
+    /// Read a scalar word through a validated kernel pin, even after user access has ended.
+    /// </summary>
+    /// <param name="pin">Trusted pin that may retain an orphan.</param>
+    /// <param name="offset">Scalar word offset.</param>
+    /// <param name="word">Receives data on success or zero on failure.</param>
+    /// <returns>Status from pin validation or checked read.</returns>
     internal M1HandleStatus TryReadPin(M1KernelPin? pin, int offset, out long word)
     {
         word = 0;
         return ResolvePin(pin) is { } record ? TryRead(record, offset, out word) : M1HandleStatus.InvalidHandle;
     }
+    /// <summary>
+    /// Write a scalar word through a validated kernel pin using the ordinary protected bounds
+    /// and field checks.
+    /// </summary>
+    /// <param name="pin">Trusted pin to authorize access.</param>
+    /// <param name="offset">Scalar word offset.</param>
+    /// <param name="word">Signed 27-trit data word.</param>
+    /// <returns>Status from pin validation or checked write.</returns>
     internal M1HandleStatus TryWritePin(M1KernelPin? pin, int offset, long word) =>
         ResolvePin(pin) is { } record ? TryWrite(record, offset, word) : M1HandleStatus.InvalidHandle;
 
+    /// <summary>
+    /// Relocate an unpinned live backing with overlap-safe staged payload; obtain destination
+    /// holds and frames before changing its descriptor.
+    /// </summary>
+    /// <param name="record">Live backing with a local slot and no pins.</param>
+    /// <param name="destination">New logical word base.</param>
+    /// <returns>Success or a handle, bounds, busy or memory-limit rejection; modeled denial precedes descriptor publication.</returns>
     internal M1HandleStatus TryRelocate(M1BackingRecord record, int destination)
     {
         if (!live.Contains(record) || !record.HasLocalSlot) return M1HandleStatus.InvalidHandle;
@@ -284,6 +491,10 @@ internal sealed class M1BackingArena
 
     // Dropping a process incarnation cancels its remaining pins, including
     // orphaned pinned backings whose last local slot was already invalidated.
+    /// <summary>
+    /// Cancel outstanding pins after local slots have been released and verify all backing data
+    /// has been reclaimed.
+    /// </summary>
     internal void Close()
     {
         if (live.Any(r => r.HasLocalSlot))
@@ -294,6 +505,12 @@ internal sealed class M1BackingArena
             throw new InvalidOperationException("Closed arena retained backing data.");
     }
 
+    /// <summary>
+    /// Reconcile local slots, pin witnesses, nonoverlapping extents, managed page holds and
+    /// sparse payload with the arena ledger.
+    /// </summary>
+    /// <param name="localRecords">Backing records witnessed by the live local slots.</param>
+    /// <exception cref="InvalidOperationException">Local membership, lifetime, layout, pin, payload or accounting invariants disagree.</exception>
     internal void ValidateInvariants(IEnumerable<M1BackingRecord> localRecords)
     {
         var local = localRecords.ToArray();

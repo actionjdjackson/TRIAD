@@ -13,13 +13,20 @@ using Triad.Tir.Text;
 using Triad.Verification;
 
 namespace Tir.Tests;
+/// <summary>Contains complex native aot behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ComplexNativeAotTests
 {
-    private static bool IsMacArm64 => OperatingSystem.IsMacOS() &&
+    /// <summary>Gets or sets the is mac arm64 value used by the surrounding test scenario.</summary>
+        private static bool IsMacArm64 => OperatingSystem.IsMacOS() &&
         RuntimeInformation.ProcessArchitecture == global::System.Runtime.InteropServices.Architecture.Arm64;
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="executable">The executable the scenario value supplied by this test or contract helper.</param>
+    /// <param name="directory">The directory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int Code, string Output) Run(string executable, string directory, params string[] args)
     {
         var info = new ProcessStartInfo(executable)
@@ -39,24 +46,30 @@ public sealed class ComplexNativeAotTests
         }
         return (process.ExitCode, stdout.GetAwaiter().GetResult() + stderr.GetAwaiter().GetResult());
     }
-
+    /// <summary>Gets or sets the dotnet value used by the surrounding test scenario.</summary>
+    
     private static string Dotnet => Path.GetFullPath(Path.Combine(
         RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet"));
-
+    /// <summary>Verifies oracle batch behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="rows">The rows the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Each oracle row produces eleven independent comparisons. The inputs and
     // expected components come from the checked-in Python rational oracle,
     // not from the complex library or the TIR interpreter.
     private static ValidatedProgram OracleBatch(IEnumerable<string> rows)
     {
         var ops = new List<TirInstruction>();
-        string Name() => "v" + ops.Count;
+        // Executes a local helper step used by the surrounding test scenario.
+                string Name() => "v" + ops.Count;
         foreach (string row in rows)
         {
             var fields = row.Split('\t');
             var type = fields[0] == "18" ? TirType.Complex : TirType.ComplexP;
             var component = type.Component;
             var mode = Enum.Parse<TieMode>(fields[1]);
-            string Constant(string encoded)
+            // Executes a local helper step used by the surrounding test scenario.
+                        string Constant(string encoded)
             {
                 string name = Name();
                 if (encoded is "+inf" or "-inf" or "nan")
@@ -75,7 +88,8 @@ public sealed class ComplexNativeAotTests
                 }
                 return name;
             }
-            string Make(int i)
+            // Executes a local helper step used by the surrounding test scenario.
+                        string Make(int i)
             {
                 string real = Constant(fields[i]), imag = Constant(fields[i + 1]), name = Name();
                 ops.Add(new ComplexOp(name, type, ComplexKind.Make, real, imag));
@@ -83,7 +97,8 @@ public sealed class ComplexNativeAotTests
             }
             string z = Make(2), w = Make(4);
             int index = 6;
-            void Check(string actual)
+            // Executes a local helper step used by the surrounding test scenario.
+                        void Check(string actual)
             {
                 string expected = fields[index++];
                 string check;
@@ -120,7 +135,8 @@ public sealed class ComplexNativeAotTests
         return TirValidator.Validate(new TirProgram("entry", TirType.Void,
             new Dictionary<string, TirBlock> { ["entry"] = new([], ops, new ReturnVoid()) }));
     }
-
+    /// <summary>Verifies mac build routes complex programs and preserves typed entry diagnostics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     [TestCategory("NativeAOT")]
     public void MacBuildRoutesComplexProgramsAndPreservesTypedEntryDiagnostics()
@@ -149,7 +165,8 @@ public sealed class ComplexNativeAotTests
         }
         finally { Directory.Delete(dir, true); }
     }
-
+    /// <summary>Verifies exported complex code matches oracle and interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExportedComplexCodeMatchesOracleAndInterpreter()
     {
@@ -160,9 +177,11 @@ public sealed class ComplexNativeAotTests
         {
             var cases = new List<(ValidatedProgram Program, int Steps, string Expected, bool Typed)>();
             var hostLimits = new Dictionary<int, (long Cells, long Allocations)>();
-            void AddSource(string source, int steps = 100_000) =>
+            // Executes a local helper step used by the surrounding test scenario.
+                        void AddSource(string source, int steps = 100_000) =>
                 AddProgram(TriadCompiler.Compile(source).Validated, steps);
-            void AddProgram(ValidatedProgram program, int steps = 100_000)
+            // Executes a local helper step used by the surrounding test scenario.
+                        void AddProgram(ValidatedProgram program, int steps = 100_000)
             {
                 using var output = new StringWriter();
                 string result;

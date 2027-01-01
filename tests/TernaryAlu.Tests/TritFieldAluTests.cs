@@ -1,11 +1,13 @@
 using Triad.TernaryAlu;
 
 namespace TernaryAlu.Tests;
+/// <summary>Contains trit field alu behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TritFieldAluTests
 {
-    [TestMethod]
+    /// <summary>Verifies known patterns preserve orientation and signed digits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void KnownPatternsPreserveOrientationAndSignedDigits()
     {
         var word = TritNumber.Parse("+-0-++");
@@ -17,7 +19,10 @@ public sealed class TritFieldAluTests
         Assert.AreEqual(TritNumber.Parse("+-0"), high);
         Assert.AreEqual(TritNumber.Parse("+-000+"), TritFieldAlu.Insert(word, TritNumber.Parse("0"), 1, 3));
     }
-
+    /// <summary>Verifies patterns behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static IEnumerable<string> Patterns(int width)
     {
         if (width == 0) { yield return ""; yield break; }
@@ -25,7 +30,8 @@ public sealed class TritFieldAluTests
         foreach (char digit in "-0+")
             yield return prefix + digit;
     }
-
+    /// <summary>Verifies exhaustive small fields match independent string oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustiveSmallFieldsMatchIndependentStringOracle()
     {
@@ -55,7 +61,8 @@ public sealed class TritFieldAluTests
             }
         }
     }
-
+    /// <summary>Verifies every supported width and split round trips behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EverySupportedWidthAndSplitRoundTrips()
     {
@@ -76,7 +83,8 @@ public sealed class TritFieldAluTests
             }
         }
     }
-
+    /// <summary>Verifies compact reference field split and recomposition are exact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactReferenceFieldSplitAndRecompositionAreExact()
     {
@@ -92,7 +100,8 @@ public sealed class TritFieldAluTests
             Assert.AreEqual(word, TritFieldAlu.Insert(TritFieldAlu.Insert(zero, fields.Low, 0, 8), fields.High, 8, 19));
         }
     }
-
+    /// <summary>Verifies invalid ranges and truncation are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidRangesAndTruncationAreRejected()
     {

@@ -1,9 +1,20 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Centralizes conversion and width limits for balanced-ternary VM integer words.
+/// </summary>
 internal static class TernaryVmInteger
 {
     public const int WordWidth = 27;
 
+    /// <summary>
+    /// Encode a signed host integer as a balanced-ternary word of the specified width.
+    /// </summary>
+    /// <param name="value">Signed host integer to encode.</param>
+    /// <param name="width">Balanced trit count between one and 27.</param>
+    /// <returns>Balanced-ternary value of the requested width.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The width is unsupported.</exception>
+    /// <exception cref="OverflowException">The signed integer cannot fit the selected width.</exception>
     public static TritNumber FromInt64(long value, int width = WordWidth)
     {
         if (width is < 1 or > WordWidth)
@@ -40,6 +51,13 @@ internal static class TernaryVmInteger
         return TritNumber.Parse(new string(digits));
     }
 
+    /// <summary>
+    /// Decode a balanced-ternary value into a signed host integer.
+    /// </summary>
+    /// <param name="value">Balanced-ternary number supplying the width and digits.</param>
+    /// <returns>Exact signed Int64 representation.</returns>
+    /// <exception cref="ArgumentNullException">The input number is null.</exception>
+    /// <exception cref="OverflowException">The signed value cannot be represented as Int64 during checked evaluation.</exception>
     public static long ToInt64(TritNumber value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -49,6 +67,12 @@ internal static class TernaryVmInteger
         return result;
     }
 
+    /// <summary>
+    /// Compute the maximum positive value representable at the specified balanced width.
+    /// </summary>
+    /// <param name="width">Balanced trit width between one and 27.</param>
+    /// <returns>The maximum positive value, (3 to the width minus one) divided by two.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The width is unsupported.</exception>
     public static long MaximumForWidth(int width)
     {
         if (width is < 1 or > WordWidth)

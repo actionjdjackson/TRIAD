@@ -2,6 +2,9 @@ using System.Text.Json;
 using Triad.Tir;
 using Triad.Tir.Text;
 
+// Research emission harness: translate validated TIR to native REBEL-6 or its
+// RV32I/R2R compatibility route, and record an independent interpreter outcome.
+// Writing assembly does not execute the external simulator.
 bool native = args.Length > 0 && args[0] == "--native";
 if (native) args = args[1..];
 
@@ -18,7 +21,15 @@ try
     string assembly = native ? NativeRebel6Backend.Emit(program, limit) : R2RBackend.Emit(program, limit);
     int status = 0;
     string value = "0";
-    try { value = new TirInterpreter().Run(program, limit).Number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+    try { value = new TirInterpreter().Run(program, limit, maxCells: 6384, maxAllocations: 10000).Number.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+    catch (MemoryTrapException e)
+    {
+        status = e.Code switch
+        {
+            "InvalidAllocationSize" => 8, "MemoryLimitExceeded" => 9, "IndexOutOfBounds" => 10,
+            _ => throw new NotSupportedException(e.Code)
+        };
+    }
     catch (DivideByZeroException) { status = 7; }
     catch (OverflowException) { status = 1; }
     catch (ExecutionLimitExceededException) { status = 2; }

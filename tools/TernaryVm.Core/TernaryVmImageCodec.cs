@@ -3,8 +3,16 @@ using System.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Serializes and parses the versioned TRIADVM textual image format.
+/// </summary>
 public static class TernaryVmImageCodec
 {
+    /// <summary>
+    /// Write the image header, entry, optional typed result metadata and exact trit words.
+    /// </summary>
+    /// <param name="image">Non-null validated legacy or expanded image.</param>
+    /// <returns>Complete header and exact textual word lines with the image's result metadata.</returns>
     public static string Serialize(TernaryVmImage image)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -21,6 +29,13 @@ public static class TernaryVmImageCodec
         return output.ToString();
     }
 
+    /// <summary>
+    /// Parse a complete image, validating version, result metadata, word widths, count and
+    /// branch targets.
+    /// </summary>
+    /// <param name="text">Complete TRIADVM 1 through 6 text container, not an M1-profile image.</param>
+    /// <returns>Validated image object with entry, version, result format and exact word encodings.</returns>
+    /// <exception cref="FormatException">Header, metadata, count, word encoding, entry or branch target is invalid.</exception>
     public static TernaryVmImage Parse(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -91,6 +106,13 @@ public static class TernaryVmImageCodec
         }
     }
 
+    /// <summary>
+    /// Check the in-image targets of decodable branch instructions without treating
+    /// undecodable data words as instructions.
+    /// </summary>
+    /// <param name="words">Ordered image words at addresses starting from zero.</param>
+    /// <param name="version">Container version governing decoded branch interpretation; version five uses version four encodings.</param>
+    /// <exception cref="FormatException">A decodable branch targets an address outside the image.</exception>
     internal static void ValidateBranchTargets(IReadOnlyList<TritNumber> words, int version = 1)
     {
         for (int address = 0; address < words.Count; address++)

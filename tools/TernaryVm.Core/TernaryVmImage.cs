@@ -1,11 +1,29 @@
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Identifies how the image's returned register value should be interpreted and formatted.
+/// </summary>
 public enum TernaryVmResultFormat { Raw, F27, F27Range, Complex, ComplexP }
 
+/// <summary>
+/// Represents immutable versioned VM instruction words, entry point and result-format
+/// metadata.
+/// </summary>
 public sealed class TernaryVmImage
 {
     private readonly TritNumber[] words;
 
+    /// <summary>
+    /// Validate and capture image words, entry point and the version's supported result
+    /// representation.
+    /// </summary>
+    /// <param name="words">Instruction and image-data words, each exactly 27 trits; the sequence is copied.</param>
+    /// <param name="entryPoint">Zero-based word address within the image.</param>
+    /// <param name="version">Image format version from one through six.</param>
+    /// <param name="resultFormat">Return display format compatible with the selected image version.</param>
+    /// <exception cref="ArgumentNullException">The word sequence is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The version, result format, word count or entry address is outside its supported range.</exception>
+    /// <exception cref="ArgumentException">A word is null or has the wrong trit width.</exception>
     public TernaryVmImage(IEnumerable<TritNumber> words, int entryPoint = 0, int version = 1,
         TernaryVmResultFormat resultFormat = TernaryVmResultFormat.Raw)
     {
@@ -31,11 +49,28 @@ public sealed class TernaryVmImage
         Words = Array.AsReadOnly(this.words);
     }
 
+    /// <summary>
+    /// Return the maximum image word count permitted by the specified supported version.
+    /// </summary>
+    /// <param name="version">Supported image version; versions five and six use expanded installed memory.</param>
+    /// <returns>Maximum image length in guest words.</returns>
     internal static int MaximumWords(int version) => version is 5 or 6
         ? ExpandedVmMemoryProfile.InstalledWords : TernaryVmMachine.RamWordCount;
 
+    /// <summary>
+    /// Declared interpretation of raw result register words for display.
+    /// </summary>
     public TernaryVmResultFormat ResultFormat { get; }
+    /// <summary>
+    /// Validated VM image format version.
+    /// </summary>
     public int Version { get; }
+    /// <summary>
+    /// Initial instruction address, in words from the image origin.
+    /// </summary>
     public int EntryPoint { get; }
+    /// <summary>
+    /// Read-only view of the captured image words.
+    /// </summary>
     public IReadOnlyList<TritNumber> Words { get; }
 }

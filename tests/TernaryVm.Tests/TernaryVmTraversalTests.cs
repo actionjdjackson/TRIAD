@@ -7,11 +7,15 @@ using Triad.Tir;
 using Triad.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm traversal behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmTraversalTests
 {
-    private static TritNumber Word(long value)
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Word(long value)
     {
         var digits = new char[27];
         for (int i = 26; i >= 0; i--)
@@ -25,7 +29,8 @@ public sealed class TernaryVmTraversalTests
         Assert.AreEqual(0L, value);
         return TritNumber.Parse(new string(digits));
     }
-
+    /// <summary>Verifies source count and index match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceCountAndIndexMatchInterpreter()
     {
@@ -55,7 +60,8 @@ public sealed class TernaryVmTraversalTests
         Assert.AreEqual(expected.ToString(), actual.ToString());
         Assert.AreEqual(4096, result.Snapshot.StackPointer);
     }
-
+    /// <summary>Verifies digit traversal matches reference across random unicode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DigitTraversalMatchesReferenceAcrossRandomUnicode()
     {
@@ -79,7 +85,8 @@ public sealed class TernaryVmTraversalTests
                 Assert.AreEqual(Utf9TEncoding.Instance.GetScalar(packed, i), Utf9TTritTraversal.GetScalar(words, packed.ScalarCount, packed.CodeUnitCount, i));
         }
     }
-
+    /// <summary>Verifies validation rejects malformed sequences and bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ValidationRejectsMalformedSequencesAndBounds()
     {
@@ -95,7 +102,8 @@ public sealed class TernaryVmTraversalTests
         // A leading unit followed by zero padding is not a complete scalar.
         Assert.ThrowsExactly<FormatException>(() => Utf9TTritTraversal.ValidateAndCount([Word(6561)], 1, 1));
     }
-
+    /// <summary>Verifies monitor index and character errors trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MonitorIndexAndCharacterErrorsTrap()
     {
@@ -119,7 +127,8 @@ public sealed class TernaryVmTraversalTests
             Assert.AreEqual("", output.ToString());
         }
     }
-
+    /// <summary>Verifies new services require version two behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NewServicesRequireVersionTwo()
     {

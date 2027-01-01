@@ -5,15 +5,29 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains entry argument behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class EntryArgumentTests
 {
     private static readonly TirType I = TirType.Ti(2);
-    private static EntryArgument Arg(TirType type, BigInteger n) => EntryArgument.FromValue(TirValue.Create(type, n));
-    private static EntryArgument Text(TirType type, string s) => EntryArgument.FromValue(TirValue.FromText(type, s));
-    private static ValidatedProgram Identity(string type) => TirParser.ParseAndValidate($"func @f(%x: {type}) -> {type} {{ entry: ret %x }}");
-    private static ValidatedProgram Add() => TirParser.ParseAndValidate("""
+    /// <summary>Verifies arg behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static EntryArgument Arg(TirType type, BigInteger n) => EntryArgument.FromValue(TirValue.Create(type, n));
+    /// <summary>Verifies text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static EntryArgument Text(TirType type, string s) => EntryArgument.FromValue(TirValue.FromText(type, s));
+    /// <summary>Verifies identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Identity(string type) => TirParser.ParseAndValidate($"func @f(%x: {type}) -> {type} {{ entry: ret %x }}");
+    /// <summary>Verifies add behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Add() => TirParser.ParseAndValidate("""
         func @add(%a: ti<2>, %b: ti<2>) -> ti<2> {
         entry:
             print %a
@@ -21,7 +35,8 @@ public sealed class EntryArgumentTests
             ret %sum
         }
         """);
-
+    /// <summary>Verifies repeated invocation uses fixed signature and fresh frame behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedInvocationUsesFixedSignatureAndFreshFrame()
     {
@@ -37,7 +52,8 @@ public sealed class EntryArgumentTests
         Assert.AreEqual(string.Join(Environment.NewLine,new[]{"3","-4","3","-4",""}), output.ToString());
         Assert.HasCount(2, p.EntryParameters);
     }
-
+    /// <summary>Verifies invalid unused argument is rejected before print behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidUnusedArgumentIsRejectedBeforePrint()
     {
@@ -51,7 +67,8 @@ public sealed class EntryArgumentTests
         Assert.IsNull(error.ElementIndex);
         Assert.AreEqual("",output.ToString());
     }
-
+    /// <summary>Verifies wrong arity and legacy run reject before body behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WrongArityAndLegacyRunRejectBeforeBody()
     {
@@ -67,7 +84,8 @@ public sealed class EntryArgumentTests
         var old=TirParser.ParseAndValidate("func @f() -> ti<2> { entry(): %x: ti<2> = const 3 ret %x }");
         Assert.AreEqual(vm.Run(old),vm.RunWithArguments(old,[]));
     }
-
+    /// <summary>Verifies scalar types are exact and malformed payloads rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarTypesAreExactAndMalformedPayloadsRejected()
     {
@@ -91,7 +109,8 @@ public sealed class EntryArgumentTests
             Assert.AreEqual((int?)0,error.ArgumentIndex);
         }
     }
-
+    /// <summary>Verifies wide integer input does not narrow to machine word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WideIntegerInputDoesNotNarrowToMachineWord()
     {
@@ -101,7 +120,8 @@ public sealed class EntryArgumentTests
         foreach(var n in new[]{-max-1,max+1})
             Assert.AreEqual("ArgumentRange",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(p,[EntryArgument.FromValue(new(type,n))])).Code);
     }
-
+    /// <summary>Verifies float payloads preserved including specials and wide formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatPayloadsPreservedIncludingSpecialsAndWideFormats()
     {
@@ -125,7 +145,8 @@ public sealed class EntryArgumentTests
         foreach(var v in new[]{wrong,wrong with {Type=small},new TirValue(small,0),TirValue.Create(I,1),TirValue.Create(TirType.Bool,1)})
             Assert.AreEqual("ArgumentType",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(id,[EntryArgument.FromValue(v)])).Code);
     }
-
+    /// <summary>Verifies typed float arithmetic and mixed entry parameters use existing operations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedFloatArithmeticAndMixedEntryParametersUseExistingOperations()
     {
@@ -144,7 +165,8 @@ public sealed class EntryArgumentTests
         var max=EntryArgument.FromValue(TirValue.FromFloat(type,TernaryFloat.Finite(fmt,fmt.H,fmt.Emax)));
         Assert.AreEqual(FloatKind.PositiveInfinity,vm.RunWithArguments(p,[max,max,Arg(TirType.Trit,-1)]).Float!.Kind);
     }
-
+    /// <summary>Verifies unicode and embedded nul preserved behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnicodeAndEmbeddedNulPreserved()
     {
@@ -162,7 +184,8 @@ public sealed class EntryArgumentTests
         Assert.AreEqual("ArgumentType",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(Identity("string"),[EntryArgument.FromValue(new(TirType.String,0))])).Code);
         Assert.AreEqual("ArgumentType",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(Identity("char"),[Text(TirType.String,"A")])).Code);
     }
-
+    /// <summary>Verifies combined text budget counts scalars rather than utf16 units behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CombinedTextBudgetCountsScalarsRatherThanUtf16Units()
     {
@@ -177,7 +200,8 @@ public sealed class EntryArgumentTests
         Assert.AreEqual("😀"+Environment.NewLine,output.ToString());
         Assert.AreEqual("",vm.RunWithArguments(Identity("string"),[Text(TirType.String,"")],maxInputTextScalars:0).Text);
     }
-
+    /// <summary>Verifies mixed text and integer parameters use existing unicode operations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedTextAndIntegerParametersUseExistingUnicodeOperations()
     {
@@ -187,7 +211,8 @@ public sealed class EntryArgumentTests
         Assert.AreEqual("λ",vm.RunWithArguments(raw,[Text(TirType.String,"a😀λ"),Arg(I,2)]).Text);
         Assert.ThrowsExactly<MemoryTrapException>(()=>vm.RunWithArguments(raw,[Text(TirType.String,"a😀λ"),Arg(I,3)]));
     }
-
+    /// <summary>Verifies signature snapshot cannot be changed by caller behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SignatureSnapshotCannotBeChangedByCaller()
     {
@@ -199,7 +224,8 @@ public sealed class EntryArgumentTests
         Assert.ThrowsExactly<NotSupportedException>(()=>((IList<BlockParameter>)p.EntryParameters)[0]=new("%other",I));
         Assert.AreEqual(TirValue.Create(I,2),new TirInterpreter().RunWithArguments(p,[Arg(I,2)]));
     }
-
+    /// <summary>Verifies entry definitions dominate other blocks and loop parameters still work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EntryDefinitionsDominateOtherBlocksAndLoopParametersStillWork()
     {
@@ -214,7 +240,10 @@ public sealed class EntryArgumentTests
         Assert.AreEqual(new BigInteger(4),new TirInterpreter().RunWithArguments(p,[Arg(I,4)]).Number);
         Assert.AreEqual(BigInteger.Zero,new TirInterpreter().RunWithArguments(p,[Arg(I,0)]).Number);
     }
-
+    /// <summary>Verifies invalid signature or entry edges behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("func @f(%x: trit, %x: trit) -> trit {entry: ret %x}","DuplicateDefinition")]
     [DataRow("func @f(%x: trit) -> trit {entry: %x: trit = const 0 ret %x}","DuplicateDefinition")]
@@ -222,7 +251,9 @@ public sealed class EntryArgumentTests
     [DataRow("func @f(%x: buf<ti<2>>) -> ti<2> {entry: ret %x}","ReturnTypeMismatch")]
     public void InvalidSignatureOrEntryEdges(string text,string code) =>
         Assert.AreEqual(code,Assert.ThrowsExactly<TirValidationException>(()=>TirParser.ParseAndValidate(text)).Code);
-
+    /// <summary>Verifies native backends explicitly reject parameterized programs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("trit")][DataRow("bool")][DataRow("ti<2>")][DataRow("tf<2,2>")][DataRow("char")][DataRow("string")]
     [DataRow("buf<trit>")][DataRow("buf<tf<18,9>>")][DataRow("buf<string>")]

@@ -2,10 +2,12 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array copy behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
-    [TestMethod]
+    /// <summary>Verifies deep copy preserves topology but not source identities or counts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DeepCopyPreservesTopologyButNotSourceIdentitiesOrCounts()
     {
         foreach (bool profile in new[] {false, true})
@@ -69,7 +71,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
             }
         }
     }
-
+    /// <summary>Verifies deep copy empty and sparse parent does not materialize spare pages behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyEmptyAndSparseParentDoesNotMaterializeSparePages()
     {
@@ -101,7 +104,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseArray(heap, b);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies deep copy failure after parent would fit consumes no identifier or extent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyFailureAfterParentWouldFitConsumesNoIdentifierOrExtent()
     {
@@ -127,7 +131,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
             Reclaimed(heap);
         }
     }
-
+    /// <summary>Verifies deep copy preflights cold child pages and deduplicates shared destination page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyPreflightsColdChildPagesAndDeduplicatesSharedDestinationPage()
     {
@@ -162,7 +167,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
             Reclaimed(heap);
         }
     }
-
+    /// <summary>Verifies deep copy zero packed text leaves cold payload demand zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyZeroPackedTextLeavesColdPayloadDemandZero()
     {
@@ -185,7 +191,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseArray(heap, b);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies deep copy rejects fragmentation even when total free words suffice behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyRejectsFragmentationEvenWhenTotalFreeWordsSuffice()
     {
@@ -211,7 +218,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         heap.Release(separator);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies deep copy first fit can place child before its new parent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyFirstFitCanPlaceChildBeforeItsNewParent()
     {
@@ -237,7 +245,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseArray(heap, b);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies deep copy validates later child payload before any allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyValidatesLaterChildPayloadBeforeAnyAllocation()
     {
@@ -279,7 +288,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, y);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies deep copy does not retain even when source count is at maximum behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyDoesNotRetainEvenWhenSourceCountIsAtMaximum()
     {
@@ -301,7 +311,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseArray(heap, b);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies deep copy rejects disabled null and stale parents behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyRejectsDisabledNullAndStaleParents()
     {

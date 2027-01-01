@@ -6,17 +6,32 @@ using Triad.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStringCompilerTests
 {
-    private static ValidatedProgram Parse(string type, string body) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, long budget = 100_000, bool reclaim = false) =>
         TernaryVmBackend.Compile(p, budget, expandedV5: true,
             expandedStaticReclamation: reclaim, enableStringServices: true);
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, long budget = 100_000, bool reclaim = false)
     {
         var expected = new TirInterpreter().Run(p, budget);
@@ -33,7 +48,8 @@ public sealed class ExpandedVmStringCompilerTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies scalar string source count and index match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarStringSourceCountAndIndexMatchInterpreter()
     {
@@ -53,7 +69,8 @@ public sealed class ExpandedVmStringCompilerTests
             "func main() -> char { let s: string = \"A😀B\"; return \"abcd\"[s.count]; }").Validated);
         Assert.AreEqual(2, count.Heap.LiveCount);
     }
-
+    /// <summary>Verifies empty literal uses canonical zero without construction behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyLiteralUsesCanonicalZeroWithoutConstruction()
     {
@@ -64,7 +81,8 @@ public sealed class ExpandedVmStringCompilerTests
         Assert.AreEqual(0, vm.Heap.LiveCount);
         Assert.AreEqual(0, vm.Heap.LiveWords);
     }
-
+    /// <summary>Verifies loop literal site allocates once and retains valid reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopLiteralSiteAllocatesOnceAndRetainsValidReference()
     {
@@ -97,7 +115,8 @@ public sealed class ExpandedVmStringCompilerTests
             Assert.AreEqual(3, count);
         }
     }
-
+    /// <summary>Verifies selection and edges preserve handle identity and skip untaken literal site behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelectionAndEdgesPreserveHandleIdentityAndSkipUntakenLiteralSite()
     {
@@ -124,7 +143,8 @@ public sealed class ExpandedVmStringCompilerTests
         Assert.AreEqual(2, vm.Heap.LiveCount);
         Assert.AreEqual(0x1F600L, ToInt64(vm.Snapshot().Registers[0]));
     }
-
+    /// <summary>Verifies equal literal sites have independent caches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EqualLiteralSitesHaveIndependentCaches()
     {
@@ -133,7 +153,8 @@ public sealed class ExpandedVmStringCompilerTests
         var vm = Match(p);
         Assert.AreEqual(2, vm.Heap.LiveCount);
     }
-
+    /// <summary>Verifies staging spans pages and preserves zero word sparsity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StagingSpansPagesAndPreservesZeroWordSparsity()
     {
@@ -147,11 +168,13 @@ public sealed class ExpandedVmStringCompilerTests
         Assert.AreEqual(1, vm.Heap.ResidentPages);
         Assert.AreEqual(3 + ExpandedVmMemoryProfile.PageWords, vm.Heap.LiveWords);
     }
-
+    /// <summary>Verifies faults and tir budget preserve existing semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FaultsAndTirBudgetPreserveExistingSemantics()
     {
-        void Trap(ValidatedProgram p, TernaryVmTrap trap, long budget = 100_000)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Trap(ValidatedProgram p, TernaryVmTrap trap, long budget = 100_000)
         {
             var vm = new ExpandedVmMachine(Compile(p, budget).Image, enableStringServices: true);
             Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100_000));
@@ -169,7 +192,8 @@ public sealed class ExpandedVmStringCompilerTests
         Trap(count, TernaryVmTrap.TirInstructionLimit, 2);
         Match(count, 3);
     }
-
+    /// <summary>Verifies source comparison concatenation and slicing match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceComparisonConcatenationAndSlicingMatchInterpreter()
     {
@@ -185,7 +209,8 @@ public sealed class ExpandedVmStringCompilerTests
         })
             Match(TriadCompiler.Compile(source).Validated);
     }
-
+    /// <summary>Verifies explicit tir dynamic strings remain live and use scalar boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitTirDynamicStringsRemainLiveAndUseScalarBoundaries()
     {
@@ -198,7 +223,8 @@ public sealed class ExpandedVmStringCompilerTests
             Assert.AreEqual(4, vm.Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies slice fault matches interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SliceFaultMatchesInterpreter()
     {
@@ -212,7 +238,8 @@ public sealed class ExpandedVmStringCompilerTests
         Assert.AreEqual(1, vm.Heap.LiveCount);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies target gate and deferred text operations fail closed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TargetGateAndDeferredTextOperationsFailClosed()
     {

@@ -2,19 +2,30 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm adaptive push behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmAdaptivePushTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private const int Frames = ExpandedVmMemoryProfile.FrameCount;
-
+    /// <summary>Verifies allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHandle Allocate(ExpandedVmHeap heap, int words)
     {
         Assert.IsTrue(heap.TryAllocate(words, out var h));
         return h;
     }
-
+    /// <summary>Verifies create behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHandle Create(ExpandedVmHeap heap, int capacity, int? length = null, int tag = 27)
     {
         var h = Allocate(heap, capacity + 3);
@@ -23,14 +34,27 @@ public sealed class ExpandedVmAdaptivePushTests
         heap.Write(h, 2, FromInt64(tag));
         return h;
     }
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmHeap heap, ExpandedVmHandle h, int offset) =>
         ToInt64(heap.Read(h, offset));
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies limited behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="frames">The frames the scenario value supplied by this test or contract helper.</param>
+    /// <param name="memory">The memory the value produced by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHeap Limited(int pages, int frames, out ExpandedVmMemory memory)
     {
         memory = new ExpandedVmMemory();
@@ -46,18 +70,22 @@ public sealed class ExpandedVmAdaptivePushTests
         Assert.AreEqual(frames, heap.FreeFrames);
         return heap;
     }
-
+    /// <summary>Verifies reconcile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="m">The m the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reconcile(ExpandedVmAdaptiveMetrics m)
     {
         Assert.AreEqual(m.Attempts, m.Failures + m.SpareSuccesses + m.GrowthSuccesses);
         Assert.AreEqual(m.Candidates, m.LogicalRejects + m.StagingRejects + m.AppendRejects + m.GrowthSuccesses);
         Assert.AreEqual(m.GrowthSuccesses + m.SpareSuccesses, m.AppendStores);
     }
-
+    /// <summary>Verifies checked order rounding and clamped duplicates behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CheckedOrderRoundingAndClampedDuplicates()
     {
-        static int[] Options(int c) => ExpandedVmHeap.AdaptiveCandidates(c).Select(x => x.Capacity).ToArray();
+        // Executes a local helper step used by the surrounding test scenario.
+                static int[] Options(int c) => ExpandedVmHeap.AdaptiveCandidates(c).Select(x => x.Capacity).ToArray();
         const int max = ExpandedVmMemoryProfile.MaximumSingleWordArrayCapacity;
         CollectionAssert.AreEqual(new[] { 1 }, Options(0));
         CollectionAssert.AreEqual(new[] { 3, 2 }, Options(1));
@@ -66,7 +94,8 @@ public sealed class ExpandedVmAdaptivePushTests
         CollectionAssert.AreEqual(new[] { max }, Options(max - 1));
         Assert.HasCount(0, Options(max));
     }
-
+    /// <summary>Verifies logical fallback keeps aliases and last generation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalFallbackKeepsAliasesAndLastGeneration()
     {
@@ -103,7 +132,8 @@ public sealed class ExpandedVmAdaptivePushTests
             Assert.AreEqual(TernaryVmTrap.MemoryBounds, heap.PushAdaptive(h, 0, 27));
         }
     }
-
+    /// <summary>Verifies bad headers widths and fixed capacity reject in order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BadHeadersWidthsAndFixedCapacityRejectInOrder()
     {
@@ -129,7 +159,8 @@ public sealed class ExpandedVmAdaptivePushTests
         Assert.AreEqual(1L, Read(heap, h, 0));
         Reconcile(heap.AdaptiveMetrics!);
     }
-
+    /// <summary>Verifies cold spare payload does not relocate or publish length on failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ColdSparePayloadDoesNotRelocateOrPublishLengthOnFailure()
     {
@@ -148,7 +179,8 @@ public sealed class ExpandedVmAdaptivePushTests
         heap.ValidateAllocationInvariants();
         Reconcile(heap.AdaptiveMetrics!);
     }
-
+    /// <summary>Verifies split header on empty growth needs one more frame behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SplitHeaderOnEmptyGrowthNeedsOneMoreFrame()
     {
@@ -175,7 +207,8 @@ public sealed class ExpandedVmAdaptivePushTests
             Assert.AreEqual(-42L, Read(heap, neighbor, 723));
         }
     }
-
+    /// <summary>Verifies spare store cannot dirty payload before missing length page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpareStoreCannotDirtyPayloadBeforeMissingLengthPage()
     {
@@ -195,7 +228,8 @@ public sealed class ExpandedVmAdaptivePushTests
         Assert.AreEqual(0L, Read(heap, h, 3));
         Assert.AreEqual(1L, Read(heap, h, 0));
     }
-
+    /// <summary>Verifies physical rejection retries first fit in earlier gap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PhysicalRejectionRetriesFirstFitInEarlierGap()
     {
@@ -221,7 +255,8 @@ public sealed class ExpandedVmAdaptivePushTests
         Assert.AreEqual(0L, heap.GrowthMetrics!.Relocations);
         Reconcile(m);
     }
-
+    /// <summary>Verifies source frame funds only post detach append behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceFrameFundsOnlyPostDetachAppend()
     {
@@ -242,7 +277,8 @@ public sealed class ExpandedVmAdaptivePushTests
         Assert.AreEqual(2, heap.ResidentPages);
         Reconcile(heap.AdaptiveMetrics!);
     }
-
+    /// <summary>Verifies shared pages cannot pay for cold append behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedPagesCannotPayForColdAppend()
     {
@@ -253,7 +289,8 @@ public sealed class ExpandedVmAdaptivePushTests
         heap.Write(left, 0, FromInt64(41));
         heap.Write(right, 0, FromInt64(-42));
         var before = State(heap);
-        ExpandedVmPageLookup[] Mapping() => Enumerable.Range(0, 5).Select(i => memory.Lookup(i * Page)).ToArray();
+        // Executes a local helper step used by the surrounding test scenario.
+                ExpandedVmPageLookup[] Mapping() => Enumerable.Range(0, 5).Select(i => memory.Lookup(i * Page)).ToArray();
         var mapping = Mapping();
         Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, heap.PushAdaptive(h, 0, 27));
         Assert.AreEqual(before, State(heap));
@@ -271,7 +308,8 @@ public sealed class ExpandedVmAdaptivePushTests
         Assert.AreEqual(1L, ToInt64(memory.Read(2 * Page)));
         Reconcile(heap.AdaptiveMetrics!);
     }
-
+    /// <summary>Verifies sparse growth skips cold pages and preserves zeroes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SparseGrowthSkipsColdPagesAndPreservesZeroes()
     {
@@ -280,14 +318,18 @@ public sealed class ExpandedVmAdaptivePushTests
         // Writing that header makes those zeroes resident before the copy scan.
         CheckSparseGrowth(1458, 729L);
     }
-
+    /// <summary>Verifies page aligned replacement leaves source tail cold behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PageAlignedReplacementLeavesSourceTailCold()
     {
         // With the header included, the source occupies exactly two pages.
         CheckSparseGrowth(1455, 726L);
     }
-
+    /// <summary>Verifies check sparse growth behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expectedCopyReads">The expected copy reads the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckSparseGrowth(int capacity, long expectedCopyReads)
     {
         var heap = Limited(9, 2, out var memory);
@@ -309,7 +351,8 @@ public sealed class ExpandedVmAdaptivePushTests
         heap.ValidateAllocationInvariants();
         Reconcile(m);
     }
-
+    /// <summary>Verifies interleaved cases match c4 b including expected exhaustion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InterleavedCasesMatchC4BIncludingExpectedExhaustion()
     {
@@ -358,7 +401,8 @@ public sealed class ExpandedVmAdaptivePushTests
             Reconcile(m);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies float adaptive logical fallback uses identical geometry and stable handles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatAdaptiveLogicalFallbackUsesIdenticalGeometryAndStableHandles()
     {
         foreach (int tag in new[] { 30, 31 })
@@ -402,7 +446,8 @@ public sealed class ExpandedVmAdaptivePushTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies float adaptive frame preflight charges zero append and preserves source behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatAdaptiveFramePreflightChargesZeroAppendAndPreservesSource()
     {
@@ -433,7 +478,8 @@ public sealed class ExpandedVmAdaptivePushTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies char adaptive logical fallback uses identical geometry and stable handles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CharAdaptiveLogicalFallbackUsesIdenticalGeometryAndStableHandles()
     {
@@ -473,7 +519,8 @@ public sealed class ExpandedVmAdaptivePushTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies char adaptive frame preflight requires backing for explicit nul behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CharAdaptiveFramePreflightRequiresBackingForExplicitNul()
     {

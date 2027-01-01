@@ -3,14 +3,27 @@ using Triad.Architecture;
 using Triad.Float;
 using Triad.TernaryVm.M1;
 
+// The process entry point delegates argument parsing and execution to the isolated M1 runner.
 return M1Cli.MainEntry(args, Console.Error);
 
+/// <summary>
+/// Provides the independent M1 command-line runner and its diagnostics, without using the
+/// legacy machine.
+/// </summary>
 public static class M1Cli
 {
     private const string Usage = "Usage: TernaryVm.M1 run IMAGE [--memory-words N] [--max-steps N] [--metadata host|modeled] [--profile-metadata]";
 
     // The CLI is a trusted single-user scheduler; no guest-selected credentials,
     // no assembler/compiler/legacy executor, and no automatic retry or fallback.
+    /// <summary>
+    /// Parse the isolated M1 runner's arguments, load and schedule a user context, report
+    /// halt/trap or load diagnostics, optionally report metadata counters before teardown, and
+    /// always release an admitted context.
+    /// </summary>
+    /// <param name="arguments">Command arguments: run IMAGE with optional positive whole-page --memory-words, positive --max-steps, --metadata host or modeled, and --profile-metadata (modeled only); --help or -h prints usage.</param>
+    /// <param name="diagnostics">Destination for usage, result, trap and optional modeled metadata output.</param>
+    /// <returns>Exit code 0 for help or successful halt, 1 for execution trap or invalid displayed float result, 2 for invalid arguments, image/load or handled file errors.</returns>
     public static int MainEntry(string[] arguments, TextWriter diagnostics)
     {
         if (arguments.Length == 1 && arguments[0] is "--help" or "-h")
@@ -118,6 +131,8 @@ public static class M1Cli
                     var control = context.Control!.Store.Usage;
                     var sequence = kernel.Sequences!.Store.Usage;
                     var backing = kernel.Backings!.Store.Usage;
+                    // Format one modeled metadata region's access and storage counters for
+                    // the profile output.
                     static string Traffic(string name, M1MetadataUsage usage) =>
                         FormattableString.Invariant($" {name}Reads={usage.Reads} {name}Writes={usage.Writes} {name}Peak={usage.PeakActiveWords} {name}Reserved={usage.ReservedWords}");
                     diagnostics.WriteLine(FormattableString.Invariant($"METADATA mode=modeled walks={map.Walks} mapReads={pages.Reads} mapWrites={pages.Writes} backingReads={backing.Reads} backingWrites={backing.Writes} mapPeak={pages.PeakActiveWords} backingPeak={backing.PeakActiveWords} mapReserved={pages.ReservedWords} backingReserved={backing.ReservedWords} resident={kernel.ResidentPages} handleChecks={handles.Checks}") +
@@ -129,6 +144,12 @@ public static class M1Cli
         }
     }
 
+    /// <summary>
+    /// Parse a strictly positive decimal option value.
+    /// </summary>
+    /// <param name="token">Command-line token consisting only of ASCII decimal digits.</param>
+    /// <param name="value">Receives parsed number when valid; may hold the parsed zero when rejected.</param>
+    /// <returns>True for a representable positive Int64 value.</returns>
     private static bool PositiveDecimal(string token, out long value)
     {
         value = 0;
@@ -136,6 +157,11 @@ public static class M1Cli
             long.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value > 0;
     }
 
+    /// <summary>
+    /// Print the invalid-command usage and return the corresponding process exit code.
+    /// </summary>
+    /// <param name="diagnostics">Destination for the usage diagnostic.</param>
+    /// <returns>Exit code 2.</returns>
     private static int Invalid(TextWriter diagnostics)
     {
         diagnostics.WriteLine(Usage);

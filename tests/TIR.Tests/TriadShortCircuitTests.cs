@@ -4,11 +4,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad short circuit behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadShortCircuitTests
 {
-    [TestMethod]
+    /// <summary>Verifies truth tables precedence and negation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TruthTablesPrecedenceAndNegation()
     {
         foreach(bool a in new[]{false,true})foreach(bool b in new[]{false,true})
@@ -22,7 +24,8 @@ public sealed class TriadShortCircuitTests
         foreach(string expression in new[]{"true || false && false","!false && 1 + 2 == 3","(true || false) && true"})
             Assert.AreEqual(1,(int)new TirInterpreter().Run(TriadCompiler.Compile($"func main() -> bool {{ return {expression}; }}").Validated).Number);
     }
-
+    /// <summary>Verifies skipped calls do not print or trap and taken calls run once behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SkippedCallsDoNotPrintOrTrapAndTakenCallsRunOnce()
     {
@@ -40,7 +43,8 @@ public sealed class TriadShortCircuitTests
         Assert.AreEqual("7\n7\n",output.ToString().Replace("\r\n","\n"));
         Assert.ThrowsExactly<OverflowException>(()=>new TirInterpreter().Run(TriadCompiler.Compile("func main() -> bool { var x: ti<1> = 1; return true && x + x == x; }").Validated));
     }
-
+    /// <summary>Verifies array mutations merge across short circuit paths and loop conditions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArrayMutationsMergeAcrossShortCircuitPathsAndLoopConditions()
     {
@@ -58,7 +62,9 @@ public sealed class TriadShortCircuitTests
         Assert.AreEqual(0,(int)new TirInterpreter().Run(c.Validated,output:output).Number);
         Assert.AreEqual("3\n2\n2\n",output.ToString().Replace("\r\n","\n"));
     }
-
+    /// <summary>Verifies boolean and trit operators stay distinct and skipped operands are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expression">The expression the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("false && missing")]
     [DataRow("true || 1")]

@@ -2,14 +2,20 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm scalar behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmScalarTests
 {
-    private static void Compare(TernaryVmInstruction operation, long a, long b)
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operation">The operation the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+        private static void Compare(TernaryVmInstruction operation, long a, long b)
     {
         var words = new List<TritNumber>();
-        void Emit(TernaryVmInstruction instruction) => words.Add(TernaryVmInstructionCodec.Encode(instruction));
+        // Executes a local helper step used by the surrounding test scenario.
+                void Emit(TernaryVmInstruction instruction) => words.Add(TernaryVmInstructionCodec.Encode(instruction));
         // Build full-width values from small encodable chunks using only LI and MUL3/ADDI.
         void Load(int register, long value)
         {
@@ -44,7 +50,8 @@ public sealed class ExpandedVmScalarTests
             Assert.AreEqual(0, actual.StackFrames + actual.HeapFrames);
         }
     }
-
+    /// <summary>Verifies binary operations match legacy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BinaryOperationsMatchLegacy()
     {
@@ -55,7 +62,8 @@ public sealed class ExpandedVmScalarTests
         foreach (int destination in new[] { 0, 1, 2 })
             Compare(new(opcode, Destination: destination, SourceA: 0, SourceB: 1), a, b);
     }
-
+    /// <summary>Verifies unary and immediate operations match legacy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnaryAndImmediateOperationsMatchLegacy()
     {
@@ -69,7 +77,8 @@ public sealed class ExpandedVmScalarTests
                 Compare(new(TernaryVmOpcode.CheckWidth, Destination: 0, Immediate: width), value, 0);
         }
     }
-
+    /// <summary>Verifies explicit traps match legacy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitTrapsMatchLegacy()
     {

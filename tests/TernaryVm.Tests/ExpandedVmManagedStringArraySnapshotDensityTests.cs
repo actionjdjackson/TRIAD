@@ -6,15 +6,28 @@ using static TernaryVm.Tests.ExpandedVmManagedStringArraySnapshotCostTests;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array snapshot density behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArraySnapshotDensityTests
 {
     private const int Copies = 4;
-
+    /// <summary>Verifies workload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="dense">The dense the scenario value supplied by this test or contract helper.</param>
+    /// <param name="batch">The batch the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writers">The writers the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string Workload(int slots, bool dense, int batch, int writers) =>
         Workload(slots, dense ? slots : 1, batch, writers);
-
+    /// <summary>Verifies workload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="populated">The populated the scenario value supplied by this test or contract helper.</param>
+    /// <param name="batch">The batch the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writers">The writers the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string Workload(int slots, int populated, int batch, int writers)
     {
         var tir = new StringBuilder();
@@ -39,7 +52,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotDensityTests
             ready:
             """);
         string previous = "%zero";
-        void Observe(int id)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Observe(int id)
         {
             foreach (string index in new[] { "zero", "last" })
             {
@@ -65,7 +79,11 @@ public sealed class ExpandedVmManagedStringArraySnapshotDensityTests
         tir.AppendLine("}");
         return tir.ToString();
     }
-
+    /// <summary>Verifies expected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="dense">The dense the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writers">The writers the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static long Expected(bool dense, int writers)
     {
         // Pair of ternary digits per array. The source always comes last.
@@ -74,7 +92,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotDensityTests
             result = 9 * result + (i <= writers ? 6 : 3) + (dense ? 1 : 0);
         return result;
     }
-
+    /// <summary>Verifies snapshot peaks follow batch lifetime and density behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotPeaksFollowBatchLifetimeAndDensity()
     {

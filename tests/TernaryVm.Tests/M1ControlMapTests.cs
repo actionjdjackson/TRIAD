@@ -2,11 +2,13 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.M1.M1ExecutionStatus;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 control map behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ControlMapTests
 {
-    [TestMethod]
+    /// <summary>Verifies full width ceiling and last pid do not alias link or mapping behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FullWidthCeilingAndLastPidDoNotAliasLinkOrMapping()
     {
         var k = new M1MemoryKernel(6*729, M1PageMode.Modeled, true);
@@ -35,7 +37,8 @@ public sealed class M1ControlMapTests
         Assert.AreEqual(0L,map.Store.Usage.AllocatedBlockWords);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies protected limit controls admission and bad grant prevents payload access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProtectedLimitControlsAdmissionAndBadGrantPreventsPayloadAccess()
     {

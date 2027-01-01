@@ -2,12 +2,16 @@ using System.Globalization;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm cli behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 [DoNotParallelize]
 public sealed class ExpandedVmCliTests
 {
-    private static (int Code, string Error) Invoke(params string[] args)
+    /// <summary>Verifies invoke behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int Code, string Error) Invoke(params string[] args)
     {
         var previous = Console.Error;
         using var output = new StringWriter(CultureInfo.InvariantCulture);
@@ -18,7 +22,9 @@ public sealed class ExpandedVmCliTests
         }
         finally { Console.SetError(previous); }
     }
-
+    /// <summary>Verifies in directory behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="action">The action the scenario value supplied by this test or contract helper.</param>
+    
     private static void InDirectory(Action<string> action)
     {
         string dir = Path.Combine(Path.GetTempPath(), "expanded-cli-" + Guid.NewGuid().ToString("N"));
@@ -26,14 +32,19 @@ public sealed class ExpandedVmCliTests
         try { action(dir); }
         finally { Directory.Delete(dir, true); }
     }
-
+    /// <summary>Verifies expect behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    
     private static void Expect(int code, string message, params string[] args)
     {
         var result = Invoke(args);
         Assert.AreEqual(code, result.Code, result.Error);
         StringAssert.Contains(result.Error, message);
     }
-
+    /// <summary>Verifies source tir and assembly execute through explicit expanded target behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceTirAndAssemblyExecuteThroughExplicitExpandedTarget() => InDirectory(dir =>
     {
@@ -54,7 +65,8 @@ public sealed class ExpandedVmCliTests
         Assert.AreEqual(1, TernaryVmImageCodec.Parse(File.ReadAllText(image)).Version);
         Expect(0, "HALT result=5050 steps=", "run", image);
     });
-
+    /// <summary>Verifies expanded faults and budgets have distinct diagnostics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExpandedFaultsAndBudgetsHaveDistinctDiagnostics() => InDirectory(dir =>
     {
@@ -66,7 +78,8 @@ public sealed class ExpandedVmCliTests
         Assert.AreEqual(0, Invoke("compile", tir, "-o", image, "--expanded-v5", "--tir-budget", "1").Code);
         Expect(1, "TRAP TirInstructionLimit", "run", image);
     });
-
+    /// <summary>Verifies rejected options and inputs preserve existing image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectedOptionsAndInputsPreserveExistingImage() => InDirectory(dir =>
     {
@@ -93,7 +106,8 @@ public sealed class ExpandedVmCliTests
         Expect(0, "--expanded-v5", "--help");
         Expect(0, "--image-version 1|2|3|4|5|6", "--help");
     });
-    [TestMethod]
+    /// <summary>Verifies identity profile is explicit at compile and run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void IdentityProfileIsExplicitAtCompileAndRun() => InDirectory(dir =>
     {
         const string flag = "--string-array-identities";
@@ -124,7 +138,8 @@ public sealed class ExpandedVmCliTests
         Expect(2, "requires a v5 or v6 image", "run", image, flag);
         Expect(0, "HALT result=7 steps=", "run", image);
     });
-
+    /// <summary>Verifies identity profile accepts snapshot tir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityProfileAcceptsSnapshotTir() => InDirectory(dir =>
     {

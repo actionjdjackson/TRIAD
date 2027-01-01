@@ -82,7 +82,7 @@ See [CITATION.cff](CITATION.cff) for software citation metadata. Cite the actual
 
 - The issue's acceptance criteria and dependencies are satisfied.
 - Relevant regression checks pass; unsupported or untested paths are stated explicitly.
-- Documentation, runnable examples where useful, and target support statements match the code.
+- Documentation, runnable examples where useful, and target support statements match the code. Add/update/remove source documentation in the same change as implementation; follow the XML documentation and input/output rules in [AGENTS.md](AGENTS.md), including private helpers and properties. Preserve frozen measured sources and describe them externally.
 - For research changes, the baseline, hypothesis, counter semantics, verification results and remaining threats to validity are recorded.
 - The PR explains the problem, resulting behavior, validation, and remaining limits.
 - Review evidence is linked before closing the issue. Only say work is committed, pushed, or published when that action actually succeeded.

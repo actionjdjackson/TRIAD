@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains packed heap memory profile behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PackedHeapMemoryProfileTests
 {
-    [TestMethod]
+    /// <summary>Verifies initialization and first split have exact traffic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void InitializationAndFirstSplitHaveExactTraffic()
     {
         var heap = new PackedTernaryHeapAllocator(100, 112, enableProfiling: true);
@@ -15,7 +17,8 @@ public sealed class PackedHeapMemoryProfileTests
         Assert.IsTrue(heap.Release(handle));
         Assert.AreEqual(new PackedHeapMemoryProfile(14, 33, 12, 51, 0, 0, 3, 59, 19, 22, 52), heap.MemoryProfile);
     }
-
+    /// <summary>Verifies shifts and clears are subsets and snapshots are detached behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ShiftsAndClearsAreSubsetsAndSnapshotsAreDetached()
     {
@@ -38,7 +41,8 @@ public sealed class PackedHeapMemoryProfileTests
         _ = heap.MetadataSnapshot(); _ = heap.ActiveMetadataWords;
         Assert.AreEqual(after, heap.MemoryProfile);
     }
-
+    /// <summary>Verifies vm inspection does not count and profiling does not change guest state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VmInspectionDoesNotCountAndProfilingDoesNotChangeGuestState()
     {

@@ -1,0 +1,572 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>TRIAD.Float</name>
+    </assembly>
+    <members>
+        <member name="T:Triad.Float.DecimalRational">
+            <summary>
+            Converts decimal source or input text into exact arbitrary-precision rational values
+            without binary floating-point arithmetic.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.DecimalRational.Parse(System.String)">
+            <summary>
+            Parse an optionally signed decimal with at most one point and no exponent notation;
+            construct a power-of-ten denominator and reduce the fraction.
+            </summary>
+            <param name="text">Decimal text with optional sign and point, trimmed before parsing.</param>
+            <returns>Reduced exact rational with positive denominator.</returns>
+            <exception cref="T:System.ArgumentNullException">Text is null.</exception>
+            <exception cref="T:System.FormatException">Text is empty or contains invalid decimal syntax.</exception>
+        </member>
+        <member name="T:Triad.Float.FloatArithmetic">
+            <summary>
+            Reference arithmetic: operate on exact rationals and round once to the
+            operands' common format. There is one zero, no NaN payload, and no FP flags.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Add(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TieMode)">
+            <summary>
+            Add matching-format values, handling nonfinite inputs before exact rational addition
+            and one final rounding.
+            </summary>
+            <param name="a">Left operand.</param>
+            <param name="b">Right operand of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Rounded sum, including the specified infinity and NaN behavior.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Subtract(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TieMode)">
+            <summary>
+            Subtract by negating the right operand exactly and applying the same addition and
+            special-value rules.
+            </summary>
+            <param name="a">Minuend.</param>
+            <param name="b">Subtrahend of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Rounded difference.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Multiply(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TieMode)">
+            <summary>
+            Multiply exact finite operands before rounding; propagate NaN and treat infinity times
+            zero as indeterminate.
+            </summary>
+            <param name="a">First factor.</param>
+            <param name="b">Second factor of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Rounded product, with zero times infinity producing NaN.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Divide(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TieMode)">
+            <summary>
+            Divide exact finite operands before rounding; return the prescribed NaN, signed
+            infinity or canonical zero for exceptional operands.
+            </summary>
+            <param name="a">Dividend.</param>
+            <param name="b">Divisor of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Rounded quotient or the applicable special value.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.AddCore(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TieMode)">
+            <summary>
+            Implement addition after validation, including cancellation of opposing infinities to
+            NaN.
+            </summary>
+            <param name="a">Validated left operand.</param>
+            <param name="b">Validated right operand.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Sum with special-value cases handled before exact finite addition and rounding.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Validate(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TieMode)">
+            <summary>
+            Reject null values, unequal formats and unknown tie modes before any exceptional-value
+            shortcut.
+            </summary>
+            <param name="a">First operand to validate.</param>
+            <param name="b">Second operand to validate against the first format.</param>
+            <param name="mode">Supported midpoint tie policy.</param>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.IsNaN(Triad.Float.TernaryFloat)">
+            <summary>
+            Identify the canonical NaN classification.
+            </summary>
+            <param name="a">Floating-point operand.</param>
+            <returns>True if the operand is NaN.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.IsInfinity(Triad.Float.TernaryFloat)">
+            <summary>
+            Identify either signed infinity classification.
+            </summary>
+            <param name="a">Floating-point operand.</param>
+            <returns>True for either signed infinity.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Sign(Triad.Float.TernaryFloat)">
+            <summary>
+            Obtain the sign of a finite significand or an infinity; callers exclude NaN where sign
+            is semantically relevant.
+            </summary>
+            <param name="a">Floating-point operand.</param>
+            <returns>Sign of the finite value or infinity; zero for NaN.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Infinity(Triad.Float.FloatFormat,System.Int32)">
+            <summary>
+            Select the signed infinity encoding from the supplied sign.
+            </summary>
+            <param name="format">Destination floating-point format.</param>
+            <param name="sign">Negative for negative infinity, otherwise positive.</param>
+            <returns>Signed infinity of the requested format.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatArithmetic.Negate(Triad.Float.TernaryFloat)">
+            <summary>
+            Reverse the sign of a finite or infinite value without rounding; preserve NaN and
+            canonical zero.
+            </summary>
+            <param name="a">Floating-point operand.</param>
+            <returns>Negated value, preserving canonical zero and NaN.</returns>
+        </member>
+        <member name="T:Triad.Float.FloatDisplay">
+            <summary>Culture-independent decimal presentation without binary floating-point conversion.</summary>
+        </member>
+        <member name="M:Triad.Float.FloatDisplay.Decimal(Triad.Float.TernaryFloat)">
+            <summary>
+            Format a finite exact rational with a precision-derived decimal digit count and
+            decimal ties-to-even, choosing fixed or scientific notation. Nonfinite values have
+            explicit spellings.
+            </summary>
+            <param name="value">Floating-point value to format.</param>
+            <returns>Invariant decimal representation or the special-value spelling.</returns>
+        </member>
+        <member name="T:Triad.Float.FloatEntryConversion">
+            <summary>Shared finite runtime-input conversion, independent of transport and target.</summary>
+        </member>
+        <member name="M:Triad.Float.FloatEntryConversion.FromRational(Triad.Float.FloatFormat,Triad.Float.Rational)">
+            <summary>
+            Normalize a finite input and reject magnitudes above maximum finite before
+            nearest-even-rank rounding. Runtime input admission is stricter than arithmetic
+            overflow rounding.
+            </summary>
+            <param name="format">Destination floating-point format.</param>
+            <param name="input">Exact rational input.</param>
+            <returns>Finite value rounded with even-rank ties, including rounding to zero for sufficiently small inputs.</returns>
+            <exception cref="T:System.ArgumentException">Input has a zero denominator.</exception>
+            <exception cref="T:System.OverflowException">Exact magnitude exceeds maximum finite.</exception>
+        </member>
+        <member name="T:Triad.Float.TieMode">
+            <summary>
+            Specifies how nearest rounding resolves exact midpoint ties; TowardZero is not a directed
+            rounding mode.
+            </summary>
+        </member>
+        <member name="T:Triad.Float.FloatKind">
+            <summary>
+            Classifies finite values and the three supported nonfinite encodings.
+            </summary>
+        </member>
+        <member name="T:Triad.Float.FloatFormat">
+            <summary>
+            Describes a balanced-ternary format with P significand trits and E exponent trits; the
+            highest exponent is reserved for special values.
+            </summary>
+            <param name="P">Number of balanced significand trits.</param>
+            <param name="E">Number of exponent trits, with the highest encoding reserved for specials.</param>
+        </member>
+        <member name="M:Triad.Float.FloatFormat.#ctor(System.Int32,System.Int32)">
+            <summary>
+            Describes a balanced-ternary format with P significand trits and E exponent trits; the
+            highest exponent is reserved for special values.
+            </summary>
+            <param name="P">Number of balanced significand trits.</param>
+            <param name="E">Number of exponent trits, with the highest encoding reserved for specials.</param>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.P">
+            <summary>Number of balanced significand trits.</summary>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.E">
+            <summary>Number of exponent trits, with the highest encoding reserved for specials.</summary>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.H">
+            <summary>
+            Maximum representable positive significand magnitude.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.L">
+            <summary>
+            Minimum normal significand magnitude.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.Emin">
+            <summary>
+            Minimum finite exponent, also used for canonical zero and subnormals.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.Emax">
+            <summary>
+            Maximum finite exponent, one below the reserved special exponent.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.FloatFormat.NormalCountPerExponent">
+            <summary>
+            Number of positive normal significands at each exponent.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.FloatFormat.Validate">
+            <summary>
+            Check minimum widths and the reference implementation's host int exponent limit.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.FloatFormat.PositiveRank(System.Int32,System.Numerics.BigInteger)">
+            <summary>
+            Compute the ordinal of a nonnegative representable magnitude, starting with zero, for
+            even-rank midpoint resolution. Expects a canonical magnitude and exponent.
+            </summary>
+            <param name="e">Canonical finite exponent.</param>
+            <param name="m">Canonical nonnegative significand magnitude.</param>
+            <returns>Ordinal in the nonnegative representable sequence starting at zero.</returns>
+        </member>
+        <member name="T:Triad.Float.Rational">
+            <summary>
+            Stores an exact ratio of arbitrary-precision integers. Normalize before comparisons to
+            establish a positive nonzero denominator and reduced fraction.
+            </summary>
+            <param name="Numerator">Signed numerator of the exact ratio.</param>
+            <param name="Denominator">Nonzero denominator; normalize to make it positive.</param>
+        </member>
+        <member name="M:Triad.Float.Rational.#ctor(System.Numerics.BigInteger,System.Numerics.BigInteger)">
+            <summary>
+            Stores an exact ratio of arbitrary-precision integers. Normalize before comparisons to
+            establish a positive nonzero denominator and reduced fraction.
+            </summary>
+            <param name="Numerator">Signed numerator of the exact ratio.</param>
+            <param name="Denominator">Nonzero denominator; normalize to make it positive.</param>
+        </member>
+        <member name="P:Triad.Float.Rational.Numerator">
+            <summary>Signed numerator of the exact ratio.</summary>
+        </member>
+        <member name="P:Triad.Float.Rational.Denominator">
+            <summary>Nonzero denominator; normalize to make it positive.</summary>
+        </member>
+        <member name="M:Triad.Float.Rational.Normalize">
+            <summary>
+            Reject a zero denominator, move its sign to the numerator and reduce by the greatest
+            common divisor.
+            </summary>
+            <returns>Reduced rational with positive denominator.</returns>
+            <exception cref="T:System.DivideByZeroException">The denominator is zero.</exception>
+        </member>
+        <member name="M:Triad.Float.Rational.FromInteger(System.Numerics.BigInteger)">
+            <summary>
+            Represent an exact integer with denominator one.
+            </summary>
+            <param name="n">Exact integer numerator.</param>
+            <returns>Ratio with denominator one.</returns>
+        </member>
+        <member name="M:Triad.Float.Rational.op_Addition(Triad.Float.Rational,Triad.Float.Rational)">
+            <summary>
+            Add by cross-multiplying numerators over a common denominator and reduce the result.
+            </summary>
+            <param name="a">Left addend.</param>
+            <param name="b">Right addend.</param>
+            <returns>Reduced exact sum.</returns>
+        </member>
+        <member name="M:Triad.Float.Rational.op_Subtraction(Triad.Float.Rational,Triad.Float.Rational)">
+            <summary>
+            Subtract by cross-multiplying numerators over a common denominator and reduce the
+            result.
+            </summary>
+            <param name="a">Minuend.</param>
+            <param name="b">Subtrahend.</param>
+            <returns>Reduced exact difference.</returns>
+        </member>
+        <member name="M:Triad.Float.Rational.op_Multiply(Triad.Float.Rational,Triad.Float.Rational)">
+            <summary>
+            Multiply the corresponding numerators and denominators and reduce the exact product.
+            </summary>
+            <param name="a">First factor.</param>
+            <param name="b">Second factor.</param>
+            <returns>Reduced exact product.</returns>
+        </member>
+        <member name="M:Triad.Float.Rational.op_Division(Triad.Float.Rational,Triad.Float.Rational)">
+            <summary>
+            Multiply by the reciprocal and reduce; a zero divisor is rejected by normalization.
+            </summary>
+            <param name="a">Dividend.</param>
+            <param name="b">Nonzero divisor.</param>
+            <returns>Reduced exact quotient.</returns>
+            <exception cref="T:System.DivideByZeroException">The resulting denominator is zero.</exception>
+        </member>
+        <member name="M:Triad.Float.Rational.CompareTo(Triad.Float.Rational)">
+            <summary>
+            Compare exact ratios by cross-products, assuming positive denominators.
+            </summary>
+            <param name="other">Other rational, with positive denominator like this instance.</param>
+            <returns>Negative, zero or positive according to the exact numeric ordering.</returns>
+        </member>
+        <member name="T:Triad.Float.TernaryFloat">
+            <summary>
+            Immutable reference floating-point value with a canonical significand, exponent and
+            classification; finite value is significand times 3 to the power exponent minus (P minus
+            1).
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.Format">
+            <summary>
+            Format controlling the value's significand and exponent widths.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.Significand">
+            <summary>
+            Signed encoded significand.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.Exponent">
+            <summary>
+            Encoded exponent, including the reserved exponent for special values.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.Kind">
+            <summary>
+            Finite or nonfinite classification of this value.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.TernaryFloat.#ctor(Triad.Float.FloatFormat,System.Numerics.BigInteger,System.Int32,Triad.Float.FloatKind)">
+            <summary>
+            Store an already validated encoding; the public factories enforce canonicality.
+            </summary>
+            <param name="format">Validated format.</param>
+            <param name="significand">Canonical signed significand.</param>
+            <param name="exponent">Canonical exponent.</param>
+            <param name="kind">Value classification.</param>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.IsZero">
+            <summary>
+            Whether this is the canonical finite zero.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.IsSubnormal">
+            <summary>
+            Whether this is a nonzero finite value below the normal significand threshold at Emin.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryFloat.IsNormal">
+            <summary>
+            Whether this is finite and the significand magnitude meets the normal threshold.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.TernaryFloat.Finite(Triad.Float.FloatFormat,System.Numerics.BigInteger,System.Int32)">
+            <summary>
+            Validate the finite exponent and significand bounds, permitting subnormals only at
+            Emin and requiring zero to use Emin.
+            </summary>
+            <param name="format">Destination format.</param>
+            <param name="significand">Signed significand within the format's bounds.</param>
+            <param name="exponent">Finite exponent, canonical for the supplied significand.</param>
+            <returns>Validated canonical finite floating-point value.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryFloat.PositiveInfinity(Triad.Float.FloatFormat)">
+            <summary>
+            Construct positive infinity using the reserved exponent and maximum positive
+            significand.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical positive infinity encoding.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryFloat.NegativeInfinity(Triad.Float.FloatFormat)">
+            <summary>
+            Construct negative infinity using the reserved exponent and maximum negative
+            significand magnitude.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical negative infinity encoding.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryFloat.NaN(Triad.Float.FloatFormat)">
+            <summary>
+            Construct the unique NaN using the reserved exponent and zero significand.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical NaN encoding.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryFloat.ToExactRational">
+            <summary>
+            Recover the exact rational represented by a finite encoding using radix-three scaling;
+            reject nonfinite values.
+            </summary>
+            <returns>Exact rational represented by this finite value.</returns>
+            <exception cref="T:System.InvalidOperationException">The value is nonfinite.</exception>
+        </member>
+        <member name="T:Triad.Float.FloatRounder">
+            <summary>
+            Reference conversion from exact rational numbers to canonical ternary floating-point
+            encodings. Select neighboring representable magnitudes and resolve midpoint ties without
+            binary floating-point arithmetic.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.FloatRounder.Value(Triad.Float.FloatFormat,System.Int32,System.Numerics.BigInteger)">
+            <summary>
+            Computes the exact rational value represented by
+            a significand and exponent.
+            </summary>
+            <param name="f">Format defining the significand width.</param>
+            <param name="e">Exponent in the ternary encoding.</param>
+            <param name="m">Signed integer significand.</param>
+            <returns>Exact rational equal to m times three raised to e minus (P minus one).</returns>
+        </member>
+        <member name="M:Triad.Float.FloatRounder.RoundOverflow(Triad.Float.Rational,Triad.Float.FloatFormat,System.Int32,Triad.Float.TieMode)">
+            <summary>
+            Handles finite results beyond the maximum
+            representable magnitude using the proposed
+            TRIAD v0.4.1 overflow threshold.
+            </summary>
+            <param name="magnitude">Positive exact magnitude exceeding the largest finite value.</param>
+            <param name="f">Destination format.</param>
+            <param name="sign">Sign of the original input (minus one or plus one).</param>
+            <param name="mode">Midpoint tie policy.</param>
+            <returns>Signed maximum finite value or signed infinity, selected at the overflow threshold.</returns>
+        </member>
+        <member name="M:Triad.Float.FloatRounder.Round(Triad.Float.Rational,Triad.Float.FloatFormat,Triad.Float.TieMode)">
+             <summary>
+             Correctly rounds an exact rational number
+             into a balanced-ternary floating-point format.
+            
+             Supports:
+             - Canonical zero
+             - Normalized finite numbers
+             - Gradual underflow / subnormal values
+             - Exponent-boundary rounding
+             - Nearest-even-rank rounding
+             - Nearest-toward-zero rounding
+             - Correctly rounded overflow
+             - Positive and negative infinity
+            
+             All numerical comparisons use exact
+             arbitrary-precision rational arithmetic.
+             </summary>
+             <param name="input">Exact rational input, normalized before conversion.</param>
+             <param name="f">Destination significand/exponent format.</param>
+             <param name="mode">Nearest-rounding midpoint tie policy.</param>
+             <returns>Canonical nearest representable value, including gradual underflow and overflow.</returns>
+        </member>
+        <member name="T:Triad.Float.TernaryComplex">
+            <summary>Immutable CX2 reference value. Numeric equality is NaN-aware.</summary>
+        </member>
+        <member name="P:Triad.Float.TernaryComplex.Real">
+            <summary>
+            Floating-point real component.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryComplex.Imaginary">
+            <summary>
+            Floating-point imaginary coefficient.
+            </summary>
+        </member>
+        <member name="P:Triad.Float.TernaryComplex.Format">
+            <summary>
+            Shared format of the two components.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.#ctor(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat)">
+            <summary>
+            Create an immutable Cartesian pair with matching components in either approved 27-trit
+            format.
+            </summary>
+            <param name="real">Real component.</param>
+            <param name="imaginary">Imaginary coefficient of the same format.</param>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Validate(Triad.Float.TernaryComplex,Triad.Float.TernaryComplex,Triad.Float.TieMode)">
+            <summary>
+            Check operand presence, shared component format and tie mode before arithmetic or
+            equality.
+            </summary>
+            <param name="x">First complex operand.</param>
+            <param name="y">Second complex operand, required to have the same format.</param>
+            <param name="mode">Supported midpoint tie policy.</param>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.NumericEquals(Triad.Float.TernaryComplex,Triad.Float.TernaryComplex)">
+            <summary>
+            Compare canonical component values numerically; either NaN component makes equality
+            false.
+            </summary>
+            <param name="x">First complex value.</param>
+            <param name="y">Second complex value.</param>
+            <returns>True if both corresponding components are numerically equal, excluding NaN.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Conjugate">
+            <summary>
+            Negate only the imaginary component, including signed infinities, and preserve NaN and
+            canonical zero.
+            </summary>
+            <returns>Complex value with unchanged real component and negated imaginary coefficient.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Add(Triad.Float.TernaryComplex,Triad.Float.TernaryComplex,Triad.Float.TieMode)">
+            <summary>
+            Round each component's sum independently through the reference scalar arithmetic.
+            </summary>
+            <param name="x">Left complex addend.</param>
+            <param name="y">Right complex addend of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Componentwise rounded sum.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Subtract(Triad.Float.TernaryComplex,Triad.Float.TernaryComplex,Triad.Float.TieMode)">
+            <summary>
+            Round each component's difference independently through the reference scalar
+            arithmetic.
+            </summary>
+            <param name="x">Complex minuend.</param>
+            <param name="y">Complex subtrahend of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Componentwise rounded difference.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Finite(Triad.Float.TernaryFloat)">
+            <summary>
+            Identify a component for which exact rational arithmetic is defined.
+            </summary>
+            <param name="a">Floating-point component.</param>
+            <returns>True for finite values including zero and subnormals.</returns>
+        </member>
+        <member name="P:Triad.Float.TernaryComplex.IsFinite">
+            <summary>
+            Whether both components are finite.
+            </summary>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Combine(Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,Triad.Float.TernaryFloat,System.Boolean,Triad.Float.TieMode,System.Nullable{Triad.Float.Rational})">
+            <summary>
+            Combine two exact finite products with one final rounding, or use scalar special-value
+            rules if any factor is nonfinite.
+            </summary>
+            <param name="a">First factor of the left product.</param>
+            <param name="b">Second factor of the left product.</param>
+            <param name="c">First factor of the right product.</param>
+            <param name="d">Second factor of the right product.</param>
+            <param name="subtract">True to subtract the right product rather than add it.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <param name="denominator">Optional exact divisor for the combined finite numerator.</param>
+            <returns>Rounded component or its applicable special value.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Multiply(Triad.Float.TernaryComplex,Triad.Float.TernaryComplex,Triad.Float.TieMode)">
+            <summary>
+            Compute real ac-bd and imaginary ad+bc, combining unrounded finite products before one
+            rounding per component.
+            </summary>
+            <param name="x">First complex factor.</param>
+            <param name="y">Second complex factor of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Complex product with one rounding per finite component.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.AbsSquared(Triad.Float.TieMode)">
+            <summary>
+            Compute real squared plus imaginary squared with exact finite intermediates and the
+            specified per-term exceptional rules.
+            </summary>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Rounded real squared magnitude, with special values handled by the component rules.</returns>
+        </member>
+        <member name="M:Triad.Float.TernaryComplex.Divide(Triad.Float.TernaryComplex,Triad.Float.TernaryComplex,Triad.Float.TieMode)">
+            <summary>
+            Divide using the exact positive squared norm of a finite nonzero divisor; classify
+            zero, NaN and infinite divisors first to avoid premature rounding and overflow.
+            </summary>
+            <param name="x">Complex dividend.</param>
+            <param name="y">Complex divisor of the same format.</param>
+            <param name="mode">Nearest-rounding midpoint tie policy.</param>
+            <returns>Complex quotient with the specified zero, infinite and NaN divisor handling.</returns>
+        </member>
+    </members>
+</doc>

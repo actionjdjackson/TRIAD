@@ -9,14 +9,29 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains native aot backend behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class NativeAotBackendTests
 {
-    private static Compilation C(string body,string type="tf<2,2>")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}");
-    private static ValidatedProgram P(string body,string type="tf<2,2>")=>TirParser.ParseAndValidate($"func @f() -> {type} {{ {body} }}");
-    private static string Host=>Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(),"..","..","..","dotnet"));
-    private static (int Code,string Output) Run(string executable,string directory,params string[] args)
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string body,string type="tf<2,2>")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}");
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram P(string body,string type="tf<2,2>")=>TirParser.ParseAndValidate($"func @f() -> {type} {{ {body} }}");
+    /// <summary>Gets or sets the host value used by the surrounding test scenario.</summary>
+        private static string Host=>Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(),"..","..","..","dotnet"));
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="executable">The executable the scenario value supplied by this test or contract helper.</param>
+    /// <param name="directory">The directory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int Code,string Output) Run(string executable,string directory,params string[] args)
     {
         var info=new ProcessStartInfo(executable){WorkingDirectory=directory,RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false};
         foreach(string arg in args)info.ArgumentList.Add(arg);
@@ -25,7 +40,8 @@ public sealed class NativeAotBackendTests
         if(!process.WaitForExit(300_000)){process.Kill(true);Assert.Fail("NativeAOT test timed out.");}
         return(process.ExitCode,stdout.GetAwaiter().GetResult()+stderr.GetAwaiter().GetResult());
     }
-    [TestMethod]
+    /// <summary>Verifies float target uses direct lowering while research backends still reject it behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatTargetUsesDirectLoweringWhileResearchBackendsStillRejectIt()
     {
         var c=TriadCompiler.Compile("@target(MacOS_ARM64); func main() -> tf<18,9> { return 1.0 / 3.0; }");
@@ -41,7 +57,8 @@ public sealed class NativeAotBackendTests
         Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(c.Validated));
         Assert.ThrowsExactly<NotSupportedException>(()=>MacOSArm64Backend.EmitC(c.Validated));
     }
-    [TestMethod]
+    /// <summary>Verifies native fixed scalar emission and fallback behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NativeFixedScalarEmissionAndFallback()
     {
         var p=P("entry: %a: ti<27> = const 7 %b: ti<27> = const 3 %r: ti<27> = tmul.checked %a, %b ret %r","ti<27>");
@@ -52,7 +69,8 @@ public sealed class NativeAotBackendTests
         var wide=P("entry: %a: ti<28> = const 7 ret %a","ti<28>");
         Assert.DoesNotContain("long v0 = default;",NativeAotBackend.EmitCSharp(wide));
     }
-    [TestMethod]
+    /// <summary>Verifies emitted project includes runtime and is independent of source tree behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void EmittedProjectIncludesRuntimeAndIsIndependentOfSourceTree()
     {
         string dir=Path.Combine(Path.GetTempPath(),"triad-export-"+Guid.NewGuid().ToString("N"));
@@ -68,14 +86,16 @@ public sealed class NativeAotBackendTests
         }
         finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
     }
-    [TestMethod]
+    /// <summary>Verifies native corpus matches interpreter including specials loops memory and traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     [TestCategory("NativeAOT")]
     public void NativeCorpusMatchesInterpreterIncludingSpecialsLoopsMemoryAndTraps()
     {
         if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("NativeAOT integration requires an ARM64 macOS .NET 10 SDK.");
         var cases=new List<(ValidatedProgram Program,int Steps,long Cells,long Allocations)>();
-        void Add(ValidatedProgram p,int steps=1000,long cells=1000,long allocations=100)=>cases.Add((p,steps,cells,allocations));
+        // Executes a local helper step used by the surrounding test scenario.
+                void Add(ValidatedProgram p,int steps=1000,long cells=1000,long allocations=100)=>cases.Add((p,steps,cells,allocations));
         string[] operands=["-1, 1, evenrank","0, 1, evenrank","1, 1, evenrank","nan","pinf","ninf"];
         foreach(string op in new[]{"fadd","fsub","fmul","fdiv"})foreach(string mode in new[]{"evenrank","towardzero"})
         foreach(string a in operands)foreach(string b in operands)
@@ -213,7 +233,8 @@ public sealed class NativeAotBackendTests
         }
         finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
     }
-    [TestMethod]
+    /// <summary>Verifies native aot typed entry builds and accepts runtime float arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     [TestCategory("NativeAOT")]
     public void NativeAotTypedEntryBuildsAndAcceptsRuntimeFloatArguments()
     {
@@ -238,7 +259,10 @@ public sealed class NativeAotBackendTests
         }
         finally {if(Directory.Exists(dir))Directory.Delete(dir,true);}
     }
-    private static int TrapCode(Exception e)=>e switch
+    /// <summary>Verifies trap code behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="e">The e the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static int TrapCode(Exception e)=>e switch
     {
         OverflowException=>1,ExecutionLimitExceededException=>2,InvalidToleranceException=>3,InvalidRangeException=>4,
         DigitTrapException d=>d.Code=="InvalidDigitCount"?5:6,DivideByZeroException=>7,

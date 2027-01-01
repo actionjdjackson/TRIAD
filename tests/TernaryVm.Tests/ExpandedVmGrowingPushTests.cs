@@ -4,11 +4,20 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm growing push behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmGrowingPushTests
 {
-    // Prototype lowering: policy is explicit, not a language or ABI default.
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="numerator">The numerator the scenario value supplied by this test or contract helper.</param>
+    /// <param name="denominator">The denominator the scenario value supplied by this test or contract helper.</param>
+    /// <param name="initial">The initial the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fixedArray">The fixed array the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        // Prototype lowering: policy is explicit, not a language or ABI default.
     private static ValidatedProgram Program(int numerator, int denominator, int initial, int count, bool fixedArray = false, int? capacity = null)
     {
         string alloc = fixedArray ? "mem.alloc.fixed %initial,%capacity" : "mem.alloc.capacity %initial,%capacity";
@@ -62,7 +71,8 @@ public sealed class ExpandedVmGrowingPushTests
             }
             """);
     }
-
+    /// <summary>Verifies explicit policies agree across execution targets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitPoliciesAgreeAcrossExecutionTargets()
     {
@@ -85,7 +95,8 @@ public sealed class ExpandedVmGrowingPushTests
             }
         }
     }
-
+    /// <summary>Verifies full fixed array rejects growth behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullFixedArrayRejectsGrowth()
     {
@@ -95,7 +106,8 @@ public sealed class ExpandedVmGrowingPushTests
         Assert.AreEqual(TernaryVmStopReason.Trapped, vm.Run(100000));
         Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, vm.Trap);
     }
-    [TestMethod]
+    /// <summary>Verifies spare capacity avoids growth for both array policies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SpareCapacityAvoidsGrowthForBothArrayPolicies()
     {
         foreach (bool fixedArray in new[] { false, true })
@@ -115,7 +127,8 @@ public sealed class ExpandedVmGrowingPushTests
             }
         }
     }
-
+    /// <summary>Verifies logical exhaustion during growing push preserves array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalExhaustionDuringGrowingPushPreservesArray()
     {
@@ -138,7 +151,8 @@ public sealed class ExpandedVmGrowingPushTests
             Assert.AreEqual(1, vm.Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies physical exhaustion during growing push preserves array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PhysicalExhaustionDuringGrowingPushPreservesArray()
     {
@@ -156,7 +170,8 @@ public sealed class ExpandedVmGrowingPushTests
         Assert.AreEqual(729, vm.Heap.LiveWords);
         Assert.AreEqual(1, vm.Heap.LiveCount);
     }
-
+    /// <summary>Verifies failed append after successful reservation preserves live array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedAppendAfterSuccessfulReservationPreservesLiveArray()
     {

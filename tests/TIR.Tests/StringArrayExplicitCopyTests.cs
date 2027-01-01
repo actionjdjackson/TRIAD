@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains string array explicit copy behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class StringArrayExplicitCopyTests
 {
-    [TestMethod]
+    /// <summary>Verifies explicit argument and return each copy once behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExplicitArgumentAndReturnEachCopyOnce()
     {
         var p = TriadCompiler.Compile("""
@@ -24,7 +26,8 @@ public sealed class StringArrayExplicitCopyTests
         Assert.AreEqual(1, ops.OfType<BufferDeepCopyOp>().Count());
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p).Number);
     }
-
+    /// <summary>Verifies explicit forms round trip once and produce fresh parents behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitFormsRoundTripOnceAndProduceFreshParents()
     {
@@ -51,7 +54,8 @@ public sealed class StringArrayExplicitCopyTests
         StringAssert.Contains(NativeAotBackend.EmitCSharp(p), "memory.DeepCopy(");
         Assert.ThrowsExactly<NotSupportedException>(() => NativeRebel6Backend.Emit(p));
     }
-
+    /// <summary>Verifies pop receiver runs once and typed empty is supported behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopReceiverRunsOnceAndTypedEmptyIsSupported()
     {
@@ -65,7 +69,8 @@ public sealed class StringArrayExplicitCopyTests
             """).Validated;
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p).Number);
     }
-
+    /// <summary>Verifies deep copy preserves policy and repeated edges but separates equal children behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepCopyPreservesPolicyAndRepeatedEdgesButSeparatesEqualChildren()
     {
@@ -88,7 +93,8 @@ public sealed class StringArrayExplicitCopyTests
         Assert.AreSame(string.Empty, deep.Cells[3].Text);
         Assert.ThrowsExactly<MemoryTrapException>(() => memory.DeepCopy(a));
     }
-
+    /// <summary>Verifies deep operation rejects primitive or mismatched buffers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepOperationRejectsPrimitiveOrMismatchedBuffers()
     {

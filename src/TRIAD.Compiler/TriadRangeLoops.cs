@@ -2,13 +2,27 @@ using Triad.Tir;
 
 namespace Triad.Language;
 
+/// <summary>
+/// Integer range-loop lowering, separate from iteration over arrays and strings.
+/// </summary>
 public static partial class TriadCompiler
 {
+    /// <summary>
+    /// Compiler-session helpers for inclusive/exclusive integer range control flow.
+    /// </summary>
     private sealed partial class Compiler
     {
         // The bounds are ordinary integer expressions. The iteration itself uses
         // the standard numeric order and checked unit increment, regardless of
         // user-defined operators in the surrounding algebra.
+        /// <summary>
+        /// Lower ascending integer range iteration with once-evaluated bounds, an immutable
+        /// visible cursor and a checked update that avoids overflow at the closed endpoint.
+        /// </summary>
+        /// <param name="statement">Parsed range for-in statement.</param>
+        /// <param name="env">Outer bindings whose mutable versions cross the loop and exit.</param>
+        /// <param name="current">Live predecessor block evaluating the range bounds.</param>
+        /// <returns>Joined exit block with updated outer bindings, or null if no live exit exists.</returns>
         private Block? LowerRangeFor(Statement statement,Dictionary<string,Binding> env,Block current)
         {
             var range=statement.Value!;

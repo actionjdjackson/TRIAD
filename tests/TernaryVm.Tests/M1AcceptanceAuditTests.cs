@@ -4,12 +4,16 @@ using static Triad.TernaryVm.M1.M1MemoryStatus;
 using static Triad.TernaryVm.M1.M1DataRights;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 acceptance audit behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1AcceptanceAuditTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-
+    /// <summary>Verifies extra page denial preserves full stack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(729, false)]
     [DataRow(729, true)]
@@ -35,7 +39,10 @@ public sealed class M1AcceptanceAuditTests
         k.Exit(1, c);
         Assert.AreEqual((0, 0), (k.CommittedPages, k.ResidentPages));
     }
-
+    /// <summary>Verifies two page revocation and exit preserve unrelated root behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="sourceFirst">The source first the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(false, true)]
@@ -49,7 +56,8 @@ public sealed class M1AcceptanceAuditTests
         var other = k.Create(3);
         Assert.AreEqual(Success, other.TryReserve(0, 1, ReadWrite, false, out _));
         Assert.AreEqual(Success, other.TryWrite(0, 99));
-        void Check(int global, int source, int reader, int resident)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Check(int global, int source, int reader, int resident)
         {
             k.ValidateInvariants();
             Assert.AreEqual((global, source, reader, resident),

@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm cli behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmCliTests
 {
-    [TestMethod]
+    /// <summary>Verifies compile and run source and reject incomplete options without overwriting output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void CompileAndRunSourceAndRejectIncompleteOptionsWithoutOverwritingOutput()
     {
         string dir = Path.Combine(Path.GetTempPath(),"triad-vm-cli-"+Guid.NewGuid().ToString("N"));

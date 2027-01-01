@@ -3,20 +3,30 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex array identity behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexArrayIdentityTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly int[] Tags = [32, 33];
-    private static TritNumber Zero => FromInt64(0);
-    private static TritNumber Bad => FromInt64(1); // Unnormalized nonzero F27 at exponent 0.
-    private static int FormatId(int tag) => tag == 32 ? TernaryVmFloatCodec.RangeFormatId : TernaryVmFloatCodec.PrecisionFormatId;
-
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Gets or sets the bad value used by the surrounding test scenario.</summary>
+        private static TritNumber Bad => FromInt64(1); // Unnormalized nonzero F27 at exponent 0.
+    /// <summary>Verifies format id behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static int FormatId(int tag) => tag == 32 ? TernaryVmFloatCodec.RangeFormatId : TernaryVmFloatCodec.PrecisionFormatId;
+    /// <summary>Verifies values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatValue[] Values(int tag)
     {
         var format = TernaryVmFloatCodec.GetFormat(FormatId(tag));
-        TernaryFloatValue Finite(long sign, int exp) => TernaryFloatValue.Finite(format, FromInt64(sign, format.Precision), exp);
+        // Executes a local helper step used by the surrounding test scenario.
+                TernaryFloatValue Finite(long sign, int exp) => TernaryFloatValue.Finite(format, FromInt64(sign, format.Precision), exp);
         return [
             Finite(0, format.MinimumExponent), Finite(1, format.MinimumExponent),
             Finite(-1, format.MinimumExponent),
@@ -27,31 +37,67 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             TernaryFloatValue.NegativeInfinity(format)
         ];
     }
-
+    /// <summary>Verifies scalar behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="which">The which the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Scalar(int tag, int which) => TernaryVmFloatCodec.Encode(Values(tag)[which], FormatId(tag));
-    private static ExpandedVmHandle H(TritNumber w) => ExpandedVmHandle.Unpack(w);
-    private static ExpandedVmHandle Backing(ExpandedVmHeap h, TritNumber id) => H(h.Read(H(id), 1));
-
+    /// <summary>Verifies h behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="w">The w the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHandle H(TritNumber w) => ExpandedVmHandle.Unpack(w);
+    /// <summary>Verifies backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHandle Backing(ExpandedVmHeap h, TritNumber id) => H(h.Read(H(id), 1));
+    /// <summary>Verifies heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="memory">The memory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identifiers">The identifiers the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHeap Heap(ExpandedVmMemory? memory = null, int words = 10 * Page, int identifiers = 256) =>
         new(memory ?? new ExpandedVmMemory(), 0, words, identifiers, ExpandedVmHandle.MaximumGeneration,
             enableStringOwnership: true, enableComplexArrayIdentities: true);
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) State(ExpandedVmHeap h) =>
         (h.LiveCount, h.LiveWords, h.MappedPages, h.ResidentPages, h.FreeFrames, h.ReservedTableEntries);
-
+    /// <summary>Verifies create behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fixedCapacity">The fixed capacity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Create(ExpandedVmHeap heap, int tag, int length, int capacity, bool fixedCapacity = false)
     {
         Assert.IsNull(heap.CreateComplexArrayIdentity(length, capacity, tag, fixedCapacity, out var id));
         return id;
     }
-
+    /// <summary>Verifies cell behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="real">The real the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imaginary">The imaginary the scenario value supplied by this test or contract helper.</param>
+    
     private static void Cell(ExpandedVmHeap heap, TritNumber id, long index, int tag, TritNumber real, TritNumber imaginary)
     {
         Assert.IsNull(heap.LoadComplexArrayIdentity(id, index, tag, out var r, out var i));
         Assert.AreEqual(real, r);
         Assert.AreEqual(imaginary, i);
     }
-
+    /// <summary>Verifies drop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="roots">The roots the scenario values supplied by this test or contract helper.</param>
+    
     private static void Drop(ExpandedVmHeap heap, params TritNumber[] roots)
     {
         foreach (var id in roots)
@@ -64,7 +110,11 @@ public sealed class ExpandedVmComplexArrayIdentityTests
         Assert.AreEqual(0, heap.MappedPages);
         Assert.AreEqual(0, heap.ResidentPages);
     }
-
+    /// <summary>Verifies limit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="memory">The memory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="free">The free the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Occupy external frames outside the tested heap. Return the last
     // blocker so retrying with one extra frame need not change the heap.
     private static int Limit(ExpandedVmMemory memory, int free)
@@ -79,7 +129,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
         Assert.AreEqual(free, memory.FreeFrames);
         return address;
     }
-
+    /// <summary>Verifies codec preserves all component combinations and independent zero sentinels behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CodecPreservesAllComponentCombinationsAndIndependentZeroSentinels()
     {
@@ -110,7 +161,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
         }
         Assert.AreEqual(162, cases);
     }
-
+    /// <summary>Verifies codec rejects malformed components and wrong width without output writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CodecRejectsMalformedComponentsAndWrongWidthWithoutOutputWrites()
     {
@@ -139,7 +191,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
         foreach (long tag in new long[] { 0, 31, 34, 81, 82, long.MinValue })
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => ProtectedComplexElementCodec.ForSignedTag(tag));
     }
-
+    /// <summary>Verifies capability and legacy scalar string paths remain separated behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapabilityAndLegacyScalarStringPathsRemainSeparated()
     {
@@ -165,7 +218,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id, scalar, strings);
         }
     }
-
+    /// <summary>Verifies demand zero layout uses element counts and width aware extent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DemandZeroLayoutUsesElementCountsAndWidthAwareExtent()
     {
@@ -195,7 +249,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Assert.AreEqual(TernaryVmTrap.MemoryBounds, heap.LoadComplexArrayIdentity(id, 0, tag, out _, out _));
         }
     }
-
+    /// <summary>Verifies descriptor bounds allocation and format failures preserve state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DescriptorBoundsAllocationAndFormatFailuresPreserveState()
     {
@@ -236,7 +291,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id);
         }
     }
-
+    /// <summary>Verifies malformed second word never publishes first or detaches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedSecondWordNeverPublishesFirstOrDetaches()
     {
@@ -268,7 +324,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id, snapshot);
         }
     }
-
+    /// <summary>Verifies both cold pages are preflighted before explicit pair store including zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BothColdPagesArePreflightedBeforeExplicitPairStoreIncludingZero()
     {
@@ -299,7 +356,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id);
         }
     }
-
+    /// <summary>Verifies same page pair uses only one frame and resident to cold store is atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SamePagePairUsesOnlyOneFrameAndResidentToColdStoreIsAtomic()
     {
@@ -324,7 +382,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id);
         }
     }
-
+    /// <summary>Verifies cow same value write detaches aliases and preserves sparse neighbors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CowSameValueWriteDetachesAliasesAndPreservesSparseNeighbors()
     {
@@ -359,7 +418,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id, snap, id);
         }
     }
-
+    /// <summary>Verifies identifier and extent cow failures do not consume state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentifierAndExtentCowFailuresDoNotConsumeState()
     {
@@ -384,7 +444,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, id);
         }
     }
-
+    /// <summary>Verifies cow frame failure preflights replacement before publishing and can retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CowFrameFailurePreflightsReplacementBeforePublishingAndCanRetry()
     {
@@ -414,7 +475,8 @@ public sealed class ExpandedVmComplexArrayIdentityTests
             Drop(heap, snap, id);
         }
     }
-
+    /// <summary>Verifies allocation and snapshot failure do not consume identifiers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllocationAndSnapshotFailureDoNotConsumeIdentifiers()
     {

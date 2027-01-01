@@ -1,40 +1,66 @@
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 ownership behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1OwnershipTests
 {
-    private static M1LocalHandleTable Table(int slots = 10, int owners = 4, int words = 40) =>
+    /// <summary>Verifies table behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="owners">The owners the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1LocalHandleTable Table(int slots = 10, int owners = 4, int words = 40) =>
         new(new M1Incarnation(1), slots, owners, 0, words, 4);
-
+    /// <summary>Verifies install behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fields">The fields the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ReferenceWord Install(M1LocalHandleTable t, int start, params int[] fields)
     {
         Assert.AreEqual(M1HandleStatus.Success, t.TryInstall(new(1, start, 3, 3), fields, out var r));
         return r;
     }
-
+    /// <summary>Verifies load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <param name="parent">The parent the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ReferenceWord Load(M1LocalHandleTable t, M1ReferenceWord parent, int offset)
     {
         Assert.AreEqual(M1HandleStatus.Success, t.TryLoadOwning(parent, offset, out var value));
         Assert.IsNull(value.Owner);
         return value;
     }
-
+    /// <summary>Verifies owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Owners(M1LocalHandleTable t, M1ReferenceWord reference, long expected)
     {
         Assert.AreEqual(M1HandleStatus.Success, t.TryInspect(reference, out _, out long owners));
         Assert.AreEqual(expected, owners);
         t.ValidateInvariants();
     }
-
+    /// <summary>Verifies release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <param name="r">The r the value supplied and updated by this test or contract helper.</param>
+    
     private static void Release(M1LocalHandleTable t, ref M1ReferenceWord r)
     {
         Assert.AreEqual(M1HandleStatus.Success, t.TryRelease(ref r, out _));
         Assert.AreEqual(default, r);
         t.ValidateInvariants();
     }
-
+    /// <summary>Verifies empty behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaimed">The reclaimed the scenario value supplied by this test or contract helper.</param>
+    
     private static void Empty(M1LocalHandleTable t, long reclaimed)
     {
         t.ValidateInvariants();
@@ -48,7 +74,8 @@ public sealed class M1OwnershipTests
         Assert.AreEqual(0, t.PinCount);
         Assert.AreEqual(reclaimed, t.ReclaimedCount);
     }
-
+    /// <summary>Verifies diamond and duplicate edges keep one child alive until last owning field disappears behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DiamondAndDuplicateEdgesKeepOneChildAliveUntilLastOwningFieldDisappears()
     {
@@ -76,7 +103,8 @@ public sealed class M1OwnershipTests
         Assert.AreEqual(M1HandleStatus.InvalidHandle, t.TryInspect(staleChild, out _, out _));
         Empty(t, 4);
     }
-
+    /// <summary>Verifies batch checks transient multiplicity before release and self replacement is count neutral behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BatchChecksTransientMultiplicityBeforeReleaseAndSelfReplacementIsCountNeutral()
     {
@@ -111,7 +139,8 @@ public sealed class M1OwnershipTests
         Release(t, ref parent);
         Empty(t, 3);
     }
-
+    /// <summary>Verifies cycles and invalid provenance reject before changing any field behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CyclesAndInvalidProvenanceRejectBeforeChangingAnyField()
     {
@@ -141,7 +170,8 @@ public sealed class M1OwnershipTests
         Empty(t, 3);
         Empty(foreign, 1);
     }
-
+    /// <summary>Verifies pin held orphan keeps children through slot reuse and final unpin behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PinHeldOrphanKeepsChildrenThroughSlotReuseAndFinalUnpin()
     {
@@ -172,7 +202,8 @@ public sealed class M1OwnershipTests
         Release(t, ref replacement);
         Empty(t, 4);
     }
-
+    /// <summary>Verifies replacing ancestor with descendant retains before cascading release and relocation preserves fields behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplacingAncestorWithDescendantRetainsBeforeCascadingReleaseAndRelocationPreservesFields()
     {
@@ -197,7 +228,8 @@ public sealed class M1OwnershipTests
         Release(t, ref a);
         Empty(t, 3);
     }
-
+    /// <summary>Verifies invalid layouts do not consume generation and close destroys edge owners and pins behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidLayoutsDoNotConsumeGenerationAndCloseDestroysEdgeOwnersAndPins()
     {
@@ -220,7 +252,8 @@ public sealed class M1OwnershipTests
         Assert.IsEmpty(t.Close());
         Empty(t, 3);
     }
-
+    /// <summary>Verifies deep acyclic chain reclaims iteratively behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeepAcyclicChainReclaimsIteratively()
     {

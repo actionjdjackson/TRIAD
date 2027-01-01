@@ -3,20 +3,28 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm managed heap behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmManagedHeapTests
 {
     private const string Init = "ADJSP -16\nLI r0, 4080\nLI r5, 2194\nSYS 13\n";
     private const string Allocate = "LI r0, 4\nLI r5, 2188\nSYS 13\n";
-    private static TernaryVmMachine Machine(string assembly) => new(new TernaryVmAssembler().Assemble(assembly));
-    private static long Number(Triad.TernaryAlu.TritNumber n)
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="assembly">The assembly the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine Machine(string assembly) => new(new TernaryVmAssembler().Assemble(assembly));
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Number(Triad.TernaryAlu.TritNumber n)
     {
         long value = 0;
         for (int i = n.Width - 1; i >= 0; i--) value = 3 * value + n.GetDigit(i);
         return value;
     }
-
+    /// <summary>Verifies retain release and reuse clear actual ram behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RetainReleaseAndReuseClearActualRam()
     {
@@ -48,7 +56,8 @@ public sealed class TernaryVmManagedHeapTests
         Assert.AreEqual(1L, vm.ManagedHeapDiagnostics!.Value.Reclamations);
         Assert.AreEqual(4, vm.ManagedHeapDiagnostics!.Value.LiveWords);
     }
-
+    /// <summary>Verifies stale handle and freed access trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleHandleAndFreedAccessTrap()
     {
@@ -71,7 +80,8 @@ public sealed class TernaryVmManagedHeapTests
         var code = Machine(Init + "LI r0, 0\nST r0, r0, 0\nHALT\n");
         Assert.AreEqual(TernaryVmTrap.MemoryBounds, code.Run(1000).Snapshot.Trap);
     }
-
+    /// <summary>Verifies pinned blocks stack boundary and legacy mode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PinnedBlocksStackBoundaryAndLegacyMode()
     {
@@ -89,7 +99,8 @@ public sealed class TernaryVmManagedHeapTests
         var mixed = Machine("LI r0, 100\nST r0, r0, 0\n" + Init + "HALT\n");
         Assert.AreEqual(TernaryVmTrap.InvalidSystemCall, mixed.Run(100).Snapshot.Trap);
     }
-
+    /// <summary>Verifies explicit reclamation survives suspension and thousands of iterations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitReclamationSurvivesSuspensionAndThousandsOfIterations()
     {
@@ -124,7 +135,8 @@ public sealed class TernaryVmManagedHeapTests
         Assert.AreEqual(0, d.LiveWords);
         Assert.AreEqual(d.CapacityWords, d.LargestFreeBlock);
     }
-
+    /// <summary>Verifies managed compiler text and buffers match reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ManagedCompilerTextAndBuffersMatchReference()
     {

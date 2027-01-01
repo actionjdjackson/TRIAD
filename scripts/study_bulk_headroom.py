@@ -10,6 +10,8 @@ HEADER = 4
 STANDARD = '95daabdba5abc654f7d838790f18a7fd981d5c8f5b79e9d9fe5b44cd9203fae0'
 
 
+# Check the standard archive digest at path, verify terminal fault instructions and images, and
+# print grouped failure attribution counts.
 def attribute(path):
     with open(path, 'rb') as f:
         if hashlib.sha256(f.read()).hexdigest() != STANDARD:
@@ -60,11 +62,15 @@ def attribute(path):
                 print(name, variant, policy, sorted(totals.items()))
 
 
+# Given free address/size extents, return the largest equal word request that can fit twice,
+# accounting for the two largest extents.
 def pair_limit(free):
     first, second = sorted([0, 0] + [size for _, size in free], reverse=True)[:2]
     return max(first // 2, second)
 
 
+# First-fit allocate words from free without changing the input; return address and new free
+# list, or None if no extent fits.
 def take(free, words):
     for i, (addr, size) in enumerate(free):
         if size >= words:
@@ -73,6 +79,8 @@ def take(free, words):
     return None
 
 
+# Insert old (address, size) into free and coalesce adjacent extents; return a new sorted free
+# list.
 def release(free, old):
     out = []
     for start, size in sorted(free + [old]):
@@ -83,6 +91,8 @@ def release(free, old):
     return out
 
 
+# Evaluate legal staged growth candidates for old extent, need elements and policy; return best
+# score, new extent and free list, or None if none fit.
 def grow(free, old, need, policy):
     cap = old[1] - HEADER
     choices = list(dict.fromkeys(max(need, n) for n in (3*cap, 2*cap, (3*cap+1)//2)))
@@ -104,6 +114,8 @@ def grow(free, old, need, policy):
     return best
 
 
+# Simulate batch-sized appends for rounds under a word budget and policy plus copies final
+# allocations; return completion flag and relocation count.
 def run(batch, rounds, budget, policy, copies):
     old, free, moves = (0, HEADER), [(HEADER, budget - HEADER)], 0
     for length in range(batch, batch * rounds + 1, batch):
@@ -121,6 +133,8 @@ def run(batch, rounds, budget, policy, copies):
     return True, moves
 
 
+# Exhaustively check the two-allocation bound on small extents, then compare candidate policies
+# and print completion and relocation statistics; no guest execution.
 def study():
     checks = 0
     for sizes in itertools.product(range(1, 10), repeat=3):

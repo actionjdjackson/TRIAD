@@ -2,15 +2,36 @@ using System.Collections.Frozen;
 
 namespace Triad.Tir;
 
+/// <summary>
+/// Conservative candidate for reclaiming one protected scalar-array allocation after a proven
+/// instruction-level last use, with a reason for admitted or deferred reclamation.
+/// </summary>
+/// <param name="Allocation">SSA name of the created buffer reference.</param>
+/// <param name="Block">Label of the allocation's defining block.</param>
+/// <param name="DefinitionIndex">Zero-based instruction index of the definition.</param>
+/// <param name="ReleaseAfterInstruction">Optional zero-based last-use instruction position after which reclamation is admitted.</param>
+/// <param name="Reason">Stable reason identifying the proven or deferred reclamation case.</param>
 public sealed record ProtectedArrayLifetime(string Allocation, string Block, int DefinitionIndex,
     int? ReleaseAfterInstruction, string Reason)
 {
+    /// <summary>
+    /// Block containing the proposed release site; initially the allocation block, possibly a
+    /// different block after cross-block analysis.
+    /// </summary>
     public string ReleaseBlock { get; init; } = Block;
 }
 
 /// <summary>Conservative reclamation candidates; never emits releases.</summary>
 public static class ProtectedArrayLifetimeAnalysis
 {
+    /// <summary>
+    /// Analyze validated allocations using SSA liveness and alias facts. Admit only supported
+    /// element types and proven nonpublishing uses, leaving uncertain lifetimes unreclaimed;
+    /// the backend, not this pass, emits releases.
+    /// </summary>
+    /// <param name="validated">Validated TIR graph whose allocations and uses are examined.</param>
+    /// <returns>Immutable mapping of candidate allocations to proof facts or conservative deferral reason.</returns>
+    /// <exception cref="ArgumentNullException">The validated graph is null.</exception>
     public static IReadOnlyDictionary<string, ProtectedArrayLifetime> Analyze(ValidatedProgram validated)
     {
         ArgumentNullException.ThrowIfNull(validated);

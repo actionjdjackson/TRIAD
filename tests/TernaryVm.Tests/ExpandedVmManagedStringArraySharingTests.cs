@@ -1,10 +1,12 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array copy behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
-    [TestMethod]
+    /// <summary>Verifies sharing baseline alias follows growth while eager snapshot keeps its children behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SharingBaselineAliasFollowsGrowthWhileEagerSnapshotKeepsItsChildren()
     {
         var heap = new ExpandedVmHeap(enableStringOwnership: true);
@@ -48,7 +50,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseArray(heap, saved);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies sharing baseline one page can retain an alias but cannot copy the full parent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharingBaselineOnePageCanRetainAnAliasButCannotCopyTheFullParent()
     {

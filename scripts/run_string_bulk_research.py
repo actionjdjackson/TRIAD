@@ -10,19 +10,24 @@ import sys
 import zipfile
 
 
+# Reject a false condition with ValueError(message).
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
 
+# Read a path containing JSON Lines and return decoded records, ignoring blank lines.
 def jsonl(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+# Return the lowercase SHA-256 digest of the file at path.
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# Validate completed evidence in folder, reconcile profile/plain outcomes and counters, and
+# return summary data; reject partial or discrepant results.
 def audit(folder):
     """Audit completed runner output; never treat partial data as a result."""
     manifest = json.loads((folder / "manifest.json").read_text())
@@ -110,6 +115,8 @@ def audit(folder):
     return summary
 
 
+# Run cmd in root, combining subprocess output into a newly created log at path and raising on
+# failure.
 def run_logged(cmd, root, path):
     with path.open("x") as log:
         log.write(json.dumps([str(s) for s in cmd]) + "\n")
@@ -124,6 +131,8 @@ def run_logged(cmd, root, path):
                 raise subprocess.CalledProcessError(p.returncode, cmd)
 
 
+# Parse mode, fresh output and optional archive inputs; build and run the research tool, audit
+# evidence, record completion/failure and return an exit status.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["pilot", "standard", "timing", "pressure-pilot", "pressure-standard", "pressure-h1"], default="pilot")

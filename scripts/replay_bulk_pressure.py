@@ -11,9 +11,13 @@ from run_string_bulk_research import require, sha
 from study_bulk_headroom import grow, take, release, HEADER
 
 
+# Replay 20 appends of n elements under budget words and policy, followed by copies suffix
+# allocations; return failure geometry (or None), relocation count and replacement volume.
 def replay(n, budget, policy, copies=2):
     old, free = (0, HEADER), [(HEADER, budget-HEADER)]
     moves = volume = 0
+    # Snapshot the first failure at phase with request words, total free and largest extent,
+    # plus cumulative moves and volume.
     def stop(phase, request):
         sizes = [w for _, w in free]
         return (phase, request, sum(sizes), max(sizes, default=0)), moves, volume
@@ -46,6 +50,8 @@ def replay(n, budget, policy, copies=2):
     return None, moves, volume
 
 
+# Validate the original pressure archive at path against baseline, calibrate persistent
+# prefixes, compare 88 logical records to replay and print analytical alternative completions.
 def study(path, baseline):
     require(sha(path) == '06b679579baada8f0e2452190331804dbd699297bdca195653bcc9ec9fec8632',
             'Expected original D2G archive')

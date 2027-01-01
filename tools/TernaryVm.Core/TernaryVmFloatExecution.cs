@@ -3,6 +3,14 @@ namespace Triad.TernaryVm;
 /// <summary>Shared v2–v5 decoded FLOAT execution, independent of VM memory and stepping.</summary>
 internal static class TernaryVmFloatExecution
 {
+    /// <summary>
+    /// Validate and execute a float-family instruction against the scalar register file,
+    /// updating ALU metrics or returning a trap.
+    /// </summary>
+    /// <param name="instruction">Validated scalar FLOAT instruction with format, register operands and mode.</param>
+    /// <param name="registers">Mutable GPR file; destination is written after decoding and calculation, except check has no result.</param>
+    /// <param name="floatMetrics">Cumulative scalar ALU counters, updated with work performed even when conversion overflows.</param>
+    /// <returns>Null on success, or float encoding/conversion/arithmetic trap on failure.</returns>
     internal static TernaryVmTrap? Execute(TernaryVmInstruction instruction,
         TritNumber[] registers, ref TernaryFloatAluMetrics floatMetrics)
     {
@@ -103,6 +111,12 @@ internal static class TernaryVmFloatExecution
         return null;
     }
 
+    /// <summary>
+    /// Accumulate the per-instruction floating-point ALU work into execution totals.
+    /// </summary>
+    /// <param name="floatMetrics">Existing accumulated counters, replaced with checked component totals.</param>
+    /// <param name="m">Measured work for the current operation.</param>
+    /// <exception cref="OverflowException">An accumulated counter exceeds its host range.</exception>
     private static void AddFloatMetrics(ref TernaryFloatAluMetrics floatMetrics, TernaryFloatAluMetrics m) => floatMetrics = new(
         checked(floatMetrics.FullAdderSteps + m.FullAdderSteps),
         checked(floatMetrics.TritProducts + m.TritProducts),

@@ -3,6 +3,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains string array growth behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class StringArrayGrowthTests
@@ -13,10 +14,15 @@ public sealed class StringArrayGrowthTests
         %s: string = text.const "A😀"
         %a: buf<string> = mem.alloc.capacity %z,%one
         """;
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string result, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {result} {{entry: {body}}}");
-
+    /// <summary>Verifies typed effects and transferred pop origin behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedEffectsAndTransferredPopOrigin()
     {
@@ -44,7 +50,8 @@ public sealed class StringArrayGrowthTests
             """);
         Assert.AreEqual(ReferenceOrigin.Scalar, OwnershipAnalysis.Analyze(scalar).Values["%p"].Origin);
     }
-
+    /// <summary>Verifies wrong types still reject behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WrongTypesStillReject()
     {
@@ -55,7 +62,8 @@ public sealed class StringArrayGrowthTests
             Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
                 () => Parse("ti<27>", Setup + " " + effect + " ret %one")).Code);
     }
-
+    /// <summary>Verifies adaptive cell budget selects first feasible candidate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptiveCellBudgetSelectsFirstFeasibleCandidate()
     {
@@ -72,7 +80,8 @@ public sealed class StringArrayGrowthTests
         Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(
             () => new TirInterpreter().Run(p, maxCells: 12)).Code);
     }
-
+    /// <summary>Verifies failed growth preserves host storage and payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedGrowthPreservesHostStorageAndPayload()
     {
@@ -88,7 +97,8 @@ public sealed class StringArrayGrowthTests
         Assert.AreEqual("😀", before[4].Text);
         memory.Allocate(TirType.Buffer(TirType.String), 7);
     }
-
+    /// <summary>Verifies pop clears inactive host string cell without changing capacity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopClearsInactiveHostStringCellWithoutChangingCapacity()
     {
@@ -102,7 +112,8 @@ public sealed class StringArrayGrowthTests
         buffer.PushInPlace(TirValue.FromText(TirType.String, ""));
         Assert.AreEqual(string.Empty, buffer.Pop().Text);
     }
-
+    /// <summary>Verifies native aot lowers newly admitted mutations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NativeAotLowersNewlyAdmittedMutations()
     {

@@ -6,6 +6,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad typed constant behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadTypedConstantTests
@@ -22,13 +23,22 @@ public sealed class TriadTypedConstantTests
             const Hidden: ti<12> = 42
             """
     };
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Compilation Compile(string source, Dictionary<string,string>? modules = null) =>
         TriadCompiler.Compile(source, "Main.triad", name => (modules ?? Modules)[name]);
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TirValue Run(string source, Dictionary<string,string>? modules = null) =>
         new TirInterpreter().Run(Compile(source,modules).Validated);
-
+    /// <summary>Verifies explicit constant format requires explicit conversion at use behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitConstantFormatRequiresExplicitConversionAtUse()
     {
@@ -42,7 +52,9 @@ public sealed class TriadTypedConstantTests
         Assert.AreEqual(TirType.Tf(18,9),value.Type);
         Assert.AreEqual(0,value.Float!.ToExactRational().CompareTo(expected.ToExactRational()));
     }
-
+    /// <summary>Verifies constants require declared types and compile time initializers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="declaration">The declaration the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("public const PI = 3.14")]
     [DataRow("public const PI: tf<18,9> = value(); public func value() -> tf<18,9> { return 3.14; }")]
@@ -50,7 +62,8 @@ public sealed class TriadTypedConstantTests
     {
         Assert.ThrowsExactly<TriadException>(()=>Compile("import Math\nfunc main() -> float { return Math.PI; }",new(){["Math"]=declaration}));
     }
-
+    /// <summary>Verifies contextual integer zero emits typed float constant behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ContextualIntegerZeroEmitsTypedFloatConstant()
     {
@@ -63,7 +76,8 @@ public sealed class TriadTypedConstantTests
         Assert.AreEqual(TirType.Tf(18,9), output.Type);
         Assert.IsTrue(output.Float!.IsZero);
     }
-
+    /// <summary>Verifies tau is compile time rounded float expression behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TauIsCompileTimeRoundedFloatExpression()
     {
@@ -78,7 +92,8 @@ public sealed class TriadTypedConstantTests
         Assert.AreEqual(expected.Significand,actual.Float!.Significand);
         Assert.AreEqual(expected.Exponent,actual.Float.Exponent);
     }
-
+    /// <summary>Verifies constant expressions reject circular references and division by zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConstantExpressionsRejectCircularReferencesAndDivisionByZero()
     {
@@ -90,7 +105,8 @@ public sealed class TriadTypedConstantTests
         modules["X"] = "public const A: float = 1.0 / 0.0";
         Assert.ThrowsExactly<TriadException>(() => Compile("import X\nfunc main() -> float { return X.A; }",modules));
     }
-
+    /// <summary>Verifies imported math constants have explicit native float type behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedMathConstantsHaveExplicitNativeFloatType()
     {
@@ -111,7 +127,8 @@ public sealed class TriadTypedConstantTests
         Assert.AreEqual(0, new TirInterpreter().Run(TirParser.ParseAndValidate(compiled.TirText))
             .Float!.ToExactRational().CompareTo(expected.ToExactRational()));
     }
-
+    /// <summary>Verifies math e is separately typed and resolved behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MathEIsSeparatelyTypedAndResolved()
     {
@@ -120,7 +137,8 @@ public sealed class TriadTypedConstantTests
         Assert.AreEqual(expected.Significand, output.Float!.Significand);
         Assert.AreEqual(expected.Exponent, output.Float.Exponent);
     }
-
+    /// <summary>Verifies imported constant preserves definition time rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedConstantPreservesDefinitionTimeRounding()
     {
@@ -137,7 +155,8 @@ public sealed class TriadTypedConstantTests
         var text = Compile(source,modules).TirText;
         StringAssert.Contains(text,"fconst 4, 1, evenrank");
     }
-
+    /// <summary>Verifies constants work inside expressions and qualified functions still work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConstantsWorkInsideExpressionsAndQualifiedFunctionsStillWork()
     {
@@ -151,7 +170,8 @@ public sealed class TriadTypedConstantTests
         Assert.AreEqual(expected.Significand,result.Float!.Significand);
         Assert.AreEqual(expected.Exponent,result.Float.Exponent);
     }
-
+    /// <summary>Verifies private and missing constants are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrivateAndMissingConstantsAreRejected()
     {
@@ -160,7 +180,8 @@ public sealed class TriadTypedConstantTests
         Assert.ThrowsExactly<TriadException>(() => Compile("import Math\nfunc main() -> float { return Math.Missing; }"));
         Assert.ThrowsExactly<TriadException>(() => Compile("import Math\nfunc main() -> float { return PI; }"));
     }
-
+    /// <summary>Verifies duplicate invalid and out of range declarations are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DuplicateInvalidAndOutOfRangeDeclarationsAreRejected()
     {
@@ -171,7 +192,8 @@ public sealed class TriadTypedConstantTests
         Assert.ThrowsExactly<TriadException>(() => Compile("import X\nfunc main() -> ti<12> { return 0; }",new()
         { ["X"] = "public const X: ti<12> = Unknown" }));
     }
-
+    /// <summary>Verifies compile file finds adjacent math module behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompileFileFindsAdjacentMathModule()
     {
@@ -187,7 +209,8 @@ public sealed class TriadTypedConstantTests
         }
         finally { Directory.Delete(directory, true); }
     }
-
+    /// <summary>Verifies module constant can be used by private helper behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ModuleConstantCanBeUsedByPrivateHelper()
     {

@@ -1,15 +1,31 @@
 namespace Triad.Tir;
 
+/// <summary>
+/// Reference executor for validated typed SSA TIR. Each invocation owns its values, memory
+/// state and instruction budget; optional arithmetic adapters do not replace control flow or
+/// memory semantics.
+/// </summary>
 public sealed class TirInterpreter
 {
     private readonly ITirArithmeticBackend? arithmeticBackend;
     private readonly ITirFloatArithmeticBackend? floatArithmeticBackend;
 
+    /// <summary>
+    /// Construct the interpreter with an optional checked integer arithmetic adapter and the
+    /// ordinary reference float implementation.
+    /// </summary>
+    /// <param name="arithmeticBackend">Optional integer arithmetic adapter; null selects the exact reference implementation.</param>
     public TirInterpreter(ITirArithmeticBackend? arithmeticBackend = null)
         : this(arithmeticBackend, null)
     {
     }
 
+    /// <summary>
+    /// Construct with independent optional integer and floating-point arithmetic adapters;
+    /// null means use the reference implementation.
+    /// </summary>
+    /// <param name="arithmeticBackend">Optional integer arithmetic adapter for the supported operations.</param>
+    /// <param name="floatArithmeticBackend">Optional real float arithmetic adapter; null leaves reference float execution enabled.</param>
     public TirInterpreter(
         ITirArithmeticBackend? arithmeticBackend,
         ITirFloatArithmeticBackend? floatArithmeticBackend)
@@ -18,18 +34,63 @@ public sealed class TirInterpreter
         this.floatArithmeticBackend = floatArithmeticBackend;
     }
 
+    /// <summary>
+    /// Validate a raw parameterless TIR program and execute it with the supplied instruction
+    /// and memory budgets.
+    /// </summary>
+    /// <param name="program">Raw TIR graph to validate before execution.</param>
+    /// <param name="maxInstructions">Maximum executed instruction and terminator steps.</param>
+    /// <param name="maxCells">Maximum retained logical buffer cells, including replacement staging.</param>
+    /// <param name="maxAllocations">Maximum buffer allocation count.</param>
+    /// <param name="output">Optional output stream; null writes print effects to Console.Out.</param>
+    /// <returns>Typed entry return value, or void carrier.</returns>
+    /// <exception cref="TirValidationException">The raw graph is invalid.</exception>
     public TirValue Run(TirProgram program, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         Run(TirValidator.Validate(program), maxInstructions, maxCells, maxAllocations, output);
 
+    /// <summary>
+    /// Execute a validated program without runtime entry arguments, using a fresh run state.
+    /// </summary>
+    /// <param name="validated">Previously validated TIR graph, expected to admit no runtime arguments.</param>
+    /// <param name="maxInstructions">Maximum executed instruction and terminator steps.</param>
+    /// <param name="maxCells">Maximum logical cell budget.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="output">Optional output stream; null uses Console.Out.</param>
+    /// <returns>Typed return value, or void carrier.</returns>
     public TirValue Run(ValidatedProgram validated, long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000, TextWriter? output = null) =>
         RunWithArguments(validated, Array.Empty<EntryArgument>(), maxInstructions, maxCells, maxAllocations, output);
 
+    /// <summary>
+    /// Validate a raw program then execute it with typed entry arguments, output and explicit
+    /// input/memory/instruction budgets.
+    /// </summary>
+    /// <param name="program">Raw TIR graph to validate.</param>
+    /// <param name="arguments">Typed entry arguments in entry parameter order.</param>
+    /// <param name="maxInstructions">Maximum executed instruction and terminator steps.</param>
+    /// <param name="maxCells">Maximum retained host logical cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocation count, including entry buffers.</param>
+    /// <param name="output">Optional print destination; null uses Console.Out.</param>
+    /// <param name="maxInputTextScalars">Maximum total admitted input text scalars.</param>
+    /// <returns>Typed return value, or void carrier.</returns>
+    /// <exception cref="TirValidationException">The raw graph is invalid.</exception>
     public TirValue RunWithArguments(TirProgram program, IReadOnlyList<EntryArgument> arguments,
         long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000,
         TextWriter? output = null, long maxInputTextScalars = 1_000_000) =>
         RunWithArguments(TirValidator.Validate(program), arguments, maxInstructions, maxCells, maxAllocations, output, maxInputTextScalars);
 
     /// <summary>Invoke a fixed validated program with a fresh frame and checked typed inputs.</summary>
+    /// <param name="validated">Previously validated TIR graph.</param>
+    /// <param name="arguments">Typed arguments supplied in entry signature order, all validated before effects.</param>
+    /// <param name="maxInstructions">Positive budget counting each executed instruction and terminator.</param>
+    /// <param name="maxCells">Nonnegative host logical cell budget, including entry values and staging.</param>
+    /// <param name="maxAllocations">Nonnegative buffer allocation budget, including input buffers.</param>
+    /// <param name="output">Optional print destination; null uses Console.Out.</param>
+    /// <param name="maxInputTextScalars">Nonnegative total input text scalar budget.</param>
+    /// <returns>Typed entry return value, or void carrier.</returns>
+    /// <exception cref="ArgumentNullException">The validated graph is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A run budget is negative, or the instruction budget is zero.</exception>
+    /// <exception cref="EntryArgumentException">Typed input checks fail before execution.</exception>
+    /// <exception cref="ExecutionLimitExceededException">The run attempts another instruction or terminator after exhausting its step budget.</exception>
     public TirValue RunWithArguments(ValidatedProgram validated, IReadOnlyList<EntryArgument> arguments,
         long maxInstructions = 100_000, long maxCells = 1_000_000, long maxAllocations = 10_000,
         TextWriter? output = null, long maxInputTextScalars = 1_000_000)
@@ -48,6 +109,8 @@ public sealed class TirInterpreter
         var values = new Dictionary<string, RuntimeValue>(StringComparer.Ordinal);
         var current = program.Entry;
         long remaining = maxInstructions;
+        // Charge one executed instruction or terminator before its effects; throw on
+        // exhaustion rather than partially executing the next operation.
         void CountStep()
         {
             // Decrement a budget rather than incrementing a potentially overflowing counter.
@@ -174,6 +237,15 @@ public sealed class TirInterpreter
         }
     }
 
+    /// <summary>
+    /// Dispatch integer arithmetic to the configured backend if present; otherwise implement
+    /// checked exact integer operations and construct a range-checked result.
+    /// </summary>
+    /// <param name="operation">Validated integer operation selector.</param>
+    /// <param name="resultType">Declared destination type.</param>
+    /// <param name="left">Typed left or unary input.</param>
+    /// <param name="right">Second operand for binary operations; null for negation.</param>
+    /// <returns>Typed checked arithmetic result, or ordering trit for comparison.</returns>
     private TirValue ExecuteArithmetic(
         TirArithmeticOperation operation,
         TirType resultType,
@@ -196,11 +268,28 @@ public sealed class TirInterpreter
         };
     }
 
+    /// <summary>
+    /// Dispatch a float binary instruction through the configured arithmetic adapter or the
+    /// shared reference execution implementation.
+    /// </summary>
+    /// <param name="instruction">Validated float binary instruction carrying result format, operation and rounding.</param>
+    /// <param name="left">Resolved left float carrier.</param>
+    /// <param name="right">Resolved right float carrier.</param>
+    /// <returns>Typed rounded result from the selected implementation.</returns>
     private TirValue ExecuteFloatArithmetic(FloatBinaryOp instruction, TirValue left, TirValue right) =>
         floatArithmeticBackend is null
             ? FloatExecution.Binary(instruction, left.Float!, right.Float!)
             : floatArithmeticBackend.Execute(instruction, left, right);
 
+    /// <summary>
+    /// Compare the exact difference of two numeric operands with a nonnegative tolerance,
+    /// returning negative, zero or positive trit according to the inclusive band.
+    /// </summary>
+    /// <param name="left">Left numerical operand.</param>
+    /// <param name="right">Right numerical operand.</param>
+    /// <param name="tolerance">Nonnegative absolute tolerance.</param>
+    /// <returns>Ordering trit: zero inside the inclusive band, otherwise sign of the exact difference.</returns>
+    /// <exception cref="InvalidToleranceException">The tolerance is negative.</exception>
     private static TirValue CompareBand(TirValue left, TirValue right, TirValue tolerance)
     {
         if (tolerance.Number.Sign < 0) throw new InvalidToleranceException();
@@ -209,12 +298,28 @@ public sealed class TirInterpreter
         int result = System.Numerics.BigInteger.Abs(difference) <= tolerance.Number ? 0 : difference.Sign;
         return TirValue.Create(TirType.Trit, result);
     }
+    /// <summary>
+    /// Classify a value relative to inclusive minimum/maximum bounds and reject an inverted
+    /// range.
+    /// </summary>
+    /// <param name="value">Numeric value to classify.</param>
+    /// <param name="minimum">Inclusive lower bound.</param>
+    /// <param name="maximum">Inclusive upper bound.</param>
+    /// <returns>Ordering trit for below, inside or above the range.</returns>
+    /// <exception cref="InvalidRangeException">The lower bound exceeds the upper bound.</exception>
     private static TirValue CompareRange(TirValue value, TirValue minimum, TirValue maximum)
     {
         if (minimum.Number > maximum.Number) throw new InvalidRangeException();
         return TirValue.Create(TirType.Trit, value.Number < minimum.Number ? -1 : value.Number > maximum.Number ? 1 : 0);
     }
 
+    /// <summary>
+    /// Delegate adaptive array append to the run's memory state, which owns capacity policy
+    /// and accounting.
+    /// </summary>
+    /// <param name="memory">Per-run memory manager owning capacity and resource accounting.</param>
+    /// <param name="receiver">Runtime value referencing the append destination.</param>
+    /// <param name="element">Validated element to append.</param>
     internal static void PushAdaptive(MemoryState memory, RuntimeValue receiver, TirValue element)
         => memory.PushAdaptive(receiver, element);
 }

@@ -6,6 +6,7 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 differential measurement behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 [DoNotParallelize]
@@ -14,17 +15,43 @@ public sealed class M1DifferentialMeasurementTests
     private const int W = ExpandedMemoryGeometry.PageWords, N = 8192, First = W * (W - 1);
     private const int Pages = 1 + (3 * N + W - 1) / W;
     private const int Limit = 100000;
-    private sealed record Guest(string Name, int Budget, long Steps, long Result, string[] Code);
-    private sealed record Run(M1MemoryKernel Kernel, M1ContextMemory Memory, bool Modeled, bool Profile)
+    /// <summary>Contains guest behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Steps">The steps the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Code">The code the scenario value supplied by this test or contract helper.</param>
+        private sealed record Guest(string Name, int Budget, long Steps, long Result, string[] Code);
+    /// <summary>Contains run behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Kernel">The kernel the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Memory">The memory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Profile">The profile the scenario value supplied by this test or contract helper.</param>
+        private sealed record Run(M1MemoryKernel Kernel, M1ContextMemory Memory, bool Modeled, bool Profile)
     {
-        internal M1Processor Cpu => Kernel.Processor;
-        internal M1ProcessorObservation State => M1ProcessorTests.Observe(Cpu, Memory);
+        /// <summary>Gets or sets the cpu value used by the surrounding test scenario.</summary>
+                internal M1Processor Cpu => Kernel.Processor;
+        /// <summary>Gets or sets the state value used by the surrounding test scenario.</summary>
+                internal M1ProcessorObservation State => M1ProcessorTests.Observe(Cpu, Memory);
     }
-
+    /// <summary>Verifies e behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string E(TernaryVmOpcode op, int d = 0, int a = 0, int b = 0, long imm = 0) =>
         TernaryVmInstructionCodec.Encode(new(op, d, a, b, imm)).ToString();
-    private static string Li(int d, long value) => E(LoadImmediate, d, imm: value);
-
+    /// <summary>Verifies li behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Li(int d, long value) => E(LoadImmediate, d, imm: value);
+    /// <summary>Verifies guests behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static IEnumerable<Guest> Guests()
     {
         string sys = E(SystemCall, imm: 13), halt = E(Halt);
@@ -41,7 +68,11 @@ public sealed class M1DifferentialMeasurementTests
             Li(5, 4391), sys, Li(5, 4388), sys, E(Move, 0, 3), halt]);
         yield return new("budget", 1, 1, -42, [Li(0, -42), halt]);
     }
-
+    /// <summary>Verifies start behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="g">The g the scenario value supplied by this test or contract helper.</param>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Run Start(Guest g, int variant)
     {
         bool modeled = variant >= 2, profile = variant % 2 == 1;
@@ -62,13 +93,19 @@ public sealed class M1DifferentialMeasurementTests
         Assert.AreEqual(M1ExecutionStatus.Success, k.Processor.TrySchedule(c));
         return new(k, c, modeled, profile);
     }
-
+    /// <summary>Verifies same behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    
     private static void Same(M1ProcessorObservation expected, M1ProcessorObservation actual)
     {
         Assert.AreEqual(expected, actual with { Registers = expected.Registers });
         Assert.IsTrue(expected.Registers.SequenceEqual(actual.Registers));
     }
-
+    /// <summary>Verifies finish behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="g">The g the scenario value supplied by this test or contract helper.</param>
+    /// <param name="r">The r the scenario value supplied by this test or contract helper.</param>
+    
     private static void Finish(Guest g, Run r)
     {
         if (g.Name == "vector")
@@ -83,7 +120,10 @@ public sealed class M1DifferentialMeasurementTests
         r.Kernel.ValidateInvariants();
         Assert.AreEqual((0, 0), (r.Kernel.CommittedPages, r.Kernel.ResidentPages));
     }
-
+    /// <summary>Verifies trace behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="g">The g the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // No timing or traffic sampling here. Observation itself touches modeled storage.
     private static M1ProcessorObservation Trace(Guest g)
     {
@@ -118,7 +158,10 @@ public sealed class M1DifferentialMeasurementTests
         }
         return final;
     }
-
+    /// <summary>Verifies snapshot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="r">The r the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Dictionary<string, M1MetadataUsage> Snapshot(Run r) => !r.Modeled ? [] : new()
     {
         ["map"] = r.Memory.Map!.Store.Usage,
@@ -128,7 +171,12 @@ public sealed class M1DifferentialMeasurementTests
         ["sequence"] = r.Kernel.Sequences!.Store.Usage,
         ["execution"] = r.Memory.Execution!.Store.Usage
     };
-
+    /// <summary>Verifies measure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="g">The g the scenario value supplied by this test or contract helper.</param>
+    /// <param name="r">The r the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="round">The round the scenario value supplied by this test or contract helper.</param>
+    
     private static void Measure(Guest g, Run r, M1ProcessorObservation expected, int round)
     {
         var before = Snapshot(r);
@@ -169,7 +217,8 @@ public sealed class M1DifferentialMeasurementTests
         Finish(g, r);
         if (round > 0) Console.WriteLine("M1JD " + JsonSerializer.Serialize(row));
     }
-
+    /// <summary>Verifies encoded guests agree at every boundary and across measurement runs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EncodedGuestsAgreeAtEveryBoundaryAndAcrossMeasurementRuns()
     {

@@ -2,13 +2,22 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm field instruction behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmFieldInstructionTests
 {
-    private static TernaryVmInstruction Field(TernaryVmFieldFunction function, int rd, int rs, int start, int width) =>
+    /// <summary>Verifies field behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="function">The function the scenario value supplied by this test or contract helper.</param>
+    /// <param name="rd">The rd the scenario value supplied by this test or contract helper.</param>
+    /// <param name="rs">The rs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmInstruction Field(TernaryVmFieldFunction function, int rd, int rs, int start, int width) =>
         new(TernaryVmOpcode.Field, rd, rs, FieldFunction: function, FieldStart: start, FieldWidth: width);
-
+    /// <summary>Verifies every legal range and register pair round trips behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryLegalRangeAndRegisterPairRoundTrips()
     {
@@ -23,7 +32,8 @@ public sealed class TernaryVmFieldInstructionTests
             Assert.AreEqual(instruction, TernaryVmInstructionCodec.Decode(word, 3));
         }
     }
-
+    /// <summary>Verifies canonical encoding and assembly rendering behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CanonicalEncodingAndAssemblyRendering()
     {
@@ -42,7 +52,8 @@ public sealed class TernaryVmFieldInstructionTests
             Assert.AreEqual(word, loaded.Words[0]);
         }
     }
-
+    /// <summary>Verifies old profiles reject field instructions and reserved patterns still trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OldProfilesRejectFieldInstructionsAndReservedPatternsStillTrap()
     {
@@ -68,10 +79,14 @@ public sealed class TernaryVmFieldInstructionTests
         for (int i = 8; i < 14; i++) chars[i] = '+';
         Assert.AreEqual(TernaryVmTrap.InvalidEncoding, TernaryVmInstructionCodecError(new string(chars)));
     }
-
+    /// <summary>Verifies ternary vm instruction codec error behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="digits">The digits the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmTrap TernaryVmInstructionCodecError(string digits) =>
         Assert.ThrowsExactly<TernaryVmDecodeException>(() => TernaryVmInstructionCodec.Decode(TritNumber.Parse(digits), 3)).Trap;
-
+    /// <summary>Verifies extract insert and aliased registers execute with balanced digits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExtractInsertAndAliasedRegistersExecuteWithBalancedDigits()
     {
@@ -94,7 +109,8 @@ public sealed class TernaryVmFieldInstructionTests
         Assert.AreEqual(40L, Number(run.Result)); // 4 + 9*4
         Assert.AreEqual(4L, Number(run.Snapshot.Registers[2]));
     }
-
+    /// <summary>Verifies checked insertion traps without changing destination or pc behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CheckedInsertionTrapsWithoutChangingDestinationOrPc()
     {
@@ -108,7 +124,8 @@ public sealed class TernaryVmFieldInstructionTests
         CollectionAssert.AreEqual(before.Registers.ToArray(), run.Snapshot.Registers.ToArray());
         CollectionAssert.AreEqual(before.Memory.ToArray(), machine.Snapshot(true).Memory.ToArray());
     }
-
+    /// <summary>Verifies invalid operands are rejected and version three inherits earlier services behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidOperandsAreRejectedAndVersionThreeInheritsEarlierServices()
     {
@@ -132,7 +149,10 @@ public sealed class TernaryVmFieldInstructionTests
         Assert.AreEqual(oldRun.Result, newRun.Result);
         Assert.AreEqual(a.ToString(), b.ToString());
     }
-
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Number(TritNumber word)
     {
         long result = 0;

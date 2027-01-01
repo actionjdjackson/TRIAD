@@ -4,17 +4,24 @@ using static TernaryVm.Tests.M1FloatExecutionTests;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 runner behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1RunnerTests
 {
-    private static (int Exit,string Text) Run(params string[] args)
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int Exit,string Text) Run(params string[] args)
     {
         using var diagnostics=new StringWriter(CultureInfo.InvariantCulture);
         int exit=M1Cli.MainEntry(args,diagnostics);
         return (exit,diagnostics.ToString().Trim());
     }
-
+    /// <summary>Verifies with image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <param name="action">The action the scenario value supplied by this test or contract helper.</param>
+    
     private static void WithImage(string text,Action<string> action)
     {
         string dir=Path.Combine(Path.GetTempPath(),"triad m1 "+Guid.NewGuid().ToString("N"));
@@ -27,7 +34,8 @@ public sealed class M1RunnerTests
         }
         finally {Directory.Delete(dir,true);}
     }
-
+    /// <summary>Verifies runner uses exact entry and budget and returns raw and float results behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RunnerUsesExactEntryAndBudgetAndReturnsRawAndFloatResults()
     {
@@ -44,7 +52,8 @@ public sealed class M1RunnerTests
         WithImage(Image([Encode(Trap,imm:1),Encode(Halt)]),file=>
             Assert.AreEqual((1,"TRAP ExplicitTrap at pc=0 steps=1"),Run("run",file)));
     }
-
+    /// <summary>Verifies runner validates memory before load and stops precisely on stack exhaustion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RunnerValidatesMemoryBeforeLoadAndStopsPreciselyOnStackExhaustion()
     {
@@ -73,7 +82,8 @@ public sealed class M1RunnerTests
             Assert.AreEqual((0,"HALT result=0 steps=3"),Run("run",file,"--memory-words","1458"));
         });
     }
-
+    /// <summary>Verifies runner rejects legacy or expanded headers and has no legacy references behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RunnerRejectsLegacyOrExpandedHeadersAndHasNoLegacyReferences()
     {
@@ -89,7 +99,8 @@ public sealed class M1RunnerTests
         CollectionAssert.DoesNotContain(names,"TRIAD.Compiler");
         CollectionAssert.DoesNotContain(names,"TIR.Core");
     }
-
+    /// <summary>Verifies modeled runner preserves output and makes profiling explicit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ModeledRunnerPreservesOutputAndMakesProfilingExplicit()
     {

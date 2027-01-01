@@ -3,14 +3,28 @@ using Triad.Language;
 using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
+/// <summary>
+/// Measures interleaved array growth under constrained frame or logical heap budgets and validates
+/// each committed append against a reference model.
+/// </summary>
 internal static class InterleavedPressure
 {
+    /// <summary>
+    /// Generates matched workloads, sweeps physical frame budgets or probes logical thresholds and
+    /// records results.
+    /// </summary>
+    /// <param name="output">Existing experiment directory.</param>
+    /// <param name="revision">Revision label for the manifest.</param>
+    /// <param name="tirBudget">Maximum TIR instructions supplied to compilation.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
+    /// <param name="logical">Select logical page replay instead of a physical frame sweep.</param>
     public static void Run(string output, string revision, long tirBudget, long vmBudget, bool logical)
     {
         int[] targets = [726, 729, 730, 2187, 2188, 10000];
         string[] workloads = ["equal", "asymmetric", "three", "mixed", "phased"];
         var policies = Enum.GetValues<ArrayGrowthPolicy>();
         const int page = ExpandedVmMemoryProfile.PageWords, frames = ExpandedVmMemoryProfile.FrameCount;
+        // Serialize data as indented JSON to name within the experiment directory.
         void Save(string name, object data) =>
             File.WriteAllText(Path.Combine(output, name), JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
         Save("manifest.json", new { revision, mode = logical ? "logical" : "interleaved", schemaVersion = 1, targets, workloads,
@@ -74,11 +88,16 @@ internal static class InterleavedPressure
                 }
                 Require(found, "missing success");
 
+                // Reject the current workload and policy if ok is false, including detail in the
+                // failure message.
                 void Require(bool ok, string detail)
                 {
                     if (!ok) throw new InvalidOperationException($"{workload}/{n}/{policy}: {detail}");
                 }
 
+                // Execute program at the optional budget, compare contents, growth and accounting
+                // against the append trace and optional replay, then return peak working frames or
+                // -1 for an expected trap.
                 int Check(TernaryVmImage program, int? budget, LogicalPressure.Replay? replay = null)
                 {
                     int heapStart = (program.Words.Count + page - 1) / page * page;
@@ -102,6 +121,8 @@ internal static class InterleavedPressure
                     int count = vm.Heap.LiveCount;
                     Require(count <= 2 * slots && (!success || count == 2 * slots), "handle count");
                     int[] lengths = new int[slots], capacities = new int[slots];
+                    // Read the signed word at offset in heap handle id, using generation one for
+                    // this allocation trace.
                     long Read(int id, int offset) => ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
                     bool partial = false;
                     for (int id = 0; id < count; id++)
@@ -120,6 +141,8 @@ internal static class InterleavedPressure
                     Require(done <= events.Count && (!success || done == events.Count), "append count");
                     int[] cursors = new int[slots], model = new int[slots];
                     long moves = 0, copied = 0;
+                    // Advance the modeled capacity of slot k and accumulate the predicted
+                    // relocation and copied element counts.
                     void Grow(int k)
                     {
                         int c = model[k];
@@ -207,6 +230,13 @@ internal static class InterleavedPressure
         Save("complete.json", new { cases, attempts });
     }
 
+    /// <summary>
+    /// Builds a TRIAD program for the selected interleaved append pattern with an integer checksum.
+    /// </summary>
+    /// <param name="workload">Equal, asymmetric, three, mixed or phased workload label.</param>
+    /// <param name="n">Number of append rounds.</param>
+    /// <param name="chunk">Rounds per phase for the phased workload.</param>
+    /// <returns>Source text containing the complete entry function.</returns>
     internal static string Source(string workload, int n, int chunk)
     {
         const string a = "a.push(i + 1); sum = sum + a[i];";

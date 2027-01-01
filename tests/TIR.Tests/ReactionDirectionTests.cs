@@ -4,11 +4,17 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains reaction direction behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ReactionDirectionTests
 {
-    [TestMethod]
+    /// <summary>Verifies inclusive boundary and widened difference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="forward">The forward the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reverse">The reverse the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tolerance">The tolerance the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow(97, 100, 2, -1)]
     [DataRow(98, 100, 2, 0)]
     [DataRow(99, 100, 2, 0)]
@@ -25,7 +31,8 @@ public sealed class ReactionDirectionTests
     {
         Assert.AreEqual(new TirValue(TirType.Trit, expected), Run(forward, reverse, tolerance));
     }
-
+    /// <summary>Verifies small domain matches absolute difference rule behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SmallDomainMatchesAbsoluteDifferenceRule()
     {
@@ -38,7 +45,12 @@ public sealed class ReactionDirectionTests
             Assert.AreEqual(new TirValue(TirType.Trit, expected), Run(f, r, tolerance), $"f={f}, r={r}, tolerance={tolerance}");
         }
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="forward">The forward the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reverse">The reverse the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tolerance">The tolerance the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TirValue Run(int forward, int reverse, int tolerance)
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", "reaction-direction.tir"))

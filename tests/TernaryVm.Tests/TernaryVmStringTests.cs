@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm string behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmStringTests
 {
-    [TestMethod]
+    /// <summary>Verifies multilingual literals and rebinding match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void MultilingualLiteralsAndRebindingMatchInterpreter()
     {
         var program = TriadCompiler.Compile("""
@@ -38,7 +40,8 @@ public sealed class TernaryVmStringTests
         StringAssert.Contains(actual.ToString(), "e\u0301");
         Assert.AreEqual(4096, result.Snapshot.StackPointer);
     }
-
+    /// <summary>Verifies literal in loop is reused across suspensions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LiteralInLoopIsReusedAcrossSuspensions()
     {
@@ -61,7 +64,8 @@ public sealed class TernaryVmStringTests
         Assert.AreEqual(TernaryVmStopReason.Halted, result.StopReason);
         Assert.AreEqual(string.Concat(Enumerable.Repeat("ab😀" + output.NewLine, 1000)), output.ToString());
     }
-
+    /// <summary>Verifies monitor decodes packed words and rejects invalid descriptors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MonitorDecodesPackedWordsAndRejectsInvalidDescriptors()
     {
@@ -94,7 +98,8 @@ public sealed class TernaryVmStringTests
             Assert.AreEqual(trap is null ? "ab😀" + output.NewLine : "", output.ToString());
         }
     }
-
+    /// <summary>Verifies sys7 requires version2 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Sys7RequiresVersion2()
     {

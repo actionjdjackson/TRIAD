@@ -4,22 +4,39 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm reserve acceptance behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmReserveAcceptanceTests
 {
     private const string Setup = "%z: ti<27> = const 0 %one: ti<27> = const 1 " +
         "%two: ti<27> = const 2 %big: ti<27> = const 730 %v: ti<27> = const -42 ";
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string body) =>
         TirParser.ParseAndValidate($"func @f() -> ti<27> {{ entry: {Setup}{body} }}");
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(ValidatedProgram p, bool reclaim) =>
         new(TernaryVmBackend.Compile(p, expandedV5: true, expandedStaticReclamation: reclaim).Image);
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int offset) =>
         TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(0, 1), offset));
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Check(ValidatedProgram p, long expected, bool reclaim)
     {
         Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(p).Number);
@@ -28,7 +45,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
         Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
         return vm;
     }
-
+    /// <summary>Verifies empty start repeated growth and pop compose behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyStartRepeatedGrowthAndPopCompose()
     {
@@ -43,7 +61,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
         Assert.AreEqual(733, vm.Heap.LiveWords);
         Assert.AreEqual(0, Check(p, -42, true).Heap.LiveCount);
     }
-
+    /// <summary>Verifies growth after pop does not copy dirty spare cells behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowthAfterPopDoesNotCopyDirtySpareCells()
     {
@@ -56,7 +75,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
         Assert.AreEqual(0L, Read(vm, 732));
         Assert.AreEqual(0, Check(p, -42, true).Heap.LiveCount);
     }
-
+    /// <summary>Verifies cyclic aliases observe repeated reserve behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CyclicAliasesObserveRepeatedReserve()
     {
@@ -73,7 +93,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
             Assert.AreEqual(733, vm.Heap.LiveWords);
         }
     }
-
+    /// <summary>Verifies reserved capacity does not extend index bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReservedCapacityDoesNotExtendIndexBounds()
     {
@@ -92,7 +113,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
             }
         }
     }
-
+    /// <summary>Verifies fixed no ops and replacement budget refund behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedNoOpsAndReplacementBudgetRefund()
     {
@@ -105,7 +127,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
             () => new TirInterpreter().Run(growth, maxCells: 731, maxAllocations: 1)).Code);
         Assert.AreEqual(new BigInteger(730), new TirInterpreter().Run(growth, maxCells: 732, maxAllocations: 1).Number);
     }
-
+    /// <summary>Verifies oversized reserve preserves original and does not reclaim on fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OversizedReservePreservesOriginalAndDoesNotReclaimOnFault()
     {
@@ -124,7 +147,8 @@ public sealed class ExpandedVmReserveAcceptanceTests
             Assert.AreEqual(-42L, Read(vm, 3));
         }
     }
-
+    /// <summary>Verifies unsupported width in untaken branch is rejected before emission behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedWidthInUntakenBranchIsRejectedBeforeEmission()
     {

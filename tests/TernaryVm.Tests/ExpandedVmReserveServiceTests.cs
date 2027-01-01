@@ -1,6 +1,7 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm reserve service behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmReserveServiceTests
@@ -8,12 +9,29 @@ public sealed class ExpandedVmReserveServiceTests
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private const string Allocate = "LI r5, 3646\nSYS 13\n";
     private const string Free = "LI r5, 3647\nSYS 13\n";
-
+    /// <summary>Verifies array setup behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string ArraySetup(int capacity = 1, int tag = 27, int length = 1, int value = -42) =>
         $"LI r0, {capacity + 3}\n" + Allocate + "LI r5, 3649\n" +
         $"LI r2, 0\nLI r3, {length}\nSYS 13\nLI r2, 1\nLI r3, {capacity}\nSYS 13\n" +
         $"LI r2, 2\nLI r3, {tag}\nSYS 13\nLI r2, 3\nLI r3, {value}\nSYS 13\n";
-
+    /// <summary>Verifies ready behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="setup">The setup the scenario value supplied by this test or contract helper.</param>
+    /// <param name="minimum">The minimum the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tail">The tail the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profileGrowth">The profile growth the scenario value supplied by this test or contract helper.</param>
+    /// <param name="enableAdaptivePush">The enable adaptive push the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Ready(string setup, long minimum, long tag = 27,
         long selector = 3651, string tail = "HALT", int budget = 0,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool profileGrowth = false, bool enableAdaptivePush = false)
@@ -34,13 +52,19 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(TernaryVmStopReason.VmInstructionLimit, vm.Run(steps));
         return vm;
     }
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int offset)
     {
         var h = ExpandedVmHandle.Unpack(vm.Snapshot().Registers[0]);
         return TernaryVmInteger.ToInt64(vm.Heap.Read(h, offset));
     }
-
+    /// <summary>Verifies success behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    
     private static void Success(ExpandedVmMachine vm)
     {
         var before = vm.Snapshot();
@@ -54,7 +78,10 @@ public sealed class ExpandedVmReserveServiceTests
         CollectionAssert.AreEqual(expected, after.Registers.ToArray());
         Assert.IsNull(after.Trap);
     }
-
+    /// <summary>Verifies fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+    
     private static void Fault(ExpandedVmMachine vm, TernaryVmTrap trap)
     {
         var before = vm.Snapshot();
@@ -74,7 +101,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(words, vm.Heap.LiveWords);
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
     }
-
+    /// <summary>Verifies adaptive push guest service is opt in and preserves registers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushGuestServiceIsOptInAndPreservesRegisters()
     {
@@ -87,7 +115,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(7L, Read(vm, 4));
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies adaptive push guest service rejects invalid handle and width behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushGuestServiceRejectsInvalidHandleAndWidth()
     {
@@ -98,7 +127,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(1L, Read(vm, 0));
         Assert.AreEqual(-42L, Read(vm, 3));
     }
-
+    /// <summary>Verifies adaptive push guest service fixed capacity and overflow are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushGuestServiceFixedCapacityAndOverflowAreAtomic()
     {
@@ -120,7 +150,8 @@ public sealed class ExpandedVmReserveServiceTests
         spare.Heap.ValidateAllocationInvariants();
         overflow.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies adaptive push guest service logical fallback preserves payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushGuestServiceLogicalFallbackPreservesPayload()
     {
@@ -150,7 +181,8 @@ public sealed class ExpandedVmReserveServiceTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies adaptive push guest physical staging and post detach append behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushGuestPhysicalStagingAndPostDetachAppend()
     {
@@ -181,7 +213,8 @@ public sealed class ExpandedVmReserveServiceTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies growth metrics distinguish relocation no op and failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowthMetricsDistinguishRelocationNoOpAndFailure()
     {
@@ -207,7 +240,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(1L, invalid.GrowthMetrics!.Failures);
         Assert.IsNull(Ready(ArraySetup(), 4).GrowthMetrics);
     }
-
+    /// <summary>Verifies dense and sparse relocation counters match page geometry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DenseAndSparseRelocationCountersMatchPageGeometry()
     {
@@ -238,7 +272,8 @@ public sealed class ExpandedVmReserveServiceTests
             Assert.AreEqual(dense ? 1L : 0L, Read(vm, 2 * Page - 1));
         }
     }
-
+    /// <summary>Verifies failed preflight records work without committed relocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedPreflightRecordsWorkWithoutCommittedRelocation()
     {
@@ -260,7 +295,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(ExpandedVmMemoryProfile.FrameCount, m.PeakAllocatedFrames);
         Assert.AreEqual(7L, Read(vm, Page - 1));
     }
-
+    /// <summary>Verifies failed preflight counts examined payload before second page rejection behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedPreflightCountsExaminedPayloadBeforeSecondPageRejection()
     {
@@ -286,7 +322,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(-42L, Read(vm, 3));
         Assert.AreEqual(7L, Read(vm, Page));
     }
-
+    /// <summary>Verifies growth metrics accumulate across success no op and failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowthMetricsAccumulateAcrossSuccessNoOpAndFailure()
     {
@@ -309,7 +346,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(9L, Read(vm, 1));
         Assert.AreEqual(-42L, Read(vm, 3));
     }
-
+    /// <summary>Verifies profiling preserves guest state and counters are machine local behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProfilingPreservesGuestStateAndCountersAreMachineLocal()
     {
@@ -338,7 +376,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(0L, untouched.GrowthMetrics!.Relocations);
         Assert.AreEqual(4, untouched.GrowthMetrics!.PeakLogicalHeapWords);
     }
-
+    /// <summary>Verifies stack alias can use new capacity read original data and free behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StackAliasCanUseNewCapacityReadOriginalDataAndFree()
     {
@@ -358,7 +397,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(0, vm.Heap.MappedPages);
         Assert.AreEqual(ExpandedVmMemoryProfile.FrameCount - 1, vm.Heap.FreeFrames);
     }
-
+    /// <summary>Verifies fixed capacity accepts no ops and rejects growth behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedCapacityAcceptsNoOpsAndRejectsGrowth()
     {
@@ -376,7 +416,8 @@ public sealed class ExpandedVmReserveServiceTests
         Assert.AreEqual(2L, Read(full, 1));
         Assert.AreEqual(-42L, Read(full, 3));
     }
-
+    /// <summary>Verifies invalid handles precede tag and size checks behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidHandlesPrecedeTagAndSizeChecks()
     {
@@ -387,7 +428,8 @@ public sealed class ExpandedVmReserveServiceTests
         Fault(stale, TernaryVmTrap.MemoryBounds);
         Assert.AreEqual(-42L, TernaryVmInteger.ToInt64(stale.Heap.Read(new ExpandedVmHandle(0, 2), 3)));
     }
-
+    /// <summary>Verifies header validation and full width arguments cannot be bypassed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void HeaderValidationAndFullWidthArgumentsCannotBeBypassed()
     {
@@ -400,7 +442,8 @@ public sealed class ExpandedVmReserveServiceTests
         Fault(Ready(ArraySetup(), -4294967295), TernaryVmTrap.InvalidAllocationSize);
         Fault(Ready(ArraySetup(), 4294967297), TernaryVmTrap.MemoryLimitExceeded);
     }
-
+    /// <summary>Verifies logical and physical exhaustion keep original array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalAndPhysicalExhaustionKeepOriginalArray()
     {
@@ -417,14 +460,16 @@ public sealed class ExpandedVmReserveServiceTests
             Assert.AreEqual(-42L, Read(vm, 3));
         }
     }
-
+    /// <summary>Verifies adjacent and truncated selectors remain invalid behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdjacentAndTruncatedSelectorsRemainInvalid()
     {
         foreach (long selector in new long[] { 3650, 3652, 4294970947 })
             Fault(Ready(ArraySetup(), 3, selector: selector), TernaryVmTrap.InvalidSystemCall);
     }
-    [TestMethod]
+    /// <summary>Verifies float adaptive guest operands remain canonical and failures are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatAdaptiveGuestOperandsRemainCanonicalAndFailuresAreAtomic()
     {
         foreach (int tag in new[] { 30, 31 })
@@ -462,7 +507,8 @@ public sealed class ExpandedVmReserveServiceTests
             Assert.AreEqual(nan, Read(spare, 4));
         }
     }
-
+    /// <summary>Verifies float reserve guest service preserves bits and rejects reserved tags behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatReserveGuestServicePreservesBitsAndRejectsReservedTags()
     {
@@ -485,7 +531,8 @@ public sealed class ExpandedVmReserveServiceTests
         Fault(Ready(ArraySetup(tag: 32), 0, 32, selector: 3653, enableAdaptivePush: true),
             TernaryVmTrap.BufferTypeMismatch);
     }
-
+    /// <summary>Verifies char adaptive guest service validates before relocation and preserves registers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CharAdaptiveGuestServiceValidatesBeforeRelocationAndPreservesRegisters()
     {

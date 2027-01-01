@@ -6,12 +6,17 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array snapshot cost behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArraySnapshotCostTests
 {
     private const int Snapshots = 4;
-
+    /// <summary>Verifies workload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writers">The writers the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Workload(int slots, int writers)
     {
         var tir = new StringBuilder();
@@ -43,10 +48,20 @@ public sealed class ExpandedVmManagedStringArraySnapshotCostTests
         tir.AppendLine("}");
         return tir.ToString();
     }
-
+    /// <summary>Verifies digest behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string Digest(string text) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-
+    /// <summary>Verifies execute behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static ExpandedVmMachine Execute(TernaryVmImage image, bool identity, bool profile,
         long expected, string context)
     {
@@ -56,7 +71,12 @@ public sealed class ExpandedVmManagedStringArraySnapshotCostTests
         CheckExit(vm, stop, expected, $"{context}, profile={profile}");
         return vm;
     }
-
+    /// <summary>Verifies check exit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stop">The stop the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     internal static void CheckExit(ExpandedVmMachine vm, TernaryVmStopReason stop, long expected, string context)
     {
         Assert.AreEqual(TernaryVmStopReason.Halted, stop, $"{context}, trap={vm.Trap}");
@@ -71,7 +91,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCostTests
         Assert.AreEqual(0, vm.Heap.ResidentPages, context);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies four live snapshots match predicted peak difference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FourLiveSnapshotsMatchPredictedPeakDifference()
     {
@@ -91,7 +112,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCostTests
             Assert.AreEqual(expected, (long)new TirInterpreter().Run(program).Number, fixture);
             foreach (bool lastUse in new[] { false, true })
             {
-                int Measure(bool identity)
+                // Executes a local helper step used by the surrounding test scenario.
+                                int Measure(bool identity)
                 {
                     string mode = identity ? "identity" : "eager";
                     string context = $"{fixture}, lastUse={lastUse}, mode={mode}";

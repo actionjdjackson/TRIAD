@@ -3,13 +3,29 @@ using Triad.Text;
 
 namespace Triad.TernaryVm;
 
+/// <summary>
+/// Implements adaptive relocation for legacy raw arrays and gathers optional growth
+/// diagnostics.
+/// </summary>
 public sealed partial class ExpandedVmHeap
 {
+    /// <summary>
+    /// Optional instrumentation for raw adaptive array push paths.
+    /// </summary>
     internal ExpandedVmAdaptiveMetrics? AdaptiveMetrics { get; set; }
     // Host-only research control; null preserves the production candidate order.
+    /// <summary>
+    /// Optional host-only candidate generator mapping current capacity to ordered capacity and
+    /// factor pairs; null uses the production policy.
+    /// </summary>
     internal Func<int, IEnumerable<(int Capacity, int Factor)>>? ResearchCandidates { get; set; }
 
     // Test diagnostic, never on the allocation path.
+    /// <summary>
+    /// Check allocator, identity registries, extent sizes and page ownership against their
+    /// derived counts for diagnostics.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">An observed allocation or ownership invariant is inconsistent.</exception>
     internal void ValidateAllocationInvariants()
     {
         handles.ValidateInvariants();
@@ -42,6 +58,14 @@ public sealed partial class ExpandedVmHeap
     }
 
     // Heap-only entry point. No guest dispatch until the experimental ABI is enabled.
+    /// <summary>
+    /// Attempt one raw adaptive append and record optional success, failure and occupancy
+    /// counters.
+    /// </summary>
+    /// <param name="handle">Live raw array handle, already unpacked.</param>
+    /// <param name="value">Incoming element as a signed register-word integer.</param>
+    /// <param name="expectedTag">Expected positive element tag.</param>
+    /// <returns>Null on success or the core append trap.</returns>
     internal TernaryVmTrap? PushAdaptive(ExpandedVmHandle handle, long value, long expectedTag)
     {
         var counters = AdaptiveMetrics;
@@ -59,6 +83,14 @@ public sealed partial class ExpandedVmHeap
         return trap;
     }
 
+    /// <summary>
+    /// Validate the raw array's shape and element encoding, then append with frame preflight
+    /// and adaptive growth if needed.
+    /// </summary>
+    /// <param name="handle">Live raw array handle.</param>
+    /// <param name="value">Incoming signed register-word integer, validated against the element type.</param>
+    /// <param name="expectedTag">Expected positive element tag.</param>
+    /// <returns>Null on success; a type, shape, bounds, encoding, overflow or resource trap otherwise.</returns>
     private TernaryVmTrap? PushAdaptiveCore(ExpandedVmHandle handle, long value, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
@@ -123,9 +155,25 @@ public sealed partial class ExpandedVmHeap
         return null;
     }
 
+    /// <summary>
+    /// Enumerate the architecture's ordered candidate capacities and associated growth-factor
+    /// identifiers.
+    /// </summary>
+    /// <param name="capacity">Current logical array capacity in elements.</param>
+    /// <returns>Ordered candidate capacities and encoded factor categories from the architecture policy.</returns>
     internal static IEnumerable<(int Capacity, int Factor)> AdaptiveCandidates(int capacity) =>
         Triad.Architecture.AdaptiveArrayGrowth.Candidates(capacity);
 
+    /// <summary>
+    /// Try each candidate relocation transaction until logical space and resident-frame
+    /// limits permit an append.
+    /// </summary>
+    /// <param name="handle">Live array handle preserved across relocation.</param>
+    /// <param name="source">Saved source base word address before relocation.</param>
+    /// <param name="capacity">Current full capacity in elements.</param>
+    /// <param name="headerWords">Header size in words, distinguishing raw and managed arrays.</param>
+    /// <param name="appendRequiresFrame">Whether appending needs a newly resident payload frame when its page is cold.</param>
+    /// <returns>True after a candidate commits and old storage is detached; false if all candidates fail.</returns>
     private bool TryGrowForAppend(ExpandedVmHandle handle, int source, int capacity,
         int headerWords = ArrayHeaderWords, bool appendRequiresFrame = true)
     {
@@ -172,6 +220,15 @@ public sealed partial class ExpandedVmHeap
 
     // Staging consumes the last free frame. Ordered writes end before the append
     // slot, so only the last staged page can already cover a cold append page.
+    /// <summary>
+    /// Determine whether the pending append can use an already resident page or a source frame
+    /// released after staging consumes the last free frame.
+    /// </summary>
+    /// <param name="plan">Proposed source and destination extent placement.</param>
+    /// <param name="length">Number of live elements being staged.</param>
+    /// <param name="lastPage">Page number of the last staged write.</param>
+    /// <param name="headerWords">Header length in words.</param>
+    /// <returns>True if append backing is available after detachment under these preflight assumptions.</returns>
     private bool CanAppendAfterDetach(ExpandedVmHandleAllocator.GrowthPlan plan, int length, int lastPage, int headerWords)
     {
         int append = plan.Destination + headerWords + length;

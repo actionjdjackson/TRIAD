@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SPILL_BYTES = 2032
 
 
+# Count static aligned stack-relative loads/stores in the scalar spill region of assembly;
+# return counts and distinct slots, not dynamic traffic.
 def count_static_spill_accesses(assembly):
     counts = {"loads": 0, "stores": 0, "offsets": set()}
     for line in assembly.splitlines():
@@ -32,6 +34,8 @@ def count_static_spill_accesses(assembly):
     }
 
 
+# Run command with cwd and timeout; reject nonzero exit and return stdout, optionally
+# concatenating stderr.
 def run(command, cwd=None, timeout=60, include_stderr=False):
     p = subprocess.run([str(x) for x in command], cwd=cwd, capture_output=True,
                        text=True, timeout=timeout)
@@ -40,6 +44,8 @@ def run(command, cwd=None, timeout=60, include_stderr=False):
     return p.stdout + (p.stderr if include_stderr else "")
 
 
+# Yield named TIR programs and instruction limits from stored examples and generated boundary
+# workloads.
 def cases():
     for name in ["diamond", "sum", "infinite-loop", "select3"]:
         yield name, (ROOT / "examples" / f"{name}.tir").read_text(), 1000
@@ -88,6 +94,8 @@ done: %result: ti<2> = tsub.checked %a, %b ret %result
         yield f"overflow-budget-{limit}", "func @f() -> ti<1> {entry: %a: ti<1> = const 1 %b: ti<1> = tadd.checked %a, %a ret %b}", limit
 
 
+# Require the pinned unmodified R2R checkout, build the simulator and backend experiment,
+# compare interpreter results to both simulated targets, and write provenance and measurements.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--r2r-root", type=Path, default=ROOT / ".external/RV32IToREBEL")
@@ -127,6 +135,8 @@ def main():
             segment = transcript.split(target + " SIMULATION\n", 1)[1]
             if target == "RV32I":
                 segment = segment.split("REBEL-6 SIMULATION\n", 1)[0]
+            # Read the signed decimal value of ABI register abi from the current target's
+            # register dump; reject a missing register.
             def register(abi):
                 match = re.search(rf"^x\d+\s+{abi}\s+0x[0-9a-fA-F]+\s+(-?\d+)\s*$", segment, re.M)
                 if not match:

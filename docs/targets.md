@@ -16,7 +16,8 @@ The exact, case-sensitive names are `REBEL6`, `RV32I`, and `MacOS_ARM64`. `RISCV
 this implementation supports a bounded RV32I input dialect for the existing R2R
 toolchain, not every RISC-V profile or a general operating-system ABI.
 `REBEL6` selects direct assembly for the pinned Workbench ISA. Native assembly
-and encoding checks exist; native execution remains unverified.
+and encoding checks exist for the historical subset. R6B and [R6C1](../verification/r6c1/README.md)
+exercise direct assembly in an experimental R2R build. Stock direct execution remains unverified.
 
 ## Current capability matrix
 
@@ -30,7 +31,7 @@ another.
 | Feature | TIR interpreter | MacOS_ARM64 C11 | MacOS_ARM64 NativeAOT | RV32I / R2R compatibility | Direct native REBEL6 |
 |---|---|---|---|---|---|
 | Scalars and control flow | **Executed**; source/TIR integer widths through `ti<256>`, bool, trit, and void | **Executed**; bool, trit, and integer widths through `ti<12>`; **Rejected** above `ti<12>` | **Executed**; integer widths through `ti<256>` and float-bearing programs within documented limits | **Executed**; basic scalar operations through `ti<19>`, software scalar operations through `ti<12>`; **Rejected** for wider operations/results; includes void returns | **Emitted only**; bool, trit, and `ti<1..12>` subset; **Rejected** above `ti<12>` |
-| Typed buffers and source arrays | **Executed**; TIR buffers and documented source-array subset | **Executed** for typed TIR buffers of bool, trit, and `ti<1..12>`; **Rejected** source-array lowering | **Executed**; source arrays, text/float arrays, and documented TIR buffer subset | **Executed**; buffers and source arrays of bool, trit, and `ti<1..19>`; counts/indices through `ti<40>` | **Rejected**; buffers and source-array copy/slice operations |
+| Typed buffers and source arrays | **Executed**; TIR buffers and documented source-array subset | **Executed** for typed TIR buffers of bool, trit, and `ti<1..12>`; **Rejected** source-array lowering | **Executed**; source arrays, text/float arrays, and documented TIR buffer subset | **Executed**; buffers and source arrays of bool, trit, and `ti<1..19>`; counts/indices through `ti<40>` | **Experimental** typed TIR allocation, length, load and store for bool, trit and `ti<1..12>`. [R6C2C](../verification/r6c2c/README.md) adds copy, source literals and iteration. Slices remain unsupported |
 | Ternary floating point | **Executed** | **Rejected** | **Executed** | **Rejected** | **Rejected** |
 | Complex scalars | **Executed** | **Rejected**; use NativeAOT | CX5A lowering; exported C# executed on .NET, native Apple Silicon evidence pending | **Rejected** | **Rejected** |
 | Complex arrays | **Executed**; CX6E1 | **Rejected**; use NativeAOT | CX6E1 generated C# lowering; see platform verification boundary | **Rejected** | **Rejected** |
@@ -115,8 +116,12 @@ automatic fallback to another architecture.
 
 [M1G-B2A](ternary-vm-m1g-b2a.md) introduces a separate
 `tools/TernaryVm.M1` executable for encoded `TRIADVM 5` images with the
-exact `profile M1` marker. This is not an additional TRIAD source or
-TIR compilation target. It runs the isolated private paged-memory model,
+exact `profile M1` marker. [M2A](ternary-vm-m2a.md) adds an opt-in
+`compile --m1` path for parameterless scalar TRIAD and TIR programs.
+[M2B1](ternary-vm-m2b1.md) adds one local word buffer and an optional
+independent copy in a straight-line program.
+[M2B2](ternary-vm-m2b2.md) adds opt-in block-local buffer reclamation
+with --m1 --last-use-reclamation. M1 runs the isolated private paged-memory model,
 integer instructions, both existing scalar FLOAT formats, CopyWords and
 [M1G-B2B](ternary-vm-m1g-b2b.md) eight reviewed owned-page and
 reference-free word-object services, with checked budget and private-stack
@@ -124,8 +129,7 @@ protection. The earlier expanded-v5/v6 and legacy routes remain distinct.
 The M1 processor uses exact host-reference arithmetic; digit-level
 arithmetic remains an independent comparison, not a dependency or timing
 model. Complex instructions in M1, guest graph layouts and ownership spills,
-M1 compiler lowering and a guest
-OS remain open. [M1H-A](ternary-vm-m1h-a.md) enforces local page quotas
+general managed M1 compiler lowering and a guest OS remain open. [M1H-A](ternary-vm-m1h-a.md) enforces local page quotas
 on existing mappings and allocations. The kernel and scheduling harness
 configure delegation. [M1H-B](ternary-vm-m1h-b.md) lets a scheduled
 Supervisor assign quotas to its named targets. The standalone runner
@@ -193,7 +197,7 @@ RV32I shares one emitter between target compilation and the compatibility harnes
 with 20 reusable registers (18 when binary tritwise operations need extra scratch),
 plus [bounded stack spilling](rv32-stack-spilling.md) under register pressure.
 Native REBEL6 shares the allocator and parallel-copy scheduler, using 21 registers.
-Neither spills. Native emission retains its 400-line cap; RV32I uses nearby conditional-branch stubs, a 64-block limit, and a 40,000-line
+R6C1 adds bounded scalar stack spills to direct REBEL6. Native emission retains its 400-line cap; RV32I uses nearby conditional-branch stubs, a 64-block limit, and a 40,000-line
 jump-reach cap.
 See [RV32I consolidation](rv32-consolidation.md).
 
@@ -251,7 +255,17 @@ func @buffer_roundtrip() -> trit {
 See the source example [rv32-arrays.triad](../examples/triad/rv32-arrays.triad).
 In contrast, `buf<tf<3,2>>`, `ti<41>` counts/indices, and unsupported wide
 scalar operations are rejected by this RV32I subset before assembly is emitted.
-Direct native REBEL6 emission also continues to reject all buffers.
+[R6C2A/B](../verification/r6c2/README.md) supports standalone direct REBEL6
+TIR buffers for bool, trit and ti<1..12>. [R6C2C](../verification/r6c2c/README.md) adds
+mem.copy and a bounded subset of internal ti<40> indices. The source
+frontend can emit literals, indexed updates and element iteration for this
+subset. The default emitter still excludes general wide results and array growth.
+[R6C2D](../verification/r6c2d/README.md) uses the legacy simulator RAM for
+direct word transfers, with checked frame regions and a separate comparison mode.
+[R6C3](../verification/r6c3/README.md) adds opt-in standalone dynamic arrays
+via `--dynamic-arrays` for bool, trit and ti<1..12>. Named arrays can share
+storage and explicit copies remain independent. The native heap reclaims
+dead arrays, so capacity and exhaustion may differ from interpreter retention.
 
 MacOS_ARM64 also supports typed buffers as described below. RV32I `ti<N>` return
 values remain limited to widths through `ti<19>`; scalar widths above 12 trits
@@ -521,3 +535,32 @@ array-valued calls, and budget failures. See [array build commands](arrays.md#im
 `char`, `string`, and buffers of text values also use NativeAOT. Unicode scalar
 validation and output behavior match the interpreter. Text does not use the
 integer C11 representation. See [text types and native commands](text.md).
+
+## Experimental REBEL6 Float27 extension
+
+[R6D](../verification/r6d/README.md) adds opt-in `emit-native --float27`
+for the standalone direct driver. This extends the default scalar coverage
+only in this profile. It uses two words per tf<18,9> and supports software
+arithmetic and predicates. See R6E and R6F below for complex values and arrays.
+
+## Experimental REBEL6 complex extension
+
+[R6E](../verification/r6e/README.md) extends R6D with internal complex values,
+arithmetic, equality and projections using `emit-native --float27`.
+R6F extends the return convention and array support.
+
+## Experimental REBEL6 multiword arrays and complex returns
+
+[R6F](../verification/r6f/README.md) returns a complex value in a1 and a3
+(real), a4 and a5 (imaginary), with status in a2. Use `--float27` alone
+for scalar complex programs and add `--dynamic-arrays` for arrays of
+Float27 and complex values. The 6384-word bank is shared by all live
+payloads. The precision-oriented aliases floatp and complexp remain unsupported.
+
+## Experimental Float27 arithmetic optimization
+
+[R6G1+G2](../verification/r6g/README.md) adds the optional
+`--optimize-float27` switch to standalone `emit-native --float27` (also
+compatible with `--dynamic-arrays`). It changes only arithmetic lowering;
+the R6F default remains available for reference replay. No new ABI,
+floating-point widths, target operations or hardware performance claims.

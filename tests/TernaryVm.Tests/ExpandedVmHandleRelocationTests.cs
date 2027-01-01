@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm handle relocation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHandleRelocationTests
 {
-    [TestMethod]
+    /// <summary>Verifies last generation grows without another identifier behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void LastGenerationGrowsWithoutAnotherIdentifier()
     {
         var allocator = new ExpandedVmHandleAllocator(728, 750, identifierCount: 1, generationLimit: 1);
@@ -33,7 +35,8 @@ public sealed class ExpandedVmHandleRelocationTests
         Assert.ThrowsExactly<InvalidOperationException>(() => allocator.Resolve(handle, 0));
         Assert.IsFalse(allocator.TryAllocate(1, out _));
     }
-
+    /// <summary>Verifies rejection and exceptions restore first fit and generation sequence behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectionAndExceptionsRestoreFirstFitAndGenerationSequence()
     {
@@ -52,7 +55,8 @@ public sealed class ExpandedVmHandleRelocationTests
         Assert.AreEqual(15, allocator.Resolve(b, 0));
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies fragmentation rejects before preparation and retry reuses coalesced space behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FragmentationRejectsBeforePreparationAndRetryReusesCoalescedSpace()
     {
@@ -76,7 +80,8 @@ public sealed class ExpandedVmHandleRelocationTests
         Assert.AreEqual(gap.Generation + 1, reused.Generation);
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies stale handles and invalid sizes never reach preparation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleHandlesAndInvalidSizesNeverReachPreparation()
     {
@@ -96,7 +101,8 @@ public sealed class ExpandedVmHandleRelocationTests
         Assert.AreEqual(0, allocator.Resolve(current, 0, 3));
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies preparation blocks nested mutations and repeated moves remain releasable behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PreparationBlocksNestedMutationsAndRepeatedMovesRemainReleasable()
     {

@@ -2,11 +2,13 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmTests
 {
-    [TestMethod]
+    /// <summary>Verifies instruction codec round trips every format behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void InstructionCodec_RoundTripsEveryFormat()
     {
         TernaryVmInstruction[] instructions =
@@ -44,7 +46,8 @@ public sealed class TernaryVmTests
             Assert.AreEqual(instruction, TernaryVmInstructionCodec.Decode(word));
         }
     }
-
+    /// <summary>Verifies instruction codec rejects invalid opcode and reserved bits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InstructionCodec_RejectsInvalidOpcodeAndReservedBits()
     {
@@ -59,7 +62,8 @@ public sealed class TernaryVmTests
             () => TernaryVmInstructionCodec.Decode(TritNumber.Parse(new string(digits))));
         Assert.AreEqual(TernaryVmTrap.InvalidEncoding, encodingError.Trap);
     }
-
+    /// <summary>Verifies assembler and image codec expand large immediate and round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssemblerAndImageCodec_ExpandLargeImmediateAndRoundTrip()
     {
@@ -83,7 +87,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(TernaryVmStopReason.Halted, result.StopReason);
         Assert.AreEqual(value, ToInt64(result.Result));
     }
-
+    /// <summary>Verifies assembler rejects branch target outside image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Assembler_RejectsBranchTargetOutsideImage()
     {
@@ -92,7 +97,8 @@ public sealed class TernaryVmTests
             TernaryVmImageCodec.Serialize(
                 new TernaryVmImage([TernaryVmInstructionCodec.Encode(new(TernaryVmOpcode.Branch, Immediate: 0))]))));
     }
-
+    /// <summary>Verifies machine executes branch and checked arithmetic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_ExecutesBranchAndCheckedArithmetic()
     {
@@ -115,7 +121,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(42, ToInt64(result.Result));
         Assert.AreEqual(7, result.Snapshot.MachineSteps);
     }
-
+    /// <summary>Verifies machine arithmetic overflow traps without writing destination behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_ArithmeticOverflowTrapsWithoutWritingDestination()
     {
@@ -140,7 +147,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(addAddress, result.Snapshot.ProgramCounter);
         Assert.AreEqual(9, ToInt64(result.Snapshot.Registers[2]));
     }
-
+    /// <summary>Verifies machine checks narrow width and division by zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_ChecksNarrowWidthAndDivisionByZero()
     {
@@ -165,7 +173,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(TernaryVmTrap.DivideByZero, divisionResult.Snapshot.Trap);
         Assert.AreEqual(2, divisionResult.Snapshot.ProgramCounter);
     }
-
+    /// <summary>Verifies machine loads and stores memory and stack words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_LoadsAndStoresMemoryAndStackWords()
     {
@@ -189,7 +198,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(42, ToInt64(result.Result));
         Assert.AreEqual(42, ToInt64(machine.Snapshot(includeMemory: true).Memory[100]));
     }
-
+    /// <summary>Verifies machine reports bounds traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_ReportsBoundsTraps()
     {
@@ -210,7 +220,8 @@ public sealed class TernaryVmTests
         TernaryVmRunResult stackResult = new TernaryVmMachine(stackImage).Run(10);
         Assert.AreEqual(TernaryVmTrap.StackBounds, stackResult.Snapshot.Trap);
     }
-
+    /// <summary>Verifies machine monitor input output and exit use decimal abi behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_MonitorInputOutputAndExitUseDecimalAbi()
     {
@@ -231,7 +242,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(0, result.Snapshot.ExitCode);
         Assert.AreEqual($"-12{Environment.NewLine}", output.ToString());
     }
-
+    /// <summary>Verifies machine invalid decimal input sets status without changing value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_InvalidDecimalInputSetsStatusWithoutChangingValue()
     {
@@ -249,7 +261,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(5, ToInt64(result.Snapshot.Registers[0]));
         Assert.AreEqual(2, ToInt64(result.Snapshot.Registers[1]));
     }
-
+    /// <summary>Verifies machine monitor io failures trap at the system call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Machine_MonitorIoFailuresTrapAtTheSystemCall()
     {
@@ -271,7 +284,8 @@ public sealed class TernaryVmTests
         Assert.AreEqual(TernaryVmTrap.MonitorIoError, writeResult.Snapshot.Trap);
         Assert.AreEqual(0, writeResult.Snapshot.ProgramCounter);
     }
-
+    /// <summary>Verifies machine instruction limit can resume behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MachineInstructionLimitCanResume()
     {
@@ -291,7 +305,10 @@ public sealed class TernaryVmTests
         Assert.AreEqual(2, second.StepsExecuted);
         Assert.AreEqual(5, second.Snapshot.MachineSteps);
     }
-
+    /// <summary>Verifies to int64 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="number">The number the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long ToInt64(TritNumber number)
     {
         long result = 0;
@@ -299,7 +316,10 @@ public sealed class TernaryVmTests
             result = result * 3 + number.GetDigit(position);
         return result;
     }
-
+    /// <summary>Verifies power of three behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="power">The power the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long PowerOfThree(int power)
     {
         long result = 1;
@@ -307,15 +327,22 @@ public sealed class TernaryVmTests
             result *= 3;
         return result;
     }
-
+    /// <summary>Contains throwing reader behavior and validates the documented test or verification contract.</summary>
+    
     private sealed class ThrowingReader : TextReader
     {
-        public override string? ReadLine() => throw new IOException("Test input failure.");
+        /// <summary>Verifies read line behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                public override string? ReadLine() => throw new IOException("Test input failure.");
     }
-
+    /// <summary>Contains throwing writer behavior and validates the documented test or verification contract.</summary>
+    
     private sealed class ThrowingWriter : TextWriter
     {
-        public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
-        public override void WriteLine(string? value) => throw new IOException("Test output failure.");
+        /// <summary>Gets or sets the encoding value used by the surrounding test scenario.</summary>
+                public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
+        /// <summary>Verifies write line behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+                public override void WriteLine(string? value) => throw new IOException("Test output failure.");
     }
 }

@@ -5,13 +5,20 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains float memory behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class FloatMemoryTests
 {
     private const string Setup="%n: ti<12> = const 2 %i: ti<12> = const 0 %b: buf<tf<2,2>> = mem.alloc %n ";
-    private static ValidatedProgram P(string body,string type="tf<2,2>")=>TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
-    internal static IEnumerable<(ValidatedProgram Program,int Steps,long Cells,long Allocations)> NativeCases()
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram P(string body,string type="tf<2,2>")=>TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
+    /// <summary>Verifies native cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<(ValidatedProgram Program,int Steps,long Cells,long Allocations)> NativeCases()
     {
         foreach(string constant in new[]{"0, 1, evenrank","1, 243, evenrank","-1, 3, evenrank","5, 1, towardzero","nan","pinf","ninf"})
             yield return (P(Setup+$"%f: tf<2,2> = fconst {constant} mem.store %b, %i, %f %v: tf<2,2> = mem.load %b, %i ret %v"),100,2,1);
@@ -60,7 +67,8 @@ public sealed class FloatMemoryTests
         %c: trit = tcmp3 %next, %two switch3 %c, loop(%next, %fresh), exit, exit
         exit: ret %difference
         """;
-    [TestMethod]
+    /// <summary>Verifies every admitted float format initializes to canonical typed zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void EveryAdmittedFloatFormatInitializesToCanonicalTypedZero()
     {
         for(int p=2;p<=256;p++)for(int e=2;e<=9;e++)
@@ -70,7 +78,8 @@ public sealed class FloatMemoryTests
             Assert.AreEqual(TirValue.FromFloat(type,TernaryFloat.Finite(type.FloatFormat,0,type.FloatFormat.Emin)),new TirInterpreter().Run(program));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies stores preserve finite encodings and specials without rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void StoresPreserveFiniteEncodingsAndSpecialsWithoutRounding()
     {
         foreach(string constant in new[]{"0, 1, evenrank","1, 243, evenrank","-1, 3, evenrank","5, 1, towardzero","nan","pinf","ninf"})
@@ -80,7 +89,8 @@ public sealed class FloatMemoryTests
             Assert.AreEqual(expected,actual,constant);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies aliasing fresh allocations and fresh runs match buffer semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AliasingFreshAllocationsAndFreshRunsMatchBufferSemantics()
     {
         var expected=FloatRounder.Round(new Rational(1,3),new FloatFormat(2,2),TieMode.EvenRank);
@@ -91,7 +101,8 @@ public sealed class FloatMemoryTests
             for(int i=0;i<2;i++)Assert.AreEqual(TirValue.FromFloat(TirType.Tf(2,2),expected),interpreter.Run(program));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies buffers without float operations select native aot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BuffersWithoutFloatOperationsSelectNativeAot()
     {
         var program=P(Setup+"%length: ti<12> = mem.len %b ret %length","ti<12>");
@@ -102,7 +113,8 @@ public sealed class FloatMemoryTests
         Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(program));
         Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(program));
     }
-    [TestMethod]
+    /// <summary>Verifies float memory bounds budgets and step counts are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatMemoryBoundsBudgetsAndStepCountsAreChecked()
     {
         foreach(int index in new[]{-1,2})
@@ -118,7 +130,10 @@ public sealed class FloatMemoryTests
         Assert.ThrowsExactly<MemoryTrapException>(()=>new TirInterpreter().Run(program,7,2,0));
         Assert.ThrowsExactly<OverflowException>(()=>new TirInterpreter().Run(P(Setup+"%r: ti<1> = mem.len %b ret %r","ti<1>")));
     }
-    [TestMethod]
+    /// <summary>Verifies exact element signatures are validated before execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("%v: tf<3,2> = mem.load %b, %i", "TypeMismatch")]
     [DataRow("%v: tf<2,3> = mem.load %b, %i", "TypeMismatch")]
     [DataRow("%v: ti<12> = mem.load %b, %i", "TypeMismatch")]
@@ -130,7 +145,8 @@ public sealed class FloatMemoryTests
     [DataRow("br next(%b) next(%other: buf<tf<3,2>>):", "BranchArgumentType")]
     public void ExactElementSignaturesAreValidatedBeforeExecution(string op,string code)
         =>Assert.AreEqual(code,Assert.ThrowsExactly<TirValidationException>(()=>P(Setup+op+" ret %n","ti<12>")).Code);
-    [TestMethod]
+    /// <summary>Verifies nested buffers and malformed float elements remain invalid behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NestedBuffersAndMalformedFloatElementsRemainInvalid()
     {
         var buffer=TirType.Buffer(TirType.Tf(2,2));Assert.IsTrue(buffer.IsValid);

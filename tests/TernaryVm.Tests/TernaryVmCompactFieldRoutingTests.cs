@@ -2,17 +2,22 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm compact field routing behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmCompactFieldRoutingTests
 {
-    private static long Number(TritNumber word)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Number(TritNumber word)
     {
         long result = 0;
         for (int i = word.Width - 1; i >= 0; i--) result = result * 3 + word.GetDigit(i);
         return result;
     }
-
+    /// <summary>Verifies version three instructions match codec at centered boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     // The arithmetic oracle is independent of the routed codec. Use centered
     // values for the ISA inputs; the raw unsigned fields may not fit signed
     // eight/nineteen-trit ranges.
@@ -45,7 +50,8 @@ public sealed class TernaryVmCompactFieldRoutingTests
             Assert.AreEqual(g, Number(run.Snapshot.Registers[4]));
         }
     }
-
+    /// <summary>Verifies monitor handle can be reconstructed by guest and released behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MonitorHandleCanBeReconstructedByGuestAndReleased()
     {
@@ -77,7 +83,8 @@ public sealed class TernaryVmCompactFieldRoutingTests
         Assert.AreEqual(1L, vm.ManagedHeapDiagnostics!.Value.Reclamations);
         Assert.AreEqual(4096, run.Snapshot.StackPointer);
     }
-
+    /// <summary>Verifies reconstructed stale handle still fails monitor validation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReconstructedStaleHandleStillFailsMonitorValidation()
     {
@@ -116,7 +123,8 @@ public sealed class TernaryVmCompactFieldRoutingTests
         Assert.AreEqual(4, vm.ManagedHeapDiagnostics!.Value.LiveWords);
         Assert.AreEqual(1L, vm.ManagedHeapDiagnostics!.Value.Reclamations);
     }
-
+    /// <summary>Verifies public digit factory copies and validates input behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PublicDigitFactoryCopiesAndValidatesInput()
     {

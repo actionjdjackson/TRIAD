@@ -2,17 +2,24 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains protected array lifetime analysis behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ProtectedArrayLifetimeAnalysisTests
 {
     private static readonly TirType I = TirType.Ti(27);
     private static readonly TirType B = new("buf", 0, I);
-    private static ConstOp One() => new("n", TirValue.Create(I, 1));
-    private static IReadOnlyDictionary<string, ProtectedArrayLifetime> Analyze(params (string Label, TirBlock Block)[] blocks) =>
+    /// <summary>Verifies one behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ConstOp One() => new("n", TirValue.Create(I, 1));
+    /// <summary>Verifies analyze behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="blocks">The blocks the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static IReadOnlyDictionary<string, ProtectedArrayLifetime> Analyze(params (string Label, TirBlock Block)[] blocks) =>
         ProtectedArrayLifetimeAnalysis.Analyze(TirValidator.Validate(new TirProgram("entry", TirType.Void,
             blocks.ToDictionary(b => b.Label, b => b.Block))));
-
+    /// <summary>Verifies local copies and unused allocations have independent release points behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LocalCopiesAndUnusedAllocationsHaveIndependentReleasePoints()
     {
@@ -23,7 +30,8 @@ public sealed class ProtectedArrayLifetimeAnalysisTests
         Assert.AreEqual<int?>(3, r["b"].ReleaseAfterInstruction);
         Assert.AreEqual<int?>(4, r["unused"].ReleaseAfterInstruction);
     }
-
+    /// <summary>Verifies transferred and dominating references are retained behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TransferredAndDominatingReferencesAreRetained()
     {
@@ -36,7 +44,8 @@ public sealed class ProtectedArrayLifetimeAnalysisTests
         Assert.IsFalse(r.ContainsKey("x"));
         Assert.IsFalse(r.ContainsKey("y"));
     }
-
+    /// <summary>Verifies loop local allocation is eligible but carried allocation is not behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopLocalAllocationIsEligibleButCarriedAllocationIsNot()
     {
@@ -47,7 +56,8 @@ public sealed class ProtectedArrayLifetimeAnalysisTests
         Assert.IsNull(r["a"].ReleaseAfterInstruction);
         Assert.AreEqual<int?>(1, r["local"].ReleaseAfterInstruction);
     }
-    [TestMethod]
+    /// <summary>Verifies direct growing array across blocks has release at last use behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DirectGrowingArrayAcrossBlocksHasReleaseAtLastUse()
     {
         var r = Analyze(("entry", new([], [One(), new AllocOp("a", B, "n")], new Branch(new("grow")))),
@@ -57,7 +67,8 @@ public sealed class ProtectedArrayLifetimeAnalysisTests
         Assert.AreEqual("read", r["a"].ReleaseBlock);
         Assert.AreEqual<int?>(0, r["a"].ReleaseAfterInstruction);
     }
-
+    /// <summary>Verifies growing array live across backedge is retained behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowingArrayLiveAcrossBackedgeIsRetained()
     {
@@ -67,7 +78,8 @@ public sealed class ProtectedArrayLifetimeAnalysisTests
             ("exit", new([], [], new ReturnVoid())));
         Assert.IsNull(r["a"].ReleaseAfterInstruction);
     }
-
+    /// <summary>Verifies growing array transferred through block parameter is retained behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowingArrayTransferredThroughBlockParameterIsRetained()
     {

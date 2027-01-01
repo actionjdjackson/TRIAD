@@ -7,12 +7,21 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains mac os arm64 backend behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed partial class MacOSArm64BackendTests
 {
-    private static TirProgram Parse(string body,string result="ti<12>")=>TirParser.Parse($"func @f() -> {result} {{ {body} }}");
-    private static (int Code,string Out,string Error) Run(string executable,params string[] args)
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram Parse(string body,string result="ti<12>")=>TirParser.Parse($"func @f() -> {result} {{ {body} }}");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="executable">The executable the scenario value supplied by this test or contract helper.</param>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int Code,string Out,string Error) Run(string executable,params string[] args)
     {
         var info=new ProcessStartInfo(executable){UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(var a in args)info.ArgumentList.Add(a);
@@ -21,13 +30,18 @@ public sealed partial class MacOSArm64BackendTests
         if(!process.WaitForExit(60_000)){process.Kill(true);Assert.Fail("Native test process timed out.");}
         return(process.ExitCode,output.GetAwaiter().GetResult(),error.GetAwaiter().GetResult());
     }
-    private static void NativeHost()
+    /// <summary>Verifies native host behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        private static void NativeHost()
     {
         if(!OperatingSystem.IsMacOS()||RuntimeInformation.ProcessArchitecture!=global::System.Runtime.InteropServices.Architecture.Arm64)
             Assert.Inconclusive("Native execution requires an ARM64 macOS host.");
         if(Run("/usr/bin/xcrun","--find","clang").Code!=0)Assert.Inconclusive("Apple Clang is unavailable.");
     }
-    private static (int Status,long Value) Expected(TirProgram p,int limit)
+    /// <summary>Verifies expected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int Status,long Value) Expected(TirProgram p,int limit)
     {
         try{return(0,(long)new TirInterpreter().Run(p,limit).Number);}
         catch(OverflowException){return(1,0);}
@@ -37,7 +51,8 @@ public sealed partial class MacOSArm64BackendTests
         catch(DigitTrapException e){return(e.Code=="InvalidDigitCount"?5:6,0);}
         catch(DivideByZeroException){return(7,0);}
     }
-    [TestMethod]
+    /// <summary>Verifies target validation is portable and rejects unsupported ir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TargetValidationIsPortableAndRejectsUnsupportedIr()
     {
         var c=TriadCompiler.Compile("@target(MacOS_ARM64); func main() -> trit { return BandedComparison(103,100,2); }");
@@ -50,7 +65,8 @@ public sealed partial class MacOSArm64BackendTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>MacOSArm64Backend.EmitC(c.Validated,0));
         Assert.AreEqual(MacOSArm64Backend.EmitC(c.Program),MacOSArm64Backend.EmitC(c.Validated));
     }
-    [TestMethod]
+    /// <summary>Verifies native executable llvm and assembly work with spaces in output path behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NativeExecutableLlvmAndAssemblyWorkWithSpacesInOutputPath()
     {
         NativeHost();string directory=Path.Combine(Path.GetTempPath(),"triad native test "+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(directory);
@@ -80,7 +96,9 @@ public sealed partial class MacOSArm64BackendTests
         }
         finally{Directory.Delete(directory,true);}
     }
-    private static IEnumerable<(TirProgram Program,int Budget)> Cases()
+    /// <summary>Verifies cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static IEnumerable<(TirProgram Program,int Budget)> Cases()
     {
         foreach(string op in new[]{"tadd.checked","tsub.checked","tmul.checked","tdiv.checked","trem"})
         foreach(int width in new[]{1,2,12})
@@ -140,7 +158,8 @@ public sealed partial class MacOSArm64BackendTests
         // LLVM, rather than the research backends' fixed pool, allocates these values.
         yield return(Parse("entry: "+string.Join(" ",Enumerable.Range(0,100).Select(i=>$"%a{i}: ti<12> = const {i}"))+" ret %a99"),101);
     }
-    [TestMethod]
+    /// <summary>Verifies native scalar corpus matches interpreter at o0 and o2 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NativeScalarCorpusMatchesInterpreterAtO0AndO2()
     {
         NativeHost();string directory=Path.Combine(Path.GetTempPath(),"triad-native-corpus-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(directory);

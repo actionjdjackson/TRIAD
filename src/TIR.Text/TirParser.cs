@@ -5,20 +5,48 @@ using Triad.Float;
 
 namespace Triad.Tir.Text;
 
+/// <summary>
+/// Original textual IR source coordinates used in parser diagnostics.
+/// </summary>
+/// <param name="Source">Diagnostic source label.</param>
+/// <param name="Line">One-based line number.</param>
+/// <param name="Column">One-based UTF-16 column.</param>
 public sealed record SourceLocation(string Source, int Line, int Column)
 {
+    /// <summary>
+    /// Format a location as source(line,column) for readable parse errors.
+    /// </summary>
+    /// <returns>Formatted source location as source(line,column).</returns>
     public override string ToString() => $"{Source}({Line},{Column})";
 }
 
+/// <summary>
+/// Syntax error from textual TIR parsing, retaining the exact token location separately from
+/// the formatted message.
+/// </summary>
+/// <param name="location">Token coordinates where parsing failed.</param>
+/// <param name="message">Human-readable parse diagnostic.</param>
 public sealed class TirParseException(SourceLocation location, string message)
     : Exception($"{location}: {message}")
 {
+    /// <summary>
+    /// Original location of the syntax failure, separate from the formatted message.
+    /// </summary>
     public SourceLocation Location { get; } = location;
 }
 
 /// <summary>Parses one function. The first block is its entry; the header declares its parameters.</summary>
 public static class TirParser
 {
+    /// <summary>
+    /// Parse textual TIR into a raw program; callers must validate it before assuming
+    /// well-formed executable SSA.
+    /// </summary>
+    /// <param name="text">Full textual IR for one function.</param>
+    /// <param name="sourceName">Diagnostic source label.</param>
+    /// <returns>Raw parsed program with first block as entry; not yet semantically validated.</returns>
+    /// <exception cref="ArgumentNullException">Text or source label is null.</exception>
+    /// <exception cref="TirParseException">The input is not admitted textual IR.</exception>
     public static TirProgram Parse(string text, string sourceName = "<input>")
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -26,42 +54,106 @@ public static class TirParser
         return new Parser(text, sourceName).Parse();
     }
 
+    /// <summary>
+    /// Parse and validate text in one operation, returning the copied graph that execution
+    /// backends may trust.
+    /// </summary>
+    /// <param name="text">Full textual IR for one function.</param>
+    /// <param name="sourceName">Diagnostic source label.</param>
+    /// <returns>Validated detached TIR graph ready for execution.</returns>
+    /// <exception cref="TirParseException">The textual syntax is invalid.</exception>
+    /// <exception cref="TirValidationException">The parsed graph violates the semantic contract.</exception>
     public static ValidatedProgram ParseAndValidate(string text, string sourceName = "<input>") =>
         TirValidator.Validate(Parse(text, sourceName));
 
+    /// <summary>
+    /// A scanned TIR token with its source coordinates.
+    /// </summary>
+    /// <param name="Text">Token spelling as read from source.</param>
+    /// <param name="Location">Original source location at the token's start.</param>
     private sealed record Token(string Text, SourceLocation Location);
 
     // An iterative lexer/parser: no recursion proportional to program size.
+    /// <summary>
+    /// Stateful parser over one token sequence, constructing raw typed TIR instruction records
+    /// and blocks before validation.
+    /// </summary>
     private sealed class Parser
     {
         private readonly List<Token> tokens;
         private int index;
+        /// <summary>
+        /// Current token without consuming input.
+        /// </summary>
         private Token Current => tokens[index];
+        /// <summary>
+        /// Initialize the parser from the lexer output for one source string.
+        /// </summary>
+        /// <param name="text">Textual IR source to tokenize.</param>
+        /// <param name="source">Diagnostic source label attached to tokens.</param>
         public Parser(string text, string source) => tokens = Lex(text, source);
+        /// <summary>
+        /// Construct a parse diagnostic at the current token without advancing.
+        /// </summary>
+        /// <param name="message">Message describing the syntax error at lookahead.</param>
+        /// <returns>Located parse exception ready to throw.</returns>
         private TirParseException Error(string message) => new(Current.Location, message);
+        /// <summary>
+        /// Test the current token spelling.
+        /// </summary>
+        /// <param name="text">Exact expected token spelling.</param>
+        /// <returns>True when the current token has that spelling, without advancing.</returns>
         private bool At(string text) => Current.Text == text;
+        /// <summary>
+        /// Consume a token and advance unless already at end-of-input.
+        /// </summary>
+        /// <returns>Current token, advancing unless it is the EOF sentinel.</returns>
         private Token Take()
         {
             var token = Current;
             if (!At("<eof>")) index++;
             return token;
         }
+        /// <summary>
+        /// Consume the named token only if it matches.
+        /// </summary>
+        /// <param name="text">Exact token spelling to consume.</param>
+        /// <returns>True when the token matched and was consumed.</returns>
         private bool Match(string text)
         {
             if (!At(text)) return false;
             Take(); return true;
         }
+        /// <summary>
+        /// Require a particular token and report the current location if it is absent.
+        /// </summary>
+        /// <param name="text">Required token spelling.</param>
+        /// <exception cref="TirParseException">The current token does not match.</exception>
         private void Expect(string text)
         {
             if (!Match(text)) throw Error($"Expected '{text}', found '{Current.Text}'.");
         }
+        /// <summary>
+        /// Read a valid identifier in the TIR text grammar.
+        /// </summary>
+        /// <returns>Consumed permitted identifier token spelling.</returns>
+        /// <exception cref="TirParseException">The next token is not an identifier.</exception>
         private string Identifier()
         {
             if (Current.Text.Length == 0 || !IsStart(Current.Text[0]))
                 throw Error($"Expected an identifier, found '{Current.Text}'.");
             return Take().Text;
         }
+        /// <summary>
+        /// Read a percent-prefixed SSA value name.
+        /// </summary>
+        /// <returns>Consumed percent-prefixed SSA identifier.</returns>
         private string ValueName() { Expect("%"); return "%" + Identifier(); }
+        /// <summary>
+        /// Parse a value type, including a homogeneous buffer of a non-buffer leaf type; void
+        /// is handled separately in the function return grammar.
+        /// </summary>
+        /// <returns>Parsed leaf or homogeneous buffer type descriptor.</returns>
         private TirType Type()
         {
             if (Match("buf"))
@@ -73,6 +165,10 @@ public static class TirParser
             }
             return ScalarType();
         }
+        /// <summary>
+        /// Parse a leaf type with explicit width/format bounds and special scalar aliases.
+        /// </summary>
+        /// <returns>Parsed admitted leaf type with checked width or format.</returns>
         private TirType ScalarType()
         {
             if (Match("complex"))return TirType.Complex;
@@ -96,6 +192,11 @@ public static class TirParser
                 throw Error("Expected a ti width from 1 through 256.");
             Take(); Expect(">"); return TirType.Ti(n);
         }
+        /// <summary>
+        /// Parse a signed arbitrary-precision decimal integer literal without host-width
+        /// narrowing.
+        /// </summary>
+        /// <returns>Mathematical signed integer represented by the current token.</returns>
         private BigInteger Integer()
         {
             var token=Take();
@@ -103,11 +204,20 @@ public static class TirParser
                 throw new TirParseException(token.Location,"Expected a signed decimal integer.");
             return value;
         }
+        /// <summary>
+        /// Map a textual nearest-rounding tie policy to its reference arithmetic enumeration.
+        /// </summary>
+        /// <returns>Selected nearest-rounding tie mode.</returns>
         private TieMode Rounding()
         {
             var token=Take();return token.Text switch {"evenrank"=>TieMode.EvenRank,"towardzero"=>TieMode.TowardZero,
                 _=>throw new TirParseException(token.Location,"Expected explicit rounding: evenrank or towardzero.")};
         }
+        /// <summary>
+        /// Parse a parenthesized ordered list of typed parameters for a function header or
+        /// block label.
+        /// </summary>
+        /// <returns>Ordered typed SSA parameter declarations.</returns>
         private List<BlockParameter> Parameters()
         {
             List<BlockParameter> parameters = [];
@@ -123,6 +233,11 @@ public static class TirParser
             Expect(")");
             return parameters;
         }
+        /// <summary>
+        /// Parse one function header and its labeled blocks, using the first block as entry
+        /// and the header as its signature; leave semantic SSA checks to the validator.
+        /// </summary>
+        /// <returns>Raw single-function graph with an entry label and declared return type.</returns>
         public TirProgram Parse()
         {
             Expect("func"); Expect("@"); Identifier();
@@ -156,6 +271,11 @@ public static class TirParser
             if (entry is null) throw Error("A function must contain at least one block.");
             return new(entry, returnType, blocks);
         }
+        /// <summary>
+        /// Parse one destination-bearing or effect-only instruction into its typed IR record,
+        /// dispatching by opcode and reading the corresponding operands and policy tokens.
+        /// </summary>
+        /// <returns>Typed instruction syntax record for the consumed opcode and operands.</returns>
         private TirInstruction Instruction()
         {
             if (Match("print"))return new PrintOp(ValueName());
@@ -406,6 +526,10 @@ public static class TirParser
                 _ => throw new TirParseException(op.Location, "tcmp3 must declare a trit result.")
             };
         }
+        /// <summary>
+        /// Parse a successor label with its optional ordered SSA argument list.
+        /// </summary>
+        /// <returns>Parsed branch target with successor label and ordered argument names.</returns>
         private BranchTarget Target()
         {
             var name = Identifier();
@@ -417,6 +541,10 @@ public static class TirParser
             }
             return new(name, args);
         }
+        /// <summary>
+        /// Parse an explicit branch, three-way switch, value return or void return.
+        /// </summary>
+        /// <returns>Parsed explicit block terminator and any successor or result operands.</returns>
         private TirTerminator Terminator()
         {
             if (Match("ret")) return At("%")?new Return(ValueName()):new ReturnVoid();
@@ -432,8 +560,26 @@ public static class TirParser
         }
     }
 
+    /// <summary>
+    /// Recognize an allowed first identifier character in the textual IR grammar.
+    /// </summary>
+    /// <param name="c">Candidate UTF-16 code unit.</param>
+    /// <returns>True for an admitted first ASCII identifier character.</returns>
     private static bool IsStart(char c) => char.IsAsciiLetter(c) || c == '_';
+    /// <summary>
+    /// Recognize allowed continuation characters of a textual IR identifier.
+    /// </summary>
+    /// <param name="c">Candidate UTF-16 code unit.</param>
+    /// <returns>True for an admitted identifier start, digit or dot.</returns>
     private static bool IsPart(char c) => IsStart(c) || char.IsAsciiDigit(c) || c == '.';
+    /// <summary>
+    /// Scan punctuation, signed numbers, identifiers and quoted text into location-bearing
+    /// tokens; ignore whitespace/comments and reject unexpected characters.
+    /// </summary>
+    /// <param name="text">Source text to scan.</param>
+    /// <param name="source">Diagnostic source label.</param>
+    /// <returns>Location-bearing token list with terminal EOF sentinel.</returns>
+    /// <exception cref="TirParseException">Token structure contains an unexpected character, malformed sign or invalid quoted literal.</exception>
     private static List<Token> Lex(string text, string source)
     {
         List<Token> tokens = [];

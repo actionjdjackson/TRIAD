@@ -5,17 +5,24 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm backend behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmBackendTests
 {
-    private static BigInteger Number(Triad.TernaryAlu.TritNumber n)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Number(Triad.TernaryAlu.TritNumber n)
     {
         BigInteger result = 0;
         for (int i = n.Width - 1; i >= 0; i--) result = result * 3 + n.GetDigit(i);
         return result;
     }
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    
     private static void Compare(ValidatedProgram program, long budget = 1000)
     {
         TirValue? expected = null;
@@ -36,7 +43,8 @@ public sealed class TernaryVmBackendTests
             Assert.AreEqual(4096, result.Snapshot.StackPointer);
         }
     }
-
+    /// <summary>Verifies arithmetic and comparisons match interpreter at narrow and word bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArithmeticAndComparisonsMatchInterpreterAtNarrowAndWordBounds()
     {
@@ -67,7 +75,8 @@ public sealed class TernaryVmBackendTests
         }
         Console.WriteLine($"Compared {cases} binary arithmetic/comparison cases plus 12 negations.");
     }
-
+    /// <summary>Verifies conversions select and boolean values match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConversionsSelectAndBooleanValuesMatchInterpreter()
     {
@@ -86,7 +95,8 @@ public sealed class TernaryVmBackendTests
                     new Select3Op("r",TirType.Bool,"c","yes","no","yes")], new Return("r"))
             })));
     }
-
+    /// <summary>Verifies source loops diamond short circuit and void match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceLoopsDiamondShortCircuitAndVoidMatchInterpreter()
     {
@@ -101,7 +111,8 @@ public sealed class TernaryVmBackendTests
         foreach (int condition in new[] { -1, 0, 1 })
             Compare(TriadCompiler.Compile($"func main() -> ti<12> {{ let c: trit = {condition}; var r: ti<12> = 0; if c {{ -=> r = -7; 0=> r = 11; +=> r = 23; }} return r; }}").Validated);
     }
-
+    /// <summary>Verifies spilled loop parameters are simultaneous and survive repeated visits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpilledLoopParametersAreSimultaneousAndSurviveRepeatedVisits()
     {
@@ -114,7 +125,8 @@ public sealed class TernaryVmBackendTests
         Compare(p);
         StringAssert.Contains(TernaryVmBackend.Compile(p).Assembly, "STSP");
     }
-
+    /// <summary>Verifies tir budget precedence and machine budget resumption are independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TirBudgetPrecedenceAndMachineBudgetResumptionAreIndependent()
     {
@@ -136,7 +148,8 @@ public sealed class TernaryVmBackendTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>TernaryVmBackend.Compile(finite,0));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(()=>TernaryVmBackend.Compile(finite,TernaryVmBackend.MaximumTirBudget+1));
     }
-
+    /// <summary>Verifies unsupported ir invalid ir and oversized images fail before execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedIrInvalidIrAndOversizedImagesFailBeforeExecution()
     {
@@ -150,7 +163,8 @@ public sealed class TernaryVmBackendTests
         string defs = string.Join(" ",Enumerable.Range(0,700).Select(i=>$"%a{i}: ti<2> = const 0"));
         Assert.ThrowsExactly<NotSupportedException>(()=>TernaryVmBackend.Compile(TirParser.ParseAndValidate($"func @f() -> ti<2> {{ entry: {defs} ret %a0 }}")));
     }
-
+    /// <summary>Verifies assembler and compiler share canonical encoding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssemblerAndCompilerShareCanonicalEncoding()
     {

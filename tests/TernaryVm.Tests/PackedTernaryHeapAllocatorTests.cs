@@ -1,17 +1,24 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains packed ternary heap allocator behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PackedTernaryHeapAllocatorTests
 {
-    private static HeapHandle Allocate(PackedTernaryHeapAllocator heap, int words, bool pinned = false)
+    /// <summary>Verifies allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pinned">The pinned the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static HeapHandle Allocate(PackedTernaryHeapAllocator heap, int words, bool pinned = false)
     {
         Assert.IsTrue(heap.TryAllocate(words, out var handle, pinned));
         heap.ValidateInvariants();
         return handle;
     }
-
+    /// <summary>Verifies splits and coalesces both neighbors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SplitsAndCoalescesBothNeighbors()
     {
@@ -30,7 +37,8 @@ public sealed class PackedTernaryHeapAllocatorTests
         Assert.AreEqual(12L, heap.Diagnostics().ReclaimedWords);
         Assert.AreEqual(2L, heap.Diagnostics().FailedAllocations);
     }
-
+    /// <summary>Verifies aliases and pinned blocks remain live behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AliasesAndPinnedBlocksRemainLive()
     {
@@ -46,7 +54,8 @@ public sealed class PackedTernaryHeapAllocatorTests
         Assert.AreEqual(HeapBlockState.Pinned, heap.Snapshot()[0].State);
         Assert.AreEqual(15, heap.Diagnostics().LargestFreeBlock);
     }
-
+    /// <summary>Verifies reuse does not revive stale handles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReuseDoesNotReviveStaleHandles()
     {
@@ -60,7 +69,8 @@ public sealed class PackedTernaryHeapAllocatorTests
         Assert.ThrowsExactly<InvalidOperationException>(() => heap.GetSize(default));
         Assert.AreEqual(before, heap.Diagnostics()); heap.ValidateInvariants();
     }
-
+    /// <summary>Verifies empty heap and invalid requests behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyHeapAndInvalidRequests()
     {
@@ -73,7 +83,8 @@ public sealed class PackedTernaryHeapAllocatorTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PackedTernaryHeapAllocator(2, 1));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new PackedTernaryHeapAllocator(0, 4097));
     }
-
+    /// <summary>Verifies repeated temporary allocations stay bounded behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedTemporaryAllocationsStayBounded()
     {
@@ -91,7 +102,8 @@ public sealed class PackedTernaryHeapAllocatorTests
         Assert.AreEqual(20000L, heap.Diagnostics().Reclamations);
         Assert.AreEqual(0L, heap.Diagnostics().FailedAllocations);
     }
-
+    /// <summary>Verifies randomized operations match independent cell model behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RandomizedOperationsMatchIndependentCellModel()
     {
@@ -135,7 +147,8 @@ public sealed class PackedTernaryHeapAllocatorTests
                     Assert.AreEqual(block.State != HeapBlockState.Free, cells[i]);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies metadata layout and vacated slots are canonical behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void MetadataLayoutAndVacatedSlotsAreCanonical()
     {
         var heap = new PackedTernaryHeapAllocator(3280, 3290);
@@ -153,7 +166,8 @@ public sealed class PackedTernaryHeapAllocatorTests
         Assert.IsTrue(after.Skip(19).All(w => w.Equals(zero)));
         Assert.IsFalse(before[19].Equals(zero));
     }
-
+    /// <summary>Verifies small full partition does not exhaust metadata early behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SmallFullPartitionDoesNotExhaustMetadataEarly()
     {

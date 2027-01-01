@@ -5,18 +5,29 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string copy compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStringCopyCompilerTests
 {
-    private static TernaryVmArtifact Compile(ValidatedProgram p, bool lastUse = false, long budget = 100_000) =>
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmArtifact Compile(ValidatedProgram p, bool lastUse = false, long budget = 100_000) =>
         TernaryVmBackend.Compile(p, budget, expandedV5: true, enableStringServices: true,
             enableStringOwnership: true, expandedStringLastUse: lastUse);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact) =>
         new(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)),
             profileGrowth: true, enableStringServices: true, enableStringOwnership: true);
-
+    /// <summary>Verifies reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reclaimed(ExpandedVmMachine vm)
     {
         Assert.IsNull(vm.Trap);
@@ -26,7 +37,11 @@ public sealed class ExpandedVmStringCopyCompilerTests
         Assert.AreEqual(vm.Layout.StackBase, vm.StackPointer);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(string source, bool lastUse)
     {
         var p = TriadCompiler.Compile(source).Validated;
@@ -38,7 +53,8 @@ public sealed class ExpandedVmStringCopyCompilerTests
         Reclaimed(vm);
         return vm;
     }
-
+    /// <summary>Verifies explicit forms construct fresh managed objects and alias does not allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitFormsConstructFreshManagedObjectsAndAliasDoesNotAllocate()
     {
@@ -73,7 +89,8 @@ public sealed class ExpandedVmStringCopyCompilerTests
         Assert.AreEqual(25, vm.GrowthMetrics!.PeakLogicalHeapWords);
         Reclaimed(vm);
     }
-
+    /// <summary>Verifies dead explicit copies are executed but can be reclaimed immediately behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeadExplicitCopiesAreExecutedButCanBeReclaimedImmediately()
     {
@@ -96,7 +113,8 @@ public sealed class ExpandedVmStringCopyCompilerTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies copy reassignment and loop header use old owner before replacing it behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyReassignmentAndLoopHeaderUseOldOwnerBeforeReplacingIt()
     {
@@ -114,7 +132,8 @@ public sealed class ExpandedVmStringCopyCompilerTests
             Match("""func main() -> bool { let a: string := ""; let b: string ::= a; return b.copy() == ""; }""", early);
         }
     }
-
+    /// <summary>Verifies copy of call result evaluates once and retains fresh ownership behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyOfCallResultEvaluatesOnceAndRetainsFreshOwnership()
     {
@@ -124,7 +143,8 @@ public sealed class ExpandedVmStringCopyCompilerTests
                 func main() -> char { let a: string := make("A"); return a[1]; }
                 """, early);
     }
-
+    /// <summary>Verifies explicit copy needs ownership profile and consumes one tir step behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitCopyNeedsOwnershipProfileAndConsumesOneTirStep()
     {

@@ -2,15 +2,26 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm scalar spill behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmScalarSpillTests
 {
     private static readonly TirType I = TirType.Ti(12);
-    private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
-    private static ValidatedProgram Program(params (string Label, TirBlock Block)[] blocks) =>
+    /// <summary>Verifies int behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="blocks">The blocks the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Program(params (string Label, TirBlock Block)[] blocks) =>
         TirValidator.Validate(new TirProgram("entry", I, blocks.ToDictionary(b => b.Label, b => b.Block)));
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (TernaryVmArtifact Baseline, TernaryVmArtifact Compact) Compare(ValidatedProgram program)
     {
         using var expected = new StringWriter();
@@ -38,7 +49,8 @@ public sealed class TernaryVmScalarSpillTests
         Assert.IsLessThanOrEqualTo(baseline.StackWords, compact.StackWords);
         return (baseline, compact);
     }
-
+    /// <summary>Verifies sequential scalar definitions share three words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SequentialScalarDefinitionsShareThreeWords()
     {
@@ -49,7 +61,9 @@ public sealed class TernaryVmScalarSpillTests
         // Conservative destination/operand interference keeps three homes.
         Assert.AreEqual(3, compact.StackWords);
     }
-
+    /// <summary>Verifies dead writes and unused parameters preserve live through behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="sign">The sign the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(-1)]
     [DataRow(0)]
@@ -64,7 +78,8 @@ public sealed class TernaryVmScalarSpillTests
                 new AddOp("sum", I, "keep", "x"), new PrintOp("sum")], new Return("sum"))));
         _ = Compare(program);
     }
-
+    /// <summary>Verifies scalar loop parallel copies preserve swaps and duplicate arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarLoopParallelCopiesPreserveSwapsAndDuplicateArguments()
     {

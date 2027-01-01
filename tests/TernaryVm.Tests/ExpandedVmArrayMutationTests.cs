@@ -4,6 +4,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm array mutation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmArrayMutationTests
@@ -11,16 +12,33 @@ public sealed class ExpandedVmArrayMutationTests
     private const string Setup = "%z: ti<27> = const 0 %c: ti<27> = const 2 " +
         "%u: ti<27> = const 7 %v: ti<27> = const -42 " +
         "%a: buf<ti<27>> = mem.alloc.fixed %z,%c ";
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string body, string type = "ti<27>") =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(ValidatedProgram p, bool reclaim = false) =>
         new(TernaryVmBackend.Compile(p, expandedV5: true, expandedStaticReclamation: reclaim).Image);
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int offset) =>
         TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(0, 1), offset));
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Check(ValidatedProgram p, long expected, bool reclaim = false)
     {
         Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(p).Number);
@@ -29,7 +47,10 @@ public sealed class ExpandedVmArrayMutationTests
         Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
         return vm;
     }
-
+    /// <summary>Verifies bounds trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine BoundsTrap(ValidatedProgram p)
     {
         Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
@@ -39,7 +60,8 @@ public sealed class ExpandedVmArrayMutationTests
         Assert.AreEqual(TernaryVmTrap.IndexOutOfBounds, vm.Trap);
         return vm;
     }
-
+    /// <summary>Verifies push pop preserve scalar values and capacity across pages behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PushPopPreserveScalarValuesAndCapacityAcrossPages()
     {
@@ -57,7 +79,8 @@ public sealed class ExpandedVmArrayMutationTests
             Assert.AreEqual(n == 726 ? 2 : 1, vm.Heap.ResidentPages);
         }
     }
-
+    /// <summary>Verifies pop is last in first out and push overwrites the vacated slot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopIsLastInFirstOutAndPushOverwritesTheVacatedSlot()
     {
@@ -73,7 +96,8 @@ public sealed class ExpandedVmArrayMutationTests
         var pushLast = Parse(Setup + "mem.push.inplace %a,%u ret %u");
         Assert.AreEqual(0, Check(pushLast, 7, true).Heap.LiveCount);
     }
-
+    /// <summary>Verifies full push and empty pop leave logical state intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullPushAndEmptyPopLeaveLogicalStateIntact()
     {
@@ -94,7 +118,8 @@ public sealed class ExpandedVmArrayMutationTests
             Assert.AreEqual(3, zero.Heap.LiveWords);
         }
     }
-
+    /// <summary>Verifies vacated slot rejects loads and stores behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VacatedSlotRejectsLoadsAndStores()
     {
@@ -105,7 +130,8 @@ public sealed class ExpandedVmArrayMutationTests
             Assert.AreEqual(2L, Read(vm, 1));
         }
     }
-
+    /// <summary>Verifies aliases observe mutations while copies keep their own length and payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AliasesObserveMutationsWhileCopiesKeepTheirOwnLengthAndPayload()
     {
@@ -123,7 +149,8 @@ public sealed class ExpandedVmArrayMutationTests
             Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(1, 1), 0)));
         }
     }
-
+    /// <summary>Verifies failed first payload write does not publish length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedFirstPayloadWriteDoesNotPublishLength()
     {
@@ -144,7 +171,8 @@ public sealed class ExpandedVmArrayMutationTests
         Assert.AreEqual(0L, Read(vm, 729));
         Assert.AreEqual(1, vm.Heap.ResidentPages);
     }
-
+    /// <summary>Verifies mutation requires exact types and supported targets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MutationRequiresExactTypesAndSupportedTargets()
     {

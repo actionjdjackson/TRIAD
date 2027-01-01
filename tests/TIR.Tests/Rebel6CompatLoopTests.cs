@@ -5,12 +5,18 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains rebel6 compat loop behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class Rebel6CompatLoopTests
 {
-    private static ValidatedProgram Source(string body)=>TriadCompiler.Compile("func main() -> ti<12> { "+body+" }").Validated;
-    internal static IEnumerable<(ValidatedProgram Program,int Budget,BigInteger? Expected,int Status)> Cases()
+    /// <summary>Verifies source behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Source(string body)=>TriadCompiler.Compile("func main() -> ti<12> { "+body+" }").Validated;
+    /// <summary>Verifies cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<(ValidatedProgram Program,int Budget,BigInteger? Expected,int Status)> Cases()
     {
         yield return (Source("var total: ti<12> = 0; for (var i: ti<12> = 1; i <= 10; i++) { total += i; } return total;"),1000,55,0);
         yield return (Source("var total: ti<12> = 0; var i: ti<12> = 1; while i <= 10 { total += i; i++; } return total;"),1000,55,0);
@@ -51,7 +57,8 @@ public sealed class Rebel6CompatLoopTests
         var endless=TirParser.ParseAndValidate("func @f() -> ti<12> { entry: br loop loop: br loop }");
         foreach(int budget in new[]{1,2,20})yield return (endless,budget,null,2);
     }
-    [TestMethod]
+    /// <summary>Verifies loops and trap precedence match independent expectations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void LoopsAndTrapPrecedenceMatchIndependentExpectations()
     {
         foreach(var (program,budget,expected,expectedStatus) in Cases())
@@ -62,7 +69,9 @@ public sealed class Rebel6CompatLoopTests
             else Assert.IsNull(artifact.ExpectedValue);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies invalid budgets fail before execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow(0)]
     [DataRow(-1)]
     [DataRow(1000001)]

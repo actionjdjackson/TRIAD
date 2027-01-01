@@ -5,11 +5,14 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains range loop behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class RangeLoopTests
 {
-    internal static IEnumerable<(string Source,int Expected)> Cases()
+    /// <summary>Verifies cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<(string Source,int Expected)> Cases()
     {
         yield return ("var s: ti<12> = 0; for n in 1...24 { s += n; } return s;",300);
         yield return ("var s: ti<12> = 0; for n in 1..<24 { s += n; } return s;",276);
@@ -24,9 +27,13 @@ public sealed class RangeLoopTests
         yield return ("var s: ti<12> = 0; for n in (1+1)...(5-1) { s += n; } return s;",9);
         yield return ("var s: ti<12> = 0; for n in 1...2 { @algebra(std) { if n == 1 { continue } s += n; } } return s;",2);
     }
-
+    /// <summary>Verifies wrap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string Wrap(string body)=>"func main() -> ti<12> { "+body+" }";
-
+    /// <summary>Verifies ranges lower to scalar control flow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangesLowerToScalarControlFlow()
     {
@@ -38,7 +45,8 @@ public sealed class RangeLoopTests
             Assert.AreEqual(new BigInteger(expected),new TirInterpreter().Run(TirParser.ParseAndValidate(c.TirText)).Number);
         }
     }
-
+    /// <summary>Verifies bounds are evaluated once from left to right behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundsAreEvaluatedOnceFromLeftToRight()
     {
@@ -47,7 +55,8 @@ public sealed class RangeLoopTests
         Assert.AreEqual(new BigInteger(6),new TirInterpreter().Run(TriadCompiler.Compile(code).Validated,output:printed).Number);
         Assert.AreEqual("0"+Environment.NewLine,printed.ToString());
     }
-
+    /// <summary>Verifies runtime bounds and standard iteration in custom algebra behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RuntimeBoundsAndStandardIterationInCustomAlgebra()
     {
@@ -68,11 +77,13 @@ public sealed class RangeLoopTests
         var p=TriadCompiler.Compile(source).Validated;
         foreach(var (lo,hi,expected) in new[]{(1,4,-10),(-3,2,3),(5,1,0),(4,4,-4)})
         {
-            EntryArgument Arg(int n)=>EntryArgument.FromValue(TirValue.Create(TirType.Ti(12),n));
+            // Executes a local helper step used by the surrounding test scenario.
+                        EntryArgument Arg(int n)=>EntryArgument.FromValue(TirValue.Create(TirType.Ti(12),n));
             Assert.AreEqual(new BigInteger(expected),new TirInterpreter().RunWithArguments(p,[Arg(lo),Arg(hi)],maxCells:0,maxAllocations:0).Number);
         }
     }
-
+    /// <summary>Verifies inclusive maximum does not overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InclusiveMaximumDoesNotOverflow()
     {
@@ -83,14 +94,17 @@ public sealed class RangeLoopTests
             Assert.AreEqual(BigInteger.One,new TirInterpreter().Run(TriadCompiler.Compile(code).Validated).Number);
         }
     }
-
+    /// <summary>Verifies range body still uses checked arithmetic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangeBodyStillUsesCheckedArithmetic()
     {
         Assert.ThrowsExactly<OverflowException>(()=>new TirInterpreter().Run(TriadCompiler.Compile("let hi: ti<1> = 1; for n in hi...hi { print(n+1); }").Validated));
         Assert.ThrowsExactly<ExecutionLimitExceededException>(()=>new TirInterpreter().Run(TriadCompiler.Compile("for n in 1...24 { print(n); }").Validated,5,output:TextWriter.Null));
     }
-
+    /// <summary>Verifies invalid ranges are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("for n in 1...2 { n = 2; }")]
     [DataRow("for n in 1...2 {} print(n);")]

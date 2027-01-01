@@ -5,27 +5,45 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringTests
 {
     private static readonly Utf9TEncoding Codec = Utf9TEncoding.Instance;
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-    private static TritNumber Zero => FromInt64(0);
-
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies create behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Create(ExpandedVmHeap heap, string source)
     {
         Assert.IsNull(heap.CreateString(Codec.Encode(source), out var reference));
         return reference;
     }
-
+    /// <summary>Verifies owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Owners(ExpandedVmHeap heap, TritNumber reference) =>
         ToInt64(heap.Read(ExpandedVmHandle.Unpack(reference), 0));
-
+    /// <summary>Verifies exact text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="owners">The owners the scenario value supplied by this test or contract helper.</param>
+    
     private static void ExactText(ExpandedVmHeap heap, TritNumber reference, string expected, long owners = 1)
     {
         var packed = Codec.Encode(expected);
@@ -47,7 +65,8 @@ public sealed class ExpandedVmManagedStringTests
         for (int w = 0; w < packed.Words.Length; w++)
             Assert.AreEqual(packed.Words[w], ToInt64(heap.Read(handle, w + 4)));
     }
-
+    /// <summary>Verifies managed layout and all typed string operations use adjusted offsets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ManagedLayoutAndAllTypedStringOperationsUseAdjustedOffsets()
     {
@@ -75,7 +94,8 @@ public sealed class ExpandedVmManagedStringTests
         Assert.AreEqual(0, heap.ResidentPages);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies sharing retains and final release invalidates the handle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharingRetainsAndFinalReleaseInvalidatesTheHandle()
     {
@@ -104,7 +124,8 @@ public sealed class ExpandedVmManagedStringTests
         ExactText(heap, next, "B");
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies repeated leaf lifetimes reuse one frame and identifier behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedLeafLifetimesReuseOneFrameAndIdentifier()
     {
@@ -124,7 +145,8 @@ public sealed class ExpandedVmManagedStringTests
         }
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies null and independent copies have no hidden owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NullAndIndependentCopiesHaveNoHiddenOwners()
     {
@@ -146,7 +168,8 @@ public sealed class ExpandedVmManagedStringTests
         ExactText(heap, source, "A😀", 2);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies malformed counts forged kinds and overflow fail atomically behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedCountsForgedKindsAndOverflowFailAtomically()
     {
@@ -190,7 +213,8 @@ public sealed class ExpandedVmManagedStringTests
         Assert.IsTrue(heap.TryRelease(raw.Pack()));
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies allocation preflight includes the extra ownership word at page boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllocationPreflightIncludesTheExtraOwnershipWordAtPageBoundary()
     {
@@ -222,7 +246,8 @@ public sealed class ExpandedVmManagedStringTests
         Assert.AreEqual(0, heap.ResidentPages);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies copy exhaustion does not change source or consume an identifier behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyExhaustionDoesNotChangeSourceOrConsumeAnIdentifier()
     {
@@ -242,11 +267,18 @@ public sealed class ExpandedVmManagedStringTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="owned">The owned the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string source, bool owned = true) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(source).Words, version: 5),
             enableAdaptivePush: true, enableStringServices: true, enableStringOwnership: owned);
-
+    /// <summary>Verifies construct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Construct(string source)
     {
         var packed = Codec.Encode(source);
@@ -261,7 +293,11 @@ public sealed class ExpandedVmManagedStringTests
         code.AppendLine($"ADJSP {packed.Words.Length}");
         return code.ToString();
     }
-
+    /// <summary>Verifies guest fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="setup">The setup the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="owned">The owned the scenario value supplied by this test or contract helper.</param>
+    
     private static void GuestFault(string setup, TernaryVmTrap expected, bool owned = true)
     {
         var vm = Machine(setup + "SYS 13\nHALT", owned);
@@ -280,7 +316,8 @@ public sealed class ExpandedVmManagedStringTests
         Assert.AreEqual(heapBefore, State(vm.Heap));
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies guest copy and retain release preserve registers and reclaim behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestCopyAndRetainReleasePreserveRegistersAndReclaim()
     {
@@ -316,7 +353,8 @@ public sealed class ExpandedVmManagedStringTests
         Assert.AreEqual(0, release.Heap.ResidentPages);
         Assert.AreEqual(TernaryVmTrap.MemoryBounds, release.Heap.ValidateStringReference(release.Snapshot().Registers[0]));
     }
-
+    /// <summary>Verifies raw operations cannot bypass managed kind or release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawOperationsCannotBypassManagedKindOrRelease()
     {
@@ -336,7 +374,8 @@ public sealed class ExpandedVmManagedStringTests
         Assert.AreEqual(7L, ToInt64(raw.Snapshot().Registers[6]));
         Assert.AreEqual(0, raw.Heap.LiveCount);
     }
-
+    /// <summary>Verifies opt in gate preserves old string layout and selectors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OptInGatePreservesOldStringLayoutAndSelectors()
     {

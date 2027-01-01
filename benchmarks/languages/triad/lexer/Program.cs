@@ -1,3 +1,7 @@
+// Extract the real TRIAD lexer tokens for source-size comparisons, rather than approximating syntax.
+// Inputs: compiler assembly path followed by source filenames. Resolve dependencies beside the assembly.
+// Output: JSON mapping each input filename to token text, excluding the end-of-file sentinel.
+// This reflection-based tool depends on the compiler's internal token representation.
 using System.Reflection;
 using System.Collections;
 using System.Runtime.Loader;

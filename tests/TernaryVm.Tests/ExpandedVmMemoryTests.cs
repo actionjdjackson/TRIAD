@@ -2,13 +2,15 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm memory behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmMemoryTests
 {
     private static readonly TritNumber Zero = TritNumber.Parse(new string('0', 27));
     private static readonly TritNumber One = TritNumber.Parse(new string('0', 26) + "+");
-
+    /// <summary>Verifies demand zero and boundary access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DemandZeroAndBoundaryAccess()
     {
@@ -34,7 +36,8 @@ public sealed class ExpandedVmMemoryTests
         Assert.AreEqual(3, memory.AllocatedFrames);
         Assert.AreEqual(Zero, memory.Read(728));
     }
-
+    /// <summary>Verifies exhaustion preserves mappings and allows reuse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustionPreservesMappingsAndAllowsReuse()
     {
@@ -63,7 +66,8 @@ public sealed class ExpandedVmMemoryTests
         Assert.AreEqual(0, memory.ResidentPages);
         Assert.AreEqual(729, memory.ReservedTableEntries);
     }
-
+    /// <summary>Verifies invalid operations do not allocate or release frames behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidOperationsDoNotAllocateOrReleaseFrames()
     {

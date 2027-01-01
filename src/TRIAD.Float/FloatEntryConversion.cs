@@ -5,6 +5,16 @@ namespace Triad.Float;
 /// <summary>Shared finite runtime-input conversion, independent of transport and target.</summary>
 public static class FloatEntryConversion
 {
+    /// <summary>
+    /// Normalize a finite input and reject magnitudes above maximum finite before
+    /// nearest-even-rank rounding. Runtime input admission is stricter than arithmetic
+    /// overflow rounding.
+    /// </summary>
+    /// <param name="format">Destination floating-point format.</param>
+    /// <param name="input">Exact rational input.</param>
+    /// <returns>Finite value rounded with even-rank ties, including rounding to zero for sufficiently small inputs.</returns>
+    /// <exception cref="ArgumentException">Input has a zero denominator.</exception>
+    /// <exception cref="OverflowException">Exact magnitude exceeds maximum finite.</exception>
     public static TernaryFloat FromRational(FloatFormat format, Rational input)
     {
         ArgumentNullException.ThrowIfNull(format);

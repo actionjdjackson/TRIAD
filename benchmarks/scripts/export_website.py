@@ -10,6 +10,8 @@ from lb4 import LANGUAGES as LANG, RESULTS, verify
 GUIDE = ROOT / 'specifications/guide.json'
 
 
+# Encode data as a JavaScript const named name with optional indent, escaping closing tags and
+# line separators; return source text.
 def script(name, data, indent=None):
     text = json.dumps(data, indent=indent, ensure_ascii=False,
                       separators=None if indent else (',', ':'))
@@ -17,6 +19,8 @@ def script(name, data, indent=None):
     return f'const {name} = {text};\n'
 
 
+# Verify the LB-4 snapshot in folder and merge its results with guide presets; return named
+# website asset texts without publishing raw diagnostics.
 def render(folder=RESULTS, guide=GUIDE):
     records, rows = verify(folder)
     require(list(LANG) == ['triad', 'cpp', 'python', 'rust', 'swift', 'julia'], 'Update guide columns first')
@@ -58,6 +62,8 @@ def render(folder=RESULTS, guide=GUIDE):
             **{lang+'.js': script(lang+'Samples', data, 1) for lang, data in samples.items()}}
 
 
+# Render assets into out via temporary staging, or with check enabled reject missing or
+# differing files without writing.
 def export(out, check=False):
     files = render()
     if check:

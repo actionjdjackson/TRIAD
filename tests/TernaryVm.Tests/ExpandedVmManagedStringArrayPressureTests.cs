@@ -3,10 +3,12 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array copy behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
-    [TestMethod]
+    /// <summary>Verifies snapshot pressure logical thresholds and retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SnapshotPressureLogicalThresholdsAndRetry()
     {
         string? path = Environment.GetEnvironmentVariable("TRIAD_4D4C_CSV");

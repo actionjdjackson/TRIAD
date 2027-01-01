@@ -3,11 +3,16 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm ownership slot behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmOwnershipSlotTests
 {
-    private static TernaryVmMachine RunSource(string source, long budget = 100_000)
+    /// <summary>Verifies run source behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine RunSource(string source, long budget = 100_000)
     {
         var program = TriadCompiler.Compile(source).Validated;
         using var expected = new StringWriter(); using var actual = new StringWriter();
@@ -26,7 +31,8 @@ public sealed class TernaryVmOwnershipSlotTests
         Assert.AreEqual(d.PinnedWords, d.LiveWords);
         return vm;
     }
-
+    /// <summary>Verifies repeated definitions reclaim overwritten slots across suspensions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedDefinitionsReclaimOverwrittenSlotsAcrossSuspensions()
     {
@@ -45,7 +51,8 @@ public sealed class TernaryVmOwnershipSlotTests
         Assert.IsGreaterThan(2000L, d.Reclamations);
         Assert.IsLessThan(256, d.PeakLiveWords);
     }
-
+    /// <summary>Verifies buffer copy and string aliases preserve value semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BufferCopyAndStringAliasesPreserveValueSemantics()
     {
@@ -63,13 +70,16 @@ public sealed class TernaryVmOwnershipSlotTests
             """);
         Assert.IsGreaterThan(0L, vm.ManagedHeapDiagnostics!.Value.Reclamations);
     }
-
+    /// <summary>Verifies parallel edges swap and duplicate managed references behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ParallelEdgesSwapAndDuplicateManagedReferences()
     {
         var s = TirType.String; var i = TirType.Ti(12);
-        TextConstOp Text(string name, string value) => new(name, TirValue.FromText(s, value));
-        ConstOp Int(string name, int value) => new(name, TirValue.Create(i, value));
+        // Executes a local helper step used by the surrounding test scenario.
+                TextConstOp Text(string name, string value) => new(name, TirValue.FromText(s, value));
+        // Executes a local helper step used by the surrounding test scenario.
+                ConstOp Int(string name, int value) => new(name, TirValue.Create(i, value));
         // Two iterations: swap x/y on the first edge, then duplicate y on exit.
         var program = TirValidator.Validate(new TirProgram("entry", TirType.Void, new Dictionary<string, TirBlock>
         {
@@ -91,7 +101,8 @@ public sealed class TernaryVmOwnershipSlotTests
         Assert.AreEqual(2L, d.Reclamations);
         Assert.AreEqual(d.PinnedWords, d.LiveWords);
     }
-
+    /// <summary>Verifies slot replacement rejects stale generation before releasing old owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SlotReplacementRejectsStaleGenerationBeforeReleasingOldOwner()
     {
@@ -131,7 +142,8 @@ public sealed class TernaryVmOwnershipSlotTests
         Assert.AreEqual(8, d.LiveWords);
         Assert.AreEqual(1L, d.Reclamations);
     }
-
+    /// <summary>Verifies legacy and explicit managed modes keep existing code generation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LegacyAndExplicitManagedModesKeepExistingCodeGeneration()
     {

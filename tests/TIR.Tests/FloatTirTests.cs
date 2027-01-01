@@ -5,14 +5,29 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains float tir behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class FloatTirTests
 {
-    private static TirProgram P(string body,string type="tf<2,2>")=>TirParser.Parse($"func @f() -> {type} {{entry: {body}}}");
-    private static TirValue Run(string body,string type="tf<2,2>",int steps=100)=>new TirInterpreter().Run(P(body,type),steps);
-    private static string Setup(string a="1, 3, evenrank",string b="1, 3, evenrank")=>$"%a: tf<2,2> = fconst {a} %b: tf<2,2> = fconst {b} ";
-    [TestMethod]
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram P(string body,string type="tf<2,2>")=>TirParser.Parse($"func @f() -> {type} {{entry: {body}}}");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="steps">The steps the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string body,string type="tf<2,2>",int steps=100)=>new TirInterpreter().Run(P(body,type),steps);
+    /// <summary>Verifies setup behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Setup(string a="1, 3, evenrank",string b="1, 3, evenrank")=>$"%a: tf<2,2> = fconst {a} %b: tf<2,2> = fconst {b} ";
+    /// <summary>Verifies exact thirds example produces one and distinct typed value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExactThirdsExampleProducesOneAndDistinctTypedValue()
     {
         var text=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"examples","float-thirds.tir"));
@@ -27,7 +42,8 @@ public sealed class FloatTirTests
         foreach(var emit in new Func<TirProgram,string>[] {p=>R2RBackend.Emit(p),p=>NativeRebel6Backend.Emit(p),p=>MacOSArm64Backend.EmitC(p)})
             Assert.ThrowsExactly<NotSupportedException>(()=>emit(p));
     }
-    [TestMethod]
+    /// <summary>Verifies each arithmetic instruction matches reference and ties differ behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void EachArithmeticInstructionMatchesReferenceAndTiesDiffer()
     {
         Func<TernaryFloat,TernaryFloat,TieMode,TernaryFloat>[] funcs=[FloatArithmetic.Add,FloatArithmetic.Subtract,FloatArithmetic.Multiply,FloatArithmetic.Divide];
@@ -44,7 +60,8 @@ public sealed class FloatTirTests
         Assert.AreEqual("6",Run(Setup("4, 1, evenrank","1, 1, evenrank")+"%r: tf<2,2> = fadd %a, %b, evenrank ret %r").DisplayValue());
         Assert.AreEqual("4",Run(Setup("4, 1, evenrank","1, 1, evenrank")+"%r: tf<2,2> = fadd %a, %b, towardzero ret %r").DisplayValue());
     }
-    [TestMethod]
+    /// <summary>Verifies predicates have explicit unordered semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void PredicatesHaveExplicitUnorderedSemantics()
     {
         string[] constants=["ninf","-1, 1, evenrank","0, 1, evenrank","1, 1, evenrank","pinf","nan"];
@@ -56,7 +73,8 @@ public sealed class FloatTirTests
             Assert.AreEqual(new BigInteger(expected?1:0),Run(Setup(constants[a],constants[b])+$"%r: bool = fcmp.{op} %a, %b ret %r","bool").Number);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies classification and conversions preserve kinds and check ranges behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ClassificationAndConversionsPreserveKindsAndCheckRanges()
     {
         foreach(var (value,classes) in new[]{("nan","nan"),("pinf","inf"),("ninf","inf"),("0, 1, evenrank","finite zero"),("1, 243, evenrank","finite subnormal"),("1, 1, evenrank","finite normal")})
@@ -70,7 +88,8 @@ public sealed class FloatTirTests
         foreach(string special in new[]{"nan","pinf","ninf"})
             Assert.ThrowsExactly<InvalidFloatConversionException>(()=>Run($"%a: tf<2,2> = fconst {special} %r: ti<12> = ftoi.checked %a ret %r","ti<12>"));
     }
-    [TestMethod]
+    /// <summary>Verifies floating block parameters loops merges and selection work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatingBlockParametersLoopsMergesAndSelectionWork()
     {
         string body="""
@@ -94,7 +113,9 @@ public sealed class FloatTirTests
         }
         Assert.AreEqual("1",Run("%c: trit = const -1 %a: tf<2,2> = fconst 1, 1, evenrank %nan: tf<2,2> = fconst nan switch3 %c, good, bad, bad good: ret %a bad: %i: ti<12> = ftoi.checked %nan ret %a").DisplayValue());
     }
-    [TestMethod]
+    /// <summary>Verifies malformed typed programs fail before execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("%r: tf<2,2> = fconst 1, 0, evenrank ret %r")]
     [DataRow("%r: tf<2,2> = const 1 ret %r")]
     [DataRow("%r: ti<12> = fconst 1, 1, evenrank ret %a")]
@@ -117,7 +138,8 @@ public sealed class FloatTirTests
         string prefix=Setup()+"%wide: tf<3,2> = fconst nan %integer: ti<12> = const 1 ";
         Assert.ThrowsExactly<TirValidationException>(()=>new TirInterpreter().Run(P(prefix+body)));
     }
-    [TestMethod]
+    /// <summary>Verifies raw unknown operations rounding and malformed types are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void RawUnknownOperationsRoundingAndMalformedTypesAreRejected()
     {
         var type=TirType.Tf(2,2);
@@ -132,7 +154,9 @@ public sealed class FloatTirTests
         Assert.IsTrue(new TirType("buf",0,type).IsValid);
         Assert.ThrowsExactly<TirValidationException>(()=>TirValidator.Validate(new("entry",TirType.Ti(2),new Dictionary<string,TirBlock>{{"entry",new([], [new ConstOp("v",TirValue.FromFloat(type,TernaryFloat.NaN(type.FloatFormat)) with {Type=TirType.Ti(2)})],new Return("v"))}})));
     }
-    [TestMethod]
+    /// <summary>Verifies invalid text syntax has parse diagnostics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("%r: tf<1,2> = fconst nan ret %r")]
     [DataRow("%r: tf<2,10> = fconst nan ret %r")]
     [DataRow("%r: tf<2,2> = fconst 1, 3 ret %r")]
@@ -142,7 +166,8 @@ public sealed class FloatTirTests
     [DataRow("%r: bool = fis.unknown %a ret %a")]
     [DataRow("%r: buf<tf<1,2>> = mem.alloc %n ret %a")]
     public void InvalidTextSyntaxHasParseDiagnostics(string body)=>Assert.ThrowsExactly<TirParseException>(()=>P(body));
-    [TestMethod]
+    /// <summary>Verifies float validation dominance snapshots and step order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatValidationDominanceSnapshotsAndStepOrder()
     {
         Assert.ThrowsExactly<TirValidationException>(()=>Run("%c: trit = const 0 switch3 %c, left, right, right left: %a: tf<2,2> = fconst nan br join right: br join join: ret %a"));

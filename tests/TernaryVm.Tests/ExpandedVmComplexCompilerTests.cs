@@ -8,11 +8,16 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexCompilerTests
 {
-    private static (TernaryVmArtifact Artifact, ExpandedVmMachine Machine, ExpandedVmSnapshot Snapshot)
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (TernaryVmArtifact Artifact, ExpandedVmMachine Machine, ExpandedVmSnapshot Snapshot)
         Compare(ValidatedProgram program, long budget = 100_000)
     {
         var expected = new TirInterpreter().Run(program, budget);
@@ -31,7 +36,11 @@ public sealed class ExpandedVmComplexCompilerTests
         Assert.AreEqual(0, snapshot.HeapFrames);
         return (artifact, machine, snapshot);
     }
-
+    /// <summary>Verifies check result behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="snapshot">The snapshot the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckResult(TirValue expected, TernaryVmImage image, ExpandedVmSnapshot snapshot)
     {
         if (expected.Complex is { } pair)
@@ -52,7 +61,8 @@ public sealed class ExpandedVmComplexCompilerTests
                 new BigInteger(TernaryVmInteger.ToInt64(snapshot.Registers[0])));
         }
     }
-
+    /// <summary>Verifies source operations and loops execute both formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceOperationsAndLoopsExecuteBothFormats()
     {
@@ -84,7 +94,8 @@ public sealed class ExpandedVmComplexCompilerTests
         Compare(TriadCompiler.Compile("return complex(float.nan, 2) != complex(float.nan, 2)").Validated);
         Compare(TriadCompiler.Compile("return complex(float.infinity, 2) + complex(1, 3)").Validated);
     }
-
+    /// <summary>Verifies typed oracle returns every independent packed result behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedOracleReturnsEveryIndependentPackedResult()
     {
@@ -143,7 +154,11 @@ public sealed class ExpandedVmComplexCompilerTests
         }
         Assert.AreEqual(1892, checks);
     }
-
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="token">The token the scenario value supplied by this test or contract helper.</param>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // The independent oracle's exact significand/exponent tuples are packed
     // without evaluating a complex operation in either implementation.
     private static BigInteger Packed(string token, FloatFormat format)
@@ -158,7 +173,8 @@ public sealed class ExpandedVmComplexCompilerTests
         return BigInteger.Parse(pair[0], CultureInfo.InvariantCulture) +
             BigInteger.Parse(pair[1], CultureInfo.InvariantCulture) * scale;
     }
-
+    /// <summary>Verifies mixed width cycles duplicate arguments and all select arms behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedWidthCyclesDuplicateArgumentsAndAllSelectArms()
     {
@@ -206,7 +222,8 @@ public sealed class ExpandedVmComplexCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies distinct select arms and mixed format edges behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DistinctSelectArmsAndMixedFormatEdges()
     {
@@ -245,7 +262,8 @@ public sealed class ExpandedVmComplexCompilerTests
             }
             """).Validated);
     }
-
+    /// <summary>Verifies multi page pair rotation resumes and releases its stack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MultiPagePairRotationResumesAndReleasesItsStack()
     {
@@ -276,7 +294,8 @@ public sealed class ExpandedVmComplexCompilerTests
         Assert.AreEqual(0, machine.Snapshot().StackFrames);
         Assert.AreEqual(machine.Layout.StackBase, machine.StackPointer);
     }
-
+    /// <summary>Verifies exact tir budget and single instruction vm resumption behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactTirBudgetAndSingleInstructionVmResumption()
     {
@@ -317,7 +336,8 @@ public sealed class ExpandedVmComplexCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies pair crossing page boundary honors physical frame budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PairCrossingPageBoundaryHonorsPhysicalFrameBudget()
     {
@@ -330,7 +350,8 @@ public sealed class ExpandedVmComplexCompilerTests
             "%b: tf<18,9> = fconst 3,1,evenrank %z: complex = cx.make %a,%b " + defs + " ret %z }");
         var artifact = TernaryVmBackend.Compile(p, expandedV6: true);
         Assert.AreEqual(page + 3, artifact.StackWords);
-        TernaryVmImage Pad(int imageFrames)
+        // Executes a local helper step used by the surrounding test scenario.
+                TernaryVmImage Pad(int imageFrames)
         {
             int count = imageFrames * page;
             Assert.IsGreaterThanOrEqualTo(artifact.Image.Words.Count, count);
@@ -367,7 +388,8 @@ public sealed class ExpandedVmComplexCompilerTests
         Assert.AreEqual(2L, previous.Immediate);
         Assert.AreEqual(0, failed.HeapFrames);
     }
-
+    /// <summary>Verifies scalar capability remains explicit without identity profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarCapabilityRemainsExplicitWithoutIdentityProfile()
     {

@@ -5,11 +5,14 @@ using Triad.Tir;
 using static Tir.Tests.CorrectnessSupport;
 
 namespace Tir.Tests;
+/// <summary>Contains std ternary behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class StdTernaryTests
 {
-    [TestMethod]
+    /// <summary>Verifies int t matches tir and mathematical reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("add")] [DataRow("sub")] [DataRow("mul")] [DataRow("div")]
     [DataRow("rem")] [DataRow("neg")] [DataRow("cmp")]
     public void IntTMatchesTirAndMathematicalReference(string op)
@@ -42,7 +45,8 @@ public sealed class StdTernaryTests
         }
         Assert.IsEmpty(failures, string.Join(Environment.NewLine, failures));
     }
-
+    /// <summary>Verifies int t conversions match ti32 bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IntTConversionsMatchTi32Bounds()
     {

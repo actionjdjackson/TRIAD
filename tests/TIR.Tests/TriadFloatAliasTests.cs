@@ -3,11 +3,13 @@ using Triad.Tir;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Tir.Tests;
+/// <summary>Contains triad float alias behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadFloatAliasTests
 {
-    [TestMethod]
+    /// <summary>Verifies normal and precision aliases match explicit formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NormalAndPrecisionAliasesMatchExplicitFormats()
     {
         foreach (var (alias, type, precision, exponent) in new[] {

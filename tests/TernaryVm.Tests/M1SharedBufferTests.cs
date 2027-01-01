@@ -4,19 +4,29 @@ using static Triad.TernaryVm.M1.M1MemoryStatus;
 using static Triad.TernaryVm.M1.M1DataRights;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 shared buffer behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1SharedBufferTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-    private static void Ok(M1MemoryStatus status) => Assert.AreEqual(Success, status);
-
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1MemoryStatus status) => Assert.AreEqual(Success, status);
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Read(M1ContextMemory c, int address, long expected)
     {
         Ok(c.TryRead(address, out long word));
         Assert.AreEqual(expected, word);
     }
-
+    /// <summary>Verifies contract ledger at full capacity survives grantor exit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -26,7 +36,8 @@ public sealed class M1SharedBufferTests
         var k = new M1MemoryKernel(2*W, modeled ? M1PageMode.Modeled : M1PageMode.Host, profile);
         var a = k.Create(1);
         var b = k.Create(2);
-        void Check(int committed, int first, int second, int frames)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Check(int committed, int first, int second, int frames)
         {
             k.ValidateInvariants();
             Assert.AreEqual((committed, first, second, frames),
@@ -54,7 +65,10 @@ public sealed class M1SharedBufferTests
         Read(b,W,0);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies revocation invalidates only named grant and never revives old tags behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -95,7 +109,10 @@ public sealed class M1SharedBufferTests
         Assert.AreEqual(0,k.CommittedPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies bounds rights and quota denials do not publish behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -125,7 +142,10 @@ public sealed class M1SharedBufferTests
         Assert.AreEqual(1,b.Handles.LiveCount);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies failed cross page copy rolls back all aliases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -152,7 +172,10 @@ public sealed class M1SharedBufferTests
         Assert.AreEqual(3,k.ResidentPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies repeated destination uses one frame and ordered writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -178,7 +201,10 @@ public sealed class M1SharedBufferTests
         k.ValidateInvariants();
         Assert.AreEqual(0,k.ResidentPages);
     }
-
+    /// <summary>Verifies guard and active service protect grant boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -200,7 +226,10 @@ public sealed class M1SharedBufferTests
         Ok(b.TryRevokeShared(token,a));
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies randomized mappings agree with flat buffer model behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]

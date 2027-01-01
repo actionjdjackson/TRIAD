@@ -5,16 +5,30 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm float backend behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmFloatBackendTests
 {
     private static readonly TirType F = TirType.Tf(21, 6);
-    private static FloatConstOp Constant(string name, long n, long d = 1) => new(name, F, new(n, d), TieMode.EvenRank);
-    private static ValidatedProgram Program(TirType result, params TirInstruction[] ops) =>
+    /// <summary>Verifies constant behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static FloatConstOp Constant(string name, long n, long d = 1) => new(name, F, new(n, d), TieMode.EvenRank);
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <param name="ops">The ops the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Program(TirType result, params TirInstruction[] ops) =>
         TirValidator.Validate(new TirProgram("entry", result, new Dictionary<string, TirBlock>
         { ["entry"] = new([], ops, new Return(ops[^1].Dest!)) }));
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compare(ValidatedProgram program, long budget = 1000)
     {
         TirValue? expected = null;
@@ -43,18 +57,23 @@ public sealed class TernaryVmFloatBackendTests
         }
         return artifact;
     }
-
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static BigInteger Number(Triad.TernaryAlu.TritNumber n)
     {
         BigInteger v = 0;
         for (int i = n.Width - 1; i >= 0; i--) v = v * 3 + n.GetDigit(i);
         return v;
     }
-
+    /// <summary>Verifies arithmetic predicates and classes match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArithmeticPredicatesAndClassesMatchInterpreter()
     {
-        TirInstruction Value(string name, int index) => index switch
+        // Executes a local helper step used by the surrounding test scenario.
+                TirInstruction Value(string name, int index) => index switch
         {
             0 => Constant(name, 0), 1 => Constant(name, 1, 3), 2 => Constant(name, -7, 2),
             3 => new FloatSpecialOp(name, F, FloatKind.NaN),
@@ -76,7 +95,8 @@ public sealed class TernaryVmFloatBackendTests
             }
         }
     }
-
+    /// <summary>Verifies conversions rounding and narrow overflow match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConversionsRoundingAndNarrowOverflowMatchInterpreter()
     {
@@ -95,7 +115,8 @@ public sealed class TernaryVmFloatBackendTests
         foreach (var mode in Enum.GetValues<TieMode>())
             Compare(Program(F, new FloatConstOp("r", F, new(10_460_353_205, 2), mode)));
     }
-
+    /// <summary>Verifies source loops branches and budget match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceLoopsBranchesAndBudgetMatchInterpreter()
     {
@@ -120,7 +141,8 @@ public sealed class TernaryVmFloatBackendTests
                 Constant("a", 1, 3), Constant("b", 0), new FloatSpecialOp("n", F, FloatKind.NaN),
                 new Select3Op("r", F, "c", "a", "b", "n")));
     }
-
+    /// <summary>Verifies boundary constants subnormals and arithmetic match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundaryConstantsSubnormalsAndArithmeticMatchInterpreter()
     {
@@ -150,7 +172,8 @@ public sealed class TernaryVmFloatBackendTests
             """).Validated;
         Compare(source);
     }
-
+    /// <summary>Verifies other formats are rejected including conversion inputs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OtherFormatsAreRejectedIncludingConversionInputs()
     {

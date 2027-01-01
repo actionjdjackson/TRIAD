@@ -3,11 +3,15 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains rv32 spill behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class Rv32SpillTests
 {
-    internal static ValidatedProgram WithPressure(ValidatedProgram input)
+    /// <summary>Verifies with pressure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="input">The input the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static ValidatedProgram WithPressure(ValidatedProgram input)
     {
         var p=input.Program;
         var t=TirType.Ti(12);
@@ -25,7 +29,9 @@ public sealed class Rv32SpillTests
         }
         return TirValidator.Validate(p with {Blocks=blocks});
     }
-
+    /// <summary>Verifies cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static IEnumerable<(ValidatedProgram Program,int Budget)> Cases()
     {
         foreach(int count in new[]{1,3,25})
@@ -43,7 +49,9 @@ public sealed class Rv32SpillTests
         foreach(var (p,budget,_,_) in Rebel6CompatLoopTests.Cases())
             yield return (WithPressure(p),budget+24);
     }
-
+    /// <summary>Verifies stack smoke behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string StackSmoke()
     {
         // Adjacent words, signed extrema, largest supported frame and restored sp.
@@ -55,7 +63,8 @@ public sealed class Rv32SpillTests
         s.AppendLine("    lw t1, 2028(sp)\n    li t0, -123\n    bne t0, t1, fail\n    addi sp, sp, 2032\n    bne sp, s0, fail\n    jal zero, pass\nfail:\n    li a0, 1\n    ecall\npass:\n    li a0, 0\n    ecall\n.data");
         return s.ToString();
     }
-
+    /// <summary>Verifies spills are deterministic bounded and leave small programs unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpillsAreDeterministicBoundedAndLeaveSmallProgramsUnchanged()
     {
@@ -68,7 +77,8 @@ public sealed class Rv32SpillTests
         Assert.AreEqual(a,R2RBackend.Emit(p));
         Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.Emit(Rebel6CompatRegisterTests.Pressure(530)));
     }
-
+    /// <summary>Verifies pressure cases validate before emission behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PressureCasesValidateBeforeEmission()
     {

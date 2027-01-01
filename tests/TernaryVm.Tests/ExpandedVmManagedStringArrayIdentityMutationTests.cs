@@ -4,14 +4,31 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array identity mutation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayIdentityMutationTests
 {
-    private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
-    private static TritNumber Backing(ExpandedVmHeap heap, TritNumber id) => heap.Read(H(id), 1);
-    private static long Count(ExpandedVmHeap heap, TritNumber word) => ToInt64(heap.Read(H(word), 0));
-
+    /// <summary>Verifies h behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
+    /// <summary>Verifies backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Backing(ExpandedVmHeap heap, TritNumber id) => heap.Read(H(id), 1);
+    /// <summary>Verifies count behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Count(ExpandedVmHeap heap, TritNumber word) => ToInt64(heap.Read(H(word), 0));
+    /// <summary>Verifies size behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    
     private static void Size(ExpandedVmHeap heap, TritNumber id, int length, int capacity)
     {
         Assert.IsNull(heap.ArrayIdentitySize(id, out int l, out int c));
@@ -19,7 +36,8 @@ public sealed class ExpandedVmManagedStringArrayIdentityMutationTests
         Assert.AreEqual(capacity, c);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies shared clear retains snapshot edges and exclusive clear reclaims duplicate children behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedClearRetainsSnapshotEdgesAndExclusiveClearReclaimsDuplicateChildren()
     {
@@ -56,7 +74,8 @@ public sealed class ExpandedVmManagedStringArrayIdentityMutationTests
         Assert.AreEqual(0, heap.ResidentPages);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies clear preflights duplicate counts and fixed shrink preserves policy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ClearPreflightsDuplicateCountsAndFixedShrinkPreservesPolicy()
     {

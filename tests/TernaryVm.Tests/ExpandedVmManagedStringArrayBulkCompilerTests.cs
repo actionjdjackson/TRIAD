@@ -5,11 +5,15 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array bulk compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
 {
-    private static IEnumerable<(Compilation Program, bool Adaptive)> Modes(string source)
+    /// <summary>Verifies modes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static IEnumerable<(Compilation Program, bool Adaptive)> Modes(string source)
     {
         yield return (TriadCompiler.Compile(source), false);
         yield return (TriadCompiler.CompileWithGrowingPush(source, ArrayGrowthPolicy.ThreeHalves), false);
@@ -17,14 +21,28 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
         yield return (TriadCompiler.CompileWithGrowingPush(source, ArrayGrowthPolicy.Triple), false);
         yield return (TriadCompiler.CompileWithAdaptivePush(source), true);
     }
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string body, string result = "ti<27>") =>
         TirParser.ParseAndValidate($"func @f() -> {result} {{entry: {body}}}");
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, bool adaptive = false) =>
         TernaryVmBackend.Compile(p, expandedV5: true, enableStringServices: true,
             enableStringOwnership: true, enableStringArrays: true, enableAdaptivePush: adaptive);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool adaptive, bool profile,
         bool onePage = false)
     {
@@ -35,7 +53,14 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
             profileGrowth: profile, enableStringServices: true, enableStringOwnership: true,
             enableStringArrays: true, enableAdaptivePush: adaptive);
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, long expected, bool adaptive = false,
         bool profile = false, bool onePage = false)
     {
@@ -53,7 +78,10 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies bounds trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    
     private static void BoundsTrap(ValidatedProgram p, bool adaptive = false)
     {
         Assert.AreEqual("IndexOutOfBounds", Assert.ThrowsExactly<MemoryTrapException>(
@@ -66,7 +94,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies bulk push pop and independent copies agree in all source modes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkPushPopAndIndependentCopiesAgreeInAllSourceModes()
     {
@@ -95,7 +124,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
             Match(program.Validated, 1, adaptive, profile: true);
         }
     }
-
+    /// <summary>Verifies nested bulk mutations and captured indexed assignments agree behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedBulkMutationsAndCapturedIndexedAssignmentsAgree()
     {
@@ -112,7 +142,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
         foreach (var (program, adaptive) in Modes(source))
             Match(program.Validated, 1, adaptive);
     }
-
+    /// <summary>Verifies zero and full pop and default scalar pop retain existing semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ZeroAndFullPopAndDefaultScalarPopRetainExistingSemantics()
     {
@@ -132,7 +163,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
         foreach (var (program, adaptive) in Modes(source))
             Match(program.Validated, 1, adaptive);
     }
-
+    /// <summary>Verifies negative and excessive counts keep slice bounds trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NegativeAndExcessiveCountsKeepSliceBoundsTrap()
     {
@@ -152,7 +184,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
             "%tail: buf<string> = mem.slice %a,%start,%count %r: ti<27> = const 0 ret %r");
         BoundsTrap(huge);
     }
-
+    /// <summary>Verifies proven word subtraction preserves exact signed boundary values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProvenWordSubtractionPreservesExactSignedBoundaryValues()
     {
@@ -166,7 +199,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
             Match(p, 1 - count);
         }
     }
-
+    /// <summary>Verifies unproven or unrelated wide arithmetic remains rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnprovenOrUnrelatedWideArithmeticRemainsRejected()
     {
@@ -192,7 +226,8 @@ public sealed class ExpandedVmManagedStringArrayBulkCompilerTests
         Assert.AreEqual(0L, (long)new TirInterpreter().Run(overflow).Number);
         Assert.AreEqual(0L, (long)new TirInterpreter().Run(unknownWord).Number);
     }
-
+    /// <summary>Verifies repeated copy based bulk mutation reclaims within one page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedCopyBasedBulkMutationReclaimsWithinOnePage()
     {

@@ -1,0 +1,7 @@
+let c: complex = -0.75 + 0.1i
+var z: complex = 0
+for n in 1...200 {
+    z = z * z + c
+    if z.absSquared() > 4 { return n }
+}
+return 0

@@ -3,13 +3,18 @@ using Triad.TernaryVm.M1;
 using Triad.Architecture;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 context memory replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ContextMemoryReplayTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private static readonly int[] Pages = [0,1,2,728,729,730,W*W-1];
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="contexts">The contexts the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string State(M1MemoryKernel k, M1ContextMemory[] contexts)
     {
         var parts = new List<string> { FormattableString.Invariant($"{k.CommittedPages},{k.ResidentPages}") };
@@ -44,14 +49,16 @@ public sealed class M1ContextMemoryReplayTests
         }
         return string.Join('|',parts);
     }
-
+    /// <summary>Verifies independent flat page oracle matches all private contexts and payloads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentFlatPageOracleMatchesAllPrivateContextsAndPayloads()
     {
         M1MemoryKernel? kernel = null;
         M1ContextMemory[] contexts = [];
         List<M1PageExtent?> receipts = [];
-        void Finish()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Finish()
         {
             if (kernel is null) return;
             kernel.Exit(1,contexts[0]);
@@ -64,8 +71,10 @@ public sealed class M1ContextMemoryReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory,"m1f-vectors.tsv")))
         {
             var f = line.Split('\t');
-            int I(int i) => int.Parse(f[i],CultureInfo.InvariantCulture);
-            long L(int i) => long.Parse(f[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        int I(int i) => int.Parse(f[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long L(int i) => long.Parse(f[i],CultureInfo.InvariantCulture);
             if (I(1)==0)
             {
                 Finish();

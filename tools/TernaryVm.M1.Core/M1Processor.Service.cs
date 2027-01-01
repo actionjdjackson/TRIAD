@@ -1,29 +1,88 @@
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Protected service entry, frozen caller snapshot validation, dispatch and single-use return
+/// logic.
+/// </summary>
 internal sealed partial class M1Processor
 {
     // Saved caller state and protected continuation are never supplied by the
     // guest, nor returned through a ticket. Memory is the private root identity.
+    /// <summary>
+    /// Frozen trusted snapshot of the scheduled caller, including memory identity,
+    /// continuation, register witnesses and request; exposes only an opaque single-use ticket.
+    /// </summary>
+    /// <param name="caller">Scheduled caller after the instruction admission checks.</param>
+    /// <param name="request">Validated operation request and numeric arguments.</param>
     private sealed class ServiceFrame(Context caller, M1HostRequest request)
     {
+        /// <summary>
+        /// Exact scheduled processor context captured on entry.
+        /// </summary>
         internal Context Caller { get; } = caller;
+        /// <summary>
+        /// Private caller memory root captured on entry.
+        /// </summary>
         internal M1ContextMemory Root { get; } = caller.Memory;
+        /// <summary>
+        /// Opaque caller process incarnation.
+        /// </summary>
         internal M1Incarnation Incarnation { get; } = caller.Memory.Incarnation;
+        /// <summary>
+        /// Caller processor mode saved before kernel entry.
+        /// </summary>
         internal M1ProcessorMode Mode { get; } = caller.Mode;
+        /// <summary>
+        /// Caller accounting-context identifier saved before entry.
+        /// </summary>
         internal int Account { get; } = caller.Account;
+        /// <summary>
+        /// Program counter of the admitted service attempt.
+        /// </summary>
         internal long FaultPc { get; } = caller.Pc;
+        /// <summary>
+        /// Validated next instruction address, one word beyond the faulting PC.
+        /// </summary>
         internal long Continuation { get; } = caller.Pc + 1;
+        /// <summary>
+        /// Saved absolute stack pointer in logical words.
+        /// </summary>
         internal int Sp { get; } = caller.Memory.StackPointer;
+        /// <summary>
+        /// Saved instruction budget after admission.
+        /// </summary>
         internal long Budget { get; } = caller.Budget;
+        /// <summary>
+        /// Saved total attempted instruction count.
+        /// </summary>
         internal long Steps { get; } = caller.Steps;
+        /// <summary>
+        /// Snapshot of the register bank including opaque capability witnesses.
+        /// </summary>
         internal M1ReferenceWord[] Registers { get; } = caller.Registers.ToArray();
+        /// <summary>
+        /// Fixed operation requested through the protected service frame.
+        /// </summary>
         internal M1HostRequest Request { get; } = request;
+        /// <summary>
+        /// Opaque identity token authenticating this specific service frame.
+        /// </summary>
         internal M1ServiceTicket Ticket { get; } = new();
 
+        /// <summary>
+        /// Install or compare the modeled service-frame snapshot against the saved trusted
+        /// caller and request.
+        /// </summary>
+        /// <param name="install">True to install modeled snapshot; false to check equality to the saved witness.</param>
+        /// <returns>True in host mode or when modeled frame installation/comparison succeeds.</returns>
         internal bool CheckSnapshot(bool install = false) =>
             Root.Execution?.FrameMatches(install, Incarnation.ProcessId, Mode, Account, FaultPc,
                 Continuation, Sp, Budget, Steps, Request, Registers) ?? true;
 
+        /// <summary>
+        /// Clear the consumed modeled frame and mark the caller scheduled outside kernel
+        /// mode.
+        /// </summary>
         internal void Leave()
         {
             Root.Execution?.Clear(M1ExecutionMap.Frame, M1ExecutionMap.FrameSize);
@@ -31,6 +90,12 @@ internal sealed partial class M1Processor
         }
     }
 
+    /// <summary>
+    /// Validate caller incarnation, saved state, registers, budget and executable
+    /// continuation before dispatching a service.
+    /// </summary>
+    /// <param name="frame">Candidate protected service frame.</param>
+    /// <returns>True only if caller, root, mode, scheduling, counters, registers and executable continuation still agree.</returns>
     private bool FrameValid(ServiceFrame frame) =>
         ReferenceEquals(current, frame.Caller) &&
         kernel.IsLive(frame.Root) && frame.CheckSnapshot() &&
@@ -44,6 +109,13 @@ internal sealed partial class M1Processor
         frame.Registers.SequenceEqual(frame.Caller.Registers) &&
         frame.Root.TryFetch(frame.Continuation, out _) == M1MemoryStatus.Success;
 
+    /// <summary>
+    /// Enter a trusted harness service through the same budget and fetch gate as an
+    /// instruction attempt.
+    /// </summary>
+    /// <param name="request">Trusted harness request, limited to Probe or Copy.</param>
+    /// <param name="ticket">Receives opaque service ticket on success; null otherwise.</param>
+    /// <returns>Status of instruction admission, request and continuation validation.</returns>
     internal M1ExecutionStatus TryEnterService(M1HostRequest request, out M1ServiceTicket? ticket)
     {
         ticket = null;
@@ -52,6 +124,14 @@ internal sealed partial class M1Processor
         return EnterAfterAttempt(c!, request, out ticket);
     }
 
+    /// <summary>
+    /// Validate the limited harness Probe or Copy request following an admitted instruction
+    /// attempt.
+    /// </summary>
+    /// <param name="c">Scheduled caller after one charged attempt.</param>
+    /// <param name="request">Limited harness request with validated operation shape required.</param>
+    /// <param name="ticket">Receives service ticket only on success.</param>
+    /// <returns>Status of request validation and protected entry.</returns>
     private M1ExecutionStatus EnterAfterAttempt(Context c, M1HostRequest request, out M1ServiceTicket? ticket)
     {
         ticket = null;
@@ -62,6 +142,14 @@ internal sealed partial class M1Processor
         return EnterValidatedService(c, request, out ticket);
     }
 
+    /// <summary>
+    /// Validate continuation fetch before capturing caller state and entering the single
+    /// protected kernel frame; return an opaque ticket.
+    /// </summary>
+    /// <param name="c">Admitted scheduled caller context.</param>
+    /// <param name="request">Validated fixed service request.</param>
+    /// <param name="ticket">Receives opaque ticket after protected frame publication; otherwise null.</param>
+    /// <returns>Success or continuation validation status.</returns>
     private M1ExecutionStatus EnterValidatedService(Context c, M1HostRequest request, out M1ServiceTicket? ticket)
     {
         ticket = null;
@@ -77,6 +165,11 @@ internal sealed partial class M1Processor
         return M1ExecutionStatus.Success;
     }
 
+    /// <summary>
+    /// Handle a missing, corrupt or foreign return ticket by stopping only the scheduled
+    /// caller, without applying untrusted state.
+    /// </summary>
+    /// <returns>NoContext if no caller is scheduled; otherwise PrivilegeViolation, stopping the active caller when applicable.</returns>
     private M1ExecutionStatus BadReturn()
     {
         // Only the scheduled caller is affected. A foreign/fabricated ticket
@@ -94,6 +187,13 @@ internal sealed partial class M1Processor
         return Stop(current, M1ExecutionStatus.PrivilegeViolation, null);
     }
 
+    /// <summary>
+    /// Authenticate the current protected service frame by exact ticket identity and full
+    /// saved-state validation.
+    /// </summary>
+    /// <param name="ticket">Candidate opaque service ticket, possibly null or stale.</param>
+    /// <param name="frame">Receives authenticated active frame on success; null otherwise.</param>
+    /// <returns>True when exact ticket identity and full saved state agree.</returns>
     private bool ValidateReturn(M1ServiceTicket? ticket, out ServiceFrame frame)
     {
         if (kernelStack.TryPeek(out var saved) && ReferenceEquals(saved.Ticket, ticket) && FrameValid(saved))
@@ -110,6 +210,14 @@ internal sealed partial class M1Processor
     // Complete validates the ENTIRE return before dispatching the operation.
     // No external effect callback is accepted and no arbitrary return state is
     // supplied. Copy uses only the saved caller's private root.
+    /// <summary>
+    /// Authenticate a service return before dispatching its fixed effect. Only the harness
+    /// Probe accepts a caller-supplied numeric r0 output; all other outputs are derived from
+    /// the saved request.
+    /// </summary>
+    /// <param name="ticket">Opaque active service ticket.</param>
+    /// <param name="outputs">Declared numeric output span for Probe, empty for other services.</param>
+    /// <returns>Success with continuation restored, or status of rejected return or operation fault.</returns>
     internal M1ExecutionStatus TryCompleteService(M1ServiceTicket? ticket, ReadOnlySpan<M1RegisterOutput> outputs)
     {
         if (!ValidateReturn(ticket, out var frame)) return BadReturn();
@@ -138,12 +246,25 @@ internal sealed partial class M1Processor
     }
 
     // Trusted cancellation/denial, not a guest-selected fault or new PC.
+    /// <summary>
+    /// Deny a validated active service through the trusted entry and consume its frame without
+    /// applying an operation effect.
+    /// </summary>
+    /// <param name="ticket">Candidate opaque service ticket.</param>
+    /// <returns>AccessDenied for a valid frame; bad-return status otherwise.</returns>
     internal M1ExecutionStatus TryDenyService(M1ServiceTicket? ticket)
     {
         if (!ValidateReturn(ticket, out var frame)) return BadReturn();
         return FinishService(frame, M1ExecutionStatus.AccessDenied);
     }
 
+    /// <summary>
+    /// Consume the expected frame; stop at the faulting PC on denial or resume at its
+    /// validated continuation on success.
+    /// </summary>
+    /// <param name="frame">Exact active protected frame being consumed.</param>
+    /// <param name="status">Result status of the authorized service dispatch.</param>
+    /// <returns>Same status, resuming at the saved continuation after success or stopping the caller on denial.</returns>
     private M1ExecutionStatus FinishService(ServiceFrame frame, M1ExecutionStatus status)
     {
         if (!ReferenceEquals(kernelStack.Pop(), frame))

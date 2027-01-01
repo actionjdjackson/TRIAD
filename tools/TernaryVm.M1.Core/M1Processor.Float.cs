@@ -2,8 +2,21 @@ using Triad.Float;
 
 namespace Triad.TernaryVm.M1;
 
+/// <summary>
+/// Independent M1 scalar F27 execution using the canonical float representation and reference
+/// arithmetic.
+/// </summary>
 internal sealed partial class M1Processor
 {
+    /// <summary>
+    /// Read a non-owning register and decode its specified float format, returning an
+    /// encoding trap rather than normalizing malformed data.
+    /// </summary>
+    /// <param name="c">Scheduled guest context.</param>
+    /// <param name="register">Decoded register index containing a packed F27 scalar.</param>
+    /// <param name="format">Supported format ID for decoding the word.</param>
+    /// <param name="value">Receives canonical float on success; null on rejection.</param>
+    /// <returns>Success or access-denied/invalid-float-encoding status.</returns>
     private static M1ExecutionStatus ReadFloat(Context c, int register, int format, out TernaryFloat? value)
     {
         value = null;
@@ -16,6 +29,13 @@ internal sealed partial class M1Processor
     // M1 host-reference arithmetic is exact rational, not binary floating-point
     // or a claim of modeled digit work. The existing digit ALU is an independent
     // differential control in tests, not an execution-time dependency.
+    /// <summary>
+    /// Execute decoded M1 float operations with the exact-rational host-reference
+    /// implementation, validating encodings before writing numeric results.
+    /// </summary>
+    /// <param name="c">Scheduled context with operand and destination registers.</param>
+    /// <param name="op">Decoded FLOAT function, format, mode and register fields.</param>
+    /// <returns>Operation status including malformed encoding, numeric authority or destination rejection.</returns>
     private static M1ExecutionStatus ExecuteFloat(Context c, M1Instruction op)
     {
         var function = op.FloatFunction;
@@ -93,6 +113,14 @@ internal sealed partial class M1Processor
         }
     }
 
+    /// <summary>
+    /// Evaluate the requested floating-point predicate, including unordered and NaN rules, as
+    /// a Boolean result.
+    /// </summary>
+    /// <param name="a">First decoded float operand.</param>
+    /// <param name="b">Second decoded float operand.</param>
+    /// <param name="mode">Predicate selector 0–7 for equality, inequality, order relations, ordered or unordered.</param>
+    /// <returns>True when the selected relation holds, including the specified NaN behavior.</returns>
     private static bool FloatCompare(TernaryFloat a, TernaryFloat b, int mode)
     {
         int? cmp = a.Kind == FloatKind.NaN || b.Kind == FloatKind.NaN ? null :

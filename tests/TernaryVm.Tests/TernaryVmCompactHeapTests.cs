@@ -1,18 +1,34 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm compact heap behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmCompactHeapTests
 {
     private const string Init = "ADJSP -16\nLI r0, 4080\nLI r5, 2202\nSYS 13\n";
-    private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
-    private static string Alloc(int selector = 2196) => "LI r0, 4\n" + Call(selector);
-    private static string Replace(int mode = 0, int offset = 0) =>
+    /// <summary>Verifies call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
+    /// <summary>Verifies alloc behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Alloc(int selector = 2196) => "LI r0, 4\n" + Call(selector);
+    /// <summary>Verifies replace behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Replace(int mode = 0, int offset = 0) =>
         $"LI r4, {offset}\nLI r1, {mode}\n" + Call(2199);
-    private static TernaryVmMachine Machine(string body, long limit = CompactHeapReference.MaximumGeneration) =>
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine Machine(string body, long limit = CompactHeapReference.MaximumGeneration) =>
         new(new TernaryVmAssembler().Assemble(body + "HALT\n"), compactGenerationLimit: limit);
-
+    /// <summary>Verifies compact slots retain release and clear payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactSlotsRetainReleaseAndClearPayload()
     {
@@ -29,7 +45,8 @@ public sealed class TernaryVmCompactHeapTests
         Assert.AreEqual(CompactHeapReference.PackFields(default), state.Memory[4080]);
         Assert.AreEqual(CompactHeapReference.PackFields(default), state.Memory[4095]);
     }
-
+    /// <summary>Verifies stale incoming does not release slot owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleIncomingDoesNotReleaseSlotOwner()
     {
@@ -40,7 +57,8 @@ public sealed class TernaryVmCompactHeapTests
         Assert.AreEqual(1L, vm.ManagedHeapDiagnostics!.Value.Reclamations);
         Assert.AreEqual(1L, CompactHeapReference.UnpackFields(vm.Snapshot(true).Memory[4080]).Generation);
     }
-
+    /// <summary>Verifies invalid outgoing and single owner self transfer do not mutate heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidOutgoingAndSingleOwnerSelfTransferDoNotMutateHeap()
     {
@@ -56,7 +74,8 @@ public sealed class TernaryVmCompactHeapTests
         Assert.AreEqual(TernaryVmStopReason.Halted, borrowed.Run(1000).StopReason);
         Assert.AreEqual(0, borrowed.ManagedHeapDiagnostics!.Value.LiveWords);
     }
-
+    /// <summary>Verifies malformed incoming and out of range slot leave owners intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedIncomingAndOutOfRangeSlotLeaveOwnersIntact()
     {
@@ -67,7 +86,8 @@ public sealed class TernaryVmCompactHeapTests
         Assert.AreEqual(TernaryVmTrap.StackBounds, bounds.Run(1000).Snapshot.Trap);
         Assert.AreEqual(4, bounds.ManagedHeapDiagnostics!.Value.LiveWords);
     }
-
+    /// <summary>Verifies null pinned and legacy bridge preserve ownership behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NullPinnedAndLegacyBridgePreserveOwnership()
     {
@@ -79,7 +99,8 @@ public sealed class TernaryVmCompactHeapTests
         Assert.AreEqual(8, vm.ManagedHeapDiagnostics!.Value.LiveWords);
         Assert.AreEqual(0L, vm.ManagedHeapDiagnostics!.Value.Reclamations);
     }
-
+    /// <summary>Verifies generation exhaustion precedes allocation mutation across abis behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GenerationExhaustionPrecedesAllocationMutationAcrossAbis()
     {
@@ -101,7 +122,8 @@ public sealed class TernaryVmCompactHeapTests
         Assert.AreEqual(TernaryVmStopReason.Halted, legacy.Run(1000).StopReason);
         Assert.AreEqual(2L, legacy.ManagedHeapDiagnostics!.Value.Allocations);
     }
-
+    /// <summary>Verifies compact mode is explicit and survives suspension behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactModeIsExplicitAndSurvivesSuspension()
     {

@@ -2,27 +2,42 @@ using System.Globalization;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 ownership replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1OwnershipReplayTests
 {
-    private sealed class Observation(M1ObjectDescriptor descriptor)
+    /// <summary>Contains observation behavior and validates the documented test or verification contract.</summary>
+    /// <param name="descriptor">The descriptor the scenario value supplied by this test or contract helper.</param>
+        private sealed class Observation(M1ObjectDescriptor descriptor)
     {
-        internal M1ObjectDescriptor Descriptor { get; } = descriptor;
-        internal M1ReferenceWord Reference { get; set; }
-        internal long Owners { get; set; }
-        internal List<M1KernelPin> Pins { get; } = [];
-        internal long[] Children { get; } = new long[2];
-        internal long Scalar { get; set; }
+        /// <summary>Gets or sets the descriptor value used by the surrounding test scenario.</summary>
+                internal M1ObjectDescriptor Descriptor { get; } = descriptor;
+        /// <summary>Gets or sets the reference value used by the surrounding test scenario.</summary>
+                internal M1ReferenceWord Reference { get; set; }
+        /// <summary>Gets or sets the owners value used by the surrounding test scenario.</summary>
+                internal long Owners { get; set; }
+        /// <summary>Gets or sets the pins value used by the surrounding test scenario.</summary>
+                internal List<M1KernelPin> Pins { get; } = [];
+        /// <summary>Gets or sets the children value used by the surrounding test scenario.</summary>
+                internal long[] Children { get; } = new long[2];
+        /// <summary>Gets or sets the scalar value used by the surrounding test scenario.</summary>
+                internal long Scalar { get; set; }
     }
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <param name="refs">The refs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pins">The pins the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Walk every edge through the ordinary protected load boundary or a pin.
     // No direct introspection of the host backing/edge dictionaries.
     private static string State(M1LocalHandleTable t, List<M1ReferenceWord> refs, List<M1KernelPin?> pins)
     {
         var observed = new SortedDictionary<int, Observation>();
         var pending = new Queue<Observation>();
-        Observation At(M1ObjectDescriptor descriptor)
+        // Executes a local helper step used by the surrounding test scenario.
+                Observation At(M1ObjectDescriptor descriptor)
         {
             if (!observed.TryGetValue(descriptor.Base, out var item))
             {
@@ -32,7 +47,8 @@ public sealed class M1OwnershipReplayTests
             Assert.AreEqual(item.Descriptor, descriptor);
             return item;
         }
-        void Visit(M1ReferenceWord reference)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Visit(M1ReferenceWord reference)
         {
             if (t.TryInspect(reference, out var d, out var owners) != M1HandleStatus.Success) return;
             var item = At(d);
@@ -70,7 +86,8 @@ public sealed class M1OwnershipReplayTests
         return ledger + "|" + string.Join(';', observed.Values.Select(item =>
             FormattableString.Invariant($"{item.Descriptor.Base}:{item.Reference.Word}:{item.Owners}:{item.Pins.Count}:{item.Children[0]}:{item.Children[1]}:{item.Scalar}")));
     }
-
+    /// <summary>Verifies independent root and edge count oracle matches every transaction behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentRootAndEdgeCountOracleMatchesEveryTransaction()
     {
@@ -78,7 +95,8 @@ public sealed class M1OwnershipReplayTests
         List<M1ReferenceWord> refs = [];
         List<M1KernelPin?> pins = [];
         int rows = 0;
-        void Finish()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Finish()
         {
             if (table is not { } t) return;
             t.Close();
@@ -92,8 +110,10 @@ public sealed class M1OwnershipReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "m1e-c-vectors.tsv")))
         {
             var f = line.Split('\t');
-            int I(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
-            long L(int i) => long.Parse(f[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        int I(int i) => int.Parse(f[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long L(int i) => long.Parse(f[i], CultureInfo.InvariantCulture);
             if (I(1) == 0)
             {
                 Finish();

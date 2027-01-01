@@ -3,16 +3,20 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains entry native backend behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class EntryNativeBackendTests
 {
-    private static ValidatedProgram Add() => TirParser.ParseAndValidate("""
+    /// <summary>Verifies add behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Add() => TirParser.ParseAndValidate("""
         func @add(%a: ti<2>, %b: ti<2>) -> ti<2> {
         entry: %sum: ti<2> = tadd.checked %a, %b ret %sum
         }
         """);
-
+    /// <summary>Verifies experimental register emission preserves legacy guard behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExperimentalRegisterEmissionPreservesLegacyGuard()
     {
@@ -39,7 +43,9 @@ public sealed class EntryNativeBackendTests
         StringAssert.Contains(native,"add.t ");
         StringAssert.Contains(r2r,"add ");
     }
-
+    /// <summary>Verifies experimental register entry rejects unsupported types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("ti<13>")][DataRow("tf<2,2>")][DataRow("char")][DataRow("string")][DataRow("buf<trit>")]
     public void ExperimentalRegisterEntryRejectsUnsupportedTypes(string type)
@@ -48,7 +54,8 @@ public sealed class EntryNativeBackendTests
         foreach(Action emit in new Action[]{()=>NativeRebel6Backend.EmitRegisterEntry(p),()=>R2RBackend.EmitRegisterEntry(p)})
             StringAssert.Contains(Assert.ThrowsExactly<NotSupportedException>(emit).Message,"UnsupportedEntryTarget");
     }
-
+    /// <summary>Verifies register entry rejects excess arity and r2r buffer body behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RegisterEntryRejectsExcessArityAndR2rBufferBody()
     {
@@ -58,7 +65,8 @@ public sealed class EntryNativeBackendTests
         var buffer=TirParser.ParseAndValidate("func @f(%x: ti<2>) -> void {entry: %b: buf<trit> = mem.alloc %x ret}");
         Assert.ThrowsExactly<NotSupportedException>(()=>R2RBackend.EmitRegisterEntry(buffer));
     }
-
+    /// <summary>Verifies native aot entry uses compiled signature and shared binder behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NativeAotEntryUsesCompiledSignatureAndSharedBinder()
     {

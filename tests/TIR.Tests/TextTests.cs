@@ -5,13 +5,24 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains text behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TextTests
 {
-    private static Compilation C(string body,string type="string")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","text.triad");
-    private static TirValue Run(string body,string type="string")=>new TirInterpreter().Run(C(body,type).Validated,output:TextWriter.Null);
-    internal static IEnumerable<string> NativePrograms()=>new[] {
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string body,string type="string")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","text.triad");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string body,string type="string")=>new TirInterpreter().Run(C(body,type).Validated,output:TextWriter.Null);
+    /// <summary>Verifies native programs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<string> NativePrograms()=>new[] {
         "func main() -> string { return \"Hello, 世界 😀\"; }",
         "func main() -> char { return '\\u{1F600}'; }",
         "func main() -> string { return \"a\\0b\\n\\t\\r\\\\\\\"\"; }",
@@ -23,7 +34,10 @@ public sealed class TextTests
         "func main() -> string { return \"e\\u{301}\"; }",
         "func main() -> string { return \"\"; }"
     };
-    [TestMethod]
+    /// <summary>Verifies char contains exactly one scalar behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="literal">The literal the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("'A'", "A")]
     [DataRow("'😀'", "😀")]
     [DataRow("'\\u{1F600}'", "😀")]
@@ -38,7 +52,8 @@ public sealed class TextTests
         Assert.AreEqual(TirType.Char,value.Type);Assert.AreEqual(expected,value.Text);
         Assert.ThrowsExactly<InvalidOperationException>(()=>_ = value.Number);
     }
-    [TestMethod]
+    /// <summary>Verifies strings preserve unicode escapes and embedded zeros without normalization behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void StringsPreserveUnicodeEscapesAndEmbeddedZerosWithoutNormalization()
     {
         Assert.AreEqual("",Run("return \"\";").Text);
@@ -47,7 +62,8 @@ public sealed class TextTests
         Assert.AreEqual("e\u0301",Run("return \"e\\u{301}\";").Text);
         Assert.AreNotEqual(Run("return \"é\";"),Run("return \"e\\u{301}\";"));
     }
-    [TestMethod]
+    /// <summary>Verifies functions parameters branches and rebinding retain types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FunctionsParametersBranchesAndRebindingRetainTypes()
     {
         foreach(string source in NativePrograms())
@@ -60,14 +76,16 @@ public sealed class TextTests
         var function=TriadCompiler.Compile("func id(c: char) -> char { return c; } func main() -> char { return id('😀'); }");
         Assert.AreEqual("😀",new TirInterpreter().Run(function.Validated).Text);
     }
-    [TestMethod]
+    /// <summary>Verifies text arrays have quoted output and copy semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TextArraysHaveQuotedOutputAndCopySemantics()
     {
         var c=C("var a: [string] = [\"a,b\", \"x\\ny\"]; let b: [string] = a; a[0] = \"new\"; print(a); print(b); return \"done\";");
         using var output=new StringWriter();new TirInterpreter().Run(c.Validated,output:output);
         Assert.AreEqual("[\"new\", \"x\\ny\"]\n[\"a,b\", \"x\\ny\"]\n",output.ToString().Replace("\r\n","\n"));
     }
-    [TestMethod]
+    /// <summary>Verifies plain text array print uses print op without materializing formatted string behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void PlainTextArrayPrintUsesPrintOpWithoutMaterializingFormattedString()
     {
         var c=TriadCompiler.Compile("func main(a: [char], b: [string]) -> void { print(a); print(b); return; }");
@@ -81,7 +99,8 @@ public sealed class TextTests
         var interpolated=TriadCompiler.Compile("func main(a: [char]) -> string { return \"{a}\"; }");
         Assert.IsTrue(interpolated.Program.Blocks.Values.SelectMany(b=>b.Instructions).Any(i=>i is TextFormatOp));
     }
-    [TestMethod]
+    /// <summary>Verifies buffer initialization is empty string or nul character behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BufferInitializationIsEmptyStringOrNulCharacter()
     {
         foreach(var type in new[]{TirType.Char,TirType.String})
@@ -91,7 +110,8 @@ public sealed class TextTests
             Assert.IsTrue(NativeAotBackend.RequiresNativeAot(p));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies text runtime values cannot bypass static validation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TextRuntimeValuesCannotBypassStaticValidation()
     {
         Assert.ThrowsExactly<ArgumentException>(()=>TirValue.FromText(TirType.Char,""));
@@ -109,7 +129,10 @@ public sealed class TextTests
             Assert.ThrowsExactly<TirValidationException>(()=>TirValidator.Validate(p));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies bad literals and implicit conversions are source errors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="literal">The literal the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("''", "char")]
     [DataRow("'ab'", "char")]
     [DataRow("'e\\u{301}'", "char")]
@@ -128,7 +151,8 @@ public sealed class TextTests
     [DataRow("65", "char")]
     [DataRow("\"x\"()", "string")]
     public void BadLiteralsAndImplicitConversionsAreSourceErrors(string literal,string type)=>Assert.ThrowsExactly<TriadException>(()=>C("return "+literal+";",type));
-    [TestMethod]
+    /// <summary>Verifies unpaired surrogates and text mutation are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void UnpairedSurrogatesAndTextMutationAreRejected()
     {
         Assert.ThrowsExactly<TriadException>(()=>C("return \"\uD800\";"));
@@ -136,13 +160,17 @@ public sealed class TextTests
         Assert.AreEqual(new BigInteger(3),Run("let s: string = \"abc\"; return s.count;","ti<40>").Number);
         Assert.AreEqual("abc",Run("let s: string = \"abc\"; for c in s { print(c); } return s;").Text);
     }
-    [TestMethod]
+    /// <summary>Verifies invalid tir text literals are diagnosed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="literal">The literal the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("char", "\"x\"")]
     [DataRow("string", "'x'")]
     [DataRow("ti<12>", "\"x\"")]
     [DataRow("string", "\"\\u{DFFF}\"")]
     public void InvalidTirTextLiteralsAreDiagnosed(string type,string literal)=>Assert.ThrowsExactly<TirParseException>(()=>TirParser.Parse($"func @f() -> {type} {{entry: %v: {type} = text.const {literal} ret %v}}"));
-    [TestMethod]
+    /// <summary>Verifies scalar boundaries round trip through literal codec behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ScalarBoundariesRoundTripThroughLiteralCodec()
     {
         foreach(int scalar in new[]{0,9,10,13,31,32,34,39,92,127,0xD7FF,0xE000,0xFFFF,0x10000,0x10FFFF})

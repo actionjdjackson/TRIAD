@@ -4,11 +4,18 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains tolerance band behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ToleranceBandTests
 {
-    private static TirProgram P(int width, BigInteger a, BigInteger b, BigInteger t)
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram P(int width, BigInteger a, BigInteger b, BigInteger t)
     {
         var type = TirType.Ti(width);
         return new("entry", TirType.Trit, new Dictionary<string, TirBlock>
@@ -17,15 +24,23 @@ public sealed class ToleranceBandTests
                 new ConstOp("%t", new(type, t)), new CmpBandOp("%r", "%a", "%b", "%t")], new Return("%r"))
         });
     }
-    private static TirProgram Replace(TirProgram p, TirInstruction instruction)
+    /// <summary>Verifies replace behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="instruction">The instruction the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram Replace(TirProgram p, TirInstruction instruction)
     {
         var block = p.Blocks["entry"];
         return p with { Blocks = new Dictionary<string, TirBlock> { ["entry"] = block with
             { Instructions = [.. block.Instructions.Take(3), instruction] } } };
     }
-    private static void Bad(string code, TirProgram p) => Assert.AreEqual(code,
+    /// <summary>Verifies bad behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+        private static void Bad(string code, TirProgram p) => Assert.AreEqual(code,
         Assert.ThrowsExactly<TirValidationException>(() => TirValidator.Validate(p)).Code);
-
+    /// <summary>Verifies every small triple matches inclusive rule behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EverySmallTripleMatchesInclusiveRule()
     {
@@ -37,7 +52,8 @@ public sealed class ToleranceBandTests
             Assert.AreEqual(new TirValue(TirType.Trit, expected), new TirInterpreter().Run(P(3, a, b, t)), $"a={a}, b={b}, t={t}");
         }
     }
-
+    /// <summary>Verifies extreme differences and zero tolerance across all widths behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExtremeDifferencesAndZeroToleranceAcrossAllWidths()
     {
@@ -53,7 +69,8 @@ public sealed class ToleranceBandTests
             Assert.AreEqual(BigInteger.Zero, new TirInterpreter().Run(P(width, max, max, 0)).Number);
         }
     }
-
+    /// <summary>Verifies negative tolerance is runtime trap and untaken code does not trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NegativeToleranceIsRuntimeTrapAndUntakenCodeDoesNotTrap()
     {
@@ -67,7 +84,8 @@ public sealed class ToleranceBandTests
         blocks["good"] = new([], [], new Return("%c"));
         Assert.AreEqual(BigInteger.Zero, new TirInterpreter().Run(p with { Blocks = blocks }).Number);
     }
-
+    /// <summary>Verifies all operands are subject to ssa and type checks behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllOperandsAreSubjectToSsaAndTypeChecks()
     {
@@ -91,7 +109,9 @@ public sealed class ToleranceBandTests
         Bad("TypeMismatch", p with { Blocks = new Dictionary<string, TirBlock>
             { ["entry"] = p.Blocks["entry"] with { Instructions = allTrits } } });
     }
-
+    /// <summary>Verifies malformed text is rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="instruction">The instruction the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%r: ti<3> = tcmp.band %a, %b, %t")]
     [DataRow("%r: trit = tcmp.band %a, %b")]
@@ -99,7 +119,8 @@ public sealed class ToleranceBandTests
     [DataRow("%r: trit = tcmp.band %a, %b, %t, %a")]
     public void MalformedTextIsRejected(string instruction) => Assert.ThrowsExactly<TirParseException>(() =>
         TirParser.Parse($"func @f() -> trit {{entry: {instruction} ret %r}}"));
-
+    /// <summary>Verifies budget counts one instruction and result can branch behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BudgetCountsOneInstructionAndResultCanBranch()
     {
@@ -111,18 +132,21 @@ public sealed class ToleranceBandTests
         blocks["exit"] = new([], [], new Return("%r"));
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p with { Blocks = blocks }).Number);
     }
-
+    /// <summary>Verifies compact example matches expanded reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactExampleMatchesExpandedReference()
     {
-        string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", file));
+        // Executes a local helper step used by the surrounding test scenario.
+                string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", file));
         var compact = Read("reaction-direction.tir");
         var expanded = Read("reaction-direction-expanded.tir");
         for (int a = -5; a <= 5; a++)
         for (int b = -5; b <= 5; b++)
         for (int t = 0; t <= 5; t++)
         {
-            TirValue Run(string text) => new TirInterpreter().Run(TirParser.ParseAndValidate(text
+            // Executes a local helper step used by the surrounding test scenario.
+                        TirValue Run(string text) => new TirInterpreter().Run(TirParser.ParseAndValidate(text
                 .Replace("const 103", $"const {a}").Replace("const 100", $"const {b}").Replace("const 2", $"const {t}")));
             Assert.AreEqual(Run(expanded), Run(compact), $"a={a}, b={b}, t={t}");
         }

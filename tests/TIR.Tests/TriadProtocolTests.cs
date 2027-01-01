@@ -3,11 +3,13 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains triad protocol behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadProtocolTests
 {
-    [TestMethod]
+    /// <summary>Verifies constrained functions statically specialize for different structs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ConstrainedFunctionsStaticallySpecializeForDifferentStructs()
     {
         const string source="""
@@ -36,7 +38,8 @@ public sealed class TriadProtocolTests
         Assert.AreEqual(10,(int)new TirInterpreter().Run(compilation.Validated).Number);
         Assert.DoesNotContain("call ",compilation.TirText);
     }
-
+    /// <summary>Verifies protocol default methods dispatch through required methods behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProtocolDefaultMethodsDispatchThroughRequiredMethods()
     {
@@ -59,7 +62,8 @@ public sealed class TriadProtocolTests
         var compilation=TriadCompiler.Compile(source);
         Assert.AreEqual("item:9",new TirInterpreter().Run(compilation.Validated).Text);
     }
-
+    /// <summary>Verifies protocol default method can be overridden behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProtocolDefaultMethodCanBeOverridden()
     {
@@ -76,7 +80,8 @@ public sealed class TriadProtocolTests
             """;
         Assert.AreEqual("custom",new TirInterpreter().Run(TriadCompiler.Compile(source).Validated).Text);
     }
-
+    /// <summary>Verifies mutating requirements and default methods preserve receiver updates behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MutatingRequirementsAndDefaultMethodsPreserveReceiverUpdates()
     {
@@ -103,7 +108,8 @@ public sealed class TriadProtocolTests
             """;
         Assert.AreEqual(2,(int)new TirInterpreter().Run(TriadCompiler.Compile(source).Validated).Number);
     }
-
+    /// <summary>Verifies imported protocol defaults can use conforming type requirements behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedProtocolDefaultsCanUseConformingTypeRequirements()
     {
@@ -127,7 +133,8 @@ public sealed class TriadProtocolTests
         var compilation=TriadCompiler.Compile(source,"Main.triad",_=>protocolModule);
         Assert.AreEqual("item:8",new TirInterpreter().Run(compilation.Validated).Text);
     }
-
+    /// <summary>Verifies missing or mismatched requirements and unsatisfied constraints are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MissingOrMismatchedRequirementsAndUnsatisfiedConstraintsAreRejected()
     {
@@ -144,7 +151,8 @@ public sealed class TriadProtocolTests
         Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(
             "protocol P { func value() -> ti<12>; func other() -> ti<12> { return self.data; } } struct Item: P { let data: ti<12> = 1; public func value() -> ti<12> { return self.data; } } func main() -> ti<12> { return 0; }"));
     }
-
+    /// <summary>Verifies generic bodies cannot use members outside their protocol contract behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GenericBodiesCannotUseMembersOutsideTheirProtocolContract()
     {

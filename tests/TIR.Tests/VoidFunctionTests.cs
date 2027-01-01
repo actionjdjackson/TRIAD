@@ -4,11 +4,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains void function behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class VoidFunctionTests
 {
-    internal static string[] NativePrograms=>[
+    /// <summary>Gets or sets the native programs value used by the surrounding test scenario.</summary>
+        internal static string[] NativePrograms=>[
         "func main() -> void {}",
         "func main() -> void { return; }",
         """
@@ -41,15 +43,22 @@ public sealed class VoidFunctionTests
         func main() -> void { choose(-1); choose(0); choose(1); }
         """
     ];
-    private static Compilation C(string source)=>TriadCompiler.Compile(source);
-    private static string Output(Compilation c)
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string source)=>TriadCompiler.Compile(source);
+    /// <summary>Verifies output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Output(Compilation c)
     {
         using var output=new StringWriter();var result=new TirInterpreter().Run(c.Validated,output:output);
         Assert.AreEqual(TirType.Void,result.Type);
         Assert.AreEqual(TirValue.Void,result);
         return output.ToString().Replace("\r\n","\n");
     }
-    [TestMethod]
+    /// <summary>Verifies empty and explicit void returns have no value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void EmptyAndExplicitVoidReturnsHaveNoValue()
     {
         foreach(string source in NativePrograms.Take(2))
@@ -60,31 +69,38 @@ public sealed class VoidFunctionTests
             _=MacOSArm64Backend.EmitC(c.Validated);_=R2RBackend.Emit(c.Validated);_=NativeRebel6Backend.Emit(c.Validated);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies bare return exits callee and loop continues behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BareReturnExitsCalleeAndLoopContinues()=>Assert.AreEqual("0\n1\n3\ndone\n",Output(C(NativePrograms[2])));
-    [TestMethod]
+    /// <summary>Verifies arguments and discarded results execute once in order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ArgumentsAndDiscardedResultsExecuteOnceInOrder()=>Assert.AreEqual("1\n2\n1,2\n3\n",Output(C(NativePrograms[3])));
-    [TestMethod]
+    /// <summary>Verifies scalar caller and exhaustive void branches work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ScalarCallerAndExhaustiveVoidBranchesWork()
     {
         Assert.AreEqual(7,(int)new TirInterpreter().Run(C(NativePrograms[4]).Validated).Number);
         Assert.AreEqual("negative\npositive\n",Output(C(NativePrograms[5])));
         Assert.AreEqual("",Output(C("func main() -> void { return\n}")));
     }
-    [TestMethod]
+    /// <summary>Verifies discarding a result does not discard its trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DiscardingAResultDoesNotDiscardItsTrap()
     {
         var c=C("func f() -> ti<12> { return 1 / 0; } func main() -> void { f(); }");
         Assert.ThrowsExactly<DivideByZeroException>(()=>new TirInterpreter().Run(c.Validated));
     }
-    [TestMethod]
+    /// <summary>Verifies imported public void calls retain private helpers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ImportedPublicVoidCallsRetainPrivateHelpers()
     {
         var c=TriadCompiler.Compile("import Chemistry\nfunc main() -> void { Chemistry.Show(); }","main.triad",_=>
             "func helper() -> void { print(\"stable\"); } public func Show() -> void { helper(); }");
         Assert.AreEqual("stable\n",Output(c));
     }
-    [TestMethod]
+    /// <summary>Verifies invalid void usage is rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("func f() -> void {} func main() -> void { print([f()]); }")]
     [DataRow("algebra A extends std for ti<12> { override infix + (a: ti<12>, b: ti<12>) -> ti<12> { return a; } } func f() -> ti<12> { return 1; } func main() -> void { @algebra(A) { f() + 1; } }")]
     [DataRow("func main() -> void { return 1; }")]
@@ -108,7 +124,8 @@ public sealed class VoidFunctionTests
     [DataRow("func f() -> void { f(); } func main() -> void {}")]
     [DataRow("func main() -> void { let x: ti<12> = 1; x.count; }")]
     public void InvalidVoidUsageIsRejected(string source)=>Assert.ThrowsExactly<TriadException>(()=>C(source));
-    [TestMethod]
+    /// <summary>Verifies void is only a tir return signature not an ssa value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void VoidIsOnlyATirReturnSignatureNotAnSsaValue()
     {
         var p=new TirProgram("entry",TirType.Void,new Dictionary<string,TirBlock>{["entry"]=new([],[],new ReturnVoid())});

@@ -6,22 +6,39 @@ using Triad.Tir.Text;
 using Triad.Verification;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex array compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexArrayCompilerTests
 {
-    internal static TernaryVmArtifact Compile(ValidatedProgram program, bool lastUse = false, long budget = 100_000) =>
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static TernaryVmArtifact Compile(ValidatedProgram program, bool lastUse = false, long budget = 100_000) =>
         TernaryVmBackend.Compile(program, budget, expandedV6: true,
             enableStringServices: true, enableStringOwnership: true, enableStringArrays: true,
             enableStringArrayIdentities: true, enableAdaptivePush: true,
             enableStringArrayBulkMutation: true, expandedStringLastUse: lastUse);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool profile = false) =>
         new(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)),
             enableStringServices: true, enableStringOwnership: true, enableStringArrays: true,
             enableStringArrayIdentities: true, enableAdaptivePush: true,
             enableStringArrayBulkMutation: true, profileGrowth: profile);
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Compare(ValidatedProgram program, bool lastUse = false,
         string name = "", long budget = 100_000, bool profile = false)
     {
@@ -52,7 +69,8 @@ public sealed class ExpandedVmComplexArrayCompilerTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies both source profiles and all growth policies agree with host and reclaim behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BothSourceProfilesAndAllGrowthPoliciesAgreeWithHostAndReclaim()
     {
@@ -65,7 +83,10 @@ public sealed class ExpandedVmComplexArrayCompilerTests
             Compare(TirParser.ParseAndValidate(compilation.TirText), lastUse, name);
         }
     }
-
+    /// <summary>Verifies every typed complex buffer operation and pair return behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="component">The component the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex", "tf<18,9>")]
     [DataRow("complexp", "tf<21,6>")]
     [TestMethod]
@@ -114,7 +135,8 @@ public sealed class ExpandedVmComplexArrayCompilerTests
             Compare(p, lastUse, profile: lastUse);
         }
     }
-
+    /// <summary>Verifies mixed width cyclic edges duplicate handles and pair returns behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedWidthCyclicEdgesDuplicateHandlesAndPairReturns()
     {
@@ -154,7 +176,9 @@ public sealed class ExpandedVmComplexArrayCompilerTests
         Assert.AreEqual("-5 + 2i", new TirInterpreter().Run(p).DisplayValue());
         foreach (bool lastUse in new[] { false, true }) Compare(p, lastUse);
     }
-
+    /// <summary>Verifies fixed capacity bounds and budget trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex")]
     [DataRow("complexp")]
     [TestMethod]
@@ -193,7 +217,8 @@ public sealed class ExpandedVmComplexArrayCompilerTests
         Assert.AreEqual(TernaryVmStopReason.Trapped, budgetVm.Run(100_000));
         Assert.AreEqual(TernaryVmTrap.TirInstructionLimit, budgetVm.Trap);
     }
-
+    /// <summary>Verifies repeated pair snapshots and aliasing reclaim every root behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedPairSnapshotsAndAliasingReclaimEveryRoot()
     {
@@ -219,7 +244,8 @@ public sealed class ExpandedVmComplexArrayCompilerTests
             foreach (bool lastUse in new[] { false, true }) Compare(p, lastUse);
         }
     }
-
+    /// <summary>Verifies wide count admission does not accept unproven word values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WideCountAdmissionDoesNotAcceptUnprovenWordValues()
     {
@@ -245,7 +271,8 @@ public sealed class ExpandedVmComplexArrayCompilerTests
             """);
         Compare(safe);
     }
-
+    /// <summary>Verifies complex and existing array types can coexist under explicit v6 profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComplexAndExistingArrayTypesCanCoexistUnderExplicitV6Profile()
     {

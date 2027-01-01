@@ -15,6 +15,17 @@ public static class EntryArgumentText
     // Bound JSON DOM allocation independently of logical cell/text limits.
     public const int MaxJsonTokenChars = 16_777_216;
 
+    /// <summary>
+    /// Parse host-provided argument tokens against the validated entry signature, applying
+    /// cell, allocation and Unicode scalar input budgets before execution.
+    /// </summary>
+    /// <param name="program">Validated program providing the ordered runtime entry signature.</param>
+    /// <param name="tokens">Host argument tokens in signature order.</param>
+    /// <param name="maxCells">Maximum total logical input array cells.</param>
+    /// <param name="maxAllocations">Maximum number of input array allocations.</param>
+    /// <param name="maxTextScalars">Maximum Unicode scalar count across all text inputs.</param>
+    /// <returns>Read-only typed logical entry arguments.</returns>
+    /// <exception cref="ArgumentNullException">The validated program is null.</exception>
     public static IReadOnlyList<EntryArgument> Parse(ValidatedProgram program,
         IReadOnlyList<string> tokens, long maxCells = 1_000_000,
         long maxAllocations = 10_000, long maxTextScalars = 1_000_000)
@@ -25,6 +36,15 @@ public static class EntryArgumentText
 
     /// <summary>Decode transport against an already compiled, trusted signature.
     /// The NativeAOT executable uses its own emitted signature without reconstructing TIR.</summary>
+    /// <param name="signature">Trusted ordered entry parameter signature.</param>
+    /// <param name="tokens">Host scalar/JSON tokens in signature order.</param>
+    /// <param name="maxCells">Nonnegative maximum total logical array cells.</param>
+    /// <param name="maxAllocations">Nonnegative maximum input buffer allocations.</param>
+    /// <param name="maxTextScalars">Nonnegative maximum combined input text scalars.</param>
+    /// <returns>Read-only ordered typed arguments; does not execute or allocate invocation buffers.</returns>
+    /// <exception cref="ArgumentNullException">The signature or token list is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Any input budget is negative.</exception>
+    /// <exception cref="EntryArgumentException">Arity, transport, type, range or resource checks fail.</exception>
     public static IReadOnlyList<EntryArgument> ParseSignature(IReadOnlyList<BlockParameter> signature,
         IReadOnlyList<string> tokens, long maxCells = 1_000_000,
         long maxAllocations = 10_000, long maxTextScalars = 1_000_000)
@@ -78,9 +98,28 @@ public static class EntryArgumentText
         return Array.AsReadOnly(result);
     }
 
+    /// <summary>
+    /// Construct an indexed entry-input diagnostic that identifies the argument and, for
+    /// arrays, the failing element.
+    /// </summary>
+    /// <param name="code">Stable error classification.</param>
+    /// <param name="message">Diagnostic detail.</param>
+    /// <param name="i">Zero-based input argument index.</param>
+    /// <param name="j">Optional zero-based array element index.</param>
+    /// <returns>Located entry argument exception ready to throw.</returns>
     private static EntryArgumentException Error(string code, string message, int i, int? j = null) =>
         new(code, j is int index ? $"Argument {i}, element {index}: {message}" : $"Argument {i}: {message}", i, j);
 
+    /// <summary>
+    /// Translate a JSON array element into the scalar token expected for its declared TIR
+    /// type; reject mismatched JSON kinds.
+    /// </summary>
+    /// <param name="type">Declared element type used to select permitted JSON kinds.</param>
+    /// <param name="value">Parsed JSON value representing one array element.</param>
+    /// <param name="i">Zero-based input argument index.</param>
+    /// <param name="j">Zero-based element index.</param>
+    /// <returns>Scalar transport token preserving exact numeric spelling or decoded text.</returns>
+    /// <exception cref="EntryArgumentException">The JSON kind or Unicode escape is incompatible with the type.</exception>
     private static string JsonToken(TirType type, JsonElement value, int i, int j)
     {
         if (type == TirType.Bool && value.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -102,6 +141,12 @@ public static class EntryArgumentText
         throw Error("ArgumentType", $"Expected a JSON element matching {type}.", i, j);
     }
 
+    /// <summary>
+    /// Check escaped UTF-16 surrogate pairs in JSON text before decoding so malformed escapes
+    /// cannot silently become replacement characters.
+    /// </summary>
+    /// <param name="raw">Raw quoted JSON string lexeme from the JSON parser.</param>
+    /// <returns>True if its escaped surrogate code units form valid high/low pairs.</returns>
     private static bool ValidEscapedSurrogates(string raw)
     {
         for (int i = 1; i < raw.Length - 1; i++)
@@ -119,6 +164,13 @@ public static class EntryArgumentText
         return true;
     }
 
+    /// <summary>
+    /// Read one four-hex-digit Unicode escape without accepting malformed or truncated input.
+    /// </summary>
+    /// <param name="raw">Raw JSON string containing hexadecimal escape digits.</param>
+    /// <param name="start">Zero-based UTF-16 index of the first hex digit.</param>
+    /// <param name="value">Decoded UTF-16 code unit on success, default on failure.</param>
+    /// <returns>True when four valid hex digits are present.</returns>
     private static bool ReadHex(string raw, int start, out char value)
     {
         value = default;
@@ -128,6 +180,13 @@ public static class EntryArgumentText
         return true;
     }
 
+    /// <summary>
+    /// Recognize the accepted invariant-culture numeric token grammar, optionally permitting
+    /// a fractional point.
+    /// </summary>
+    /// <param name="raw">Raw candidate decimal token.</param>
+    /// <param name="allowPoint">Whether one decimal point is permitted.</param>
+    /// <returns>True for an optional leading sign, at least one ASCII digit and only admitted decimal syntax.</returns>
     private static bool IsNumber(string raw, bool allowPoint)
     {
         int start = raw.Length > 0 && raw[0] is '+' or '-' ? 1 : 0;
@@ -142,6 +201,17 @@ public static class EntryArgumentText
         return digit;
     }
 
+    /// <summary>
+    /// Parse one typed scalar input, including checked numeric ranges and float rounding;
+    /// account for remaining text scalars and attach argument/element diagnostics.
+    /// </summary>
+    /// <param name="type">Expected scalar or text element type.</param>
+    /// <param name="raw">Raw decimal, Boolean, special float or text token.</param>
+    /// <param name="i">Zero-based argument index for errors.</param>
+    /// <param name="j">Optional zero-based array element index.</param>
+    /// <param name="remainingText">Remaining combined text scalar budget, decremented for successful text inputs.</param>
+    /// <returns>Typed checked argument value.</returns>
+    /// <exception cref="EntryArgumentException">The token is invalid or violates type, input range or budget.</exception>
     private static TirValue ParseValue(TirType type, string raw, int i, int? j, ref long remainingText)
     {
         if (type.IsText)

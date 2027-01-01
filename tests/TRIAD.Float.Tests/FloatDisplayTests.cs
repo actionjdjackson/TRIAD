@@ -3,11 +3,13 @@ using System.Numerics;
 using Triad.Float;
 
 namespace TRIAD.Float.Tests;
+/// <summary>Contains float display behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class FloatDisplayTests
 {
-    [TestMethod]
+    /// <summary>Verifies common values and specials behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void CommonValuesAndSpecials()
     {
         var f=new FloatFormat(18,9);
@@ -17,7 +19,8 @@ public sealed class FloatDisplayTests
         Assert.AreEqual("+inf",FloatDisplay.Decimal(TernaryFloat.PositiveInfinity(f)));
         Assert.AreEqual("-inf",FloatDisplay.Decimal(TernaryFloat.NegativeInfinity(f)));
     }
-
+    /// <summary>Verifies extremes and subnormals round trip without binary float or culture loss behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExtremesAndSubnormalsRoundTripWithoutBinaryFloatOrCultureLoss()
     {

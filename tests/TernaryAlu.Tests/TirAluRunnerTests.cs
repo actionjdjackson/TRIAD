@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryAlu.Tests;
+/// <summary>Contains tir alu runner behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TirAluRunnerTests
 {
-    [TestMethod]
+    /// <summary>Verifies hybrid arithmetic matches interpreter and reports conversions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void HybridArithmeticMatchesInterpreterAndReportsConversions()
     {
         var program = TirParser.ParseAndValidate("""
@@ -33,7 +35,8 @@ public sealed class TirAluRunnerTests
         Assert.AreEqual(4L, runner.Metrics.OutputTritConversions);
         Assert.AreEqual(3L, runner.Metrics.AlgorithmSteps.FullAdderSteps);
     }
-
+    /// <summary>Verifies boundary values round trip through the adapter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundaryValuesRoundTripThroughTheAdapter()
     {
@@ -58,7 +61,8 @@ public sealed class TirAluRunnerTests
             }
         }
     }
-
+    /// <summary>Verifies checked overflow and division by zero preserve traps and metrics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CheckedOverflowAndDivisionByZeroPreserveTrapsAndMetrics()
     {
@@ -92,7 +96,8 @@ public sealed class TirAluRunnerTests
         Assert.ThrowsExactly<DivideByZeroException>(() => new TirInterpreter().Run(divideByZero));
         Assert.AreEqual(1L, divisionRunner.Metrics.AluOperations);
     }
-
+    /// <summary>Verifies interpreter still handles printing and memory and enforces its budgets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InterpreterStillHandlesPrintingAndMemoryAndEnforcesItsBudgets()
     {
@@ -124,7 +129,8 @@ public sealed class TirAluRunnerTests
         Assert.ThrowsExactly<ExecutionLimitExceededException>(() =>
             new TirAluRunner().Run(program, maxInstructions: 1));
     }
-
+    /// <summary>Verifies float arithmetic uses the digit alu and float comparison uses interpreter fallback behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatArithmeticUsesTheDigitAluAndFloatComparisonUsesInterpreterFallback()
     {

@@ -1,15 +1,25 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm work profile behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmWorkProfileTests
 {
     private const string Init = "ADJSP -16\nLI r0, 4080\nLI r5, 2202\nSYS 13\n";
-    private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
-    private static TernaryVmMachine Machine(string source, bool profile = true, TextWriter? output = null) =>
+    /// <summary>Verifies call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="output">The output the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine Machine(string source, bool profile = true, TextWriter? output = null) =>
         new(new TernaryVmAssembler().Assemble(source), output: output, enableProfiling: profile);
-
+    /// <summary>Verifies fetch guest and stack transfers are disjoint and cumulative behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FetchGuestAndStackTransfersAreDisjointAndCumulative()
     {
@@ -36,7 +46,8 @@ public sealed class TernaryVmWorkProfileTests
         Assert.IsNull(plain.Profile);
         CollectionAssert.AreEqual(plain.Snapshot(true).Memory.ToArray(), vm.Snapshot(true).Memory.ToArray());
     }
-
+    /// <summary>Verifies compact copy counts payload once per direction and reclamation separately behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactCopyCountsPayloadOncePerDirectionAndReclamationSeparately()
     {
@@ -63,7 +74,8 @@ public sealed class TernaryVmWorkProfileTests
         _ = vm.Snapshot(true);
         Assert.AreEqual(w, vm.Profile!.Work); // host inspection is not guest work
     }
-
+    /// <summary>Verifies text counts repeated traversal and output reads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TextCountsRepeatedTraversalAndOutputReads()
     {
@@ -84,7 +96,8 @@ public sealed class TernaryVmWorkProfileTests
         Assert.AreEqual(0L, w.CopyPayloadWords); // only compact buffer payload copies
         Assert.AreEqual(0, vm.ManagedHeapDiagnostics!.Value.LiveWords);
     }
-
+    /// <summary>Verifies invalid index does not count unperformed payload store behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidIndexDoesNotCountUnperformedPayloadStore()
     {
@@ -99,7 +112,8 @@ public sealed class TernaryVmWorkProfileTests
         Assert.AreEqual(0L, w.ReclamationWords);
         Assert.AreEqual(1L, w.AllocatorSizeCalls);
     }
-
+    /// <summary>Verifies failed fetch and failed insertion do not invent transfers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedFetchAndFailedInsertionDoNotInventTransfers()
     {

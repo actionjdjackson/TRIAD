@@ -3,12 +3,18 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 processor replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ProcessorReplayTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-
+    /// <summary>Verifies create behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="epoch">The epoch the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory Create(M1MemoryKernel k,int pid,int epoch)
     {
         var c = M1ProcessorTests.Register(k,pid,(M1ProcessorMode)(pid-2),1,10);
@@ -18,7 +24,12 @@ public sealed class M1ProcessorReplayTests
         Assert.AreEqual(M1MemoryStatus.Success,c.TryWrite(2*W,-pid*100-epoch));
         return c;
     }
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="kernel">The kernel the scenario value supplied by this test or contract helper.</param>
+    /// <param name="contexts">The contexts the scenario value supplied by this test or contract helper.</param>
+    /// <param name="issued">The issued the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string State(M1MemoryKernel kernel,M1ContextMemory[] contexts,int issued)
     {
         var p = kernel.Processor;
@@ -44,7 +55,8 @@ public sealed class M1ProcessorReplayTests
         Assert.AreEqual(6,kernel.ResidentPages);
         return string.Join('|',parts);
     }
-
+    /// <summary>Verifies independent scheduler oracle matches all protected states and return tickets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentSchedulerOracleMatchesAllProtectedStatesAndReturnTickets()
     {
@@ -52,7 +64,8 @@ public sealed class M1ProcessorReplayTests
         M1ContextMemory[] contexts = [];
         int[] epochs = [];
         List<M1ServiceTicket?> tickets = [];
-        void Finish()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Finish()
         {
             if (k is null) return;
             k.Exit(1,contexts[0]); k.Exit(2,contexts[1]);
@@ -66,7 +79,8 @@ public sealed class M1ProcessorReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory,"m1g-a-vectors.tsv")))
         {
             var f = line.Split('\t');
-            int I(int i) => int.Parse(f[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        int I(int i) => int.Parse(f[i],CultureInfo.InvariantCulture);
             if (I(1)==0)
             {
                 Finish();
@@ -77,7 +91,8 @@ public sealed class M1ProcessorReplayTests
             }
             var p = k!.Processor;
             int a = I(3), b = I(4);
-            M1ServiceTicket? Ticket() => a < 0 ? new M1ServiceTicket() : tickets[a];
+            // Executes a local helper step used by the surrounding test scenario.
+                        M1ServiceTicket? Ticket() => a < 0 ? new M1ServiceTicket() : tickets[a];
             M1ExecutionStatus status;
             switch (f[2])
             {
