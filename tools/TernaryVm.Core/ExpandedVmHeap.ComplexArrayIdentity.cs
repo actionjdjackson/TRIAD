@@ -10,6 +10,16 @@ public sealed partial class ExpandedVmHeap
 {
     // CX6D enables these APIs only for the v6 identity-gated guest profile;
     // legacy scalar entry points reject complex backings.
+    /// <summary>
+    /// Create a protected paired-word array identity when the complex runtime feature is
+    /// enabled.
+    /// </summary>
+    /// <param name="length">Initial logical element count.</param>
+    /// <param name="capacity">Reserved capacity in complex elements, not words.</param>
+    /// <param name="tag">Absolute supported complex element tag.</param>
+    /// <param name="fixedCapacity">Whether growth beyond capacity is forbidden.</param>
+    /// <param name="result">Receives the new packed identity, initially zero.</param>
+    /// <returns>Null on success or the applicable feature, type, shape or resource trap.</returns>
     internal TernaryVmTrap? CreateComplexArrayIdentity(long length, long capacity, long tag,
         bool fixedCapacity, out TritNumber result)
     {
@@ -23,6 +33,11 @@ public sealed partial class ExpandedVmHeap
     /// Resolve an identity and validate the requested complex element tag and backing
     /// descriptor.
     /// </summary>
+    /// <param name="reference">Packed array identity reference.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="identity">Receives the resolved identity on success.</param>
+    /// <param name="backing">Receives the validated paired-word backing descriptor.</param>
+    /// <returns>Null on success or a feature, reference, type or descriptor trap.</returns>
     private TernaryVmTrap? DescribeComplexIdentity(TritNumber reference, long expectedTag,
         out ExpandedVmHandle identity, out PrimitiveBacking backing)
     {
@@ -35,6 +50,11 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Return the logical element count and capacity of the validated complex array.
     /// </summary>
+    /// <param name="reference">Packed array identity reference.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="length">Receives logical element count, zero on trap.</param>
+    /// <param name="capacity">Receives capacity in complex elements, zero on trap.</param>
+    /// <returns>Null on success or the validation trap.</returns>
     internal TernaryVmTrap? ComplexArrayIdentitySize(TritNumber reference, long expectedTag,
         out int length, out int capacity)
     {
@@ -48,6 +68,12 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Bounds-check an index and decode both protected components to scalar register values.
     /// </summary>
+    /// <param name="reference">Packed array identity reference.</param>
+    /// <param name="index">Zero-based logical element index.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Receives canonical real scalar word, initially zero.</param>
+    /// <param name="imaginary">Receives canonical imaginary scalar word, initially zero.</param>
+    /// <returns>Null on success or validation, bounds or decoding trap.</returns>
     internal TernaryVmTrap? LoadComplexArrayIdentity(TritNumber reference, long index, long expectedTag,
         out TritNumber real, out TritNumber imaginary)
     {
@@ -70,6 +96,10 @@ public sealed partial class ExpandedVmHeap
     /// Create a new identity sharing the validated complex backing until mutation requires
     /// detachment.
     /// </summary>
+    /// <param name="reference">Packed source identity.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="result">Receives a new packed identity with one owner, initially zero.</param>
+    /// <returns>Null on success or validation, count or resource trap.</returns>
     internal TernaryVmTrap? SnapshotComplexArrayIdentity(TritNumber reference, long expectedTag, out TritNumber result)
     {
         result = Zero;
@@ -81,6 +111,12 @@ public sealed partial class ExpandedVmHeap
     /// Encode both components, preflight the required storage and update the element without
     /// modifying other snapshots.
     /// </summary>
+    /// <param name="reference">Packed identity being mutated.</param>
+    /// <param name="index">Zero-based logical element index.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Canonical real scalar register word.</param>
+    /// <param name="imaginary">Canonical imaginary scalar register word.</param>
+    /// <returns>Null on success or validation, bounds, encoding or resource trap; both components are preflighted before either is changed.</returns>
     internal TernaryVmTrap? StoreComplexArrayIdentity(TritNumber reference, long index, long expectedTag,
         TritNumber real, TritNumber imaginary)
     {

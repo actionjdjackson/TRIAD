@@ -11,16 +11,34 @@ public sealed partial class ExpandedVmHeap
     private const int StringHeader = ExpandedVmMemoryProfile.StringHeaderWords;
     private const int StringObjectTag = ExpandedVmMemoryProfile.StringObjectTag;
 
+    /// <summary>
+    /// Number of leading ownership words, one with managed strings enabled and zero otherwise.
+    /// </summary>
     private int StringPrefixWords => managedStrings is null ? 0 : 1;
+    /// <summary>
+    /// Total string header size in words, including the optional ownership prefix.
+    /// </summary>
     private int StringPhysicalHeader => StringHeader + StringPrefixWords;
     /// <summary>
     /// Describes a resolved string's scalar count, code-unit count, packed payload size and
     /// header geometry.
     /// </summary>
+    /// <param name="Handle">Live string handle, default for the empty string.</param>
+    /// <param name="Scalars">Unicode scalar count.</param>
+    /// <param name="Units">UTF-9T code-unit count.</param>
+    /// <param name="Words">Packed payload word count.</param>
+    /// <param name="HeaderWords">Physical header length in words.</param>
     private readonly record struct StringDescriptor(ExpandedVmHandle Handle, int Scalars, int Units, int Words, int HeaderWords);
 
     // The validated source descriptor is immutable; the modeled payload is the
     // authoritative heap copy. Zero represents the unique empty string.
+    /// <summary>
+    /// Validate host-packed UTF-9T contents and construct the corresponding immutable protected
+    /// string.
+    /// </summary>
+    /// <param name="text">Packed text descriptor and payload supplied by the host.</param>
+    /// <param name="reference">Receives new packed string reference, zero for empty or failure.</param>
+    /// <returns>Null on success or encoding/resource trap.</returns>
     internal TernaryVmTrap? CreateString(PackedTernaryText text, out TritNumber reference)
     {
         reference = Zero;
@@ -34,6 +52,17 @@ public sealed partial class ExpandedVmHeap
     // guest. The caller must validate the entire source span before providing
     // the reader and keep it stable during this synchronous operation. The
     // later guest entry point will provide a read-only active stack span.
+    /// <summary>
+    /// Validate a stable staged word stream and allocate a string without materializing a
+    /// guest-sized host array.
+    /// </summary>
+    /// <param name="scalars">Declared Unicode scalar count.</param>
+    /// <param name="units">Declared UTF-9T code-unit count.</param>
+    /// <param name="payloadWords">Number of packed source words.</param>
+    /// <param name="readWord">Stable zero-based source word reader, bounded by the caller.</param>
+    /// <param name="reference">Receives packed result, zero for empty or failure.</param>
+    /// <returns>Null on success or an encoding/resource trap.</returns>
+    /// <exception cref="ArgumentNullException">The source reader is null.</exception>
     internal TernaryVmTrap? CreateStringFromStagedWords(int scalars, int units, int payloadWords,
         Func<int, long> readWord, out TritNumber reference)
     {
@@ -48,6 +77,12 @@ public sealed partial class ExpandedVmHeap
     /// Allocate and initialize a string from a validated packed-word reader after checking
     /// the required storage.
     /// </summary>
+    /// <param name="scalars">Validated scalar count.</param>
+    /// <param name="units">Validated code-unit count.</param>
+    /// <param name="payloadWords">Validated packed payload word count.</param>
+    /// <param name="readWord">Stable zero-based reader of packed words; traversed during preflight and commitment.</param>
+    /// <param name="reference">Receives packed immutable string reference, zero for empty or failure.</param>
+    /// <returns>Null on success or insufficient logical/physical resource trap before allocation.</returns>
     private TernaryVmTrap? CreateValidatedString(int scalars, int units, int payloadWords,
         Func<int, long> readWord, out TritNumber reference)
     {
@@ -84,6 +119,18 @@ public sealed partial class ExpandedVmHeap
     // Shared commit path for a fully validated immutable packed source.
     // The caller has preflighted every nonzero destination word, extent,
     // and identifier. Deep copy supplies the aggregate new edge count.
+    /// <summary>
+    /// Commit an already validated and preflighted nonempty string, certifying its kind only
+    /// after writing the descriptor and payload.
+    /// </summary>
+    /// <param name="start">Preflighted logical word address.</param>
+    /// <param name="scalars">Unicode scalar count.</param>
+    /// <param name="units">UTF-9T code-unit count.</param>
+    /// <param name="payloadWords">Packed payload word count.</param>
+    /// <param name="readWord">Stable reader of payload words in zero-based order.</param>
+    /// <param name="initialCount">Initial protected owner count, including aggregated child edges in a deep copy.</param>
+    /// <returns>Live allocated string handle.</returns>
+    /// <exception cref="InvalidOperationException">Actual allocation differs from first-fit preflight.</exception>
     private ExpandedVmHandle AllocatePreflightedString(int start, int scalars, int units,
         int payloadWords, Func<int, long> readWord, long initialCount)
     {
@@ -110,6 +157,9 @@ public sealed partial class ExpandedVmHeap
     /// Resolve and validate a string reference and its descriptor against the protected
     /// extent.
     /// </summary>
+    /// <param name="reference">Packed string reference, with zero representing empty.</param>
+    /// <param name="descriptor">Receives extent geometry on success or default for empty.</param>
+    /// <returns>Null on success or reference, kind or descriptor trap; does not scan the payload.</returns>
     private TernaryVmTrap? DescribeString(TritNumber reference, out StringDescriptor descriptor)
     {
         descriptor = default;
@@ -138,6 +188,14 @@ public sealed partial class ExpandedVmHeap
     // state. The existing reference codec defines validity, including canonical
     // padding and supplementary scalars split between two consecutive words.
     // Validate the complete object even when the requested index was earlier.
+    /// <summary>
+    /// Stream and validate the entire string payload, optionally selecting one Unicode scalar
+    /// index.
+    /// </summary>
+    /// <param name="descriptor">Validated descriptor including the zero/default empty representation.</param>
+    /// <param name="desired">Requested zero-based scalar index or -1 for validation only.</param>
+    /// <param name="scalar">Receives the selected scalar if present and valid, otherwise zero.</param>
+    /// <returns>Null for valid encoding or an encoding trap; bounds checking belongs to the caller.</returns>
     private TernaryVmTrap? ScanString(StringDescriptor descriptor, long desired, out int scalar) =>
         ScanString(descriptor.Scalars, descriptor.Units, descriptor.Words,
             w => ToInt64(Read(descriptor.Handle, descriptor.HeaderWords + w)), desired, out scalar);
@@ -146,6 +204,13 @@ public sealed partial class ExpandedVmHeap
     /// Validate packed UTF-9T structure and counts while optionally locating a requested
     /// Unicode scalar.
     /// </summary>
+    /// <param name="scalars">Declared Unicode scalar count.</param>
+    /// <param name="units">Declared UTF-9T code-unit count.</param>
+    /// <param name="words">Declared packed payload word count.</param>
+    /// <param name="readWord">Stable zero-based packed word reader.</param>
+    /// <param name="desired">Requested zero-based scalar index; -1 selects none.</param>
+    /// <param name="scalar">Receives selected scalar after full validation, or zero if absent or invalid.</param>
+    /// <returns>Null for canonical counts, encoding and padding; otherwise InvalidEncoding.</returns>
     private static TernaryVmTrap? ScanString(int scalars, int units, int words,
         Func<int, long> readWord, long desired, out int scalar)
     {
@@ -195,6 +260,8 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Check that a reference identifies a valid protected string object.
     /// </summary>
+    /// <param name="reference">Packed string reference, or zero for empty.</param>
+    /// <returns>Null if both descriptor and complete encoding validate, otherwise the validation trap.</returns>
     internal TernaryVmTrap? ValidateStringReference(TritNumber reference)
     {
         if (DescribeString(reference, out var descriptor) is { } error) return error;
@@ -204,6 +271,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Return the number of Unicode scalars in a validated string.
     /// </summary>
+    /// <param name="reference">Packed string reference.</param>
+    /// <param name="count">Receives validated Unicode scalar count, initially zero.</param>
+    /// <returns>Null on success or descriptor/payload validation trap.</returns>
     internal TernaryVmTrap? StringCount(TritNumber reference, out int count)
     {
         count = 0;
@@ -216,6 +286,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Read the Unicode scalar at a checked logical character index.
     /// </summary>
+    /// <param name="reference">Packed string reference.</param>
+    /// <param name="index">Zero-based Unicode scalar index, not code-unit offset.</param>
+    /// <param name="scalar">Receives Unicode scalar value, initially zero.</param>
+    /// <returns>Null on success or descriptor, payload or index bounds trap.</returns>
     internal TernaryVmTrap? StringAt(TritNumber reference, long index, out int scalar)
     {
         scalar = 0;

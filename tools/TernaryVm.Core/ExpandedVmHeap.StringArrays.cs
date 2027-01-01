@@ -9,6 +9,15 @@ public sealed partial class ExpandedVmHeap
 {
     // Record the failing resource after any tentative relocation was rolled back.
     // Relocation reuses the existing identifier. In-place append needs no extent.
+    /// <summary>
+    /// Capture optional terminal resource diagnostics after rollback and return the
+    /// memory-limit trap.
+    /// </summary>
+    /// <param name="phase">Operation phase used to distinguish new allocation from relocation.</param>
+    /// <param name="words">Requested logical extent size in words.</param>
+    /// <param name="cold">Optional cold-frame requirement; null means failure was not classified as physical pressure.</param>
+    /// <param name="reclaimed">Reclaimable frame count reported by the caller.</param>
+    /// <returns>MemoryLimitExceeded, independent of whether instrumentation is enabled.</returns>
     private TernaryVmTrap ArrayPressure(string phase, int words, int? cold = null, int reclaimed = 0)
     {
         if (GrowthMetrics is { } metrics)
@@ -31,22 +40,40 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Test whether a handle belongs to the trusted managed string-array kind.
     /// </summary>
+    /// <param name="handle">Generation-qualified heap handle to test.</param>
+    /// <returns>True when registered as a direct managed string-array parent.</returns>
     internal bool IsManagedStringArray(ExpandedVmHandle handle) =>
         managedStringArrays?.Contains(handle) == true;
 
     // Host-only diagnostic high water across attempted last-parent releases.
     // Counts distinct entries, not host bytes or modeled ternary words.
+    /// <summary>
+    /// Maximum number of distinct child handles in the temporary final-release dictionary.
+    /// </summary>
     internal int ManagedStringArrayScratchPeakEntries { get; private set; }
 
     /// <summary>
     /// Describes the live array handle, current element count, reserved capacity and
     /// fixed-capacity policy.
     /// </summary>
+    /// <param name="Handle">Validated parent or backing handle.</param>
+    /// <param name="Length">Logical number of elements.</param>
+    /// <param name="Capacity">Reserved capacity in child slots.</param>
+    /// <param name="FixedCapacity">Whether growth beyond capacity is forbidden.</param>
     private readonly record struct StringArrayDescriptor(ExpandedVmHandle Handle, int Length, int Capacity, bool FixedCapacity);
 
     // C4J-D4A heap operations, exposed to opt-in guests by D4B.
     // All nonzero child slots own one reference. D4C/D4D add growth;
     // D5A adds heap-only shallow copying; D7B adds basic compiler lowering.
+    /// <summary>
+    /// Create a direct managed string-array parent with one owner and demand-zero empty string
+    /// slots.
+    /// </summary>
+    /// <param name="length">Initial logical element count.</param>
+    /// <param name="capacity">Reserved capacity in child slots.</param>
+    /// <param name="fixedCapacity">Whether capacity growth is forbidden.</param>
+    /// <param name="reference">Receives packed parent reference, initially zero.</param>
+    /// <returns>Null on success or feature, size or resource trap.</returns>
     internal TernaryVmTrap? CreateManagedStringArray(long length, long capacity, bool fixedCapacity,
         out TritNumber reference)
     {
@@ -79,6 +106,16 @@ public sealed partial class ExpandedVmHeap
 
     // Only called after the complete extent, identifier and frame preflight.
     // Kind publication is the caller's responsibility after child writes.
+    /// <summary>
+    /// Commit a preflighted parent or backing with its ownership and shape header; the caller
+    /// certifies the final kind after child writes.
+    /// </summary>
+    /// <param name="start">Preflighted logical word address.</param>
+    /// <param name="length">Initial logical element count.</param>
+    /// <param name="capacity">Reserved capacity in child slots.</param>
+    /// <param name="fixedCapacity">Whether to store the negative fixed-capacity tag.</param>
+    /// <returns>Live parent or backing handle with one owner.</returns>
+    /// <exception cref="InvalidOperationException">Allocation differs from preflight.</exception>
     private ExpandedVmHandle AllocatePreflightedStringArray(int start, int length, int capacity, bool fixedCapacity)
     {
         if (!TryAllocate(ManagedStringArrayHeaderWords + capacity, out var handle) ||
@@ -100,6 +137,10 @@ public sealed partial class ExpandedVmHeap
     /// Resolve the reference and validate kind, ownership and extent shape before returning
     /// the descriptor.
     /// </summary>
+    /// <param name="reference">Packed parent or backing reference.</param>
+    /// <param name="descriptor">Receives validated geometry on success.</param>
+    /// <param name="backing">Whether to require the certified identity-backing kind instead of a direct parent.</param>
+    /// <returns>Null on success or feature, bounds, kind or descriptor trap.</returns>
     private TernaryVmTrap? DescribeManagedStringArray(TritNumber reference, out StringArrayDescriptor descriptor, bool backing = false)
     {
         descriptor = default;
@@ -122,6 +163,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Return length and capacity of a validated managed string array.
     /// </summary>
+    /// <param name="reference">Packed direct managed parent reference.</param>
+    /// <param name="length">Receives logical length, initially zero.</param>
+    /// <param name="capacity">Receives capacity in child slots, initially zero.</param>
+    /// <returns>Null on success or parent validation trap.</returns>
     internal TernaryVmTrap? ManagedStringArraySize(TritNumber reference, out int length, out int capacity)
     {
         length = capacity = 0;
@@ -133,6 +178,15 @@ public sealed partial class ExpandedVmHeap
 
     // Descriptor validation, like HREF, does not scan an immutable UTF-9T
     // payload. The child kind and authoritative count must be valid.
+    /// <summary>
+    /// Validate a child descriptor and plan its ownership operation without mutating the count;
+    /// zero denotes an empty-string no-op.
+    /// </summary>
+    /// <param name="reference">Packed child reference, or zero for empty.</param>
+    /// <param name="operation">Signed count operation supplied to the ownership planner.</param>
+    /// <param name="handle">Receives live child handle or default for empty/invalid.</param>
+    /// <param name="plan">Receives planned retain, release or no-op transition on success.</param>
+    /// <returns>Null on success or child descriptor/count trap.</returns>
     private TernaryVmTrap? PlanStringEdge(TritNumber reference, long operation,
         out ExpandedVmHandle handle, out ExpandedVmOwnershipPlan plan)
     {
@@ -148,6 +202,9 @@ public sealed partial class ExpandedVmHeap
     /// Commit a previously checked child ownership change, including reclamation if
     /// indicated.
     /// </summary>
+    /// <param name="handle">Preflighted live child handle, unused for a no-op.</param>
+    /// <param name="plan">Validated ownership transition to commit.</param>
+    /// <exception cref="InvalidOperationException">The plan contains an unknown ownership action.</exception>
     private void CommitStringEdge(ExpandedVmHandle handle, ExpandedVmOwnershipPlan plan)
     {
         switch (plan.Action)
@@ -160,6 +217,14 @@ public sealed partial class ExpandedVmHeap
     }
 
     // Owning load, never a borrowed reference that could outlive a slot.
+    /// <summary>
+    /// Load a managed string-array slot and return an owning child reference rather than a
+    /// borrow.
+    /// </summary>
+    /// <param name="reference">Packed direct managed parent reference.</param>
+    /// <param name="index">Zero-based element index.</param>
+    /// <param name="result">Receives retained child reference, initially zero.</param>
+    /// <returns>Null on success or parent, index, child or count trap.</returns>
     internal TernaryVmTrap? LoadManagedStringElement(TritNumber reference, long index, out TritNumber result)
     {
         result = Zero;
@@ -170,6 +235,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Validate an element index and retain its child reference before returning it.
     /// </summary>
+    /// <param name="array">Validated string-array descriptor.</param>
+    /// <param name="index">Zero-based element index.</param>
+    /// <param name="result">Receives retained packed child reference, or zero for empty/failure.</param>
+    /// <returns>Null on success or index, child or count trap.</returns>
     private TernaryVmTrap? LoadManagedStringElement(StringArrayDescriptor array, long index, out TritNumber result)
     {
         result = Zero;
@@ -183,12 +252,21 @@ public sealed partial class ExpandedVmHeap
 
     // Within this typed profile, zero into an already-zero nonresident slot
     // is an intentional no-op, distinct from raw HSTORE's frame semantics.
+    /// <summary>
+    /// Determine whether a nonzero typed string-slot write needs a newly resident page.
+    /// </summary>
+    /// <param name="address">Absolute logical destination word address.</param>
+    /// <param name="value">Packed child reference to store.</param>
+    /// <returns>True only for a nonzero value on a nonresident page.</returns>
     private bool NeedsFrame(int address, TritNumber value) =>
         !Zero.Equals(value) && memory.Lookup(address).State != ExpandedVmPageState.Resident;
 
     /// <summary>
     /// Write a checked string slot into the protected backing extent.
     /// </summary>
+    /// <param name="handle">Live parent or backing handle.</param>
+    /// <param name="offset">Zero-based word offset of the slot, including header displacement.</param>
+    /// <param name="value">Packed child reference or zero; zero stores skip cold pages.</param>
     private void WriteStringSlot(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         int address = handles.Resolve(handle, offset);
@@ -199,6 +277,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Resolve a managed string array before storing a child reference.
     /// </summary>
+    /// <param name="reference">Packed direct managed parent reference.</param>
+    /// <param name="index">Zero-based logical element index.</param>
+    /// <param name="value">Incoming child reference, zero for empty.</param>
+    /// <returns>Null on success or parent, bounds, child, count or frame trap.</returns>
     internal TernaryVmTrap? StoreManagedStringElement(TritNumber reference, long index, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
@@ -209,6 +291,10 @@ public sealed partial class ExpandedVmHeap
     /// Preflight the new and old child edges and replace a slot with consistent ownership
     /// counts.
     /// </summary>
+    /// <param name="array">Validated string-array descriptor.</param>
+    /// <param name="index">Zero-based existing element index.</param>
+    /// <param name="value">Incoming child reference to retain before replacing the old edge; zero means empty.</param>
+    /// <returns>Null on success or bounds, child validation/count or frame trap; same-value stores validate without changing counts.</returns>
     private TernaryVmTrap? StoreManagedStringElement(StringArrayDescriptor array, long index, TritNumber value)
     {
         if (index < 0 || index >= array.Length) return TernaryVmTrap.IndexOutOfBounds;
@@ -233,6 +319,12 @@ public sealed partial class ExpandedVmHeap
 
     // Only the spare-capacity path is admitted here, for either signed tag.
     // Adaptive relocation and the guest append ABI are separate checkpoints.
+    /// <summary>
+    /// Append to a direct managed parent only within its current reserved capacity.
+    /// </summary>
+    /// <param name="reference">Packed managed parent reference.</param>
+    /// <param name="value">Incoming child reference to retain, or zero for empty.</param>
+    /// <returns>Null on success or parent, capacity, encoding, count or frame trap.</returns>
     internal TernaryVmTrap? AppendManagedStringWithinCapacity(TritNumber reference, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
@@ -243,6 +335,9 @@ public sealed partial class ExpandedVmHeap
     /// Append a child reference when spare capacity exists, publishing length after the slot
     /// update.
     /// </summary>
+    /// <param name="array">Validated parent or backing descriptor.</param>
+    /// <param name="value">Incoming child reference, or zero for empty.</param>
+    /// <returns>Null after publishing slot then length; otherwise a capacity, encoding, child or frame preflight trap.</returns>
     private TernaryVmTrap? AppendManagedStringWithinCapacity(StringArrayDescriptor array, TritNumber value)
     {
         if (array.Length == array.Capacity) return TernaryVmTrap.IndexOutOfBounds;
@@ -265,6 +360,13 @@ public sealed partial class ExpandedVmHeap
 
     // Transfer the removed slot's obligation to the owning result, without
     // incrementing or decrementing the child's count. Caller must release it.
+    /// <summary>
+    /// Remove the last child of a direct managed parent and transfer its existing ownership
+    /// obligation to the caller.
+    /// </summary>
+    /// <param name="reference">Packed managed parent reference.</param>
+    /// <param name="result">Receives owning child reference, initially zero.</param>
+    /// <returns>Null on success or parent, empty-array or child validation trap.</returns>
     internal TernaryVmTrap? PopManagedStringElement(TritNumber reference, out TritNumber result)
     {
         result = Zero;
@@ -276,6 +378,9 @@ public sealed partial class ExpandedVmHeap
     /// Remove the final child slot and return its reference with the appropriate ownership
     /// transfer.
     /// </summary>
+    /// <param name="array">Validated parent or exclusive backing descriptor.</param>
+    /// <param name="result">Receives transferred packed child reference, initially zero; child count does not change.</param>
+    /// <returns>Null on success or empty-array/child validation trap.</returns>
     private TernaryVmTrap? PopManagedStringElement(StringArrayDescriptor array, out TritNumber result)
     {
         result = Zero;
@@ -293,6 +398,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Validate the managed array reference and perform the requested ownership operation.
     /// </summary>
+    /// <param name="reference">Packed direct managed parent reference.</param>
+    /// <param name="operation">Signed operation: -1 release, 0 validate, 1 retain.</param>
+    /// <returns>Null on success or mode, parent or child ownership trap.</returns>
     internal TernaryVmTrap? ManagedStringArrayReference(TritNumber reference, long operation)
     {
         if (managedStrings is null || operation is < -1 or > 1)
@@ -305,6 +413,9 @@ public sealed partial class ExpandedVmHeap
     /// Apply the ownership operation to the array descriptor, reclaiming children on final
     /// release.
     /// </summary>
+    /// <param name="array">Validated string-array descriptor.</param>
+    /// <param name="operation">Signed retain, release or validation operation.</param>
+    /// <returns>Null on success or count/child validation trap; last release retires all child edges.</returns>
     private TernaryVmTrap? ManagedStringArrayReference(StringArrayDescriptor array, long operation)
     {
         if (ExpandedVmOwnershipWord.Plan(Read(array.Handle, 0), operation, out var plan) is { } bad)
@@ -322,6 +433,12 @@ public sealed partial class ExpandedVmHeap
     // At most one entry per distinct live managed string, and per nonzero
     // resident slot, so no more than InstalledWords entries. No persistent
     // count mirror; heap words are the source of truth for preflight/commit.
+    /// <summary>
+    /// Scan sparse live child slots, aggregate duplicate edges and ensure counts suffice before
+    /// releasing children and finally the parent.
+    /// </summary>
+    /// <param name="array">Validated parent or backing descriptor with its final owner.</param>
+    /// <returns>Null after reclaiming the parent; invalid child or insufficient multiplicity returns a trap before any release.</returns>
     private TernaryVmTrap? ReleaseLastStringArray(StringArrayDescriptor array)
     {
         var multiplicities = new Dictionary<ExpandedVmHandle, int>();
@@ -360,6 +477,8 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Release each distinct child according to its preflighted edge multiplicity.
     /// </summary>
+    /// <param name="multiplicities">Distinct live child handles and preflighted edge counts to subtract from their protected ownership words.</param>
+    /// <exception cref="InvalidOperationException">A preflighted decrement produces an unexpected invalid live count.</exception>
     private void ReleaseBulkStringEdges(Dictionary<ExpandedVmHandle, int> multiplicities)
     {
         foreach (var (child, count) in multiplicities)

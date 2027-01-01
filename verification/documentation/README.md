@@ -323,3 +323,15 @@ The 23-file manifest `../documentation-contracts/doc6c2a.txt` covers
 358 explicit declarations and removes 319 structural gaps.
 The legacy machine's monitor implementation, specialized expanded heap,
 and original/packed allocator contracts remain separate review scopes.
+
+### DOC6C2B: expanded heap ownership and growth
+
+The `../documentation-contracts/doc6c2b.txt` manifest completes 317
+explicit declaration contracts across the 21 remaining expanded heap and
+growth/snapshot diagnostic files, closing 281 structural gaps. See the
+[structural audit](../documentation-contracts/README.md) for the coverage
+boundary and reproduction commands. Source comments cover count-retaining
+loads, child-edge transfers, transactional sparse allocation, snapshot
+detachment, scalar and pair geometry, UTF-9T and string arrays, and separate
+host counter domains. Original and packed allocator internals and legacy
+machine monitor code remain for DOC6C2C.

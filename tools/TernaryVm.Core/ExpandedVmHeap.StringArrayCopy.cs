@@ -10,20 +10,40 @@ public sealed partial class ExpandedVmHeap
 {
     // Separate from the final-release scratch high water. Diagnostic only:
     // one entry per distinct copied nonzero child, not bytes/model words.
+    /// <summary>
+    /// Maximum observed distinct child entries in the temporary shallow-copy retain table.
+    /// </summary>
     internal int ManagedStringArrayCopyScratchPeakEntries { get; private set; }
 
     // Absolute addresses are private to the synchronous copy transaction.
     // A zero-length range may start one-past its parent extent.
+    /// <summary>
+    /// Word-addressed source span of managed string child slots, used only during a synchronous
+    /// transaction.
+    /// </summary>
+    /// <param name="Start">Absolute start word address, possibly one past the extent when length is zero.</param>
+    /// <param name="Length">Number of child slots, one word per slot.</param>
     private readonly record struct StringArrayCopySpan(int Start, int Length);
 
     /// <summary>
     /// Represent a checked range of string slots for a projected copy.
     /// </summary>
+    /// <param name="array">Validated parent or backing descriptor.</param>
+    /// <param name="start">Zero-based starting child slot relative to the payload, including spare slots when preflighting.</param>
+    /// <param name="length">Number of slots in the caller-checked range.</param>
+    /// <returns>Absolute source word span.</returns>
     private StringArrayCopySpan CopySpan(StringArrayDescriptor array, int start, int length) =>
         new(handles.Resolve(array.Handle, 0) + ManagedStringArrayHeaderWords + start, length);
 
     // Explicit copy preserves both capacity and signed policy, not parent
     // count. The destination acquires its own count-one identity.
+    /// <summary>
+    /// Allocate an independent managed parent retaining the original child references, capacity
+    /// and capacity policy.
+    /// </summary>
+    /// <param name="reference">Packed direct managed parent reference.</param>
+    /// <param name="result">Receives a new count-one packed parent, initially zero.</param>
+    /// <returns>Null on success or parent, child, count or resource trap.</returns>
     internal TernaryVmTrap? CopyManagedStringArray(TritNumber reference, out TritNumber result)
     {
         result = Zero;
@@ -36,6 +56,15 @@ public sealed partial class ExpandedVmHeap
 
     // Start/count match mem.slice and HSTRSLICE. Source start/end syntax
     // will be converted by the compiler. Even an empty slice is an object.
+    /// <summary>
+    /// Create a new shallow direct parent containing the checked subset of the source's live
+    /// child slots.
+    /// </summary>
+    /// <param name="reference">Packed source parent reference.</param>
+    /// <param name="start">Zero-based start index.</param>
+    /// <param name="count">Number of elements to copy.</param>
+    /// <param name="result">Receives a new packed growable parent with capacity equal to count, initially zero.</param>
+    /// <returns>Null on success or validation, bounds, count or resource trap.</returns>
     internal TernaryVmTrap? SliceManagedStringArray(TritNumber reference, long start, long count, out TritNumber result)
     {
         result = Zero;
@@ -49,6 +78,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Construct a new managed array containing the left and right string sequences in order.
     /// </summary>
+    /// <param name="left">Packed first source parent.</param>
+    /// <param name="right">Packed second source parent.</param>
+    /// <param name="result">Receives new packed growable parent with exact combined capacity, initially zero.</param>
+    /// <returns>Null on success or validation, size, count or resource trap.</returns>
     internal TernaryVmTrap? ConcatManagedStringArrays(TritNumber left, TritNumber right, out TritNumber result)
     {
         result = Zero;
@@ -64,6 +97,9 @@ public sealed partial class ExpandedVmHeap
     /// Enumerate only nonzero child references in a copy span at their destination-relative
     /// offsets.
     /// </summary>
+    /// <param name="span">Absolute source word span to scan.</param>
+    /// <param name="resultOffset">Result-relative index assigned to the first source slot.</param>
+    /// <returns>Deferred pairs of destination-relative slot index and nonzero packed child reference; cold source pages are skipped.</returns>
     private IEnumerable<(int Index, TritNumber Value)> NonzeroCopySpan(StringArrayCopySpan span, int resultOffset)
     {
         int end = span.Start + span.Length;
@@ -84,6 +120,13 @@ public sealed partial class ExpandedVmHeap
 
     // Destination indices are strictly increasing, even if the source
     // spans alias or are in reverse physical address order.
+    /// <summary>
+    /// Project two source spans in logical sequence, even when they overlap or their physical
+    /// order differs.
+    /// </summary>
+    /// <param name="first">First source span.</param>
+    /// <param name="second">Second source span, possibly empty.</param>
+    /// <returns>Deferred nonzero child slots with monotonically increasing result indices.</returns>
     private IEnumerable<(int Index, TritNumber Value)> NonzeroCopySlots(
         StringArrayCopySpan first, StringArrayCopySpan second)
     {
@@ -95,6 +138,13 @@ public sealed partial class ExpandedVmHeap
     /// Preflight storage and child-retain multiplicities, then construct an independent array
     /// from two spans.
     /// </summary>
+    /// <param name="first">First source span.</param>
+    /// <param name="second">Second source span, possibly empty.</param>
+    /// <param name="capacity">Requested result capacity in child slots, at least combined length.</param>
+    /// <param name="fixedCapacity">Whether the new parent has fixed capacity.</param>
+    /// <param name="result">Receives new packed count-one parent, initially zero.</param>
+    /// <returns>Null on commit or child validation, count or resource trap before mutation.</returns>
+    /// <exception cref="InvalidOperationException">A preflighted child retain fails during commitment.</exception>
     private TernaryVmTrap? CopyStringArraySpans(StringArrayCopySpan first, StringArrayCopySpan second,
         int capacity, bool fixedCapacity, out TritNumber result)
     {

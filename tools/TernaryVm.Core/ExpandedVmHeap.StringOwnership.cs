@@ -10,6 +10,13 @@ public sealed partial class ExpandedVmHeap
     // HREF validates operation, live identity, trusted kind and the
     // ownership word and descriptor. It deliberately does not scan text:
     // HSTRCHECK is the complete UTF-9T payload validation service.
+    /// <summary>
+    /// Apply a protected string retain, release or validation-only operation without rescanning
+    /// text payload.
+    /// </summary>
+    /// <param name="reference">Packed string reference or zero for the empty-string no-op.</param>
+    /// <param name="operation">Signed operation: -1 release, 0 validate, 1 retain.</param>
+    /// <returns>Null on success or feature, reference, descriptor or ownership count trap.</returns>
     internal TernaryVmTrap? StringReference(TritNumber reference, long operation)
     {
         if (managedStrings is null || operation is < -1 or > 1)
@@ -42,6 +49,14 @@ public sealed partial class ExpandedVmHeap
     // The new guest array profile extends HREF to either trusted kind.
     // Validate the whole signed mode before inspecting the reference.
     // Zero remains a generic ownership no-op, not an array dereference.
+    /// <summary>
+    /// Dispatch an ownership operation using the trusted object kind and optional identity
+    /// feature gate.
+    /// </summary>
+    /// <param name="reference">Packed managed reference or zero for a no-op.</param>
+    /// <param name="operation">Signed operation: -1 release, 0 validate, 1 retain.</param>
+    /// <param name="enableArrayIdentities">Whether recognized array identities use identity lifetime management.</param>
+    /// <returns>Null on success or the selected feature, reference, type or ownership trap.</returns>
     internal TernaryVmTrap? ManagedObjectReference(TritNumber reference, long operation, bool enableArrayIdentities = false)
     {
         if (managedStrings is null || operation is < -1 or > 1)
@@ -60,6 +75,9 @@ public sealed partial class ExpandedVmHeap
     /// Validate the source and allocate a distinct managed string with the same encoded
     /// contents.
     /// </summary>
+    /// <param name="source">Packed source string reference.</param>
+    /// <param name="reference">Receives independently allocated string reference on success; zero for empty or failure.</param>
+    /// <returns>Null on success or feature, validation or resource trap.</returns>
     internal TernaryVmTrap? CopyManagedString(TritNumber source, out TritNumber reference)
     {
         reference = Zero;

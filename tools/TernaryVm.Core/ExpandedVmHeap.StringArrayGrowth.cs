@@ -11,12 +11,18 @@ public sealed partial class ExpandedVmHeap
         ExpandedVmMemoryProfile.LogicalWords - ManagedStringArrayHeaderWords;
 
     // Keep the original adaptive scalar-array research trace/schema separate.
+    /// <summary>
+    /// Optional host instrumentation for managed string-array adaptive pushes, separate from
+    /// the raw array counters.
+    /// </summary>
     internal ExpandedVmAdaptiveMetrics? ManagedStringArrayAdaptiveMetrics { get; set; }
 
     /// <summary>
     /// Enumerate supported capacity and factor candidates within the managed string-array
     /// representation.
     /// </summary>
+    /// <param name="capacity">Current capacity in child slots.</param>
+    /// <returns>Ordered capacity and factor pairs clamped to the smaller managed-array limit, with duplicate capacities removed.</returns>
     internal static IEnumerable<(int Capacity, int Factor)> ManagedStringArrayAdaptiveCandidates(int capacity)
     {
         // Same established order (3x, 2x, ceil(1.5x)), but the extra
@@ -34,6 +40,13 @@ public sealed partial class ExpandedVmHeap
 
     // HSARESERVE implementation. Relocation has no effect on parent or child counts:
     // the replacement is the same object, not a second owner.
+    /// <summary>
+    /// Resolve the managed parent and reserve capacity by relocating the same object, without
+    /// changing ownership counts.
+    /// </summary>
+    /// <param name="reference">Packed managed parent reference.</param>
+    /// <param name="minimum">Minimum required capacity in child slots.</param>
+    /// <returns>Null on success or validation, size, fixed-capacity or resource trap.</returns>
     internal TernaryVmTrap? ReserveManagedStringArray(TritNumber reference, long minimum)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
@@ -44,6 +57,9 @@ public sealed partial class ExpandedVmHeap
     /// Grow a validated string array to the requested minimum without adding elements or
     /// changing child ownership.
     /// </summary>
+    /// <param name="array">Validated string-array descriptor.</param>
+    /// <param name="minimum">Requested minimum capacity in child slots.</param>
+    /// <returns>Null when sufficient or relocation commits, otherwise size, fixed-capacity or resource trap.</returns>
     private TernaryVmTrap? ReserveManagedStringArray(StringArrayDescriptor array, long minimum)
     {
         if (minimum < 0) return TernaryVmTrap.InvalidAllocationSize;
@@ -68,6 +84,13 @@ public sealed partial class ExpandedVmHeap
 
     // HSAPUSHADAPT implementation. HSAAPPEND remains the separate
     // spare-capacity-only primitive.
+    /// <summary>
+    /// Attempt a managed string adaptive append and record the optional separate growth
+    /// diagnostics.
+    /// </summary>
+    /// <param name="reference">Packed managed string-array parent reference.</param>
+    /// <param name="value">Packed child reference to retain, or zero for empty.</param>
+    /// <returns>Null on success or the append validation/capacity/count/resource trap.</returns>
     internal TernaryVmTrap? PushManagedStringAdaptive(TritNumber reference, TritNumber value)
     {
         var metrics = ManagedStringArrayAdaptiveMetrics;
@@ -88,6 +111,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Resolve and validate a managed string array before entering adaptive append.
     /// </summary>
+    /// <param name="reference">Packed managed parent reference.</param>
+    /// <param name="value">Incoming packed child reference, or zero.</param>
+    /// <returns>Null on success or the validation/append trap.</returns>
     private TernaryVmTrap? PushManagedStringAdaptiveCore(TritNumber reference, TritNumber value)
     {
         if (DescribeManagedStringArray(reference, out var array) is { } fault) return fault;
@@ -98,6 +124,9 @@ public sealed partial class ExpandedVmHeap
     /// Validate the child reference, prepare any necessary relocation and append with
     /// ownership accounting.
     /// </summary>
+    /// <param name="array">Validated parent descriptor.</param>
+    /// <param name="value">Incoming child reference, or zero for empty.</param>
+    /// <returns>Null on success or the capacity, ownership or resource trap; only the incoming edge adds to child ownership on growth.</returns>
     private TernaryVmTrap? PushManagedStringAdaptiveCore(StringArrayDescriptor array, TritNumber value)
     {
         if (array.Length < array.Capacity)

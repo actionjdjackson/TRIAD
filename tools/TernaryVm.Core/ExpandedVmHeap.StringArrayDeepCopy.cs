@@ -12,11 +12,20 @@ public sealed partial class ExpandedVmHeap
     /// Records a distinct source string descriptor and the number of references to it in the
     /// source.
     /// </summary>
+    /// <param name="Source">Validated descriptor for a distinct nonempty source string.</param>
+    /// <param name="Multiplicity">Number of source slots referencing that string.</param>
     private readonly record struct DeepCopyChild(StringDescriptor Source, int Multiplicity);
 
     // D6A: preserve the source alias topology, not its identities. A new
     // parent owns one edge per live nonzero slot; each distinct source
     // string is cloned exactly once. Empty strings need no allocation.
+    /// <summary>
+    /// Deep-copy a direct managed array, cloning each distinct nonempty child exactly once and
+    /// preserving repeated-reference topology.
+    /// </summary>
+    /// <param name="reference">Packed source parent reference.</param>
+    /// <param name="result">Receives independently owned parent with new child identities, initially zero.</param>
+    /// <returns>Null on success or validation, encoding or resource trap.</returns>
     internal TernaryVmTrap? DeepCopyManagedStringArray(TritNumber reference, out TritNumber result)
     {
         result = Zero;
@@ -28,6 +37,10 @@ public sealed partial class ExpandedVmHeap
     /// Plan all cloned child strings and the result array before allocating, preserving alias
     /// multiplicities within the copy.
     /// </summary>
+    /// <param name="array">Validated source string-array descriptor.</param>
+    /// <param name="result">Receives a packed direct parent or identity referencing the cloned children, initially zero.</param>
+    /// <param name="identity">Whether to publish the result as a separate array identity rather than a direct parent.</param>
+    /// <returns>Null after all planned extents and child edges commit, otherwise validation, encoding or resource trap.</returns>
     private TernaryVmTrap? DeepCopyManagedStringArray(StringArrayDescriptor array, out TritNumber result, bool identity)
     {
         result = Zero;

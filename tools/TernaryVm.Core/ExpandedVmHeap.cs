@@ -16,19 +16,46 @@ public sealed partial class ExpandedVmHeap
     private readonly HashSet<ExpandedVmHandle>? managedStrings;
     private readonly bool enableComplexArrayIdentities;
     private readonly Dictionary<int, int> owners = new();
+    /// <summary>
+    /// Optional host growth and resource diagnostics; null disables these observations.
+    /// </summary>
     internal ExpandedVmGrowthMetrics? GrowthMetrics { get; set; }
+    /// <summary>
+    /// Number of currently live allocated handles, including internal managed objects.
+    /// </summary>
     public int LiveCount => handles.LiveCount;
+    /// <summary>
+    /// Total logical extent words reserved by live heap allocations.
+    /// </summary>
     public int LiveWords => handles.LiveWords;
+    /// <summary>
+    /// Number of distinct heap pages currently owned by at least one extent.
+    /// </summary>
     public int MappedPages => owners.Count;
+    /// <summary>
+    /// Number of heap-owned pages with allocated resident frames.
+    /// </summary>
     public int ResidentPages { get; private set; }
     // Capacity and page-table storage belong to the whole address space.
+    /// <summary>
+    /// Available physical frames in the entire shared address space.
+    /// </summary>
     public int FreeFrames => memory.FreeFrames;
+    /// <summary>
+    /// Number of reserved page-table entries in shared memory.
+    /// </summary>
     public int ReservedTableEntries => memory.ReservedTableEntries;
 
     /// <summary>
     /// Construct a standalone expanded heap over a fresh paged memory model with configurable
     /// handle limits and managed-object features.
     /// </summary>
+    /// <param name="start">Inclusive logical start word address.</param>
+    /// <param name="endExclusive">Exclusive logical end word address.</param>
+    /// <param name="identifierCount">Number of distinct allocatable handle identifiers.</param>
+    /// <param name="generationLimit">Maximum generation before an identifier is retired.</param>
+    /// <param name="enableStringOwnership">Whether protected managed-string and related identity services are enabled.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Heap range, identifier count or generation limit is invalid.</exception>
     public ExpandedVmHeap(int start = 0, int endExclusive = ExpandedVmMemoryProfile.LogicalWords,
         int identifierCount = ExpandedVmHandle.IdentifierCount, int generationLimit = ExpandedVmHandle.MaximumGeneration,
         bool enableStringOwnership = false)
@@ -38,6 +65,10 @@ public sealed partial class ExpandedVmHeap
     /// Construct an expanded heap within the heap and guard boundaries of a machine's shared
     /// memory layout.
     /// </summary>
+    /// <param name="memory">Shared page and frame memory model.</param>
+    /// <param name="layout">Machine layout defining the inclusive heap start and exclusive guard start.</param>
+    /// <param name="enableStringOwnership">Whether managed-object ownership is enabled.</param>
+    /// <param name="enableComplexArrayIdentities">Whether complex paired-word identity arrays are enabled.</param>
     internal ExpandedVmHeap(ExpandedVmMemory memory, ExpandedVmLayout layout, bool enableStringOwnership = false,
         bool enableComplexArrayIdentities = false)
         : this(memory, layout.HeapStart, layout.GuardStart,
@@ -47,6 +78,15 @@ public sealed partial class ExpandedVmHeap
     /// Initialize handle allocation, page ownership and optional trusted managed-object kind
     /// tracking.
     /// </summary>
+    /// <param name="memory">Shared page and frame memory model.</param>
+    /// <param name="start">Inclusive heap start word address.</param>
+    /// <param name="endExclusive">Exclusive heap end word address.</param>
+    /// <param name="identifierCount">Number of allocatable handle identifiers.</param>
+    /// <param name="generationLimit">Maximum generation before retirement.</param>
+    /// <param name="enableStringOwnership">Whether to enable managed string ownership tracking.</param>
+    /// <param name="enableComplexArrayIdentities">Whether to enable complex identity backing kinds; requires ownership support.</param>
+    /// <exception cref="ArgumentException">Complex identities are enabled without protected ownership.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Heap range, identifier count or generation limit is invalid.</exception>
     internal ExpandedVmHeap(ExpandedVmMemory memory, int start, int endExclusive, int identifierCount, int generationLimit,
         bool enableStringOwnership, bool enableComplexArrayIdentities = false)
     {
@@ -62,6 +102,10 @@ public sealed partial class ExpandedVmHeap
     /// Reserve a logical extent and attach demand-zero pages without requiring every page to
     /// be resident.
     /// </summary>
+    /// <param name="words">Positive requested logical extent size in words.</param>
+    /// <param name="handle">Receives a new generation-qualified handle when successful.</param>
+    /// <returns>True when logical storage and an identifier are reserved; false on resource exhaustion.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Requested word count is not positive.</exception>
     public bool TryAllocate(int words, out ExpandedVmHandle handle)
     {
         if (!handles.TryAllocate(words, out handle)) return false;
@@ -76,6 +120,8 @@ public sealed partial class ExpandedVmHeap
     /// Attach each covered page and increment its extent ownership count, mapping previously
     /// unused pages.
     /// </summary>
+    /// <param name="start">First logical word address of the new extent.</param>
+    /// <param name="words">Number of contiguous words in the extent.</param>
     private void AttachRange(int start, int words)
     {
         int last = (start + words - 1) / Width;
@@ -89,6 +135,11 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Resolve a live handle and bounded word offset and read its payload.
     /// </summary>
+    /// <param name="handle">Live generation-qualified extent handle.</param>
+    /// <param name="offset">Zero-based offset in words within the extent.</param>
+    /// <returns>Stored word, or zero from a mapped nonresident page.</returns>
+    /// <exception cref="InvalidOperationException">Handle is invalid or stale, or its page is unmapped.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Offset is outside the extent.</exception>
     public TritNumber Read(ExpandedVmHandle handle, int offset)
     {
         var value = memory.Read(handles.Resolve(handle, offset));
@@ -99,6 +150,14 @@ public sealed partial class ExpandedVmHeap
     /// Attempt a bounded protected write and report whether resident storage could be
     /// obtained.
     /// </summary>
+    /// <param name="handle">Live generation-qualified extent handle.</param>
+    /// <param name="offset">Zero-based word offset within the allocated extent.</param>
+    /// <param name="value">Word value to store.</param>
+    /// <returns>True after the write; false when no needed frame is available.</returns>
+    /// <exception cref="InvalidOperationException">Handle is invalid or stale, or its page is unmapped.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Offset is outside the extent.</exception>
+    /// <exception cref="ArgumentException">Value width is not 27 trits.</exception>
+    /// <exception cref="ArgumentNullException">Value is null.</exception>
     public bool TryWrite(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         int address = handles.Resolve(handle, offset);
@@ -115,6 +174,13 @@ public sealed partial class ExpandedVmHeap
     /// Write a checked protected word and fail if the underlying memory cannot supply
     /// storage.
     /// </summary>
+    /// <param name="handle">Live generation-qualified extent handle.</param>
+    /// <param name="offset">Zero-based word offset within the allocated extent.</param>
+    /// <param name="value">Word value to store.</param>
+    /// <exception cref="InvalidOperationException">The frame pool cannot satisfy the write, the page is unmapped or the handle is invalid or stale.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Offset is outside the extent.</exception>
+    /// <exception cref="ArgumentException">Value width is not 27 trits.</exception>
+    /// <exception cref="ArgumentNullException">Value is null.</exception>
     public void Write(ExpandedVmHandle handle, int offset, TritNumber value)
     {
         if (!TryWrite(handle, offset, value))
@@ -124,6 +190,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Decode a packed reference and look up the matching live generation and extent size.
     /// </summary>
+    /// <param name="packed">Packed generation-qualified reference word.</param>
+    /// <param name="handle">Receives the decoded handle on lookup; use only on success.</param>
+    /// <param name="words">Receives the live extent size in words on success.</param>
+    /// <returns>True for a decodable reference with a matching live allocation.</returns>
     internal bool TryGetLiveHandle(TritNumber packed, out ExpandedVmHandle handle, out int words)
     {
         handle = default;
@@ -138,6 +208,8 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Attempt to resolve and release an eligible packed raw heap reference.
     /// </summary>
+    /// <param name="packed">Packed raw heap reference.</param>
+    /// <returns>True when a live raw extent is released; false for invalid or managed references.</returns>
     internal bool TryRelease(TritNumber packed)
     {
         if (!TryGetLiveHandle(packed, out var handle, out _) || IsManagedObject(handle)) return false;
@@ -149,6 +221,8 @@ public sealed partial class ExpandedVmHeap
     /// Release a live raw heap extent, rejecting managed objects that require typed ownership
     /// release.
     /// </summary>
+    /// <param name="handle">Live raw extent handle.</param>
+    /// <exception cref="InvalidOperationException">The handle identifies a managed object requiring typed ownership release, or is stale.</exception>
     public void Release(ExpandedVmHandle handle)
     {
         if (IsManagedObject(handle))
@@ -159,6 +233,7 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Reclaim an extent and remove its associated handle and kind metadata.
     /// </summary>
+    /// <param name="handle">Live handle whose ownership obligations have already been retired.</param>
     private void ReleaseExtent(ExpandedVmHandle handle)
     {
         DetachRange(handles.Resolve(handle, 0), sizes[handle]);
@@ -175,16 +250,22 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Identify trusted managed string extents.
     /// </summary>
+    /// <param name="handle">Generation-qualified handle to examine.</param>
+    /// <returns>True when registered as a managed string.</returns>
     internal bool IsManagedString(ExpandedVmHandle handle) => managedStrings?.Contains(handle) == true;
     /// <summary>
     /// Identify protected managed objects that cannot be treated as raw heap storage.
     /// </summary>
+    /// <param name="handle">Generation-qualified handle to examine.</param>
+    /// <returns>True if any protected managed kind registry recognizes it.</returns>
     internal bool IsManagedObject(ExpandedVmHandle handle) => IsManagedString(handle) || IsManagedStringArray(handle) ||
         arrayIdentities?.Contains(handle) == true || identityStorage?.ContainsKey(handle) == true;
 
     /// <summary>
     /// Drop per-page extent ownership and unmap pages that have no remaining owner.
     /// </summary>
+    /// <param name="start">First logical word address of the relinquished range.</param>
+    /// <param name="words">Number of contiguous words relinquished.</param>
     private void DetachRange(int start, int words)
     {
         int end = start + words;
@@ -215,6 +296,13 @@ public sealed partial class ExpandedVmHeap
     // Shrink in place. A page containing any retained prefix still has
     // the same extent owner; clear only its freed suffix. Entire tail
     // pages lose one owner using the established range-release path.
+    /// <summary>
+    /// Shrink the exclusive backing's logical extent and clear its freed suffix without
+    /// materializing zero pages; update capacity after reclaiming tail storage.
+    /// </summary>
+    /// <param name="handle">Live backing handle being shrunk.</param>
+    /// <param name="words">New total extent size in words, including the header.</param>
+    /// <param name="elementWords">Words per element used to convert retained payload size into capacity.</param>
     private void ShrinkIdentityBacking(ExpandedVmHandle handle, int words, int elementWords = 1)
     {
         int old = sizes[handle];
@@ -238,6 +326,14 @@ public sealed partial class ExpandedVmHeap
     }
 
     // HRESERVE validates the packed handle before entry. Null denotes success.
+    /// <summary>
+    /// Reserve at least the requested raw single-word array capacity, preserving the handle and
+    /// relocating only when needed.
+    /// </summary>
+    /// <param name="handle">Live raw array handle.</param>
+    /// <param name="minimum">Requested minimum capacity in logical elements.</param>
+    /// <param name="expectedTag">Expected positive element tag.</param>
+    /// <returns>Null on success, otherwise reference, shape, type, capacity or resource trap.</returns>
     internal TernaryVmTrap? ReserveArray(ExpandedVmHandle handle, long minimum, long expectedTag)
     {
         if (!sizes.TryGetValue(handle, out int words)) return TernaryVmTrap.MemoryBounds;
@@ -276,6 +372,12 @@ public sealed partial class ExpandedVmHeap
     /// Preflight and stage array relocation with sparse payload copying and frame-budget
     /// checks.
     /// </summary>
+    /// <param name="plan">Reserved relocation plan with disjoint source and destination ranges.</param>
+    /// <param name="length">Number of live single-word elements to preserve.</param>
+    /// <param name="adaptive">Whether to charge adaptive counters and check append backing.</param>
+    /// <param name="headerWords">Header size in words, including ownership prefix for managed arrays.</param>
+    /// <param name="appendRequiresFrame">Whether an adaptive append must be able to materialize its payload page.</param>
+    /// <returns>True when destination writes are committed; false before attachment if frame preflight fails.</returns>
     private bool PrepareArray(ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool adaptive = false,
         int headerWords = ArrayHeaderWords, bool appendRequiresFrame = true)
     {
@@ -324,6 +426,12 @@ public sealed partial class ExpandedVmHeap
     /// Enumerate the metadata and nonzero payload writes needed to stage an array's
     /// relocation.
     /// </summary>
+    /// <param name="plan">Source and destination word ranges from reserved relocation plan.</param>
+    /// <param name="length">Number of live single-word elements to scan.</param>
+    /// <param name="writing">Whether this enumeration is the commit pass rather than preflight; controls diagnostics.</param>
+    /// <param name="adaptive">Whether to use adaptive rather than scalar reserve counters.</param>
+    /// <param name="headerWords">Total header words including any ownership prefix.</param>
+    /// <returns>Deferred ordered destination address and word pairs for header stores and nonzero resident payload copies.</returns>
     private IEnumerable<(int Address, TritNumber Value)> ArrayWrites(
         ExpandedVmHandleAllocator.GrowthPlan plan, int length, bool writing, bool adaptive, int headerWords)
     {

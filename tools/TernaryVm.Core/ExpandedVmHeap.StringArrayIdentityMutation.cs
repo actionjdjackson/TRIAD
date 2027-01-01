@@ -10,11 +10,24 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Determine whether the array identity's backing has exactly one owner.
     /// </summary>
+    /// <param name="id">Validated identity and its current backing descriptor.</param>
+    /// <returns>True if the backing count represents exactly one owning identity.</returns>
     private bool Exclusive(ArrayIdentity id) =>
         IsExclusiveIdentityBacking(id.Storage.Handle);
 
     // All aliases observe one publication. The old backing retains at least
     // one other identity, so dropping this link cannot release any children.
+    /// <summary>
+    /// Build final replacement storage for a shared backing and redirect only this stable
+    /// identity after all new ownership obligations are satisfied.
+    /// </summary>
+    /// <param name="id">Validated identity with a shared backing.</param>
+    /// <param name="replacement">Final sparse backing image for the mutated identity.</param>
+    /// <param name="result">Receives optional new suffix identity, initially zero.</param>
+    /// <param name="suffix">Optional separate suffix backing projection for bulk pop.</param>
+    /// <param name="popped">Optional child reference to retain as an owning scalar-pop result.</param>
+    /// <returns>Null on commit or ownership, child or resource preflight trap.</returns>
+    /// <exception cref="InvalidOperationException">The old backing is not shared as required by the detach transaction.</exception>
     private TernaryVmTrap? Detach(ArrayIdentity id, Projection replacement, out TritNumber result,
         Projection? suffix = null, TritNumber? popped = null)
     {
@@ -33,6 +46,10 @@ public sealed partial class ExpandedVmHeap
     /// Store a child reference with ownership updates, detaching from snapshots when
     /// required.
     /// </summary>
+    /// <param name="reference">Packed string-array identity.</param>
+    /// <param name="index">Zero-based logical element index.</param>
+    /// <param name="value">Incoming child reference to retain as a new edge; zero denotes empty.</param>
+    /// <returns>Null on success or validation, bounds, count or resource trap; same-value shared store does not detach.</returns>
     internal TernaryVmTrap? StoreArrayIdentity(TritNumber reference, long index, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -57,6 +74,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Reserve capacity while preserving contents, ownership and the stable identity.
     /// </summary>
+    /// <param name="reference">Packed string-array identity.</param>
+    /// <param name="minimum">Requested minimum capacity in child slots.</param>
+    /// <returns>Null when already sufficient or reserve succeeds; otherwise validation, fixed-capacity, size or resource trap.</returns>
     internal TernaryVmTrap? ReserveArrayIdentity(TritNumber reference, long minimum)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -70,6 +90,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Append a child reference within existing capacity, detaching if necessary.
     /// </summary>
+    /// <param name="reference">Packed string-array identity.</param>
+    /// <param name="value">Incoming child reference, zero for empty.</param>
+    /// <returns>Null on success or validation, full-capacity, count or resource trap.</returns>
     internal TernaryVmTrap? AppendArrayIdentity(TritNumber reference, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -85,6 +108,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Push a child reference with permitted growth.
     /// </summary>
+    /// <param name="reference">Packed string-array identity.</param>
+    /// <param name="value">Incoming child reference, zero for empty.</param>
+    /// <returns>Null on success or validation, fixed-capacity, count or resource trap; growth uses adaptive candidates.</returns>
     internal TernaryVmTrap? PushArrayIdentity(TritNumber reference, TritNumber value)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -100,6 +126,10 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Append another array's child references under the selected growth policy.
     /// </summary>
+    /// <param name="reference">Packed destination identity.</param>
+    /// <param name="source">Packed source identity, which may alias or share the destination backing.</param>
+    /// <param name="policy">Growth selector: -1 adaptive, 0 no growth, 1 three-halves, 2 double, 3 triple.</param>
+    /// <returns>Null on success, including empty input, otherwise mode, validation, capacity, count or resource trap.</returns>
     internal TernaryVmTrap? PushManyArrayIdentity(TritNumber reference, TritNumber source, long policy)
     {
         if (policy is < -1 or > 3) return TernaryVmTrap.InvalidSystemCall;
@@ -117,6 +147,11 @@ public sealed partial class ExpandedVmHeap
     /// Stage a replacement backing with projected appended slots and publish it after
     /// preflight.
     /// </summary>
+    /// <param name="id">Validated identity whose backing is shared.</param>
+    /// <param name="length">Final logical element count after append.</param>
+    /// <param name="slots">Repeatable nonzero slot projection of the final image.</param>
+    /// <param name="policy">Growth policy selector from -1 through 3.</param>
+    /// <returns>Null when a candidate commits, otherwise capacity, validation, count or resource trap.</returns>
     private TernaryVmTrap? AppendDetached(ArrayIdentity id, long length,
         IEnumerable<(int, TritNumber)> slots, long policy)
     {
@@ -136,6 +171,9 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Remove and return the final child reference with the required ownership transfer.
     /// </summary>
+    /// <param name="reference">Packed identity being shortened.</param>
+    /// <param name="result">Receives an owning packed child reference, initially zero; exclusive pop transfers the existing edge, shared pop retains a new one.</param>
+    /// <returns>Null on success or validation, empty-array, count or detachment trap.</returns>
     internal TernaryVmTrap? PopArrayIdentity(TritNumber reference, out TritNumber result)
     {
         result = Zero;
@@ -152,6 +190,8 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Clear the current logical sequence, releasing or detaching child edges as required.
     /// </summary>
+    /// <param name="reference">Packed identity whose contents are cleared without reducing capacity.</param>
+    /// <returns>Null on success or validation, child count or detachment resource trap.</returns>
     internal TernaryVmTrap? ClearArrayIdentity(TritNumber reference)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -173,6 +213,8 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Reduce backing capacity to length when allowed while preserving remaining children.
     /// </summary>
+    /// <param name="reference">Packed identity whose backing capacity is reduced to length.</param>
+    /// <returns>Null on success or validation, fixed-capacity or detachment trap.</returns>
     internal TernaryVmTrap? ShrinkArrayIdentity(TritNumber reference)
     {
         if (DescribeIdentity(reference, out var id) is { } bad) return bad;
@@ -188,6 +230,10 @@ public sealed partial class ExpandedVmHeap
     /// Remove a suffix into a new independent identity while preserving the retained prefix
     /// and ownership.
     /// </summary>
+    /// <param name="reference">Packed source identity being shortened.</param>
+    /// <param name="count">Number of suffix elements to remove.</param>
+    /// <param name="result">Receives independently owned packed suffix identity, initially zero.</param>
+    /// <returns>Null on success or validation, bounds, count or resource trap; exclusive source transfers suffix edges while shared source retains new edges.</returns>
     internal TernaryVmTrap? PopManyArrayIdentity(TritNumber reference, long count, out TritNumber result)
     {
         result = Zero;

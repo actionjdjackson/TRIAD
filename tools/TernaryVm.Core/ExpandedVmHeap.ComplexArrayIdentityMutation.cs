@@ -10,6 +10,15 @@ public sealed partial class ExpandedVmHeap
 {
     // The single-element methods retain the scalar policy distinctions:
     // append cannot grow, exact push grows to length, adaptive uses 3/2/1.5x.
+    /// <summary>
+    /// Append one paired value without growing the logical capacity; detach a shared backing
+    /// when needed.
+    /// </summary>
+    /// <param name="reference">Packed identity to mutate.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Canonical real scalar word.</param>
+    /// <param name="imaginary">Canonical imaginary scalar word.</param>
+    /// <returns>Null on success or validation, encoding, capacity or resource trap.</returns>
     internal TernaryVmTrap? AppendComplexArrayIdentity(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary) =>
         PushComplexArrayIdentityCore(reference, expectedTag, real, imaginary, grow: false, adaptive: false);
@@ -17,6 +26,11 @@ public sealed partial class ExpandedVmHeap
     /// <summary>
     /// Push a complex element with exact-minimum growth when necessary and permitted.
     /// </summary>
+    /// <param name="reference">Packed identity to mutate.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Canonical real scalar word.</param>
+    /// <param name="imaginary">Canonical imaginary scalar word.</param>
+    /// <returns>Null on success or validation, encoding, capacity or resource trap.</returns>
     internal TernaryVmTrap? PushComplexArrayIdentity(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary) =>
         PushComplexArrayIdentityCore(reference, expectedTag, real, imaginary, grow: true, adaptive: false);
@@ -25,6 +39,11 @@ public sealed partial class ExpandedVmHeap
     /// Push a complex element using the adaptive capacity policy when spare capacity is
     /// exhausted.
     /// </summary>
+    /// <param name="reference">Packed identity to mutate.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Canonical real scalar word.</param>
+    /// <param name="imaginary">Canonical imaginary scalar word.</param>
+    /// <returns>Null on success or validation, encoding, capacity or resource trap.</returns>
     internal TernaryVmTrap? PushAdaptiveComplexArrayIdentity(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary) =>
         PushComplexArrayIdentityCore(reference, expectedTag, real, imaginary, grow: true, adaptive: true);
@@ -33,6 +52,13 @@ public sealed partial class ExpandedVmHeap
     /// Validate and encode the pair, then append in place or replace the backing after
     /// capacity and frame checks.
     /// </summary>
+    /// <param name="reference">Packed identity to mutate.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Canonical real scalar word.</param>
+    /// <param name="imaginary">Canonical imaginary scalar word.</param>
+    /// <param name="grow">Whether growth beyond current capacity is permitted by the operation.</param>
+    /// <param name="adaptive">Whether to try adaptive candidate capacities rather than exact minimum growth.</param>
+    /// <returns>Null after both components and length are committed, otherwise the preflight trap.</returns>
     private TernaryVmTrap? PushComplexArrayIdentityCore(TritNumber reference, long expectedTag,
         TritNumber real, TritNumber imaginary, bool grow, bool adaptive)
     {
@@ -95,6 +121,11 @@ public sealed partial class ExpandedVmHeap
     /// Decode and remove the last pair, retaining snapshot isolation and returning both
     /// component values.
     /// </summary>
+    /// <param name="reference">Packed identity to mutate.</param>
+    /// <param name="expectedTag">Expected absolute complex tag.</param>
+    /// <param name="real">Receives decoded real scalar word on success, initially zero.</param>
+    /// <param name="imaginary">Receives decoded imaginary scalar word on success, initially zero.</param>
+    /// <returns>Null on success or validation, empty-array, decoding or detachment-resource trap.</returns>
     internal TernaryVmTrap? PopComplexArrayIdentity(TritNumber reference, long expectedTag,
         out TritNumber real, out TritNumber imaginary)
     {

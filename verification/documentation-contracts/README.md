@@ -236,3 +236,53 @@ python3 -B verification/m2a/check_guest.py
 python3 -B verification/m2b1/check_guest.py
 python3 -B verification/m2b2/check_guest.py
 ```
+
+## DOC6C2B: expanded heap lifetime and growth contracts
+
+The second portion completes `doc6c2b.txt`, the 21 remaining expanded heap
+and associated diagnostic files. Its 317 audited explicit declarations
+include 281 newly completed structural contracts, reducing the remaining
+full-inventory gaps from 3,949 to 3,668 (473 files, 5,849 declarations).
+
+The documentation covers raw reserve and adaptive relocation, the protected
+string descriptor and streaming UTF-9T validation, count-one object
+construction, direct string-array parents, identities and certified
+backings, aliases versus independent snapshots, single-word primitive
+and paired-word complex element operations, shallow and topology-preserving
+deep copies, bulk growth/pop, and the temporary multiplicity tables and
+host-only instrumentation used to verify these paths.
+
+The new contracts distinguish count-retaining loads from borrowed input
+references, transfer of existing child edges from creation of additional
+edges, sparse zero slots from explicit scalar stores, stable identity
+links from replaceable storage, and logical element counts from physical
+word counts. They describe preflight before guest-visible commitment;
+the diagnostic counters can still change on a rejected request. No
+fixed-length language policy, guest binding, growth strategy, memory
+layout, counter behavior, or runtime code is changed. Existing comments
+that refer to earlier heap-only checkpoints remain historical context;
+the current expanded machine's feature-gated dispatch is unchanged.
+
+The 168 outstanding structural gaps in the legacy VM machine and
+original/packed allocator and profile files remain for DOC6C2C, followed
+by other production and test scopes. This audit does not prove semantic
+accuracy, nor cover fields, enum members or synthesized declarations.
+
+Starting from a clean, committed DOC6C2A source snapshot:
+
+```sh
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify-complete /path/to/clean/doc6c2a-baseline "$PWD" \
+  verification/documentation-contracts/doc6c2b.txt /tmp/doc6c2b-reference.json
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify /path/to/clean/doc6c2a-baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6c2b-all.json
+dotnet test TRIAD.slnx -c Release
+python3 -B verification/m1j-c1/check_guest.py
+python3 -B verification/m1j-c2/check_guest.py
+python3 -B verification/m1j-c3/check_guest.py
+python3 -B verification/m1j-f/check_guest.py
+python3 -B verification/m2a/check_guest.py
+python3 -B verification/m2b1/check_guest.py
+python3 -B verification/m2b2/check_guest.py
+```
