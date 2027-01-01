@@ -4,6 +4,7 @@ namespace Triad.Tir;
 /// Reference execution trap raised when the configured instruction/terminator count would be
 /// exceeded.
 /// </summary>
+/// <param name="limit">Configured instruction and terminator budget that was exceeded.</param>
 public sealed class ExecutionLimitExceededException(long limit)
     : Exception($"Execution limit of {limit} instructions/terminators exceeded.");
 

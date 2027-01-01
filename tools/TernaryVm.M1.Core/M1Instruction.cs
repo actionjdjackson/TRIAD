@@ -2,6 +2,9 @@ namespace Triad.TernaryVm.M1;
 
 // Existing integer and scalar FLOAT instruction encodings, independently decoded by M1.
 // No reference to a legacy executor, instruction codec or register bank.
+/// <summary>
+/// Primary opcode namespace supported by the independent M1 instruction decoder.
+/// </summary>
 internal enum M1Opcode
 {
     Halt = 1, LoadImmediate, Move, Add, AddImmediate, Subtract, Negate, Multiply,
@@ -23,6 +26,17 @@ internal enum M1FloatFunction
 /// Decoded M1 instruction fields; a successful decoder result carries only the applicable
 /// registers, immediates and function selectors.
 /// </summary>
+/// <param name="Opcode">Decoded primary operation.</param>
+/// <param name="D">Destination or opcode-specific register index.</param>
+/// <param name="A">First source register index.</param>
+/// <param name="B">Second source register index for binary operations.</param>
+/// <param name="Immediate">Opcode-specific signed operand or selector.</param>
+/// <param name="FieldFunction">Signed extract or insert field selector.</param>
+/// <param name="Start">Starting trit index of a field operation.</param>
+/// <param name="Width">Size in trits of a field operation.</param>
+/// <param name="FloatFunction">Scalar FLOAT operation selector.</param>
+/// <param name="Mode">Operation-specific rounding, comparison or classification selector.</param>
+/// <param name="FormatId">Supported scalar FLOAT encoding format identifier.</param>
 internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A = 0, int B = 0,
     long Immediate = 0, int FieldFunction = 0, int Start = 0, int Width = 0,
     M1FloatFunction FloatFunction = default, int Mode = 0, int FormatId = 0)
@@ -31,6 +45,8 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
     /// Decompose a signed integer into balanced digits in most-significant-first order using
     /// carry adjustment for remainder magnitude two.
     /// </summary>
+    /// <param name="word">Signed input integer to decompose; caller ensures it fits the selected width.</param>
+    /// <param name="digits">Destination span whose length sets the width; written most-significant-first.</param>
     internal static void Digits(long word, Span<sbyte> digits)
     {
         for (int i = digits.Length - 1; i >= 0; i--)
@@ -46,6 +62,8 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
     /// <summary>
     /// Reconstruct a signed integer from most-significant-first balanced digits.
     /// </summary>
+    /// <param name="digits">Most-significant-first balanced digits in the caller's supported width.</param>
+    /// <returns>Signed value reconstructed by repeated multiply by three and addition.</returns>
     internal static long Value(ReadOnlySpan<sbyte> digits)
     {
         long word = 0;
@@ -56,6 +74,8 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
     /// <summary>
     /// Compute the maximum positive signed value representable in the requested trit width.
     /// </summary>
+    /// <param name="width">Supported balanced trit width.</param>
+    /// <returns>Maximum positive value of that width.</returns>
     internal static long Maximum(int width)
     {
         long max = 0;
@@ -67,16 +87,23 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
     /// Translate a two-trit register encoding into the architectural index from zero through
     /// eight.
     /// </summary>
+    /// <param name="digits">Two-trit register field in most-significant-first order.</param>
+    /// <returns>Architectural register index from zero through eight.</returns>
     private static int Register(ReadOnlySpan<sbyte> digits) => (int)Value(digits) + 4;
     /// <summary>
     /// Test that a reserved instruction field is entirely zero.
     /// </summary>
+    /// <param name="digits">Reserved trit field to examine.</param>
+    /// <returns>True when every digit, if any, equals zero.</returns>
     private static bool Zero(ReadOnlySpan<sbyte> digits) => !digits.ContainsAnyExcept((sbyte)0);
 
     /// <summary>
     /// Decode a signed 27-trit M1 word by opcode, rejecting invalid reserved trits and
     /// out-of-range field selectors.
     /// </summary>
+    /// <param name="word">Signed raw instruction word.</param>
+    /// <param name="instruction">Decoded instruction on success; default on rejection.</param>
+    /// <returns>Success, invalid opcode or invalid encoding as appropriate.</returns>
     internal static M1ExecutionStatus Decode(long word, out M1Instruction instruction)
     {
         instruction = default;
@@ -154,6 +181,9 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
     /// Decode a FLOAT suboperation, validating format, mode and unused operand fields for its
     /// function.
     /// </summary>
+    /// <param name="t">Complete 27-trit instruction in most-significant-first order.</param>
+    /// <param name="instruction">Decoded FLOAT instruction on success; default on rejection.</param>
+    /// <returns>Success, invalid opcode or invalid encoding as appropriate.</returns>
     private static M1ExecutionStatus DecodeFloat(ReadOnlySpan<sbyte> t, out M1Instruction instruction)
     {
         instruction = default;
@@ -183,6 +213,8 @@ internal readonly record struct M1Instruction(M1Opcode Opcode, int D = 0, int A 
     /// <summary>
     /// Identify FLOAT functions that consume both source registers.
     /// </summary>
+    /// <param name="function">Decoded FLOAT operation selector.</param>
+    /// <returns>True for add, subtract, multiply, divide and compare.</returns>
     internal static bool IsFloatBinary(M1FloatFunction function) => function is
         M1FloatFunction.Add or M1FloatFunction.Subtract or M1FloatFunction.Multiply or
         M1FloatFunction.Divide or M1FloatFunction.Compare;

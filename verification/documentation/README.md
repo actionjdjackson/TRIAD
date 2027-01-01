@@ -279,3 +279,15 @@ geometric-mean calculations. Different Python/libm platforms can disagree in
 the last digit even when input counts match. Report such differences against
 the unchanged baseline; do not relax the archive checks or modify published
 data as part of DOC5.
+
+## DOC6A: structural XML contract audit
+
+The [structural contract audit](../documentation-contracts/README.md) extends
+the previous attached-comment checks to XML summaries, named parameters and
+type parameters, return descriptions, explicit properties and primary
+constructors. Its complete-scope check is stricter than the original audit.
+The initial retrospective inventory and closed-scope manifest let subsequent
+documentation passes track remaining gaps rather than treating a summary-only
+method as fully documented. DOC6A also begins the test and verification
+documentation pass. DOC6 remains open; use the full inventory to prioritize the
+remaining work and preserve the existing documentation maintenance rules.

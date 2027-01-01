@@ -10,6 +10,8 @@ public static class AdaptiveArrayGrowth
     /// rounded up and clamped to the single-word array limit). Factor is in halves; zero
     /// capacity starts at one. The caller determines feasibility.
     /// </summary>
+    /// <param name="capacity">Current logical capacity in elements; zero denotes the initial allocation.</param>
+    /// <returns>Preferred replacement capacities with growth-factor numerators (denominator two); zero factor denotes the initial allocation.</returns>
     public static IEnumerable<(int Capacity, int Factor)> Candidates(int capacity)
     {
         // Factor is expressed in halves. Zero denotes the initial allocation.

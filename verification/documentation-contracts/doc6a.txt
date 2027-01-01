@@ -1,0 +1,17 @@
+src/TRIAD.Architecture/AdaptiveArrayGrowth.cs
+src/TIR.Core/ArithmeticBackend.cs
+src/TIR.Core/EntryArgument.cs
+src/TIR.Core/EntryValueFactory.cs
+src/TIR.Core/RuntimeTraps.cs
+src/TRIAD.Compiler/TriadTargets.cs
+tools/TernaryVm.Core/ITernaryHeapAllocator.cs
+tools/TernaryVm.Core/TernaryVmImage.cs
+tools/TernaryVm.Core/TernaryVmInstruction.cs
+tools/TernaryVm.Core/TernaryVmInteger.cs
+tools/TernaryVm.M1.Core/M1FloatCodec.cs
+tools/TernaryVm.M1.Core/M1Instruction.cs
+tools/TernaryVm.M1.Core/M1LocalHandle.cs
+tools/TernaryVm.M1.Core/M1MetadataCodec.cs
+tools/TernaryVm.M1.Core/M1MetadataStore.cs
+tools/TernaryVm.M1.Core/M1Processor.cs
+tests/TRIAD.Text.Tests/Utf9TTests.cs

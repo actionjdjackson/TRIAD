@@ -5,6 +5,9 @@ namespace Triad.TernaryVm.M1;
 
 // Canonical existing F27 word layout, without a dependency on either VM
 // executor or the digit ALU assembly. No implicit normalization of raw words.
+/// <summary>
+/// Independently encodes and decodes the canonical single-word float layouts used by M1.
+/// </summary>
 internal static class M1FloatCodec
 {
     private static readonly FloatFormat Precision = new(21, 6);
@@ -13,6 +16,9 @@ internal static class M1FloatCodec
     /// <summary>
     /// Select the approved 21/6 precision or 18/9 range F27 format by instruction format ID.
     /// </summary>
+    /// <param name="id">Instruction format ID, zero for 21/6 and one for 18/9.</param>
+    /// <returns>Matching ternary float format.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The format ID is unsupported.</exception>
     internal static FloatFormat Format(int id) => id switch
     {
         0 => Precision,
@@ -24,6 +30,11 @@ internal static class M1FloatCodec
     /// Split a signed word into centered significand and exponent; reject malformed finite
     /// encodings and unrecognized special-value patterns.
     /// </summary>
+    /// <param name="word">Signed 27-trit raw float word.</param>
+    /// <param name="id">Instruction format ID, zero or one.</param>
+    /// <param name="value">Decoded typed float on success; null on a rejected encoding.</param>
+    /// <returns>True for a canonical finite or supported special representation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The selected format ID is invalid when decoding an in-range word.</exception>
     internal static bool TryDecode(long word, int id, [NotNullWhen(true)] out TernaryFloat? value)
     {
         value = null;
@@ -51,6 +62,9 @@ internal static class M1FloatCodec
     /// <summary>
     /// Pack a supported float's exponent and significand into a single signed 27-trit word.
     /// </summary>
+    /// <param name="value">Typed canonical float in one of the two supported formats.</param>
+    /// <returns>Signed 27-trit word combining exponent and significand.</returns>
+    /// <exception cref="ArgumentException">The float format is unsupported.</exception>
     internal static long Encode(TernaryFloat value)
     {
         if (value.Format != Precision && value.Format != Range)
