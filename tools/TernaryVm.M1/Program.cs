@@ -16,6 +16,14 @@ public static class M1Cli
 
     // The CLI is a trusted single-user scheduler; no guest-selected credentials,
     // no assembler/compiler/legacy executor, and no automatic retry or fallback.
+    /// <summary>
+    /// Parse the isolated M1 runner's arguments, load and schedule a user context, report
+    /// halt/trap or load diagnostics, optionally report metadata counters before teardown, and
+    /// always release an admitted context.
+    /// </summary>
+    /// <param name="arguments">Command arguments: run IMAGE with optional positive whole-page --memory-words, positive --max-steps, --metadata host or modeled, and --profile-metadata (modeled only); --help or -h prints usage.</param>
+    /// <param name="diagnostics">Destination for usage, result, trap and optional modeled metadata output.</param>
+    /// <returns>Exit code 0 for help or successful halt, 1 for execution trap or invalid displayed float result, 2 for invalid arguments, image/load or handled file errors.</returns>
     public static int MainEntry(string[] arguments, TextWriter diagnostics)
     {
         if (arguments.Length == 1 && arguments[0] is "--help" or "-h")
@@ -139,6 +147,9 @@ public static class M1Cli
     /// <summary>
     /// Parse a strictly positive decimal option value.
     /// </summary>
+    /// <param name="token">Command-line token consisting only of ASCII decimal digits.</param>
+    /// <param name="value">Receives parsed number when valid; may hold the parsed zero when rejected.</param>
+    /// <returns>True for a representable positive Int64 value.</returns>
     private static bool PositiveDecimal(string token, out long value)
     {
         value = 0;
@@ -149,6 +160,8 @@ public static class M1Cli
     /// <summary>
     /// Print the invalid-command usage and return the corresponding process exit code.
     /// </summary>
+    /// <param name="diagnostics">Destination for the usage diagnostic.</param>
+    /// <returns>Exit code 2.</returns>
     private static int Invalid(TextWriter diagnostics)
     {
         diagnostics.WriteLine(Usage);

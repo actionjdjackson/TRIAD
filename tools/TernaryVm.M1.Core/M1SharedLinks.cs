@@ -10,11 +10,22 @@ internal sealed partial class M1ContextMemory
 {
     // Both endpoints have local names for this directed link. Each offer
     // has a separate, never-recycled name scoped to the sender.
+    /// <summary>
+    /// Trusted directed link connecting two distinct context incarnations, with a local ID at
+    /// each endpoint and at most one pending offer.
+    /// </summary>
+    /// <param name="from">Sending context.</param>
+    /// <param name="to">Receiving context.</param>
+    /// <param name="send">Sender-local peer ID.</param>
+    /// <param name="receive">Recipient-local peer ID.</param>
     private sealed class Link(M1ContextMemory from, M1ContextMemory to, long send, long receive)
     {
         internal readonly M1ContextMemory From = from, To = to;
         internal readonly long Send = send, Receive = receive;
         private long hostPending;
+        /// <summary>
+        /// First metadata word of the directed-link record in the sender's control map.
+        /// </summary>
         private long Address => M1ControlMap.LinkAt(To.Incarnation.ProcessId);
         /// <summary>
         /// Authenticate the modeled endpoint IDs of a directed link against its trusted
@@ -29,6 +40,10 @@ internal sealed partial class M1ContextMemory
         /// Clear the four-word directed link record on closure.
         /// </summary>
         internal void Close() => From.Control?.Clear(Address, 4);
+        /// <summary>
+        /// Current pending sender-local offer ID, or zero; modeled mode authenticates the
+        /// source receipt and link witnesses.
+        /// </summary>
         internal long Pending
         {
             get
@@ -53,6 +68,8 @@ internal sealed partial class M1ContextMemory
         /// Set or clear the pending offer ID and encoded source receipt in the authoritative
         /// link representation.
         /// </summary>
+        /// <param name="id">Pending offer ID, or zero to clear.</param>
+        /// <param name="source">Packed source receipt word, or zero when clearing; may be signed.</param>
         internal void SetPending(long id, long source)
         {
             if (From.Control is { } map) map.Write(Address + 2, [id, source]);
@@ -63,15 +80,24 @@ internal sealed partial class M1ContextMemory
     /// Sender-local offer record pointing to the source extent and optionally an accepted
     /// recipient revocation token.
     /// </summary>
+    /// <param name="Link">Directed sender-to-recipient peer link.</param>
+    /// <param name="Source">Original source shared extent receipt.</param>
+    /// <param name="Accepted">Accepted recipient revocation token, or null while pending.</param>
     private sealed record Offer(Link Link, M1PageExtent Source, M1GrantToken? Accepted);
     private readonly Dictionary<long,Link> peers = new();
     private readonly Dictionary<long,Offer> offers = new();
     private long hostPeer, hostOffer;
+    /// <summary>
+    /// High-water mark of local peer IDs for this context.
+    /// </summary>
     private long LastPeer
     {
         get => Control?.LastPeer ?? hostPeer;
         set { if (Control is null) hostPeer = value; else Control.LastPeer = value; }
     }
+    /// <summary>
+    /// High-water mark of this context's issued offer/revocation IDs.
+    /// </summary>
     private long LastOffer
     {
         get => Control?.LastOffer ?? hostOffer;
@@ -82,6 +108,10 @@ internal sealed partial class M1ContextMemory
     /// Provision or recover a directed link between live distinct contexts, using separate
     /// monotonically issued local IDs.
     /// </summary>
+    /// <param name="target">Live distinct target context.</param>
+    /// <param name="send">Receives sender-local peer ID on success; zero on denial.</param>
+    /// <param name="receive">Receives recipient-local peer ID on success; zero on denial.</param>
+    /// <returns>Success or privilege, handle, access or ID-exhaustion rejection.</returns>
     internal M1ExecutionStatus TryConnectShared(M1ContextMemory target, out long send, out long receive)
     {
         send = receive = 0;
@@ -111,6 +141,10 @@ internal sealed partial class M1ContextMemory
     /// Authenticate the saved shared request and implement creation, pending offer, read-only
     /// acceptance, release, revocation or sequence operations under the caller's root.
     /// </summary>
+    /// <param name="ticket">Opaque service ticket for the saved shared-operation request.</param>
+    /// <param name="receipt">Receives a new or accepted local borrowed receipt when applicable, default otherwise.</param>
+    /// <param name="value">Receives operation-specific offer ID, accepted page count, sequence or readiness flag; zero if not applicable.</param>
+    /// <returns>Execution status of authorization, mapping or shared operation.</returns>
     internal M1ExecutionStatus ApplyShared(M1ServiceTicket ticket, out M1ReferenceWord receipt, out long value)
     {
         receipt = default;
@@ -174,6 +208,10 @@ internal sealed partial class M1ContextMemory
 
     // Trusted scheduler only. Kernel revocation remains possible after
     // sender exit or loss of the guest's last register borrow.
+    /// <summary>
+    /// Enumerate accepted local grant tokens for trusted scheduler revocation, even after
+    /// issuer exit.
+    /// </summary>
     internal IEnumerable<M1GrantToken> ActiveGrants =>
         shared.Values.Select(mapping => mapping.Grant).OfType<M1GrantToken>();
 
@@ -181,6 +219,8 @@ internal sealed partial class M1ContextMemory
     /// Remove the corresponding accepted offer record or cancel pending offers when a source
     /// mapping is released.
     /// </summary>
+    /// <param name="extent">Shared extent whose mapping is ending.</param>
+    /// <param name="mapping">Mapping witness identifying either an accepted grant or original source.</param>
     private void ForgetShared(M1PageExtent extent, SharedMapping mapping)
     {
         if (mapping.Grant is { } token)

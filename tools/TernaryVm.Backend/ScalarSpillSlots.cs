@@ -9,6 +9,13 @@ internal static class ScalarSpillSlots
     /// Color mutually interfering scalar spill homes and reserve a disjoint reference region,
     /// optionally reusing proven block-local owner homes.
     /// </summary>
+    /// <param name="report">Ownership/liveness analysis for the same program.</param>
+    /// <param name="program">Input TIR containing definitions, use points and block parameters.</param>
+    /// <param name="slots">Mutable SSA-to-word-offset map, replaced with colored offsets.</param>
+    /// <param name="owned">Whether reference homes use protected owner representations.</param>
+    /// <param name="reuseReferences">Whether eligible block-local owned homes can share reference slots.</param>
+    /// <param name="referenceWidth">Word width per owned reference home.</param>
+    /// <returns>Total reserved spill words including the disjoint scalar and reference regions.</returns>
     internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, bool owned, bool reuseReferences = false, int referenceWidth = 2)
     {
         string[] names = slots.Keys.ToArray();

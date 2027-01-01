@@ -9,12 +9,20 @@ internal static class ReferenceSpillSlots
     /// Describes the inclusive instruction interval in which one block-local reference home
     /// must remain owned.
     /// </summary>
+    /// <param name="Name">SSA name identifying the ownership home.</param>
+    /// <param name="Start">Inclusive index of its defining instruction.</param>
+    /// <param name="End">Inclusive index of its final clearing instruction.</param>
     private sealed record Interval(string Name, int Start, int End);
 
     /// <summary>
     /// Reserve unique homes for unproven or live-through references and color only fully
     /// local ownership intervals, using the specified reference width in words.
     /// </summary>
+    /// <param name="report">Validated ownership and liveness analysis for the program.</param>
+    /// <param name="program">Input TIR program with matching block and value definitions.</param>
+    /// <param name="slots">Mutable map of SSA values to spill offsets; reference entries are assigned in place.</param>
+    /// <param name="referenceWidth">Width of each reference home in VM words.</param>
+    /// <returns>Number of words reserved for all unique and reusable reference homes.</returns>
     internal static int Assign(OwnershipReport report, TirProgram program, Dictionary<string, int> slots, int referenceWidth = 2)
     {
         var local = new Dictionary<string, List<Interval>>(StringComparer.Ordinal);

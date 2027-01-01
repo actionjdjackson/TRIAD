@@ -16,6 +16,8 @@ internal sealed partial class M1Processor
     /// <summary>
     /// Translate local handle-table outcomes into guest execution statuses.
     /// </summary>
+    /// <param name="status">Handle-table outcome from a trusted operation.</param>
+    /// <returns>Corresponding guest execution status.</returns>
     private static M1ExecutionStatus FromHandle(M1HandleStatus status) => status switch
     {
         M1HandleStatus.Success => M1ExecutionStatus.Success,
@@ -32,10 +34,19 @@ internal sealed partial class M1Processor
     /// <summary>
     /// Check that a numeric register index may participate in the owner-transfer ABI.
     /// </summary>
+    /// <param name="register">Numeric candidate architectural register index.</param>
+    /// <returns>True only for approved owner-transfer registers 0, 1, 2, 6, 7 or 8.</returns>
     private static bool TransferRegister(long register) => register is 0 or 1 or 2 or 6 or 7 or 8;
 
     // Only the encoded SYS dispatcher can enter these fixed contracts. The
     // synthetic asynchronous host harness is still limited to Probe and Copy.
+    /// <summary>
+    /// Decode approved raw extent, object and protected spill selectors and check numeric
+    /// request shapes before entering the saved service frame.
+    /// </summary>
+    /// <param name="c">Scheduled caller.</param>
+    /// <param name="selector">Family-six selector word, already read from r5.</param>
+    /// <returns>Status of selector/operand validation and protected service entry or completion.</returns>
     private M1ExecutionStatus ExecuteOwnershipService(Context c, long selector)
     {
         var kind = selector switch
@@ -103,6 +114,12 @@ internal sealed partial class M1Processor
     // The frame has been fully validated before this dispatch. No guest
     // callback or output mask is accepted. Stage/validate all destinations
     // before any allocation, retain, consuming move or release.
+    /// <summary>
+    /// Dispatch a validated ownership request, preserving owner destinations and publishing
+    /// only the authorized allocation, retain, move, release or scalar effect.
+    /// </summary>
+    /// <param name="frame">Authenticated saved service frame with protected caller and register state.</param>
+    /// <returns>Execution status of the fixed ownership operation.</returns>
     private static M1ExecutionStatus CompleteOwnershipService(ServiceFrame frame)
     {
         var c = frame.Caller;

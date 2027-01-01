@@ -16,6 +16,9 @@ internal sealed partial class M1Processor
     /// Map selectors 4385 through 4391 to shared-service requests and validate their numeric
     /// register operands before protected entry.
     /// </summary>
+    /// <param name="c">Scheduled caller with shared-service arguments in its register bank.</param>
+    /// <param name="selector">Approved shared selector word from r5.</param>
+    /// <returns>Status of request validation and service entry or completion.</returns>
     private M1ExecutionStatus ExecuteShared(Context c, long selector)
     {
         var kind = selector switch
@@ -53,6 +56,8 @@ internal sealed partial class M1Processor
     /// Check declared numeric output registers, invoke the authenticated shared operation and
     /// publish only its designated results.
     /// </summary>
+    /// <param name="frame">Authenticated saved service frame for a shared operation.</param>
+    /// <returns>Success or output-ownership or shared-operation denial.</returns>
     private static M1ExecutionStatus CompleteShared(ServiceFrame frame)
     {
         var kind = frame.Request.Kind;
@@ -76,6 +81,11 @@ internal sealed partial class M1Processor
     /// Authenticate the saved shared request and its caller root, returning the frozen r0
     /// reference to the trusted context.
     /// </summary>
+    /// <param name="ticket">Candidate protected service ticket.</param>
+    /// <param name="root">Expected exact caller memory root.</param>
+    /// <param name="request">Receives frozen shared request on success; default otherwise.</param>
+    /// <param name="reference">Receives saved r0 reference on success; default otherwise.</param>
+    /// <returns>True when ticket, root and shared-service kind all match the live frame.</returns>
     internal bool ReadSharedFrame(M1ServiceTicket ticket, M1ContextMemory root,
         out M1HostRequest request, out M1ReferenceWord reference)
     {

@@ -302,3 +302,13 @@ target-specific backend, VM, arithmetic/encoding library and test/verification
 review remains open. The source behavior and earlier documentation lines are
 preserved. Use the structural contract audit against the accepted DOC6A
 baseline, and retain the ordinary Release regression suite.
+
+## DOC6C1: M1 and VM backend contracts
+
+The [DOC6C1 structural contract audit](../documentation-contracts/README.md#doc6c1-isolated-m1-core-and-vm-compiler-backends)
+completes the M1 core and runner and TernaryVm.Backend retrospective scopes,
+including protected memory, metadata records, ownership, service frames,
+quotas, shared mappings and local-buffer lowering. The remaining
+legacy/expanded VM runtime and native targets are separate documentation
+scopes. Continue to preserve source semantics, existing comments and frozen
+measurement artifacts under AGENTS.md.

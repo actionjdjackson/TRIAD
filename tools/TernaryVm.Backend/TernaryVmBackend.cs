@@ -12,6 +12,9 @@ namespace Triad.TernaryVm;
 /// Collects the emitted VM assembly, encoded versioned image and allocated stack size in
 /// words.
 /// </summary>
+/// <param name="Assembly">Emitted VM assembly source.</param>
+/// <param name="Image">Corresponding assembled versioned VM image.</param>
+/// <param name="StackWords">Reserved stack area measured in VM words.</param>
 public sealed record TernaryVmArtifact(string Assembly, TernaryVmImage Image, int StackWords);
 
 /// <summary>Scalar TIR emission only: never executes the reference program.</summary>
@@ -24,14 +27,20 @@ public static class TernaryVmBackend
     /// <summary>
     /// Recognize the two registered one-word Float27 VM formats.
     /// </summary>
+    /// <param name="f">Candidate ternary floating-point format.</param>
+    /// <returns>True only for the VM's tf&lt;21,6&gt; and tf&lt;18,9&gt; formats.</returns>
     private static bool SupportedFloat(FloatFormat f) => f == new FloatFormat(21, 6) || f == new FloatFormat(18, 9);
     /// <summary>
     /// Identify the range-oriented Float27 type whose assembly uses the range-mode suffix.
     /// </summary>
+    /// <param name="type">Candidate TIR type.</param>
+    /// <returns>True for tf&lt;18,9&gt; scalar float.</returns>
     private static bool RangeFloat(TirType type) => type.IsFloat && type.FloatFormat == new FloatFormat(18, 9);
     /// <summary>
     /// Select the native assembly suffix for the operand's Float27 format.
     /// </summary>
+    /// <param name="type">TIR operand type.</param>
+    /// <returns>Range-format assembly suffix .R for tf&lt;18,9&gt;, otherwise an empty string.</returns>
     private static string FloatSuffix(TirType type) => RangeFloat(type) ? ".R" : "";
 
     // Deliberately not a general interval analysis or a general wide arithmetic
@@ -39,6 +48,15 @@ public static class TernaryVmBackend
     // word-safe count is admitted (string in v5, also complex in v6). Work from the complete validated SSA definition map, not block
     // enumeration order, and never infer a range from a mutable buffer's length
     // at some earlier program point.
+    /// <summary>
+    /// Verify that admitted wide managed-array length subtraction can be lowered without
+    /// overflowing a signed VM word, using complete validated SSA definitions and conservative
+    /// operand range inference.
+    /// </summary>
+    /// <param name="program">Validated TIR program whose ti&lt;40&gt; subtraction operations are checked.</param>
+    /// <param name="types">Map of every SSA value to its validated type.</param>
+    /// <param name="complexIdentities">True when complex identity arrays are permitted in addition to managed string arrays.</param>
+    /// <exception cref="NotSupportedException">A wide subtraction is outside the admitted length pattern or cannot be proven word-sized.</exception>
     private static void ValidateManagedLengthSubtractions(TirProgram program,
         IReadOnlyDictionary<string, TirType> types, bool complexIdentities)
     {
@@ -111,12 +129,66 @@ public static class TernaryVmBackend
     /// Validate a TIR program and compile it into a VM artifact under the selected memory and
     /// optimization capabilities.
     /// </summary>
+    /// <param name="program">Raw input TIR program, validated before lowering.</param>
+    /// <param name="maxInstructions">Maximum positive TIR instruction/terminator budget encoded in the emitted program, distinct from VM instruction steps.</param>
+    /// <param name="managedMemory">Use the legacy managed allocator for supported buffer payloads.</param>
+    /// <param name="ownershipSlots">Track legacy reference ownership in protected spill homes.</param>
+    /// <param name="lastUseReclamation">Enable legacy last-use reclamation for owned references.</param>
+    /// <param name="optimizeOwnership">Enable the legacy ownership optimization profile and its last-use cleanup.</param>
+    /// <param name="moveOwnership">Enable ownership movement where the lowering proves a consuming move is safe.</param>
+    /// <param name="optimizeEdges">Enable optimized owner transfers and permutations on parallel control-flow edges.</param>
+    /// <param name="reuseScalarSlots">Use interference coloring to reuse scalar stack words.</param>
+    /// <param name="reuseReferenceSlots">Reuse proven closed block-local owned reference homes.</param>
+    /// <param name="compactReferences">Use compact one-word legacy reference handles instead of paired words.</param>
+    /// <param name="compactStaging">Enable compact edge staging of one-word handles and scalars.</param>
+    /// <param name="compactText">Enable native compact text operations in the owned legacy profile.</param>
+    /// <param name="compactBuffer">Enable native compact buffer operations, also enabling compact text and dependent options.</param>
+    /// <param name="monitorEntry">Accept the supported register monitor entry ABI rather than requiring a parameterless entry.</param>
+    /// <param name="typedEntry">Accept typed entry arguments through the supported typed-entry route; mutually exclusive with monitor entry.</param>
+    /// <param name="expandedV5">Select expanded v5 image and associated protected memory lowering.</param>
+    /// <param name="expandedStaticReclamation">Use the expanded raw-buffer static last-use release pass; not admitted for v6.</param>
+    /// <param name="enableAdaptivePush">Admit the expanded adaptive push operations and lower through the supported services.</param>
+    /// <param name="enableStringServices">Enable expanded string operations through managed string services.</param>
+    /// <param name="enableStringOwnership">Track ownership of expanded managed string roots; requires string services.</param>
+    /// <param name="expandedStringLastUse">Enable last-use analysis of expanded managed reference roots.</param>
+    /// <param name="enableStringArrays">Enable expanded managed string-array operations; requires string ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Admit expanded array bulk mutation operations under the selected supported memory profile.</param>
+    /// <param name="enableStringArrayIdentities">Select protected array identities for buffers in the expanded identity profile.</param>
+    /// <param name="expandedV6">Select expanded v6 rather than v5, with paired complex values and identity-profile restrictions.</param>
+    /// <returns>VM assembly, corresponding encoded image and reserved stack words.</returns>
     public static TernaryVmArtifact Compile(TirProgram program, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
         Compile(TirValidator.Validate(program), maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
 
     /// <summary>
     /// Compile validated TIR using the explicitly selected VM runtime and ownership options.
     /// </summary>
+    /// <param name="validated">Validated input TIR snapshot.</param>
+    /// <param name="maxInstructions">Maximum positive TIR instruction/terminator budget encoded in the emitted program, distinct from VM instruction steps.</param>
+    /// <param name="managedMemory">Use the legacy managed allocator for supported buffer payloads.</param>
+    /// <param name="ownershipSlots">Track legacy reference ownership in protected spill homes.</param>
+    /// <param name="lastUseReclamation">Enable legacy last-use reclamation for owned references.</param>
+    /// <param name="optimizeOwnership">Enable the legacy ownership optimization profile and its last-use cleanup.</param>
+    /// <param name="moveOwnership">Enable ownership movement where the lowering proves a consuming move is safe.</param>
+    /// <param name="optimizeEdges">Enable optimized owner transfers and permutations on parallel control-flow edges.</param>
+    /// <param name="reuseScalarSlots">Use interference coloring to reuse scalar stack words.</param>
+    /// <param name="reuseReferenceSlots">Reuse proven closed block-local owned reference homes.</param>
+    /// <param name="compactReferences">Use compact one-word legacy reference handles instead of paired words.</param>
+    /// <param name="compactStaging">Enable compact edge staging of one-word handles and scalars.</param>
+    /// <param name="compactText">Enable native compact text operations in the owned legacy profile.</param>
+    /// <param name="compactBuffer">Enable native compact buffer operations, also enabling compact text and dependent options.</param>
+    /// <param name="monitorEntry">Accept the supported register monitor entry ABI rather than requiring a parameterless entry.</param>
+    /// <param name="typedEntry">Accept typed entry arguments through the supported typed-entry route; mutually exclusive with monitor entry.</param>
+    /// <param name="expandedV5">Select expanded v5 image and associated protected memory lowering.</param>
+    /// <param name="expandedStaticReclamation">Use the expanded raw-buffer static last-use release pass; not admitted for v6.</param>
+    /// <param name="enableAdaptivePush">Admit the expanded adaptive push operations and lower through the supported services.</param>
+    /// <param name="enableStringServices">Enable expanded string operations through managed string services.</param>
+    /// <param name="enableStringOwnership">Track ownership of expanded managed string roots; requires string services.</param>
+    /// <param name="expandedStringLastUse">Enable last-use analysis of expanded managed reference roots.</param>
+    /// <param name="enableStringArrays">Enable expanded managed string-array operations; requires string ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Admit expanded array bulk mutation operations under the selected supported memory profile.</param>
+    /// <param name="enableStringArrayIdentities">Select protected array identities for buffers in the expanded identity profile.</param>
+    /// <param name="expandedV6">Select expanded v6 rather than v5, with paired complex values and identity-profile restrictions.</param>
+    /// <returns>VM assembly, corresponding encoded image and reserved stack words.</returns>
     public static TernaryVmArtifact Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false) =>
         CompileCore(validated, maxInstructions, managedMemory, ownershipSlots, lastUseReclamation, optimizeOwnership, moveOwnership, optimizeEdges, reuseScalarSlots, reuseReferenceSlots, compactReferences, compactStaging, compactText, compactBuffer, monitorEntry, typedEntry, expandedV5, expandedStaticReclamation, enableAdaptivePush, enableStringServices, enableStringOwnership, expandedStringLastUse, enableStringArrays, enableStringArrayBulkMutation, enableStringArrayIdentities, expandedV6);
 
@@ -124,6 +196,10 @@ public static class TernaryVmBackend
     /// Enter the shared lowering path for M1 local numeric buffers, optionally enabling
     /// block-local lifetime reclamation.
     /// </summary>
+    /// <param name="program">Validated TIR in the restricted M1 buffer subset.</param>
+    /// <param name="budget">Maximum TIR instructions or terminators to charge before trapping.</param>
+    /// <param name="lastUse">Enable block-local buffer lifetime planning and reusable owner homes.</param>
+    /// <returns>Shared lowering artifact, whose image is repackaged by the isolated M1 backend.</returns>
     internal static TernaryVmArtifact CompileM1Buffer(ValidatedProgram program, long budget, bool lastUse) =>
         CompileCore(program, budget, m1Buffer: true, localM1: lastUse);
 
@@ -131,6 +207,35 @@ public static class TernaryVmBackend
     /// Validate capability combinations and TIR operations, assign stack and ownership homes,
     /// and generate versioned VM instructions with checked semantics.
     /// </summary>
+    /// <param name="validated">Validated TIR snapshot used for shared lowering.</param>
+    /// <param name="maxInstructions">Maximum positive TIR instruction/terminator budget encoded in the emitted program, distinct from VM instruction steps.</param>
+    /// <param name="managedMemory">Use the legacy managed allocator for supported buffer payloads.</param>
+    /// <param name="ownershipSlots">Track legacy reference ownership in protected spill homes.</param>
+    /// <param name="lastUseReclamation">Enable legacy last-use reclamation for owned references.</param>
+    /// <param name="optimizeOwnership">Enable the legacy ownership optimization profile and its last-use cleanup.</param>
+    /// <param name="moveOwnership">Enable ownership movement where the lowering proves a consuming move is safe.</param>
+    /// <param name="optimizeEdges">Enable optimized owner transfers and permutations on parallel control-flow edges.</param>
+    /// <param name="reuseScalarSlots">Use interference coloring to reuse scalar stack words.</param>
+    /// <param name="reuseReferenceSlots">Reuse proven closed block-local owned reference homes.</param>
+    /// <param name="compactReferences">Use compact one-word legacy reference handles instead of paired words.</param>
+    /// <param name="compactStaging">Enable compact edge staging of one-word handles and scalars.</param>
+    /// <param name="compactText">Enable native compact text operations in the owned legacy profile.</param>
+    /// <param name="compactBuffer">Enable native compact buffer operations, also enabling compact text and dependent options.</param>
+    /// <param name="monitorEntry">Accept the supported register monitor entry ABI rather than requiring a parameterless entry.</param>
+    /// <param name="typedEntry">Accept typed entry arguments through the supported typed-entry route; mutually exclusive with monitor entry.</param>
+    /// <param name="expandedV5">Select expanded v5 image and associated protected memory lowering.</param>
+    /// <param name="expandedStaticReclamation">Use the expanded raw-buffer static last-use release pass; not admitted for v6.</param>
+    /// <param name="enableAdaptivePush">Admit the expanded adaptive push operations and lower through the supported services.</param>
+    /// <param name="enableStringServices">Enable expanded string operations through managed string services.</param>
+    /// <param name="enableStringOwnership">Track ownership of expanded managed string roots; requires string services.</param>
+    /// <param name="expandedStringLastUse">Enable last-use analysis of expanded managed reference roots.</param>
+    /// <param name="enableStringArrays">Enable expanded managed string-array operations; requires string ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Admit expanded array bulk mutation operations under the selected supported memory profile.</param>
+    /// <param name="enableStringArrayIdentities">Select protected array identities for buffers in the expanded identity profile.</param>
+    /// <param name="expandedV6">Select expanded v6 rather than v5, with paired complex values and identity-profile restrictions.</param>
+    /// <param name="m1Buffer">Enable the restricted M1 numeric-buffer lowering path.</param>
+    /// <param name="localM1">Enable the block-local M1 lifetime plan and owner spills when lowering M1 buffers.</param>
+    /// <returns>VM assembly, corresponding encoded image and reserved stack words.</returns>
     private static TernaryVmArtifact CompileCore(ValidatedProgram validated, long maxInstructions = 100_000, bool managedMemory = false, bool ownershipSlots = false, bool lastUseReclamation = false, bool optimizeOwnership = false, bool moveOwnership = false, bool optimizeEdges = false, bool reuseScalarSlots = false, bool reuseReferenceSlots = false, bool compactReferences = false, bool compactStaging = false, bool compactText = false, bool compactBuffer = false, bool monitorEntry = false, bool typedEntry = false, bool expandedV5 = false, bool expandedStaticReclamation = false, bool enableAdaptivePush = false, bool enableStringServices = false, bool enableStringOwnership = false, bool expandedStringLastUse = false, bool enableStringArrays = false, bool enableStringArrayBulkMutation = false, bool enableStringArrayIdentities = false, bool expandedV6 = false, bool m1Buffer = false, bool localM1 = false)
     {
         ArgumentNullException.ThrowIfNull(validated);

@@ -5,12 +5,19 @@ namespace Triad.TernaryVm.M1;
 
 // The only authority crossing roots is the kernel's existing delegation.
 // No supervisor reference, return register or lifetime hold enters the target.
+/// <summary>
+/// Trusted kernel extension for delegated supervisor placement of private subordinate raw
+/// extents without sharing payload or ownership authority.
+/// </summary>
 internal sealed partial class M1MemoryKernel
 {
     /// <summary>
     /// Authenticate a supervisor placement frame and delegation, reserve the target's lowest
     /// free raw range and publish only an untagged audit receipt to the supervisor.
     /// </summary>
+    /// <param name="ticket">Opaque validated supervisor placement service ticket.</param>
+    /// <param name="receipt">Receives negative untagged supervisor-local audit receipt on success, zero otherwise.</param>
+    /// <returns>Success or privilege, access, pending-placement, handle-limit or reservation rejection.</returns>
     internal M1ExecutionStatus PlaceFromFrame(M1ServiceTicket ticket, out long receipt)
     {
         receipt = 0;
@@ -42,6 +49,10 @@ internal sealed partial class M1ContextMemory
 {
     private long hostLastPlacement;
     private M1ReferenceWord pendingOwner;
+    /// <summary>
+    /// High-water mark of issued local placement audit IDs, stored in protected control
+    /// metadata when modeled.
+    /// </summary>
     internal long LastPlacement
     {
         get => Control?.Read(M1ControlMap.Placement) ?? hostLastPlacement;
@@ -56,6 +67,7 @@ internal sealed partial class M1ContextMemory
     /// Validate the pending placement owner and modeled record, or require the empty record
     /// when nothing awaits collection.
     /// </summary>
+    /// <returns>Pending raw extent receipt when one awaits collection; null for an authenticated empty record.</returns>
     internal M1PageExtent? PendingPlacement()
     {
         if (pendingOwner == default)
@@ -74,6 +86,7 @@ internal sealed partial class M1ContextMemory
     /// Publish an already reserved raw extent as the target's one pending owner and record
     /// its base, page count and rights.
     /// </summary>
+    /// <param name="extent">Already reserved local raw extent awaiting its sole receiving owner.</param>
     internal void PublishPlacement(M1PageExtent extent)
     {
         if (pendingOwner != default || !extents.Contains(extent) || extent.Kind != M1PageKind.Raw)
@@ -85,6 +98,7 @@ internal sealed partial class M1ContextMemory
     /// <summary>
     /// Transfer the pending owner for collection and clear the modeled placement record.
     /// </summary>
+    /// <returns>Transferred local owner for the pending raw extent, separate from the supervisor audit receipt.</returns>
     internal M1ReferenceWord CollectPlacement()
     {
         if (Handles.TryMove(ref pendingOwner, out var owner) != M1HandleStatus.Success)
@@ -105,6 +119,9 @@ internal sealed partial class M1Processor
     /// Decode selectors 4392 and 4393; validate supervisor mode and numeric request fields
     /// before entering the protected service.
     /// </summary>
+    /// <param name="c">Scheduled caller context.</param>
+    /// <param name="selector">Approved placement or collection selector.</param>
+    /// <returns>Status of guest checks and protected service entry or completion.</returns>
     private M1ExecutionStatus ExecutePlacement(Context c, long selector)
     {
         M1HostRequest request = new(M1HostService.CollectPlacement);
@@ -129,6 +146,10 @@ internal sealed partial class M1Processor
     /// Authenticate the saved placement frame and expose its supervisor root and request to
     /// the trusted kernel.
     /// </summary>
+    /// <param name="ticket">Candidate opaque service ticket.</param>
+    /// <param name="root">Receives authenticated supervisor root on success; null otherwise.</param>
+    /// <param name="request">Receives frozen request on success; default otherwise.</param>
+    /// <returns>True only for an active validated supervisor placement frame.</returns>
     internal bool ReadPlacementFrame(M1ServiceTicket ticket, out M1ContextMemory root, out M1HostRequest request)
     {
         root = null!;
@@ -144,6 +165,8 @@ internal sealed partial class M1Processor
     /// Complete placement or collection after checking output registers; return only the
     /// declared audit receipt or subordinate owner and extent facts.
     /// </summary>
+    /// <param name="frame">Validated protected service frame with frozen input and output ownership state.</param>
+    /// <returns>Success or output ownership, authorization, reservation or missing-placement rejection.</returns>
     private M1ExecutionStatus CompletePlacement(ServiceFrame frame)
     {
         var bank = frame.Caller.Registers;

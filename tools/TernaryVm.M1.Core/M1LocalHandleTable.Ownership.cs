@@ -1,6 +1,8 @@
 namespace Triad.TernaryVm.M1;
 
 /// <summary>A trusted retaining-store request; default reference represents null.</summary>
+/// <param name="Offset">Object-relative word offset of the owning cell.</param>
+/// <param name="Reference">Candidate child object reference, or canonical null to clear the field.</param>
 internal readonly record struct M1OwningStore(int Offset, M1ReferenceWord Reference);
 
 /// <summary>
@@ -9,18 +11,37 @@ internal readonly record struct M1OwningStore(int Offset, M1ReferenceWord Refere
 /// </summary>
 internal sealed partial class M1LocalHandleTable
 {
+    /// <summary>
+    /// Total declared owning-field positions in unreclaimed backing records.
+    /// </summary>
     internal int OwningFieldCount => arena?.OwningFieldCount ?? 0;
+    /// <summary>
+    /// Number of populated outgoing ownership edges, counting duplicate child references
+    /// separately.
+    /// </summary>
     internal int OwningEdgeCount => arena?.OwningEdgeCount ?? 0;
 
     /// <summary>
     /// Resolve a parent handle and load its owning field as a borrow, never transferring the
     /// stored owner's token.
     /// </summary>
+    /// <param name="parent">Tagged live parent object reference.</param>
+    /// <param name="offset">Object-relative owning-field offset.</param>
+    /// <param name="borrowed">Receives a nonowning child reference or default for null or failure.</param>
+    /// <returns>Status of parent/field resolution.</returns>
     internal M1HandleStatus TryLoadOwning(M1ReferenceWord parent, int offset, out M1ReferenceWord borrowed) =>
         LoadOwning(Resolve(parent)?.Backing, offset, out borrowed);
 
     // A pin-held orphan retains the fields of its backing. Load only; the
     // token is not authority to perform arbitrary owning stores.
+    /// <summary>
+    /// Read an owning field through a trusted kernel pin, including a pinned orphan, without
+    /// conferring owning-store authority.
+    /// </summary>
+    /// <param name="pin">Candidate kernel pin.</param>
+    /// <param name="offset">Object-relative owning-field offset.</param>
+    /// <param name="borrowed">Receives a nonowning child reference or default for null or failure.</param>
+    /// <returns>Status of pin and field resolution.</returns>
     internal M1HandleStatus TryLoadOwningPin(M1KernelPin? pin, int offset, out M1ReferenceWord borrowed) =>
         LoadOwning(arena?.ResolvePin(pin), offset, out borrowed);
 
@@ -28,6 +49,10 @@ internal sealed partial class M1LocalHandleTable
     /// Check the parent backing, offset and field layout, then return a validated borrow or
     /// canonical null.
     /// </summary>
+    /// <param name="parent">Resolved parent backing or null if authority was invalid.</param>
+    /// <param name="offset">Object-relative word offset.</param>
+    /// <param name="borrowed">Receives borrowed child reference or canonical null.</param>
+    /// <returns>Success or handle, object-bounds or ownership rejection.</returns>
     private M1HandleStatus LoadOwning(M1BackingRecord? parent, int offset, out M1ReferenceWord borrowed)
     {
         borrowed = default;
@@ -45,12 +70,23 @@ internal sealed partial class M1LocalHandleTable
     /// Apply a single retaining-store request through the same transactional preflight as a
     /// multi-field update.
     /// </summary>
+    /// <param name="parent">Tagged parent object reference.</param>
+    /// <param name="offset">Declared owning-field offset.</param>
+    /// <param name="child">Tagged child object reference or canonical null.</param>
+    /// <returns>Status of the retaining-store transaction.</returns>
     internal M1HandleStatus TryStoreOwning(M1ReferenceWord parent, int offset, M1ReferenceWord child) =>
         TryStoreOwning(parent, [new(offset, child)]);
 
     // Transaction over distinct fields of a single backing. The entire incoming
     // multiplicity must fit before any outgoing edge is released. A same-child
     // replacement is a no-op even at the owner limit. Evaluate requests in order.
+    /// <summary>
+    /// Preflight a transaction over distinct owning cells, reject cycles and excessive incoming
+    /// multiplicity, then retain new children before releasing replaced edges.
+    /// </summary>
+    /// <param name="parent">Tagged live parent object reference.</param>
+    /// <param name="stores">Ordered list of distinct field updates; references are borrowed for retention rather than consumed.</param>
+    /// <returns>Success or handle, bounds, ownership or reference-overflow rejection; no modeled denial after preflight.</returns>
     internal M1HandleStatus TryStoreOwning(M1ReferenceWord parent, IReadOnlyList<M1OwningStore> stores)
     {
         if (Resolve(parent)?.Backing is not { } backing) return M1HandleStatus.InvalidHandle;
@@ -102,6 +138,13 @@ internal sealed partial class M1LocalHandleTable
 
     // All existing edges form a DAG. A transaction only changes outgoing edges
     // of one parent, so reaching that parent from any incoming child suffices.
+    /// <summary>
+    /// Determine whether a backing is reachable through existing owning edges by iterative
+    /// graph traversal.
+    /// </summary>
+    /// <param name="start">Starting child backing.</param>
+    /// <param name="target">Parent backing to detect.</param>
+    /// <returns>True if the target is reachable, including the start itself.</returns>
     private bool Reaches(M1BackingRecord start, M1BackingRecord target)
     {
         var pending = new Stack<M1BackingRecord>();
@@ -121,11 +164,19 @@ internal sealed partial class M1LocalHandleTable
     /// <summary>
     /// Resolve an existing protected edge to its live child slot, requiring an owning token.
     /// </summary>
+    /// <param name="edge">Existing nonnull owned child edge.</param>
+    /// <returns>Authenticated live child slot with a backing.</returns>
+    /// <exception cref="InvalidOperationException">Protected edge no longer authenticates a live owning child.</exception>
     private Slot ResolveEdge(M1ReferenceWord edge) =>
         edge.Owner is not null && Resolve(edge) is { Backing: not null } slot
             ? slot : throw new InvalidOperationException("Invalid protected edge.");
 
     // No recursion: a very deep ownership chain cannot overflow the host stack.
+    /// <summary>
+    /// Iteratively consume outgoing owners and enqueue newly reclaimed descendants, avoiding
+    /// host stack growth proportional to graph depth.
+    /// </summary>
+    /// <param name="edges">Outgoing child owners whose parent backing has been reclaimed or whose fields were replaced.</param>
     private void ReleaseEdges(IEnumerable<M1ReferenceWord> edges)
     {
         var pending = new Queue<M1ReferenceWord>(edges);

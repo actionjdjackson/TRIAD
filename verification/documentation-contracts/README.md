@@ -122,3 +122,63 @@ does evaluate each field comparison; early mismatch exit applies to the
 array comparison loop. Existing comment lines are preserved for the
 documentation-only audit rather than silently rewriting them. No source
 or runtime equality behavior has changed.
+
+## DOC6C1: isolated M1 core and VM compiler backends
+
+The first portion of DOC6C completes the inventoried structural XML
+contracts for the isolated protected M1 processor, its command-line runner,
+and all of TernaryVm.Backend. This scope is intentionally separate from the
+much larger legacy/expanded VM runtime and native target lowerings.
+
+- `doc6c1.txt`: 28 changed C# source files, 549 explicit declarations;
+  430 previously incomplete declarations resolved (409 in M1.Core, 3 in
+  the M1 runner and 18 in the shared VM compiler backend).
+- `doc6c-m1.txt`: all 34 inventoried M1 core, M1 runner and VM backend
+  files, including files already complete under DOC6A; 660 declarations,
+  zero structural gaps.
+- `doc6-existing.txt`: the 473-file snapshot remains unchanged;
+  5,849 declarations, 4,268 structural gaps after DOC6C1 (4,698 minus 430).
+
+The new XML describes demand-zero frames, committed versus mapped versus
+resident pages, protected extent receipts, independent backing identity,
+generation and token validation, pin-held orphan lifetimes, acyclic ownership
+graphs and retaining-store preflight, stack guards and protected spills,
+modeled page/handle/control/execution metadata, local quota/delegation
+authority, shared offer and revocation lifetimes, publication sequence
+counters, private subordinate placement, saved service frames, status
+translation, checked instruction dispatch, Float27 reference execution,
+M1 image loading and CLI diagnostics. The VM backend documentation covers
+spill-home coloring and local lifetime planning, M1 subset validation,
+entry conventions and individual legacy/expanded feature switches.
+Existing summaries are retained; in particular the older scalar-only
+backend summary is qualified by its existing subsequent description of
+buffer and ownership support.
+
+These are descriptions of existing behavior only. No guest ABI, privilege,
+selector, memory, ownership, trap, profiling or lowering behavior changes.
+The modeled word stores and host witnesses remain distinct, and no timing
+or hardware claim is made. The complete-scope pass concerns explicit
+declarations audited by the existing tool, not fields, enum members,
+synthesized declarations, local-variable prose or all semantic correctness.
+The remaining legacy/expanded runtime, native/REBEL-6 lowering, arithmetic
+and numeric/encoding libraries, tests and verification utility gaps are
+deferred to subsequent scopes.
+
+From a clean DOC6B snapshot run:
+
+```sh
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify-complete /path/to/clean/doc6b-baseline "$PWD" \
+  verification/documentation-contracts/doc6c-m1.txt /tmp/doc6c-m1.json
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify /path/to/clean/doc6b-baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6c-all.json
+dotnet test TRIAD.slnx -c Release
+python3 -B verification/m1j-c1/check_guest.py
+python3 -B verification/m1j-c2/check_guest.py
+python3 -B verification/m1j-c3/check_guest.py
+python3 -B verification/m1j-f/check_guest.py
+python3 -B verification/m2a/check_guest.py
+python3 -B verification/m2b1/check_guest.py
+python3 -B verification/m2b2/check_guest.py
+```

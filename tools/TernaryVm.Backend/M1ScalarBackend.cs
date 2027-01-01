@@ -11,6 +11,11 @@ public static class M1ScalarBackend
     /// VM emission and revalidate the encoded instruction allowlist before writing a
     /// profile-M1 image.
     /// </summary>
+    /// <param name="validated">Validated input program in the supported scalar or bounded numeric-buffer subset.</param>
+    /// <param name="maxInstructions">Positive maximum TIR instruction count emitted into guest budget checks.</param>
+    /// <param name="lastUse">Enable the block-local lifetime and reusable owner-home profile instead of the single-block M2B1 restriction.</param>
+    /// <returns>Strict TRIADVM 5 profile M1 textual image with validated encoded instructions; no program execution.</returns>
+    /// <exception cref="NotSupportedException">A program operation, type, buffer lifetime or generated instruction is outside the supported M1 subset.</exception>
     public static string Compile(ValidatedProgram validated, long maxInstructions = 100_000, bool lastUse = false)
     {
         ArgumentNullException.ThrowIfNull(validated);
