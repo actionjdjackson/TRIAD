@@ -3,16 +3,28 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm compact buffer behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmCompactBufferTests
 {
     private const string Init = "ADJSP -16\nLI r0, 4080\nLI r5, 2202\nSYS 13\n";
-    private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
-    private static string Allocate(int length = 1) => $"LI r0, {length}\nLI r2, 112\n" + Call(1459);
-    private static TernaryVmMachine Machine(string body, long limit = CompactHeapReference.MaximumGeneration) =>
+    /// <summary>Verifies call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
+    /// <summary>Verifies allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Allocate(int length = 1) => $"LI r0, {length}\nLI r2, 112\n" + Call(1459);
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine Machine(string body, long limit = CompactHeapReference.MaximumGeneration) =>
         new(new TernaryVmAssembler().Assemble(body + "HALT\n"), compactGenerationLimit: limit);
-
+    /// <summary>Verifies all scalar types and copies match earlier mode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllScalarTypesAndCopiesMatchEarlierMode()
     {
@@ -70,7 +82,8 @@ public sealed class TernaryVmCompactBufferTests
             }
         }
     }
-
+    /// <summary>Verifies stale and null handles cannot access buffers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleAndNullHandlesCannotAccessBuffers()
     {
@@ -84,7 +97,8 @@ public sealed class TernaryVmCompactBufferTests
             Assert.AreEqual(TernaryVmTrap.MemoryBounds, invalid.Run(1000).Snapshot.Trap);
         }
     }
-
+    /// <summary>Verifies failed store preserves payload and rejects wrong tag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedStorePreservesPayloadAndRejectsWrongTag()
     {
@@ -101,7 +115,8 @@ public sealed class TernaryVmCompactBufferTests
         Assert.AreEqual(TernaryVmTrap.BufferTypeMismatch, mismatch.Run(1000).Snapshot.Trap);
         Assert.AreEqual(1L, mismatch.ManagedHeapDiagnostics!.Value.Allocations);
     }
-
+    /// <summary>Verifies invalid sizes and generation exhaustion do not allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidSizesAndGenerationExhaustionDoNotAllocate()
     {
@@ -116,7 +131,8 @@ public sealed class TernaryVmCompactBufferTests
         Assert.AreEqual(1L, exhausted.ManagedHeapDiagnostics!.Value.Allocations);
         Assert.AreEqual(3, exhausted.ManagedHeapDiagnostics!.Value.LiveWords);
     }
-
+    /// <summary>Verifies empty buffers and length overflow preserve semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyBuffersAndLengthOverflowPreserveSemantics()
     {
@@ -139,7 +155,8 @@ public sealed class TernaryVmCompactBufferTests
             else Assert.AreEqual(TernaryVmTrap.ArithmeticOverflow, run.Snapshot.Trap);
         }
     }
-
+    /// <summary>Verifies descriptor cannot extend beyond its allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DescriptorCannotExtendBeyondItsAllocation()
     {

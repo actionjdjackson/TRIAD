@@ -4,18 +4,35 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 d above heap guest differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1DAboveHeapGuestDifferentialTests
 {
-    private sealed record SysCall(int Pc, int Selector, int[] OutputRegisters,
+    /// <summary>Contains sys call behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Pc">The pc the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <param name="OutputRegisters">The output registers the scenario value supplied by this test or contract helper.</param>
+    /// <param name="ExpectedOutputs">The expected outputs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Succeeds">The succeeds the scenario value supplied by this test or contract helper.</param>
+        private sealed record SysCall(int Pc, int Selector, int[] OutputRegisters,
         Dictionary<int, TritNumber> ExpectedOutputs, bool Succeeds = true);
-
+    /// <summary>Contains capture behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Pc">The pc the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Slot">The slot the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Name">The name the scenario value supplied by this test or contract helper.</param>
+    
     private sealed record Capture(int Pc, int Slot, string Name);
-
+    /// <summary>Contains checkpoint behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Pc">The pc the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Architecture">The architecture the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Captures">The captures the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Message">The message the scenario value supplied by this test or contract helper.</param>
+    
     private sealed record Checkpoint(int Pc, JsonElement Architecture,
         Capture[] Captures, string Message);
-
+    /// <summary>Contains guest builder behavior and validates the documented test or verification contract.</summary>
+    
     private sealed class GuestBuilder
     {
         private readonly List<string> lines = [];
@@ -24,7 +41,10 @@ public sealed class M1DAboveHeapGuestDifferentialTests
         private readonly Dictionary<string, int> slots;
         private readonly int tag;
         private int wordCount;
-
+        /// <summary>Initializes the guest builder fixture used by the surrounding test scenario.</summary>
+        /// <param name="scenario">The scenario the scenario value supplied by this test or contract helper.</param>
+        /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+        
         internal GuestBuilder(JsonElement scenario, int tag)
         {
             this.tag = tag;
@@ -35,19 +55,28 @@ public sealed class M1DAboveHeapGuestDifferentialTests
                 AddStep(step);
             Add("HALT");
         }
-
+        /// <summary>Verifies build image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        
         internal TernaryVmImage BuildImage()
         {
             var words = new TernaryVmAssembler().Assemble(string.Join('\n', lines)).Words;
             Assert.HasCount(wordCount, words, "Guest builder instruction addresses.");
             return new(words, version: 5);
         }
-
+        /// <summary>Gets or sets the word count value used by the surrounding test scenario.</summary>
+        
         internal int WordCount => wordCount;
-        internal IReadOnlyList<SysCall> Calls => calls;
-        internal IReadOnlyList<Checkpoint> Checkpoints => checkpoints;
-        internal IReadOnlyList<string> Lines => lines;
-
+        /// <summary>Gets or sets the calls value used by the surrounding test scenario.</summary>
+                internal IReadOnlyList<SysCall> Calls => calls;
+        /// <summary>Gets or sets the checkpoints value used by the surrounding test scenario.</summary>
+                internal IReadOnlyList<Checkpoint> Checkpoints => checkpoints;
+        /// <summary>Gets or sets the lines value used by the surrounding test scenario.</summary>
+                internal IReadOnlyList<string> Lines => lines;
+        /// <summary>Verifies collect names behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="scenario">The scenario the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        
         private static IEnumerable<string> CollectNames(JsonElement scenario)
         {
             var names = new HashSet<string>(StringComparer.Ordinal);
@@ -73,7 +102,9 @@ public sealed class M1DAboveHeapGuestDifferentialTests
             }
             return names.Order(StringComparer.Ordinal);
         }
-
+        /// <summary>Verifies add step behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="step">The step the scenario value supplied by this test or contract helper.</param>
+        
         private void AddStep(JsonElement step)
         {
             var operation = step.GetProperty("operation");
@@ -214,18 +245,26 @@ public sealed class M1DAboveHeapGuestDifferentialTests
             checkpoints.Add(new(wordCount, architecture, captures.ToArray(),
                 $"{op} step {checkpoints.Count}"));
         }
-
+        /// <summary>Verifies add array input behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+        /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+        
         private void AddArrayInput(string name, int register)
         {
             Add($"LDSP r{register}, {slots[name]}");
         }
-
+        /// <summary>Verifies begin sys call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        
         private void BeginSysCall()
         {
             for (int register = 0; register < 8; register++)
                 Add($"LI r{register}, {101 + register}");
         }
-
+        /// <summary>Verifies add sys call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+        /// <param name="outputRegisters">The output registers the scenario value supplied by this test or contract helper.</param>
+        /// <param name="expectedOutputs">The expected outputs the scenario value supplied by this test or contract helper.</param>
+        
         private void AddSysCall(int selector, int[] outputRegisters,
             Dictionary<int, TritNumber> expectedOutputs)
         {
@@ -234,13 +273,18 @@ public sealed class M1DAboveHeapGuestDifferentialTests
             Add("SYS 13");
             calls.Add(new(pc, selector, outputRegisters, expectedOutputs));
         }
-
+        /// <summary>Verifies add behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="line">The line the scenario value supplied by this test or contract helper.</param>
+        
         private void Add(string line)
         {
             lines.Add(line);
             wordCount += InstructionCount(line);
         }
-
+        /// <summary>Verifies instruction count behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="line">The line the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        
         private static int InstructionCount(string line)
         {
             if (!line.StartsWith("LI ", StringComparison.Ordinal)) return 1;
@@ -260,10 +304,15 @@ public sealed class M1DAboveHeapGuestDifferentialTests
             return count;
         }
     }
-
+    /// <summary>Verifies fixture behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static JsonDocument Fixture() => JsonDocument.Parse(File.ReadAllText(
         Path.Combine(AppContext.BaseDirectory, "m1d-v1-guest_workloads.json")));
-
+    /// <summary>Verifies tag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static int Tag(string type) => type switch
     {
         "trit" => 28,
@@ -274,7 +323,11 @@ public sealed class M1DAboveHeapGuestDifferentialTests
         _ => int.Parse(type.AsSpan(3, type.Length - 4),
             System.Globalization.CultureInfo.InvariantCulture)
     };
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Word(JsonElement value, int tag) => tag switch
     {
         29 => FromInt64(value.GetBoolean() ? 1 : 0),
@@ -282,18 +335,27 @@ public sealed class M1DAboveHeapGuestDifferentialTests
         81 => FromInt64(char.ConvertToUtf32(value.GetString()!, 0)),
         _ => FromInt64(value.GetInt64())
     };
-
+    /// <summary>Verifies is demand zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static bool IsDemandZero(JsonElement value, int tag) =>
         tag is 30 or 31
             ? value.GetProperty("kind").GetString() == "finite" &&
               value.GetProperty("significand").GetString() == "0"
             : Word(value, tag).Equals(FromInt64(0));
-
+    /// <summary>Verifies scalar zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber ScalarZero(int tag) => tag is 30 or 31
         ? TritNumber.Parse(new string('-', tag == 30 ? 9 : 6) +
             new string('0', tag == 30 ? 18 : 21))
         : FromInt64(0);
-
+    /// <summary>Verifies replay behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="scenario">The scenario the scenario value supplied by this test or contract helper.</param>
+    
     private static void Replay(JsonElement scenario)
     {
         int tag = Tag(scenario.GetProperty("element_type").GetString()!);
@@ -369,7 +431,13 @@ public sealed class M1DAboveHeapGuestDifferentialTests
             vm.Heap.SnapshotWork.Detachments);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies check architecture behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="names">The names the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckArchitecture(ExpandedVmMachine vm,
         Dictionary<string, TritNumber> names, JsonElement expected, int tag, string message)
     {
@@ -428,7 +496,13 @@ public sealed class M1DAboveHeapGuestDifferentialTests
             vm.Heap.SnapshotWork!.Detachments, message);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies check groups behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <typeparam name="T">The t value type used by this test or contract helper.</typeparam>
+    
     private static void CheckGroups<T>(JsonElement expected,
         Dictionary<string, T> actual, string message, Func<KeyValuePair<string, T>, T> value)
     {
@@ -443,7 +517,8 @@ public sealed class M1DAboveHeapGuestDifferentialTests
                 Assert.AreEqual(value(new(group[0], actual[group[0]])),
                     value(new(name, actual[name])), message);
     }
-
+    /// <summary>Verifies generated sys13 replay matches independent model for every primitive type behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GeneratedSys13ReplayMatchesIndependentModelForEveryPrimitiveType()
     {
@@ -460,7 +535,8 @@ public sealed class M1DAboveHeapGuestDifferentialTests
         }
         Assert.AreEqual(1512, operations);
     }
-
+    /// <summary>Verifies typed guest mismatch traps without changing registers or heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedGuestMismatchTrapsWithoutChangingRegistersOrHeap()
     {

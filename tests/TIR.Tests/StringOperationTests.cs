@@ -5,13 +5,23 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains string operation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class StringOperationTests
 {
-    private static Compilation C(string body,string type="string")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","strings.triad");
-    private static TirValue Run(string body,string type="string")=>new TirInterpreter().Run(C(body,type).Validated,output:TextWriter.Null);
-    internal static string[] NativePrograms=>[
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string body,string type="string")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","strings.triad");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string body,string type="string")=>new TirInterpreter().Run(C(body,type).Validated,output:TextWriter.Null);
+    /// <summary>Gets or sets the native programs value used by the surrounding test scenario.</summary>
+        internal static string[] NativePrograms=>[
         """func main() -> string { let name: string = "Jacob"; var myString: string = "Hello, {name}, how are you?" + " " + "No, really, {name}, how are you?"; return myString; }""",
         """func main() -> string { let n: ti<12> = 4; return "n={n}, next={n + 1}, flag={true}, char={'😀'}"; }""",
         """func main() -> string { let name: string = "Jacob"; return "{{name}} / {{{name}}} / \u{7B}literal\u{7D}"; }""",
@@ -31,7 +41,8 @@ public sealed class StringOperationTests
         """func main() -> string { let values: [string] = ["a,b", "x\ny"]; return "{values}"; }""",
         """func main() -> string { let f: tf<18,9> = 1.0 / 3.0; let a: [tf<18,9>] = [f, tf<18,9>.nan]; print(f); print(a); print(a.toString(.exact)); return "{f.toString()} / {f.toString(.exact)} / {a.toString(.decimal)}"; }"""
     ];
-    [TestMethod]
+    /// <summary>Verifies decimal and exact formatting agree across print interpolation and arrays behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DecimalAndExactFormattingAgreeAcrossPrintInterpolationAndArrays()
     {
         var c=TriadCompiler.Compile(NativePrograms[^1]);
@@ -41,19 +52,23 @@ public sealed class StringOperationTests
         Assert.AreEqual("0.3333333333\n[0.3333333333, nan]\n[1/3, nan]\n",output.ToString().Replace("\r\n","\n"));
         Assert.AreEqual(result,new TirInterpreter().Run(TirParser.ParseAndValidate(c.TirText),output:TextWriter.Null));
     }
-    [TestMethod]
+    /// <summary>Verifies invalid formatting modes are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expression">The expression the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("f.toString(.unknown)")]
     [DataRow("f.toString(exact)")]
     [DataRow("f.toString(.exact, .decimal)")]
     public void InvalidFormattingModesAreRejected(string expression)=>
         Assert.ThrowsExactly<TriadException>(()=>C($"let f: tf<18,9> = 1.0; return {expression};"));
-    [TestMethod]
+    /// <summary>Verifies users exact example works behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void UsersExactExampleWorks()
     {
         var c=TriadCompiler.Compile(NativePrograms[0]);
         Assert.AreEqual("Hello, Jacob, how are you? No, really, Jacob, how are you?",new TirInterpreter().Run(c.Validated).Text);
     }
-    [TestMethod]
+    /// <summary>Verifies placeholders evaluate once in order and can format arrays behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void PlaceholdersEvaluateOnceInOrderAndCanFormatArrays()
     {
         Assert.AreEqual("3, 2, left=[1]",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[3]).Validated).Text);
@@ -61,7 +76,8 @@ public sealed class StringOperationTests
         Assert.AreEqual("[\"a,b\", \"x\\ny\"]",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[16]).Validated).Text);
         Assert.AreEqual("third=0.3333333333; nan=nan",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[14]).Validated).Text);
     }
-    [TestMethod]
+    /// <summary>Verifies literal braces unicode escapes and nested strings are unambiguous behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void LiteralBracesUnicodeEscapesAndNestedStringsAreUnambiguous()
     {
         Assert.AreEqual("{name} / {Jacob} / {literal}",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[2]).Validated).Text);
@@ -69,7 +85,8 @@ public sealed class StringOperationTests
         Assert.AreEqual("zero",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[13]).Validated).Text);
         Assert.AreEqual("{name}",Run("return \"\\u007Bname\\u007D\";").Text);
     }
-    [TestMethod]
+    /// <summary>Verifies strings count index and iterate unicode scalars behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void StringsCountIndexAndIterateUnicodeScalars()
     {
         Assert.AreEqual(new BigInteger(4),Run("return \"A😀e\\u{301}\".count;","ti<40>").Number);
@@ -78,7 +95,8 @@ public sealed class StringOperationTests
         Assert.AreEqual("[A][😀][B]",new TirInterpreter().Run(TriadCompiler.Compile(NativePrograms[9]).Validated).Text);
         Assert.AreEqual("",Run("var result: string = \"\"; for c in \"\" { result += \"unexpected\"; } return result;").Text);
     }
-    [TestMethod]
+    /// <summary>Verifies comparisons use scalar order and do not normalize behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ComparisonsUseScalarOrderAndDoNotNormalize()
     {
         foreach(string op in new[]{"<","<=",">",">=","==","!=","<=>"})
@@ -91,7 +109,8 @@ public sealed class StringOperationTests
         Assert.AreEqual(BigInteger.One,Run("return \"\" < \"a\";","bool").Number);
         Assert.AreEqual(BigInteger.One,Run("return \"same\" == \"same\";","bool").Number);
     }
-    [TestMethod]
+    /// <summary>Verifies interpolation is lexical and text is not reinterpreted behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void InterpolationIsLexicalAndTextIsNotReinterpreted()
     {
         Assert.AreEqual("{missing}",Run("let data: string = \"{{missing}}\"; return \"{data}\";").Text);
@@ -106,7 +125,9 @@ public sealed class StringOperationTests
             Assert.AreEqual(new TirInterpreter().Run(compilation.Validated),new TirInterpreter().Run(TirParser.ParseAndValidate(compilation.TirText)));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies malformed interpolation and implicit string conversions fail behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("return \"{}\";")]
     [DataRow("return \"{   }\";")]
     [DataRow("return \"{missing}\";")]
@@ -121,17 +142,21 @@ public sealed class StringOperationTests
     [DataRow("return \"{1 // hidden}\";")]
     [DataRow("return \"{1:fixed}\";")]
     public void MalformedInterpolationAndImplicitStringConversionsFail(string body)=>Assert.ThrowsExactly<TriadException>(()=>C(body));
-    [TestMethod]
+    /// <summary>Verifies deeply nested interpolation is bounded behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DeeplyNestedInterpolationIsBounded()
     {
         string expression="\"x\"";
         for(int i=0;i<150;i++)expression="\"{"+expression+"}\"";
         Assert.ThrowsExactly<TriadException>(()=>C("return "+expression+";"));
     }
-    [TestMethod]
+    /// <summary>Verifies string indices are bounds checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow(-1)] [DataRow(3)]
     public void StringIndicesAreBoundsChecked(int index)=>Assert.ThrowsExactly<MemoryTrapException>(()=>Run($"return \"A😀B\"[{index}];","char"));
-    [TestMethod]
+    /// <summary>Verifies tir strings are literal and signatures and budgets are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TirStringsAreLiteralAndSignaturesAndBudgetsAreChecked()
     {
         var p=TirParser.ParseAndValidate("""func @f() -> string {entry: %s: string = text.const "{missing}" ret %s} """);

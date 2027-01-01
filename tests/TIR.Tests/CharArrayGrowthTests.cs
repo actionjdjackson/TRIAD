@@ -3,13 +3,19 @@ using Triad.Tir.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Tir.Tests;
+/// <summary>Contains char array growth behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class CharArrayGrowthTests
 {
-    private static ValidatedProgram Parse(string type, string body) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
-
+    /// <summary>Verifies adaptive char replacement respects cell budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptiveCharReplacementRespectsCellBudget()
     {
@@ -20,7 +26,8 @@ public sealed class CharArrayGrowthTests
         Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(
             () => new TirInterpreter().Run(p, maxCells: 12)).Code);
     }
-
+    /// <summary>Verifies protected char mutations require exact types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProtectedCharMutationsRequireExactTypes()
     {

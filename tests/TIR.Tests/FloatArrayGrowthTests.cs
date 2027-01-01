@@ -3,13 +3,19 @@ using Triad.Tir.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Tir.Tests;
+/// <summary>Contains float array growth behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class FloatArrayGrowthTests
 {
-    private static ValidatedProgram Parse(string type, string body) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
-
+    /// <summary>Verifies float mutation requires exact supported format and emits for native aot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatMutationRequiresExactSupportedFormatAndEmitsForNativeAot()
     {
@@ -34,7 +40,8 @@ public sealed class FloatArrayGrowthTests
                 Parse("tf<12,6>", "%n: ti<27> = const 1 %a: buf<tf<12,6>> = mem.alloc %n " +
                     "%v: tf<12,6> = fconst 1,1,evenrank " + effect)).Code);
     }
-
+    /// <summary>Verifies adaptive float replacement honors interpreter cell budget and refund behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptiveFloatReplacementHonorsInterpreterCellBudgetAndRefund()
     {

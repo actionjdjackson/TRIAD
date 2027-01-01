@@ -2,12 +2,14 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex cli behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 [DoNotParallelize]
 public sealed class ExpandedVmComplexCliTests
 {
-    [TestMethod]
+    /// <summary>Verifies compiles and runs complex array source and tir with explicit identity capability behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void CompilesAndRunsComplexArraySourceAndTirWithExplicitIdentityCapability()
     {
         string dir = Path.Combine(Path.GetTempPath(), "vm-cx6e2-" + Guid.NewGuid().ToString("N"));
@@ -43,7 +45,8 @@ public sealed class ExpandedVmComplexCliTests
         }
         finally { Console.SetError(saved); Directory.Delete(dir, true); }
     }
-
+    /// <summary>Verifies complex metadata round trips and strictly checks both words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComplexMetadataRoundTripsAndStrictlyChecksBothWords()
     {
@@ -108,7 +111,8 @@ public sealed class ExpandedVmComplexCliTests
             Directory.Delete(dir, true);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies explicit compiler profile produces pair metadata and runs source and tir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExplicitCompilerProfileProducesPairMetadataAndRunsSourceAndTir()
     {
         string dir = Path.Combine(Path.GetTempPath(), "vm-cx5b3-" + Guid.NewGuid().ToString("N"));
@@ -151,7 +155,8 @@ public sealed class ExpandedVmComplexCliTests
             Directory.Delete(dir, true);
         }
     }
-
+    /// <summary>Verifies raw complex array image requires existing identity run flag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawComplexArrayImageRequiresExistingIdentityRunFlag()
     {

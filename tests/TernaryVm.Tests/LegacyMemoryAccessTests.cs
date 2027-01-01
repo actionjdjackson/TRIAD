@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains legacy memory access behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class LegacyMemoryAccessTests
 {
-    [TestMethod]
+    /// <summary>Verifies final word is accessible and one past is atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FinalWordIsAccessibleAndOnePastIsAtomic()
     {
         foreach (string denied in new[] { "LD r2, r1, 1", "ST r0, r1, 1" })
@@ -28,7 +30,8 @@ public sealed class LegacyMemoryAccessTests
             Assert.AreEqual(1L, w.GuestWriteWords);
         }
     }
-
+    /// <summary>Verifies invalid fetch charges attempt without reading ram behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidFetchChargesAttemptWithoutReadingRam()
     {
@@ -41,7 +44,8 @@ public sealed class LegacyMemoryAccessTests
         Assert.AreEqual(1L, p.Work.TotalReadWords);
         Assert.AreEqual(0L, p.DecodeFaults);
     }
-
+    /// <summary>Verifies managed denials preserve payload and ownership behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ManagedDenialsPreservePayloadAndOwnership()
     {
@@ -80,7 +84,8 @@ public sealed class LegacyMemoryAccessTests
             }
         }
     }
-
+    /// <summary>Verifies oversized compact copy fails before allocating or writing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OversizedCompactCopyFailsBeforeAllocatingOrWriting()
     {
@@ -107,7 +112,8 @@ public sealed class LegacyMemoryAccessTests
             Assert.AreEqual(0L, w.CopyPayloadWords);
         }
     }
-
+    /// <summary>Verifies internal bulk operations validate entire range before mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InternalBulkOperationsValidateEntireRangeBeforeMutation()
     {

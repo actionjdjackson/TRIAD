@@ -6,6 +6,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm float array behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmFloatArrayTests
@@ -13,16 +14,33 @@ public sealed class ExpandedVmFloatArrayTests
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly (string Type, int Tag, FloatFormat Format)[] Formats =
         [("tf<18,9>", 30, new(18, 9)), ("tf<21,6>", 31, new(21, 6))];
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Word(ExpandedVmMachine vm, int offset, int id = 0) =>
         TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
-
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Packed(TernaryFloat value) =>
         (long)(value.Exponent * BigInteger.Pow(3, value.Format.P) + value.Significand);
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <param name="frames">The frames the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Run(ValidatedProgram p, bool reclaim = false, int? frames = null)
     {
         var expected = new TirInterpreter().Run(p);
@@ -46,7 +64,8 @@ public sealed class ExpandedVmFloatArrayTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies fresh float zeros are canonical on read and sparse on heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FreshFloatZerosAreCanonicalOnReadAndSparseOnHeap()
     {
@@ -65,7 +84,8 @@ public sealed class ExpandedVmFloatArrayTests
             Assert.AreEqual(0, Run(p, true).Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies float stores and copies preserve exact words including specials behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatStoresAndCopiesPreserveExactWordsIncludingSpecials()
     {
@@ -86,7 +106,8 @@ public sealed class ExpandedVmFloatArrayTests
             Assert.AreEqual(0, Run(p, true).Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies capacity policy and sparse copies preserve headers and live length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapacityPolicyAndSparseCopiesPreserveHeadersAndLiveLength()
     {
@@ -110,7 +131,8 @@ public sealed class ExpandedVmFloatArrayTests
             Assert.AreEqual(0, Run(p, true).Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies only one heap frame is needed to read untouched float payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OnlyOneHeapFrameIsNeededToReadUntouchedFloatPayload()
     {
@@ -124,7 +146,8 @@ public sealed class ExpandedVmFloatArrayTests
             Assert.AreEqual(1, vm.Heap.FreeFrames); // HALT releases the stack frame.
         }
     }
-
+    /// <summary>Verifies source float arrays and tir block aliases preserve value semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceFloatArraysAndTirBlockAliasesPreserveValueSemantics()
     {
@@ -156,7 +179,8 @@ public sealed class ExpandedVmFloatArrayTests
             }
         }
     }
-
+    /// <summary>Verifies bounds and spare capacity trap before payload writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundsAndSpareCapacityTrapBeforePayloadWrites()
     {
@@ -180,7 +204,8 @@ public sealed class ExpandedVmFloatArrayTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-    [TestMethod]
+    /// <summary>Verifies explicit zero stores still respect physical frame exhaustion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExplicitZeroStoresStillRespectPhysicalFrameExhaustion()
     {
         foreach (var (type, tag, _) in Formats)
@@ -203,7 +228,8 @@ public sealed class ExpandedVmFloatArrayTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies raw malformed nonzero cells and mismatched tags trap at typed load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawMalformedNonzeroCellsAndMismatchedTagsTrapAtTypedLoad()
     {

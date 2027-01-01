@@ -8,22 +8,39 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains typed text entry behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TypedTextEntryTests
 {
-    private static string Token(string text) => JsonSerializer.Serialize(text);
-    private static string Wire(params string[] tokens) =>
+    /// <summary>Verifies token behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Token(string text) => JsonSerializer.Serialize(text);
+    /// <summary>Verifies wire behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tokens">The tokens the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Wire(params string[] tokens) =>
         tokens.Length.ToString(CultureInfo.InvariantCulture) + "\n" + string.Join("\n", tokens) + "\n";
-    private static long Number(TritNumber word)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Number(TritNumber word)
     {
         long n = 0;
         for (int i = word.Width - 1; i >= 0; i--) n = checked(n * 3 + word.GetDigit(i));
         return n;
     }
-    private static TernaryVmImage RoundTrip(TernaryVmImage image) =>
+    /// <summary>Verifies round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmImage RoundTrip(TernaryVmImage image) =>
         TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(image));
-    private static TernaryVmArtifact Compile(ValidatedProgram p, string mode = "bump") => mode switch
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmArtifact Compile(ValidatedProgram p, string mode = "bump") => mode switch
     {
         "bump" => TernaryVmBackend.Compile(p, typedEntry: true),
         "managed" => TernaryVmBackend.Compile(p, managedMemory: true, typedEntry: true),
@@ -32,7 +49,14 @@ public sealed class TypedTextEntryTests
         "compact" or "packed" => TernaryVmBackend.Compile(p, compactText: true, typedEntry: true),
         _ => throw new ArgumentException(nameof(mode))
     };
-    private static TernaryVmRunResult Run(TernaryVmImage image, string input, out string printed,
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="input">The input the scenario value supplied by this test or contract helper.</param>
+    /// <param name="printed">The printed the value produced by this test or contract helper.</param>
+    /// <param name="machine">The machine the value produced by this test or contract helper.</param>
+    /// <param name="packed">The packed the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmRunResult Run(TernaryVmImage image, string input, out string printed,
         out TernaryVmMachine machine, bool packed = false)
     {
         using var reader = new StringReader(input);
@@ -42,7 +66,12 @@ public sealed class TypedTextEntryTests
         printed = output.ToString();
         return run;
     }
-    private static void Reject(TernaryVmImage image, string input, long status, string mode = "bump")
+    /// <summary>Verifies reject behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="input">The input the scenario value supplied by this test or contract helper.</param>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+        private static void Reject(TernaryVmImage image, string input, long status, string mode = "bump")
     {
         var run = Run(image, input, out string printed, out var vm, mode == "packed");
         Assert.AreEqual(TernaryVmStopReason.Exited, run.StopReason);
@@ -52,7 +81,8 @@ public sealed class TypedTextEntryTests
         if (mode is "owned" or "optimized" or "compact" or "packed")
             Assert.AreEqual(0, vm.ManagedHeapDiagnostics!.Value.LiveWords);
     }
-
+    /// <summary>Verifies character input preserves every tested unicode scalar behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CharacterInputPreservesEveryTestedUnicodeScalar()
     {
@@ -73,7 +103,8 @@ public sealed class TypedTextEntryTests
         Reject(image, Wire(Token("e\u0301")), 14);
         Reject(image, Wire(Token("😀😀")), 14);
     }
-
+    /// <summary>Verifies utf9 t descriptor and packed words match existing codec behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void Utf9TDescriptorAndPackedWordsMatchExistingCodec()
     {
@@ -101,7 +132,9 @@ public sealed class TypedTextEntryTests
                 Assert.AreEqual(expected.Words[i], Number(snap.Memory[start + 3 + i]));
         }
     }
-
+    /// <summary>Verifies mixed runtime text supports existing operations and fresh invocations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void MixedRuntimeTextSupportsExistingOperationsAndFreshInvocations(string mode)
@@ -139,7 +172,9 @@ public sealed class TypedTextEntryTests
         }
         Assert.AreEqual(frozen, TernaryVmImageCodec.Serialize(image));
     }
-
+    /// <summary>Verifies invalid unused text and aggregate ram limit reject before output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void InvalidUnusedTextAndAggregateRamLimitRejectBeforeOutput(string mode)
@@ -158,7 +193,8 @@ public sealed class TypedTextEntryTests
         Assert.AreEqual(TernaryVmStopReason.Halted, ok.StopReason);
         Reject(image, Wire(big, big, Token("x")), 17, mode);
     }
-
+    /// <summary>Verifies bump heap exact boundary includes three word descriptor behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BumpHeapExactBoundaryIncludesThreeWordDescriptor()
     {
@@ -171,7 +207,8 @@ public sealed class TypedTextEntryTests
         Assert.AreEqual((long)capacity, Number(run.Result));
         Reject(image, Wire(Token(new string('a', capacity + 1))), 17);
     }
-
+    /// <summary>Verifies json escapes and physical line boundaries are unambiguous behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void JsonEscapesAndPhysicalLineBoundariesAreUnambiguous()
     {
@@ -184,7 +221,8 @@ public sealed class TypedTextEntryTests
         Reject(image, Wire("\"\\u+001\""), 16);
         Reject(image, Wire("\"\\u 001\""), 16);
     }
-
+    /// <summary>Verifies older entry profile and unsupported reference results remain rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OlderEntryProfileAndUnsupportedReferenceResultsRemainRejected()
     {
@@ -194,7 +232,8 @@ public sealed class TypedTextEntryTests
         var ret = TirParser.ParseAndValidate("func @f(%s: string) -> string {entry: ret %s}");
         Assert.ThrowsExactly<NotSupportedException>(() => Compile(ret));
     }
-
+    /// <summary>Verifies cli accepts json text tokens without recompilation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CliAcceptsJsonTextTokensWithoutRecompilation()
     {

@@ -6,15 +6,23 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 d above heap managed string guest differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1DAboveHeapManagedStringGuestDifferentialTests
 {
-    private static TritNumber Zero => FromInt64(0);
-
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Contains guest call behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Pc">The pc the scenario value supplied by this test or contract helper.</param>
+    /// <param name="CheckpointPc">The checkpoint pc the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <param name="OutputRegisters">The output registers the scenario value supplied by this test or contract helper.</param>
+    
     private sealed record GuestCall(int Pc, int CheckpointPc, int Selector,
         int[] OutputRegisters);
-
+    /// <summary>Verifies managed string hia dispatch matches independent child ownership oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ManagedStringHiaDispatchMatchesIndependentChildOwnershipOracle()
     {
@@ -26,12 +34,12 @@ public sealed class M1DAboveHeapManagedStringGuestDifferentialTests
         var code = new StringBuilder();
         var calls = new List<GuestCall>();
         var assembler = new TernaryVmAssembler();
-
+        // Appends guest instructions to the assembled differential workload.
         void Add(string instructions)
         {
             code.AppendLine(instructions);
         }
-
+        // Records a guest service call and its instruction checkpoints in the workload trace.
         void AddService(int selector, string setup, string after = "",
             params int[] outputRegisters)
         {
@@ -43,7 +51,7 @@ public sealed class M1DAboveHeapManagedStringGuestDifferentialTests
             int checkpointPc = assembler.Assemble(code.ToString()).Words.Count;
             calls.Add(new(pc, checkpointPc, selector, outputRegisters));
         }
-
+        // Emits stack setup and UTF-9T words for a guest string argument.
         void AddString(string text, int targetSlot)
         {
             var packed = Utf9TEncoding.Instance.Encode(text);
@@ -138,7 +146,11 @@ public sealed class M1DAboveHeapManagedStringGuestDifferentialTests
         Assert.AreEqual(0, vm.Heap.LiveWords);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies check milestone behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="handles">The handles the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckMilestone(ExpandedVmMachine vm, JsonElement expected,
         IReadOnlyDictionary<string, TritNumber> handles)
     {
@@ -195,7 +207,12 @@ public sealed class M1DAboveHeapManagedStringGuestDifferentialTests
         CheckGroups(expected.GetProperty("backing_sharing_groups"), backings);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies check string reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="handles">The handles the scenario value supplied by this test or contract helper.</param>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckStringReference(ExpandedVmMachine vm,
         IReadOnlyDictionary<string, TritNumber> handles, string name, long expected)
     {
@@ -209,7 +226,10 @@ public sealed class M1DAboveHeapManagedStringGuestDifferentialTests
         Assert.IsTrue(vm.Heap.TryGetLiveHandle(handles[name], out var handle, out _), name);
         Assert.AreEqual(expected, ToInt64(vm.Heap.Read(handle, 0)), name);
     }
-
+    /// <summary>Verifies check groups behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckGroups(JsonElement expected,
         IReadOnlyDictionary<string, TritNumber> actual)
     {

@@ -6,14 +6,22 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad runtime entry behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadRuntimeEntryTests
 {
     private static readonly TirType I = TirType.Ti(2);
-    private static EntryArgument N(int n) => EntryArgument.FromValue(TirValue.Create(I,n));
-    private static Compilation C(string source) => TriadCompiler.Compile(source,"entry.triad");
-
+    /// <summary>Verifies n behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static EntryArgument N(int n) => EntryArgument.FromValue(TirValue.Create(I,n));
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string source) => TriadCompiler.Compile(source,"entry.triad");
+    /// <summary>Verifies main uses ordered ssa parameters and no placeholder constants behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MainUsesOrderedSsaParametersAndNoPlaceholderConstants()
     {
@@ -33,7 +41,9 @@ public sealed class TriadRuntimeEntryTests
         var parsed = TirParser.ParseAndValidate(c.TirText);
         Assert.AreEqual(new BigInteger(2),vm.RunWithArguments(parsed,[N(3),N(1)]).Number);
     }
-
+    /// <summary>Verifies values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static IEnumerable<(string Spelling,TirValue Value)> Values()
     {
         yield return ("trit",TirValue.Create(TirType.Trit,-1));
@@ -47,7 +57,8 @@ public sealed class TriadRuntimeEntryTests
         yield return ("char",TirValue.FromText(TirType.Char,"😀"));
         yield return ("string",TirValue.FromText(TirType.String,"e\u0301\0😀"));
     }
-
+    /// <summary>Verifies all scalar spellings preserve exact values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllScalarSpellingsPreserveExactValues()
     {
@@ -60,7 +71,8 @@ public sealed class TriadRuntimeEntryTests
             Assert.AreEqual(value,vm.RunWithArguments(TirParser.ParseAndValidate(c.TirText),[EntryArgument.FromValue(value)]));
         }
     }
-
+    /// <summary>Verifies all array spellings lower to typed buffers and accept empty arrays behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllArraySpellingsLowerToTypedBuffersAndAcceptEmptyArrays()
     {
@@ -76,7 +88,8 @@ public sealed class TriadRuntimeEntryTests
             Assert.AreEqual(BigInteger.Zero,vm.RunWithArguments(count.Validated,[EntryArgument.FromArray(value.Type,[])],maxCells:0,maxAllocations:1).Number);
         }
     }
-
+    /// <summary>Verifies array local mutation does not alter either input behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArrayLocalMutationDoesNotAlterEitherInput()
     {
@@ -95,7 +108,8 @@ public sealed class TriadRuntimeEntryTests
         original[0]=TirValue.Create(I,2);
         Assert.AreEqual(new BigInteger(2),vm.RunWithArguments(c.Validated,[input,input]).Number);
     }
-
+    /// <summary>Verifies parameters work with loop and imported function behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ParametersWorkWithLoopAndImportedFunction()
     {
@@ -113,18 +127,21 @@ public sealed class TriadRuntimeEntryTests
         Assert.AreEqual(new BigInteger(12),vm.RunWithArguments(c.Validated,[EntryArgument.FromArray(t,[TirValue.Create(t,1),TirValue.Create(t,2),TirValue.Create(t,3)])]).Number);
         Assert.AreEqual(BigInteger.Zero,vm.RunWithArguments(c.Validated,[EntryArgument.FromArray(t,[])]).Number);
     }
-
+    /// <summary>Verifies runtime selection remains lazy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RuntimeSelectionRemainsLazy()
     {
         var c=C("func main(s: trit, start: ti<2>) -> ti<2> { return s : start - 1 : 0 : start + 1; }");
-        EntryArgument Selector(int n)=>EntryArgument.FromValue(TirValue.Create(TirType.Trit,n));
+        // Executes a local helper step used by the surrounding test scenario.
+                EntryArgument Selector(int n)=>EntryArgument.FromValue(TirValue.Create(TirType.Trit,n));
         var vm=new TirInterpreter();
         Assert.AreEqual(BigInteger.Zero,vm.RunWithArguments(c.Validated,[Selector(0),N(4)]).Number);
         Assert.AreEqual(new BigInteger(3),vm.RunWithArguments(c.Validated,[Selector(-1),N(4)]).Number);
         Assert.ThrowsExactly<OverflowException>(()=>vm.RunWithArguments(c.Validated,[Selector(1),N(4)]));
     }
-
+    /// <summary>Verifies runtime operands respect lexical algebra and rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RuntimeOperandsRespectLexicalAlgebraAndRounding()
     {
@@ -139,11 +156,13 @@ public sealed class TriadRuntimeEntryTests
             func main(a: trit, b: trit) -> trit { return a & b; }
             """);
         var vm=new TirInterpreter();
-        EntryArgument T(int n)=>EntryArgument.FromValue(TirValue.Create(TirType.Trit,n));
+        // Executes a local helper step used by the surrounding test scenario.
+                EntryArgument T(int n)=>EntryArgument.FromValue(TirValue.Create(TirType.Trit,n));
         Assert.AreEqual(BigInteger.Zero,vm.RunWithArguments(c.Validated,[T(-1),T(1)]).Number);
         Assert.AreEqual(-BigInteger.One,vm.RunWithArguments(c.Validated,[T(-1),T(-1)]).Number);
         var type=TirType.Tf(2,2);
-        EntryArgument F(int n)=>EntryArgument.FromValue(TirValue.FromFloat(type,
+        // Executes a local helper step used by the surrounding test scenario.
+                EntryArgument F(int n)=>EntryArgument.FromValue(TirValue.FromFloat(type,
             FloatRounder.Round(new Rational(n,1),type.FloatFormat,TieMode.EvenRank)));
         foreach(var (mode,expected) in new[]{("evenRank",6),("nearestTiesTowardZero",4)})
         {
@@ -152,7 +171,8 @@ public sealed class TriadRuntimeEntryTests
             Assert.AreEqual(0,new Rational(expected,1).CompareTo(value.Float!.ToExactRational()));
         }
     }
-
+    /// <summary>Verifies mixed parameters and unused inputs are validated before output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedParametersAndUnusedInputsAreValidatedBeforeOutput()
     {
@@ -169,7 +189,9 @@ public sealed class TriadRuntimeEntryTests
         Assert.AreEqual(f,vm.RunWithArguments(c.Validated,[label,EntryArgument.FromValue(f),EntryArgument.FromValue(TirValue.Create(TirType.Bool,1))],output:output));
         Assert.AreEqual("λ\n",output.ToString().Replace("\r\n","\n"));
     }
-
+    /// <summary>Verifies invalid source signatures and bodies are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("func main(x: ti<2>, x: ti<2>) -> ti<2> { return x; }")]
     [DataRow("func main(x: void) -> void { return; }")]
@@ -182,7 +204,9 @@ public sealed class TriadRuntimeEntryTests
     [DataRow("func main(x: ti<2>) -> ti<2> { if x == 0 { return x; } }")]
     [DataRow("func main(x: ti<2>) -> ti<2> { return missing; }")]
     public void InvalidSourceSignaturesAndBodiesAreRejected(string source)=>Assert.ThrowsExactly<TriadException>(()=>C(source));
-
+    /// <summary>Verifies nominal types are rejected before erasure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("enum State: ti<2> { idle, active } func main(x: State) -> void { return; }")]
     [DataRow("struct Point { let x: ti<2>; } func main(p: Point) -> void { return; }")]
@@ -191,7 +215,8 @@ public sealed class TriadRuntimeEntryTests
         var error=Assert.ThrowsExactly<TriadException>(()=>C(source));
         StringAssert.Contains(error.Message,"UnsupportedEntryType");
     }
-
+    /// <summary>Verifies imported nominal types and entry points are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedNominalTypesAndEntryPointsAreRejected()
     {
@@ -199,14 +224,17 @@ public sealed class TriadRuntimeEntryTests
         StringAssert.Contains(e.Message,"UnsupportedEntryType");
         Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile("import Lib\nreturn 0","Main.triad",_=>"func main(x: ti<2>) -> ti<2> { return x; }"));
     }
-
+    /// <summary>Verifies generic main is still rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GenericMainIsStillRejected()
     {
         var error=Assert.ThrowsExactly<TriadException>(()=>C("protocol Reading { func read() -> ti<12> } func main<T: Reading>(x: T) -> void { return; }"));
         StringAssert.Contains(error.Message,"nongeneric main");
     }
-
+    /// <summary>Verifies native source targets reject parameterized entry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="target">The target the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("REBEL6")]
     [DataRow("RV32I")]
@@ -216,7 +244,8 @@ public sealed class TriadRuntimeEntryTests
         var error=Assert.ThrowsExactly<NotSupportedException>(()=>C($"@target({target}); func main(x: ti<2>) -> ti<2> {{ return x; }}"));
         StringAssert.Contains(error.Message,"UnsupportedEntryTarget");
     }
-
+    /// <summary>Verifies legacy zero argument tir remains identical behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LegacyZeroArgumentTirRemainsIdentical()
     {

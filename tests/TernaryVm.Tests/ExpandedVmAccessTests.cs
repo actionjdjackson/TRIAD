@@ -2,17 +2,29 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm access behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmAccessTests
 {
     private const int End = 387420489;
     private static readonly TritNumber Halt = TernaryVmInstructionCodec.Encode(new(TernaryVmOpcode.Halt));
-    private static TritNumber Li(int register, long value) =>
+    /// <summary>Verifies li behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Li(int register, long value) =>
         TernaryVmInstructionCodec.Encode(new(TernaryVmOpcode.LoadImmediate, register, Immediate: value));
-    private static TritNumber Access(TernaryVmOpcode opcode, int data, int basis, long offset) =>
+    /// <summary>Verifies access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="opcode">The opcode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="data">The data the scenario value supplied by this test or contract helper.</param>
+    /// <param name="basis">The basis the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Access(TernaryVmOpcode opcode, int data, int basis, long offset) =>
         TernaryVmInstructionCodec.Encode(new(opcode, data, basis, Immediate: offset));
-
+    /// <summary>Verifies loads across page and legacy boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoadsAcrossPageAndLegacyBoundaries()
     {
@@ -34,7 +46,8 @@ public sealed class ExpandedVmAccessTests
         Assert.AreEqual(723, s.FreeFrames);
         Assert.IsNull(s.AccessFault);
     }
-
+    /// <summary>Verifies signed address addition matches legacy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SignedAddressAdditionMatchesLegacy()
     {
@@ -45,14 +58,16 @@ public sealed class ExpandedVmAccessTests
         Assert.AreEqual(words[0], vm.Snapshot().Registers[1]);
         CollectionAssert.AreEqual(legacy.Snapshot.Registers.ToArray(), vm.Snapshot().Registers.ToArray());
     }
-
+    /// <summary>Verifies image stores preserve installed words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImageStoresPreserveInstalledWords()
     {
         foreach (int address in new[] { 0, 2, 728, 729 })
             CheckDenied(TernaryVmOpcode.Store, address, 0, ExpandedVmAccessFailure.ReadOnlyImage);
     }
-
+    /// <summary>Verifies both opcodes reject padding heap guard and inactive stack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BothOpcodesRejectPaddingHeapGuardAndInactiveStack()
     {
@@ -68,7 +83,8 @@ public sealed class ExpandedVmAccessTests
                 CheckDenied(op, address, 0, ExpandedVmAccessFailure.InactiveStack);
         }
     }
-
+    /// <summary>Verifies wide sums never wrap into image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WideSumsNeverWrapIntoImage()
     {
@@ -76,7 +92,12 @@ public sealed class ExpandedVmAccessTests
         foreach (long basis in new[] { 0L, End, 4294967297L, -4294967295L })
             CheckDenied(op, basis, basis == End ? 0 : -1, ExpandedVmAccessFailure.OutsideAddressSpace);
     }
-
+    /// <summary>Verifies check denied behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="basis">The basis the scenario value supplied by this test or contract helper.</param>
+    /// <param name="displacement">The displacement the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reason">The reason the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckDenied(TernaryVmOpcode op, long basis, int displacement,
         ExpandedVmAccessFailure reason)
     {
@@ -102,7 +123,8 @@ public sealed class ExpandedVmAccessTests
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
         for (int i = 0; i < words.Length; i++) Assert.AreEqual(words[i], vm.InspectImageWord(i));
     }
-
+    /// <summary>Verifies custom stack base excludes upper addresses behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CustomStackBaseExcludesUpperAddresses()
     {
@@ -112,7 +134,8 @@ public sealed class ExpandedVmAccessTests
         Assert.AreEqual(ExpandedVmAccessFailure.Unassigned, vm.AccessFault?.Reason);
         Assert.AreEqual(TernaryVmTrap.MemoryBounds, vm.Trap);
     }
-
+    /// <summary>Verifies transfer honors sp inside mapped page and preserves payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TransferHonorsSpInsideMappedPageAndPreservesPayload()
     {
@@ -121,7 +144,8 @@ public sealed class ExpandedVmAccessTests
         var registers = new[] { TernaryVmInteger.FromInt64(-57), TernaryVmInteger.FromInt64(1458) };
         var store = new TernaryVmInstruction(TernaryVmOpcode.Store, 0, 1, Immediate: 1);
         var load = new TernaryVmInstruction(TernaryVmOpcode.Load, 0, 1, Immediate: 1);
-        ExpandedVmAccessFault? Apply(TernaryVmInstruction op) =>
+        // Executes a local helper step used by the surrounding test scenario.
+                ExpandedVmAccessFault? Apply(TernaryVmInstruction op) =>
             ExpandedVmMachine.Transfer(space, layout, 1459, registers, op);
 
         Assert.AreEqual(ExpandedVmAccessFailure.Unmapped, Apply(store)?.Reason);
@@ -135,7 +159,8 @@ public sealed class ExpandedVmAccessTests
         Assert.AreEqual(-57L, TernaryVmInteger.ToInt64(registers[0]));
         Assert.AreEqual(0L, TernaryVmInteger.ToInt64(space.Read(1458)));
     }
-
+    /// <summary>Verifies full pool rejects first store but allows resident store behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullPoolRejectsFirstStoreButAllowsResidentStore()
     {

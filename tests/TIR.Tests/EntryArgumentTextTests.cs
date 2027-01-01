@@ -6,16 +6,28 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains entry argument text behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class EntryArgumentTextTests
 {
-    private static ValidatedProgram Identity(string type) => TirParser.ParseAndValidate(
+    /// <summary>Verifies identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Identity(string type) => TirParser.ParseAndValidate(
         $"func @f(%x: {type}) -> {type} {{ entry: ret %x }}");
-    private static ValidatedProgram Load(string type) => TirParser.ParseAndValidate(
+    /// <summary>Verifies load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Load(string type) => TirParser.ParseAndValidate(
         $"func @f(%x: buf<{type}>) -> {type} {{ entry: %i: ti<12> = const 0 %v: {type} = mem.load %x, %i ret %v }}");
-    private static TirValue Run(ValidatedProgram p, string token) => new TirInterpreter().RunWithArguments(p,EntryArgumentText.Parse(p,[token]));
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="token">The token the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(ValidatedProgram p, string token) => new TirInterpreter().RunWithArguments(p,EntryArgumentText.Parse(p,[token]));
+    /// <summary>Verifies all scalar spellings and literal text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllScalarSpellingsAndLiteralText()
     {
@@ -28,7 +40,10 @@ public sealed class EntryArgumentTextTests
         foreach(var text in new[]{"","  ","e\u0301\0😀", "\\n", "--json-diagnostics"})
             Assert.AreEqual(TirValue.FromText(TirType.String,text),Run(Identity("string"),text));
     }
-
+    /// <summary>Verifies exact float conversion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="raw">The raw the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("0.001","0")]
     [DataRow("0.003","1/243")]
@@ -45,7 +60,8 @@ public sealed class EntryArgumentTextTests
     {
         Assert.AreEqual(expected,Run(Identity("tf<2,2>"),raw).DisplayValue(exact:true));
     }
-
+    /// <summary>Verifies exact host rational factory and wide format behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactHostRationalFactoryAndWideFormat()
     {
@@ -56,7 +72,11 @@ public sealed class EntryArgumentTextTests
         Assert.AreEqual("1/3",EntryValueFactory.FromRational(wide,new Rational(1,3)).DisplayValue(exact:true));
         Assert.ThrowsExactly<OverflowException>(()=>EntryValueFactory.FromRational(TirType.Tf(2,2),new Rational(361,10)));
     }
-
+    /// <summary>Verifies scalar rejection behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="raw">The raw the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("ti<2>","5","ArgumentRange")]
     [DataRow("trit","-2","ArgumentRange")]
@@ -79,7 +99,8 @@ public sealed class EntryArgumentTextTests
         Assert.AreEqual((int?)0,error.ArgumentIndex);
         Assert.IsNull(error.ElementIndex);
     }
-
+    /// <summary>Verifies arrays preserve raw numeric tokens and unicode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArraysPreserveRawNumericTokensAndUnicode()
     {
@@ -94,7 +115,12 @@ public sealed class EntryArgumentTextTests
         var empty=TirParser.ParseAndValidate("func @f(%a: buf<string>) -> ti<12> { entry: %n: ti<12> = mem.len %a ret %n }");
         Assert.AreEqual(BigInteger.Zero,Run(empty,"[]").Number);
     }
-
+    /// <summary>Verifies invalid array element behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="raw">The raw the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="element">The element the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("ti<2>","[1,5]","ArgumentRange",1)]
     [DataRow("ti<2>","[1,\"2\"]","ArgumentType",1)]
@@ -116,7 +142,8 @@ public sealed class EntryArgumentTextTests
         Assert.AreEqual((int?)0,error.ArgumentIndex);
         Assert.AreEqual((int?)element,error.ElementIndex);
     }
-
+    /// <summary>Verifies arity syntax and collective budgets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AritySyntaxAndCollectiveBudgets()
     {

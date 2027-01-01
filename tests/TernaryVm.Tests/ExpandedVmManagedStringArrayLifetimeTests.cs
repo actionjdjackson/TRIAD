@@ -5,11 +5,19 @@ using Triad.Tir.Text;
 using static TernaryVm.Tests.ExpandedVmManagedStringArraySnapshotCostTests;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array lifetime behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayLifetimeTests
 {
-    private static string Workload(int slots, int populated, int writers, int writes, bool early)
+    /// <summary>Verifies workload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="populated">The populated the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writers">The writers the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writes">The writes the scenario value supplied by this test or contract helper.</param>
+    /// <param name="early">The early the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Workload(int slots, int populated, int writers, int writes, bool early)
     {
         var tir = new StringBuilder();
         tir.AppendLine($$"""
@@ -33,7 +41,8 @@ public sealed class ExpandedVmManagedStringArrayLifetimeTests
             """);
         for (int i = 1; i <= 4; i++) tir.AppendLine($"    %a{i}: buf<string> = mem.snapshot %a0");
         string previous = "%zero";
-        void Observe(int i)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Observe(int i)
         {
             tir.AppendLine($"    %s{i}: string = mem.load %a{i},%zero");
             tir.AppendLine($"    %len{i}: ti<12> = text.count %s{i}");
@@ -53,7 +62,8 @@ public sealed class ExpandedVmManagedStringArrayLifetimeTests
         tir.AppendLine($"    ret {previous}\n}}");
         return tir.ToString();
     }
-
+    /// <summary>Verifies snapshot lifetime and repeated writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotLifetimeAndRepeatedWrites()
     {

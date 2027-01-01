@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm memory profile behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmMemoryProfileTests
 {
-    [TestMethod]
+    /// <summary>Verifies geometry matches contract behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void GeometryMatchesContract()
     {
         Assert.AreEqual(531441, ExpandedVmMemoryProfile.PhysicalAddress(728, 728) + 1);
@@ -13,7 +15,8 @@ public sealed class ExpandedVmMemoryProfileTests
         Assert.AreEqual(729, (ExpandedVmMemoryProfile.Encode(728, 728, 728) + 1) /
             (ExpandedVmMemoryProfile.PhysicalAddress(728, 728) + 1));
     }
-
+    /// <summary>Verifies array capacity matches expanded geometry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArrayCapacityMatchesExpandedGeometry()
     {
@@ -33,7 +36,8 @@ public sealed class ExpandedVmMemoryProfileTests
         Assert.AreEqual(387420486, maximumCapacity);
         Assert.AreEqual(logicalWords, maximumCapacity + headerWords);
     }
-
+    /// <summary>Verifies address boundaries round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AddressBoundariesRoundTrip()
     {
@@ -46,7 +50,8 @@ public sealed class ExpandedVmMemoryProfileTests
         Assert.AreEqual((1, 0, 0), ExpandedVmMemoryProfile.Decode(531441));
         Assert.AreEqual((728, 728, 728), ExpandedVmMemoryProfile.Decode(387420488));
     }
-
+    /// <summary>Verifies every logical page boundary round trips behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryLogicalPageBoundaryRoundTrips()
     {
@@ -59,14 +64,16 @@ public sealed class ExpandedVmMemoryProfileTests
             Assert.AreEqual(start + 728, ExpandedVmMemoryProfile.Encode(d, p, 728));
         }
     }
-
+    /// <summary>Verifies physical address boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PhysicalAddressBoundaries()
     {
         Assert.AreEqual(0, ExpandedVmMemoryProfile.PhysicalAddress(0, 0));
         Assert.AreEqual(531440, ExpandedVmMemoryProfile.PhysicalAddress(728, 728));
     }
-
+    /// <summary>Verifies invalid addresses and fields are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidAddressesAndFieldsAreRejected()
     {

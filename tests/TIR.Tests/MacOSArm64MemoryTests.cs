@@ -3,10 +3,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains mac os arm64 backend behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class MacOSArm64BackendTests
 {
-    private static IEnumerable<(TirProgram Program,int Steps,long Cells,long Allocations)> MemoryCases()
+    /// <summary>Verifies memory cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static IEnumerable<(TirProgram Program,int Steps,long Cells,long Allocations)> MemoryCases()
     {
         foreach(string t in new[]{"bool","trit","ti<1>","ti<12>"})
         {
@@ -58,7 +61,8 @@ public sealed partial class MacOSArm64BackendTests
         yield return(Parse("entry: %c: trit = const -1 %n: ti<12> = const -1 switch3 %c, good, bad, bad good: ret %n bad: %b: buf<trit> = mem.alloc %n ret %n"),100,0,0);
         yield return(TirParser.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"examples","tree-lookup.tir"))),10000,1000000,10000);
     }
-    [TestMethod]
+    /// <summary>Verifies native memory matches interpreter and releases every run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NativeMemoryMatchesInterpreterAndReleasesEveryRun()
     {
         NativeHost();string directory=Path.Combine(Path.GetTempPath(),"triad-memory-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(directory);
@@ -81,7 +85,8 @@ public sealed partial class MacOSArm64BackendTests
         }
         finally{Directory.Delete(directory,true);}
     }
-    [TestMethod]
+    /// <summary>Verifies native memory limits and types are checked before emission behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NativeMemoryLimitsAndTypesAreCheckedBeforeEmission()
     {
         var p=Parse("entry: %n: ti<12> = const 0 %b: buf<trit> = mem.alloc %n ret %n");

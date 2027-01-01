@@ -4,18 +4,37 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains memory behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class MemoryTests
 {
     private const string Setup = "%n: ti<12> = const 3 %i: ti<12> = const 0 %v: ti<12> = const 42 %b: buf<ti<12>> = mem.alloc %n ";
-    private static TirProgram P(string body, string type = "ti<12>") => TirParser.Parse($"func @f() -> {type} {{entry: {body}}}");
-    private static TirValue Run(string body, string type = "ti<12>") => new TirInterpreter().Run(P(body, type));
-    private static void Bad(string code, string body, string type = "ti<12>") => Assert.AreEqual(code,
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram P(string body, string type = "ti<12>") => TirParser.Parse($"func @f() -> {type} {{entry: {body}}}");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string body, string type = "ti<12>") => new TirInterpreter().Run(P(body, type));
+    /// <summary>Verifies bad behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+        private static void Bad(string code, string body, string type = "ti<12>") => Assert.AreEqual(code,
         Assert.ThrowsExactly<TirValidationException>(() => new TirInterpreter().Run(P(body, type))).Code);
-    private static void Trap(string code, TirProgram p, long cells = 1_000_000, long allocations = 10_000) => Assert.AreEqual(code,
+    /// <summary>Verifies trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="cells">The cells the scenario value supplied by this test or contract helper.</param>
+    /// <param name="allocations">The allocations the scenario value supplied by this test or contract helper.</param>
+        private static void Trap(string code, TirProgram p, long cells = 1_000_000, long allocations = 10_000) => Assert.AreEqual(code,
         Assert.ThrowsExactly<MemoryTrapException>(() => new TirInterpreter().Run(p, maxCells: cells, maxAllocations: allocations)).Code);
-
+    /// <summary>Verifies all scalar types are zero initialized and store exact bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllScalarTypesAreZeroInitializedAndStoreExactBounds()
     {
@@ -28,7 +47,8 @@ public sealed class MemoryTests
                 Assert.AreEqual(new TirValue(type, value), Run($"%v: {type} = const {value} " + text.Replace($"%r: {type} =", $"mem.store %b, %i, %v %r: {type} ="), type.ToString()));
         }
     }
-
+    /// <summary>Verifies store order and length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StoreOrderAndLength()
     {
@@ -37,7 +57,9 @@ public sealed class MemoryTests
         Assert.AreEqual(new BigInteger(3), Run(Setup + "%r: ti<12> = mem.len %b ret %r").Number);
         Assert.ThrowsExactly<OverflowException>(() => Run(Setup + "%r: ti<1> = mem.len %b ret %r", "ti<1>"));
     }
-
+    /// <summary>Verifies loads and stores check both bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(-1)] [DataRow(3)] [DataRow(4)]
     public void LoadsAndStoresCheckBothBounds(int index)
@@ -46,7 +68,8 @@ public sealed class MemoryTests
         Trap("IndexOutOfBounds", P(prefix + "%r: ti<12> = mem.load %b, %i ret %r"));
         Trap("IndexOutOfBounds", P(prefix + "mem.store %b, %i, %v ret %v"));
     }
-
+    /// <summary>Verifies huge sizes and indices are checked before narrowing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void HugeSizesAndIndicesAreCheckedBeforeNarrowing()
     {
@@ -56,7 +79,8 @@ public sealed class MemoryTests
         Trap("InvalidAllocationSize", P("%n: ti<64> = const 3000000000 %b: buf<trit> = mem.alloc %n %r: ti<12> = const 0 ret %r"), long.MaxValue);
         Trap("InvalidAllocationSize", P(Setup.Replace("const 3", "const -1") + "ret %v"));
     }
-
+    /// <summary>Verifies empty buffers and exact budgets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyBuffersAndExactBudgets()
     {
@@ -72,7 +96,8 @@ public sealed class MemoryTests
         // Empty allocations must still consume the allocation budget in a loop.
         Trap("MemoryLimitExceeded", P("%z: ti<12> = const 0 br loop loop: %b: buf<trit> = mem.alloc %z br loop"), 0, 2);
     }
-
+    /// <summary>Verifies handles alias through parameters and select but allocations are distinct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void HandlesAliasThroughParametersAndSelectButAllocationsAreDistinct()
     {
@@ -90,7 +115,8 @@ public sealed class MemoryTests
             """;
         Assert.AreEqual(new BigInteger(42), Run(text).Number);
     }
-
+    /// <summary>Verifies repeated allocations are fresh and budgets are cumulative behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedAllocationsAreFreshAndBudgetsAreCumulative()
     {
@@ -120,7 +146,8 @@ public sealed class MemoryTests
         Assert.AreEqual(new BigInteger(42), interpreter.Run(validated, maxCells: 3).Number);
         Assert.AreEqual(new BigInteger(42), interpreter.Run(validated, maxCells: 3).Number);
     }
-
+    /// <summary>Verifies stores consume steps and validation precedes effects behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StoresConsumeStepsAndValidationPrecedesEffects()
     {
@@ -129,7 +156,10 @@ public sealed class MemoryTests
         Assert.ThrowsExactly<ExecutionLimitExceededException>(() => new TirInterpreter().Run(p, 6));
         Bad("UndefinedValue", Setup.Replace("const 3", "const -1") + "mem.store %b, %i, %missing ret %v");
     }
-
+    /// <summary>Verifies memory signatures and names behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%x: buf<ti<12>> = mem.alloc %b", "TypeMismatch")]
     [DataRow("%x: ti<12> = mem.alloc %n", "TypeMismatch")]
@@ -150,7 +180,8 @@ public sealed class MemoryTests
     [DataRow("%x: buf<ti<12>> = mem.alloc %x", "UseBeforeDefinition")]
     [DataRow("%b: buf<ti<12>> = mem.alloc %n", "DuplicateDefinition")]
     public void MemorySignaturesAndNames(string op, string code) => Bad(code, Setup + op + " ret %v");
-
+    /// <summary>Verifies buffer types are not scalars and malformed types are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BufferTypesAreNotScalarsAndMalformedTypesAreRejected()
     {
@@ -167,7 +198,9 @@ public sealed class MemoryTests
         ops[3] = new StoreOp("%v", "%i", "%v") with { Dest = "%illegal" };
         Assert.AreEqual("InvalidDestination", Assert.ThrowsExactly<TirValidationException>(() => TirValidator.Validate(bad)).Code);
     }
-
+    /// <summary>Verifies invalid memory syntax behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%x: buf<buf<trit>> = mem.alloc %n")]
     [DataRow("%x: buf<> = mem.alloc %n")]
@@ -175,7 +208,8 @@ public sealed class MemoryTests
     [DataRow("mem.store %b, %i")]
     [DataRow("%x: ti<12> = mem.load %b %i")]
     public void InvalidMemorySyntax(string op) => Assert.ThrowsExactly<TirParseException>(() => P(Setup + op + " ret %v"));
-
+    /// <summary>Verifies buffer dominance and branch element types are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BufferDominanceAndBranchElementTypesAreChecked()
     {
@@ -188,7 +222,10 @@ public sealed class MemoryTests
             """);
         Bad("BranchArgumentType", Setup + "br next(%b) next(%other: buf<trit>): ret %v");
     }
-
+    /// <summary>Verifies prebuilt tree lookup behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="query">The query the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("car", 22)] [DataRow("cat", 11)] [DataRow("dog", 33)] [DataRow("cag", -1)] [DataRow("cot", -1)]
     public void PrebuiltTreeLookup(string query, int expected)

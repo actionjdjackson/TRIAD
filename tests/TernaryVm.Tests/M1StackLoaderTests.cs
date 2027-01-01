@@ -2,40 +2,67 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 stack loader behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1StackLoaderTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
-    private static string Zero => new('0',27);
-    internal static string Image(int count = 1, int entry = 0, string? result = null) =>
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static string Zero => new('0',27);
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="entry">The entry the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static string Image(int count = 1, int entry = 0, string? result = null) =>
         $"TRIADVM 5\nprofile M1\nentry {entry}\n" +
         (result is null ? "" : $"result {result}\n") + $"words {count}\n" +
         string.Concat(Enumerable.Repeat(new string('0',26)+"+\n",count));
-
+    /// <summary>Verifies load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="kernel">The kernel the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static M1ContextMemory Load(M1MemoryKernel kernel,int count = 1,int pid = 1)
     {
         Assert.AreEqual(M1MemoryStatus.Success,kernel.TryLoad(pid,Image(count),out var ctx));
         Assert.IsNotNull(ctx);
         return ctx;
     }
-
+    /// <summary>Verifies ledger behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mapped">The mapped the scenario value supplied by this test or contract helper.</param>
+    /// <param name="resident">The resident the scenario value supplied by this test or contract helper.</param>
+    
     private static void Ledger(M1MemoryKernel k,int mapped,int resident)
     {
         k.ValidateInvariants();
         Assert.AreEqual(mapped,k.CommittedPages);
         Assert.AreEqual(resident,k.ResidentPages);
     }
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    
     private static void Read(M1ContextMemory c,long address,long value)
     {
         Assert.AreEqual(M1MemoryStatus.Success,c.TryRead(address,out long actual));
         Assert.AreEqual(value,actual);
     }
-    private static void Write(M1ContextMemory c,long address,long value) =>
+    /// <summary>Verifies write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+        private static void Write(M1ContextMemory c,long address,long value) =>
         Assert.AreEqual(M1MemoryStatus.Success,c.TryWrite(address,value));
-
+    /// <summary>Verifies loader rejects malformed headers counts entries payload and incompatible formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -75,7 +102,10 @@ public sealed class M1StackLoaderTests
         }
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies image words use full balanced encoding and no legacy decoder dependency behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -100,7 +130,10 @@ public sealed class M1StackLoaderTests
         Assert.IsFalse(typeof(M1MemoryKernel).Assembly.GetReferencedAssemblies()
             .Any(a => a.Name is "TernaryVm.Core" or "TernaryVm" or "TernaryAlu"));
     }
-
+    /// <summary>Verifies activation rollback after last frame rental and global fit then retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -138,7 +171,10 @@ public sealed class M1StackLoaderTests
         k.Exit(1,c); k.Exit(9,other);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies guard blocks all placement paths and growth rejects new guard collision behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -174,7 +210,10 @@ public sealed class M1StackLoaderTests
         Assert.AreEqual(M1MemoryStatus.InvalidProgramCounter,c.TryFetch(Top-1,out _));
         Read(c,Top-1,0); Ledger(k,2,1);
     }
-
+    /// <summary>Verifies stack shrink clears partial and full pages and late write failure is atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -206,7 +245,10 @@ public sealed class M1StackLoaderTests
         Assert.AreEqual(M1MemoryStatus.Success,c.TryResizeStack(Top-1));
         Read(c,Top-1,0); Ledger(k,2,1);
     }
-
+    /// <summary>Verifies stack tag spills are protected and owners cannot be dropped or copied behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -256,7 +298,10 @@ public sealed class M1StackLoaderTests
         k.Exit(1,c); k.Exit(2,foreign);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies stack crosses region boundary without renting frames and exit clears owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]

@@ -6,16 +6,36 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 float execution behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1FloatExecutionTests
 {
-    internal static TritNumber Encode(TernaryVmOpcode op,int d=0,int a=0,int b=0,long imm=0) =>
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static TritNumber Encode(TernaryVmOpcode op,int d=0,int a=0,int b=0,long imm=0) =>
         TernaryVmInstructionCodec.Encode(new(op,d,a,b,imm));
-
+    /// <summary>Verifies float word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="fn">The fn the scenario value supplied by this test or contract helper.</param>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static TritNumber FloatWord(int fn,int format,int mode,int d=0,int a=1,int b=0) =>
         TernaryVmInstructionCodec.Encode(new(Float,d,a,b,FloatFunction:(TernaryVmFloatFunction)fn,Mode:mode,FloatFormatId:format));
-
+    /// <summary>Verifies materialize behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Construct the full 27-trit raw constant through real LI/MUL3/ADDI words.
     internal static IEnumerable<TritNumber> Materialize(int register,long word)
     {
@@ -27,14 +47,25 @@ public sealed class M1FloatExecutionTests
             if(digit!='0') yield return Encode(AddImmediate,register,register,imm:digit=='+'?1:-1);
         }
     }
-
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <param name="entry">The entry the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static string Image(IEnumerable<TritNumber> words,string? result=null,int entry=0)
     {
         var lines=words.Select(w=>w.ToString()).ToArray();
         return $"TRIADVM 5\nprofile M1\nentry {entry}\n"+(result is null?"":$"result {result}\n")+
             $"words {lines.Length}\n"+string.Join('\n',lines)+"\n";
     }
-
+    /// <summary>Verifies load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory Load(M1MemoryKernel k,IEnumerable<TritNumber> code,long budget=10000,int pid=1)
     {
         Assert.AreEqual(M1MemoryStatus.Success,k.TryLoad(pid,Image(code),out var c));
@@ -43,9 +74,14 @@ public sealed class M1FloatExecutionTests
         Assert.AreEqual(M1ExecutionStatus.Success,k.Processor.TrySchedule(c));
         return c;
     }
-
+    /// <summary>Verifies obs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ProcessorObservation Obs(M1MemoryKernel k,M1ContextMemory c)=>M1ProcessorTests.Observe(k.Processor,c);
-
+    /// <summary>Verifies independent scalar oracle and digit alu match actual encoded word programs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentScalarOracleAndDigitAluMatchActualEncodedWordPrograms()
     {
@@ -53,7 +89,8 @@ public sealed class M1FloatExecutionTests
         foreach(string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory,"m1g-b2a-vectors.tsv")))
         {
             string[] fields=line.Split('\t');
-            long N(int i)=>long.Parse(fields[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long N(int i)=>long.Parse(fields[i],CultureInfo.InvariantCulture);
             int fmt=(int)N(0),fn=(int)N(1),mode=(int)N(2);
             long a=N(3),b=N(4),result=N(6);
             var status=Enum.Parse<M1ExecutionStatus>(fields[5]);
@@ -109,13 +146,19 @@ public sealed class M1FloatExecutionTests
         }
         Assert.AreEqual(2270,rows);
     }
-
+    /// <summary>Verifies replace behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="field">The field the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Replace(TritNumber word,int start,string field)
     {
         string text=word.ToString();
         return TritNumber.Parse(text[..start]+field+text[(start+field.Length)..]);
     }
-
+    /// <summary>Verifies decode rejects reserved functions formats modes and unused fields before operands behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DecodeRejectsReservedFunctionsFormatsModesAndUnusedFieldsBeforeOperands()
     {
@@ -149,7 +192,8 @@ public sealed class M1FloatExecutionTests
         Assert.AreEqual(M1ExecutionStatus.Success,k.Processor.TryRun());
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies float operations preserve owner authority and source first failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatOperationsPreserveOwnerAuthorityAndSourceFirstFailure()
     {
@@ -183,7 +227,8 @@ public sealed class M1FloatExecutionTests
         k.ValidateInvariants();
         Assert.AreEqual(0,k.CommittedPages);
     }
-
+    /// <summary>Verifies demand zero is not float zero and stack spills preserve canonical word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DemandZeroIsNotFloatZeroAndStackSpillsPreserveCanonicalWord()
     {

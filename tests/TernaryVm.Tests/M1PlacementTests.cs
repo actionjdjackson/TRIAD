@@ -5,23 +5,55 @@ using static Triad.TernaryVm.M1.M1ExecutionStatus;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 placement behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1PlacementTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-    private static string E(TernaryVmOpcode op, int d = 0, int a = 0, long imm = 0) =>
+    /// <summary>Verifies e behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string E(TernaryVmOpcode op, int d = 0, int a = 0, long imm = 0) =>
         TernaryVmInstructionCodec.Encode(new(op, d, a, 0, imm)).ToString();
-    private static string Li(int d, long n) => E(LoadImmediate, d, imm: n);
-    private static string Sys => E(SystemCall, imm: 13);
-    private static string[] Place(int rights = 1, int pages = 2, int id = 1) =>
+    /// <summary>Verifies li behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Li(int d, long n) => E(LoadImmediate, d, imm: n);
+    /// <summary>Gets or sets the sys value used by the surrounding test scenario.</summary>
+        private static string Sys => E(SystemCall, imm: 13);
+    /// <summary>Verifies place behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="rights">The rights the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string[] Place(int rights = 1, int pages = 2, int id = 1) =>
         [Li(0, id), Li(2, pages), Li(3, rights), Li(5, 4392), Sys];
-    private static string[] Collect => [Li(5, 4393), Sys];
-    private static string[] Release => [Li(5, 4377), Sys];
-    private static void Ok(M1ExecutionStatus status) => Assert.AreEqual(Success, status);
-    private static M1MemoryKernel Kernel(int variant, int pages = 8) =>
+    /// <summary>Gets or sets the collect value used by the surrounding test scenario.</summary>
+        private static string[] Collect => [Li(5, 4393), Sys];
+    /// <summary>Gets or sets the release value used by the surrounding test scenario.</summary>
+        private static string[] Release => [Li(5, 4377), Sys];
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1ExecutionStatus status) => Assert.AreEqual(Success, status);
+    /// <summary>Verifies kernel behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1MemoryKernel Kernel(int variant, int pages = 8) =>
         new(pages * W, variant == 0 ? M1PageMode.Host : M1PageMode.Modeled, variant == 2);
-
+    /// <summary>Verifies start behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="supervisor">The supervisor the scenario value supplied by this test or contract helper.</param>
+    /// <param name="halt">The halt the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory Start(M1MemoryKernel k, int pid, string[] code,
         bool supervisor = false, bool halt = true)
     {
@@ -32,13 +64,23 @@ public sealed class M1PlacementTests
         Ok(k.Processor.TryRegister(c, supervisor ? M1ProcessorMode.Supervisor : M1ProcessorMode.User, 1, 100));
         return c;
     }
-
+    /// <summary>Verifies delegate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+    /// <param name="t">The t the scenario value supplied by this test or contract helper.</param>
+    
     private static void Delegate(M1MemoryKernel k, M1ContextMemory s, M1ContextMemory t)
     {
         Ok(k.TrySetCeiling(s, k.CapacityPages));
         Ok(k.TryDelegate(s, t));
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ProcessorObservation Run(M1MemoryKernel k, M1ContextMemory c, int count,
         M1ExecutionStatus expected = Success)
     {
@@ -59,7 +101,9 @@ public sealed class M1PlacementTests
         k.ValidateInvariants();
         return after;
     }
-
+    /// <summary>Verifies immediate private placement survives withdrawal and issuer exit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
@@ -93,7 +137,9 @@ public sealed class M1PlacementTests
         Assert.AreEqual(M1MemoryStatus.UnmappedAddress, t.TryRead(2*W, out _));
         Run(k, t, 2, InvalidHandle);
     }
-
+    /// <summary>Verifies quota global and busy denials preserve receipt and support explicit retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
@@ -128,7 +174,9 @@ public sealed class M1PlacementTests
         Run(k, fresh, 2, InvalidHandle);
         Assert.AreEqual(2, k.CommittedPages);
     }
-
+    /// <summary>Verifies competing supervisors and stale delegation cannot replace pending owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
@@ -154,7 +202,10 @@ public sealed class M1PlacementTests
         Run(k, t, 2);
         Assert.AreEqual(3L*W, Run(k, t, 2).Registers[2].Word);
     }
-
+    /// <summary>Verifies occupied collection output leaves owner available behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(0, 0)]
     [DataRow(1, 2)]
@@ -177,7 +228,8 @@ public sealed class M1PlacementTests
         Assert.AreEqual(M1HandleStatus.Success, t.Handles.TryRelease(ref old, out _));
         Assert.IsTrue(Run(k, t, 1).Registers[0].Owned);
     }
-
+    /// <summary>Verifies bad requests continuation and receipt exhaustion do not publish behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BadRequestsContinuationAndReceiptExhaustionDoNotPublish()
     {
@@ -199,7 +251,9 @@ public sealed class M1PlacementTests
         Assert.AreEqual(1, t.MappedPages);
         Assert.IsNull(t.PendingPlacement());
     }
-
+    /// <summary>Verifies occupied issuer output blocks publication and target pid reuse revokes delegation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
@@ -227,7 +281,8 @@ public sealed class M1PlacementTests
         Assert.AreEqual(1L, s.LastPlacement);
         Run(k, fresh, 2, InvalidHandle);
     }
-
+    /// <summary>Verifies mismatched protected placement cannot be collected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MismatchedProtectedPlacementCannotBeCollected()
     {

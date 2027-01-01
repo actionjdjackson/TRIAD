@@ -2,13 +2,15 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm frame pool behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmFramePoolTests
 {
     private static readonly TritNumber Zero = TritNumber.Parse(new string('0', 27));
     private static readonly TritNumber One = TritNumber.Parse(new string('0', 26) + "+");
-
+    /// <summary>Verifies frames are independent and initially zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FramesAreIndependentAndInitiallyZero()
     {
@@ -22,7 +24,8 @@ public sealed class ExpandedVmFramePoolTests
         Assert.AreEqual(Zero, pool.Read(b, 728));
         Assert.AreEqual(Zero, pool.Read(a, 0));
     }
-
+    /// <summary>Verifies exhaustion and reuse preserve accounting behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustionAndReusePreserveAccounting()
     {
@@ -49,7 +52,8 @@ public sealed class ExpandedVmFramePoolTests
         Assert.AreEqual(729, pool.FreeFrames);
         Assert.AreEqual(0, pool.ResidentWords);
     }
-
+    /// <summary>Verifies invalid operations do not change payload or accounting behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidOperationsDoNotChangePayloadOrAccounting()
     {

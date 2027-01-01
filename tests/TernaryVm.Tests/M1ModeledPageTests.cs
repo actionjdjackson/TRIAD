@@ -6,20 +6,30 @@ using static Triad.TernaryVm.M1.M1MemoryStatus;
 using static Triad.TernaryVm.M1.M1DataRights;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 modeled page behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ModeledPageTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Boundary = W*W;
-    private static void Ok(M1MemoryStatus s) => Assert.AreEqual(Success,s);
-    private static void Handle(M1HandleStatus s) => Assert.AreEqual(M1HandleStatus.Success,s);
-    private static void Read(M1ContextMemory c,int at,long expected)
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1MemoryStatus s) => Assert.AreEqual(Success,s);
+    /// <summary>Verifies handle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+        private static void Handle(M1HandleStatus s) => Assert.AreEqual(M1HandleStatus.Success,s);
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="at">The at the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        private static void Read(M1ContextMemory c,int at,long expected)
     {
         Ok(c.TryRead(at,out long actual));
         Assert.AreEqual(expected,actual);
     }
-
+    /// <summary>Verifies backing encoding and region occupancy cover full range behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BackingEncodingAndRegionOccupancyCoverFullRange()
     {
@@ -46,7 +56,8 @@ public sealed class M1ModeledPageTests
         Assert.AreEqual(0L,k.Backings!.Store.Usage.ActiveWords);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies translation reads protected words and fails closed on damage behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TranslationReadsProtectedWordsAndFailsClosedOnDamage()
     {
@@ -69,7 +80,8 @@ public sealed class M1ModeledPageTests
         Assert.ThrowsExactly<InvalidOperationException>(() => c.TryRead(0,out _));
         Assert.AreEqual(0,k.ResidentPages);
     }
-
+    /// <summary>Verifies cross region copy failure and shared exit orders behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CrossRegionCopyFailureAndSharedExitOrders()
     {
@@ -105,7 +117,8 @@ public sealed class M1ModeledPageTests
             k.ValidateInvariants();
         }
     }
-
+    /// <summary>Verifies managed holds relocation and stack are live in protected words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ManagedHoldsRelocationAndStackAreLiveInProtectedWords()
     {
@@ -132,7 +145,8 @@ public sealed class M1ModeledPageTests
         k.Exit(1,c);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies vector guest agrees across modes and profiling behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VectorGuestAgreesAcrossModesAndProfiling()
     {
@@ -196,7 +210,8 @@ public sealed class M1ModeledPageTests
             k.ValidateInvariants();
         }
     }
-
+    /// <summary>Verifies seeded page trace matches host and independent values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SeededPageTraceMatchesHostAndIndependentValues()
     {
@@ -249,7 +264,8 @@ public sealed class M1ModeledPageTests
             kernels[i].ValidateInvariants();
         }
     }
-
+    /// <summary>Verifies admission failure rolls back code and retry reuses scrubbed backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdmissionFailureRollsBackCodeAndRetryReusesScrubbedBacking()
     {

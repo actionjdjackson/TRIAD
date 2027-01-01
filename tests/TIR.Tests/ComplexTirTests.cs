@@ -6,13 +6,15 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains complex tir behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ComplexTirTests
 {
     private const string Prefix = "func @f() -> complex { entry: %x: tf<18,9> = fconst 1, 1, evenrank " +
         "%z: complex = cx.make %x, %x ";
-
+    /// <summary>Verifies exact instruction limit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactInstructionLimit()
     {
@@ -21,7 +23,8 @@ public sealed class ComplexTirTests
         Assert.AreEqual("0 + 2i", interpreter.Run(p, 4, 0, 0).DisplayValue());
         Assert.ThrowsExactly<ExecutionLimitExceededException>(() => interpreter.Run(p, 3));
     }
-
+    /// <summary>Verifies invalid instructions and unsupported signatures behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidInstructionsAndUnsupportedSignatures()
     {
@@ -37,7 +40,8 @@ public sealed class ComplexTirTests
         Assert.ThrowsExactly<TirParseException>(() => TirParser.Parse(Prefix + "%a: complex = cx.foo %z ret %z }"));
         Assert.ThrowsExactly<TirValidationException>(() => TirParser.ParseAndValidate("func @f() -> buf<complex> { entry: ret }"));
     }
-
+    /// <summary>Verifies replay cx2 oracle through typed interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplayCx2OracleThroughTypedInterpreter()
     {
@@ -60,7 +64,8 @@ public sealed class ComplexTirTests
             ops.Add(new ComplexOp("z", type, ComplexKind.Make, "v0", "v1"));
             ops.Add(new ComplexOp("w", type, ComplexKind.Make, "v2", "v3"));
             int index = 6;
-            void Check(TernaryFloat v)
+            // Executes a local helper step used by the surrounding test scenario.
+                        void Check(TernaryFloat v)
             {
                 var actual = v.Kind switch
                 {

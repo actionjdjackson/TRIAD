@@ -2,11 +2,13 @@ using Triad.TernaryVm;
 using Triad.TernaryAlu;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm handle behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHandleTests
 {
-    [TestMethod]
+    /// <summary>Verifies codec boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void CodecBoundaries()
     {
         foreach (int id in new[] {0, 1, 265720, 265721, 531440})
@@ -21,7 +23,8 @@ public sealed class ExpandedVmHandleTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new ExpandedVmHandle(1, 0).Pack());
         Assert.ThrowsExactly<ArgumentException>(() => ExpandedVmHandle.Unpack(TritNumber.Parse("0")));
     }
-    [TestMethod]
+    /// <summary>Verifies reuse and bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ReuseAndBounds()
     {
         var allocator = new ExpandedVmHandleAllocator(728, 740);
@@ -38,7 +41,8 @@ public sealed class ExpandedVmHandleTests
         Assert.ThrowsExactly<InvalidOperationException>(() => allocator.Release(a));
         Assert.ThrowsExactly<InvalidOperationException>(() => allocator.Resolve(default, 0));
     }
-    [TestMethod]
+    /// <summary>Verifies batch plan excludes retired identifiers and does not consume reusable generation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BatchPlanExcludesRetiredIdentifiersAndDoesNotConsumeReusableGeneration()
     {
         var allocator = new ExpandedVmHandleAllocator(0, 100, 3, 2);
@@ -62,7 +66,8 @@ public sealed class ExpandedVmHandleTests
         Assert.AreEqual(plan[1], allocator.Resolve(fresh, 0));
         allocator.ValidateInvariants();
     }
-
+    /// <summary>Verifies retirement and failure atomicity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RetirementAndFailureAtomicity()
     {

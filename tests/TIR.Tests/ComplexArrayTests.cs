@@ -6,13 +6,17 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains complex array behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ComplexArrayTests
 {
-    internal static IEnumerable<(string Name, Compilation Compilation)> SourceCases() =>
+    /// <summary>Verifies source cases behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<(string Name, Compilation Compilation)> SourceCases() =>
         Triad.Verification.ComplexArraySourceCases.All();
-
+    /// <summary>Verifies source array operations and copy boundaries both formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceArrayOperationsAndCopyBoundariesBothFormats()
     {
@@ -23,7 +27,10 @@ public sealed class ComplexArrayTests
             Assert.IsTrue(NativeAotBackend.RequiresNativeAot(compilation.Validated), name);
         }
     }
-
+    /// <summary>Verifies operations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static ValidatedProgram Operations(string type)
     {
         string component = type == "complex" ? "tf<18,9>" : "tf<21,6>";
@@ -64,7 +71,9 @@ public sealed class ComplexArrayTests
             }
             """);
     }
-
+    /// <summary>Verifies raw tir exercises every buffer operation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex")]
     [DataRow("complexp")]
     [TestMethod]
@@ -81,7 +90,9 @@ public sealed class ComplexArrayTests
         StringAssert.Contains(generated, "memory.PushMany(");
         StringAssert.Contains(generated, "memory.PopMany(");
     }
-
+    /// <summary>Verifies zero initialization and exact instruction and cell budgets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex")]
     [DataRow("complexp")]
     [TestMethod]
@@ -106,7 +117,9 @@ public sealed class ComplexArrayTests
         Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(
             () => new TirInterpreter().Run(p, maxCells: 0)).Code);
     }
-
+    /// <summary>Verifies fixed capacity and bounds and resource traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex")]
     [DataRow("complexp")]
     [TestMethod]
@@ -136,7 +149,8 @@ public sealed class ComplexArrayTests
         Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(() =>
             new TirInterpreter().Run(snapshot, maxCells: 3)).Code);
     }
-
+    /// <summary>Verifies type checks entry boundary and unsupported targets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypeChecksEntryBoundaryAndUnsupportedTargets()
     {

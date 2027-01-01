@@ -4,11 +4,14 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains r6 d behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class R6DTests
 {
-    [TestMethod]
+    /// <summary>Verifies pair uses two stack words and separate status behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("fadd")]
     [DataRow("fsub")]
     [DataRow("fmul")]
@@ -30,7 +33,8 @@ public sealed class R6DTests
         Assert.AreEqual(asm,Rebel6Float27.Emit(p));
         Assert.ThrowsExactly<NotSupportedException>(()=>NativeRebel6Backend.Emit(p));
     }
-
+    /// <summary>Verifies rejects other formats and arrays behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsOtherFormatsAndArrays()
     {
@@ -39,7 +43,8 @@ public sealed class R6DTests
         var a=TriadCompiler.Compile("var a: [float] = [1.0]; return a[0];");
         Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Float27.Emit(a.Validated));
     }
-
+    /// <summary>Verifies budget is checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BudgetIsChecked()
     {

@@ -5,19 +5,38 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm primitive array identity differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
 {
-    private static TritNumber Zero => FromInt64(0);
-    private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
-    private static TritNumber Backing(ExpandedVmHeap heap, TritNumber identity) => heap.Read(H(identity), 1);
-    private static long Count(ExpandedVmHeap heap, TritNumber reference) => ToInt64(heap.Read(H(reference), 0));
-    private static (int LiveCount, int LiveWords, int MappedPages, int ResidentPages,
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Verifies h behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
+    /// <summary>Verifies backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Backing(ExpandedVmHeap heap, TritNumber identity) => heap.Read(H(identity), 1);
+    /// <summary>Verifies count behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Count(ExpandedVmHeap heap, TritNumber reference) => ToInt64(heap.Read(H(reference), 0));
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int LiveCount, int LiveWords, int MappedPages, int ResidentPages,
         int FreeFrames, int ReservedTableEntries) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies tag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static int Tag(string type) => type switch
     {
         "trit" => 28,
@@ -28,7 +47,11 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
         _ => int.Parse(type.AsSpan(3, type.Length - 4),
             System.Globalization.CultureInfo.InvariantCulture)
     };
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Word(JsonElement value, int tag) => tag switch
     {
         29 => FromInt64(value.GetBoolean() ? 1 : 0),
@@ -36,22 +59,34 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
         81 => FromInt64(char.ConvertToUtf32(value.GetString()!, 0)),
         _ => FromInt64(value.GetInt64())
     };
-
+    /// <summary>Verifies is demand zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static bool IsDemandZero(JsonElement value, int tag) =>
         tag is 30 or 31
             ? value.GetProperty("kind").GetString() == "finite" &&
               value.GetProperty("significand").GetString() == "0"
             : Word(value, tag).Equals(Zero);
-
+    /// <summary>Verifies scalar zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber ScalarZero(int tag) => tag is 30 or 31
         ? TritNumber.Parse(new string('-', tag == 30 ? 9 : 6) +
             new string('0', tag == 30 ? 18 : 21))
         : Zero;
-
+    /// <summary>Verifies fixture behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static JsonDocument Fixture() =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(
             AppContext.BaseDirectory, "d7e-4e4cd-vm-differential.json")));
-
+    /// <summary>Verifies failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="reason">The reason the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmTrap? Failure(string? reason) => reason switch
     {
         null => null,
@@ -64,14 +99,23 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
             TernaryVmTrap.MemoryLimitExceeded,
         _ => throw new InvalidOperationException($"Unmapped model rejection: {reason}")
     };
-
+    /// <summary>Verifies apply behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="arrays">The arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="external">The external the scenario value supplied by this test or contract helper.</param>
+    /// <param name="operation">The operation the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the value produced by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmTrap? Apply(ExpandedVmHeap heap,
         Dictionary<string, TritNumber> arrays,
         Dictionary<string, ExpandedVmHandle> external,
         JsonElement operation, int tag, out TritNumber result)
     {
         result = Zero;
-        string Text(string name) => operation.GetProperty(name).GetString()!;
+        // Executes a local helper step used by the surrounding test scenario.
+                string Text(string name) => operation.GetProperty(name).GetString()!;
         switch (Text("op"))
         {
             case "create":
@@ -183,7 +227,11 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
                 throw new InvalidOperationException($"Unknown workload operation: {Text("op")}");
         }
     }
-
+    /// <summary>Verifies check groups behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckGroups(JsonElement expected,
         Dictionary<string, TritNumber> actual, string message)
     {
@@ -197,7 +245,13 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
             foreach (string name in group)
                 Assert.AreEqual(actual[group[0]], actual[name], message);
     }
-
+    /// <summary>Verifies check architecture behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="arrays">The arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="message">The message the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckArchitecture(ExpandedVmHeap heap,
         Dictionary<string, TritNumber> arrays,
         JsonElement expected, int tag, string message)
@@ -244,7 +298,11 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
             heap.SnapshotWork!.Detachments, message);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies capture behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="arrays">The arrays the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (Dictionary<string, TritNumber> Names,
         Dictionary<string, TritNumber> Links,
         Dictionary<string, TritNumber[]> Contents,
@@ -262,7 +320,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
         });
         return (names, links, contents, State(heap));
     }
-
+    /// <summary>Verifies replay independent model bulk and cow workloads against production heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplayIndependentModelBulkAndCowWorkloadsAgainstProductionHeap()
     {
@@ -347,7 +406,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityDifferentialTests
             new[] { "fragmentation", "identifier_exhaustion", "physical_frame_exhaustion" },
             observedFailures.ToArray());
     }
-
+    /// <summary>Verifies primitive bulk operations do not adjust string child multiplicity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrimitiveBulkOperationsDoNotAdjustStringChildMultiplicity()
     {

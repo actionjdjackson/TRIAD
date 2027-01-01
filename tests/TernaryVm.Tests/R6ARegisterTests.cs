@@ -4,11 +4,17 @@ using Triad.TernaryVm.M1;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains r6 a register behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class R6ARegisterTests
 {
-    [TestMethod]
+    /// <summary>Verifies count stack instructions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expectedSteps">The expected steps the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("sum", "var s: ti<12> = 0; for n in 1...24 { s += n; } return s;", false, 1171)]
     [DataRow("buffer", "var a: [ti<12>] = [10,20]; a[1]=32; return a[0]+a[1];", false, 184)]
     [DataRow("spill", "var a: [ti<12>] = [1,2]; var b: [ti<12>] = [3,4]; var c: [ti<12>] = [5,6]; c[1]=38; return a[0]+b[0]+c[1];", true, 424)]

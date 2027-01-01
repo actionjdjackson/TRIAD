@@ -2,10 +2,12 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array copy behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
-    [TestMethod]
+    /// <summary>Verifies identity slice concat retain occurrences and isolate writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void IdentitySliceConcatRetainOccurrencesAndIsolateWrites()
     {
         var heap = new ExpandedVmHeap(enableStringOwnership: true);
@@ -40,7 +42,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, x);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity slice concat check kinds ranges and empty results behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentitySliceConcatCheckKindsRangesAndEmptyResults()
     {
@@ -72,7 +75,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseArray(heap, legacy);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity slice concat reject before retaining or publishing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentitySliceConcatRejectBeforeRetainingOrPublishing()
     {
@@ -98,7 +102,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, x);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity slice concat require the guest capability behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentitySliceConcatRequireTheGuestCapability()
     {

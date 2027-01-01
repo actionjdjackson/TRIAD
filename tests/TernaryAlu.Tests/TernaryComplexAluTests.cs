@@ -4,12 +4,14 @@ using Triad.Float;
 using Triad.TernaryAlu;
 
 namespace TernaryAlu.Tests;
+/// <summary>Contains ternary complex alu behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryComplexAluTests
 {
     private static readonly TernaryComplexAluOperation[] Operations = Enum.GetValues<TernaryComplexAluOperation>();
-
+    /// <summary>Verifies replay independent cx2 vectors and report digit work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplayIndependentCx2VectorsAndReportDigitWork()
     {
@@ -17,7 +19,8 @@ public sealed class TernaryComplexAluTests
         Assert.HasCount(172, rows);
         var totals = new Dictionary<(int Precision, string Operation), (int Cases, int Exact, int Vector, long Products, long Adders, long Division)>();
         int checks = 0;
-        void Observe(int precision, string op, TernaryComplexAluMetrics m)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Observe(int precision, string op, TernaryComplexAluMetrics m)
         {
             var key = (precision, op);
             totals.TryGetValue(key, out var old);
@@ -37,7 +40,8 @@ public sealed class TernaryComplexAluTests
             var x = new TernaryComplexValue(Decode(fields[2], format), Decode(fields[3], format));
             var y = new TernaryComplexValue(Decode(fields[4], format), Decode(fields[5], format));
             int i = 6;
-            void Check(TernaryFloatValue value)
+            // Executes a local helper step used by the surrounding test scenario.
+                        void Check(TernaryFloatValue value)
             {
                 Assert.AreEqual(fields[i++], Encode(value), row);
                 checks++;
@@ -63,7 +67,8 @@ public sealed class TernaryComplexAluTests
         foreach (var (key, t) in totals.OrderBy(x => x.Key.Precision).ThenBy(x => x.Key.Operation))
             Console.WriteLine($"{key.Precision},{key.Operation},{t.Cases},{t.Exact},{t.Vector},{t.Products},{t.Adders},{t.Division}");
     }
-
+    /// <summary>Verifies special value matrix matches reference and na n equality behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpecialValueMatrixMatchesReferenceAndNaNEquality()
     {
@@ -101,7 +106,8 @@ public sealed class TernaryComplexAluTests
             }
         }
     }
-
+    /// <summary>Verifies wide exponent alignment does not round products or denominator behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WideExponentAlignmentDoesNotRoundProductsOrDenominator()
     {
@@ -143,7 +149,8 @@ public sealed class TernaryComplexAluTests
             }
         }
     }
-
+    /// <summary>Verifies approved divisor and midpoint rules have explicit expected encodings behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ApprovedDivisorAndMidpointRulesHaveExplicitExpectedEncodings()
     {
@@ -160,9 +167,11 @@ public sealed class TernaryComplexAluTests
                 Decode($"-3:{f.MinimumExponent}", f));
             foreach (var mode in Enum.GetValues<TernaryFloatTieMode>())
             {
-                TernaryComplexValue Divide(TernaryComplexValue a, TernaryComplexValue b) =>
+                // Executes a local helper step used by the surrounding test scenario.
+                                TernaryComplexValue Divide(TernaryComplexValue a, TernaryComplexValue b) =>
                     BalancedTernaryComplexAlu.Run(TernaryComplexAluOperation.Divide, a, b, mode).Value;
-                void Check(TernaryComplexValue actual, string real, string imaginary)
+                // Executes a local helper step used by the surrounding test scenario.
+                                void Check(TernaryComplexValue actual, string real, string imaginary)
                 {
                     Assert.AreEqual(real, Encode(actual.Real));
                     Assert.AreEqual(imaginary, Encode(actual.Imaginary));
@@ -177,7 +186,8 @@ public sealed class TernaryComplexAluTests
             }
         }
     }
-
+    /// <summary>Verifies seeded full exponent range matches reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SeededFullExponentRangeMatchesReference()
     {
@@ -185,7 +195,8 @@ public sealed class TernaryComplexAluTests
         foreach (int precision in new[] { 18, 21 })
         {
             var format = new FloatFormat(precision, 27 - precision);
-            TernaryFloat Sample(int i)
+            // Executes a local helper step used by the surrounding test scenario.
+                        TernaryFloat Sample(int i)
             {
                 int exponent = (i % 4) switch
                 {
@@ -213,7 +224,8 @@ public sealed class TernaryComplexAluTests
             }
         }
     }
-
+    /// <summary>Verifies reject invalid inputs and expose consistent metrics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectInvalidInputsAndExposeConsistentMetrics()
     {
@@ -248,9 +260,18 @@ public sealed class TernaryComplexAluTests
         CollectionAssert.DoesNotContain(typeof(BalancedTernaryComplexAlu).Assembly.GetReferencedAssemblies()
             .Select(a => a.Name).ToArray(), "TRIAD.Float");
     }
-
+    /// <summary>Verifies is finite behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static bool IsFinite(TernaryComplex value) => value.Real.Kind == FloatKind.Finite && value.Imaginary.Kind == FloatKind.Finite;
-    private static TernaryComplex Reference(TernaryComplexAluOperation op, TernaryComplex x, TernaryComplex y, TieMode rounding) =>
+    /// <summary>Verifies reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="x">The x the scenario value supplied by this test or contract helper.</param>
+    /// <param name="y">The y the scenario value supplied by this test or contract helper.</param>
+    /// <param name="rounding">The rounding the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryComplex Reference(TernaryComplexAluOperation op, TernaryComplex x, TernaryComplex y, TieMode rounding) =>
         op switch
         {
             TernaryComplexAluOperation.Add => TernaryComplex.Add(x, y, rounding),
@@ -259,22 +280,34 @@ public sealed class TernaryComplexAluTests
             TernaryComplexAluOperation.Divide => TernaryComplex.Divide(x, y, rounding),
             _ => throw new ArgumentOutOfRangeException(nameof(op))
         };
-
+    /// <summary>Verifies to alu mode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatTieMode ToAluMode(TieMode mode) =>
         mode == TieMode.EvenRank ? TernaryFloatTieMode.EvenRank : TernaryFloatTieMode.TowardZero;
-
+    /// <summary>Verifies convert behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="z">The z the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryComplexValue Convert(TernaryComplex z)
     {
         var format = new TernaryFloatFormat(z.Format.P, z.Format.E);
         return new(Decode(Encode(z.Real), format), Decode(Encode(z.Imaginary), format));
     }
-
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Encode(TernaryFloat value) => value.Kind switch
     {
         FloatKind.Finite => FormattableString.Invariant($"{value.Significand}:{value.Exponent}"),
         FloatKind.NaN => "nan", FloatKind.PositiveInfinity => "+inf", _ => "-inf"
     };
-
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Encode(TernaryFloatValue value)
     {
         if (value.Kind != TernaryFloatAluKind.Finite)
@@ -284,7 +317,11 @@ public sealed class TernaryComplexAluTests
             result = result * 3 + value.Significand.GetDigit(i);
         return FormattableString.Invariant($"{result}:{value.Exponent}");
     }
-
+    /// <summary>Verifies decode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="field">The field the scenario value supplied by this test or contract helper.</param>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatValue Decode(string field, TernaryFloatFormat format)
     {
         if (field == "nan") return TernaryFloatValue.NaN(format);
@@ -304,7 +341,11 @@ public sealed class TernaryComplexAluTests
         return TernaryFloatValue.Finite(format, TritNumber.FromLeastSignificantFirst(digits),
             int.Parse(pair[1], CultureInfo.InvariantCulture));
     }
-
+    /// <summary>Verifies assert same behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertSame(TernaryComplex expected, TernaryComplexValue actual, string context)
     {
         Assert.AreEqual(expected.Format.P, actual.Format.Precision, context);

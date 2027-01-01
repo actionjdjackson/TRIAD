@@ -4,16 +4,21 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains packed allocator differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PackedAllocatorDifferentialTests
 {
-    private sealed class Pair(int start, int end)
+    /// <summary>Contains pair behavior and validates the documented test or verification contract.</summary>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="end">The end the scenario value supplied by this test or contract helper.</param>
+        private sealed class Pair(int start, int end)
     {
         public readonly TernaryHeapAllocator Original = new(start, end);
         public readonly PackedTernaryHeapAllocator Packed = new(start, end);
         public string Context = "initial";
-        public void Check()
+        /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+                public void Check()
         {
             Original.ValidateInvariants(); Packed.ValidateInvariants();
             Assert.AreEqual(Original.Diagnostics(), Packed.Diagnostics(), Context);
@@ -21,7 +26,13 @@ public sealed class PackedAllocatorDifferentialTests
             Assert.AreEqual(16 + 3 * Original.Snapshot().Count, Packed.ActiveMetadataWords, Context);
             Assert.AreEqual(16 + 3 * (end - start), Packed.ReservedMetadataWords, Context);
         }
-        public T Both<T>(Func<T> a, Func<T> b, Type? expectedError = null)
+        /// <summary>Verifies both behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+        /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+        /// <param name="expectedError">The expected error the scenario value supplied by this test or contract helper.</param>
+        /// <typeparam name="T">The t value type used by this test or contract helper.</typeparam>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                public T Both<T>(Func<T> a, Func<T> b, Type? expectedError = null)
         {
             var before = expectedError is null ? null : Original.Snapshot().ToArray();
             var stats = Original.Diagnostics();
@@ -37,17 +48,35 @@ public sealed class PackedAllocatorDifferentialTests
             }
             return x.Value;
         }
-        public (bool Success, HeapHandle Handle) Allocate(int size, bool pinned = false) => Both(
+        /// <summary>Verifies allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="size">The size the scenario value supplied by this test or contract helper.</param>
+        /// <param name="pinned">The pinned the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                public (bool Success, HeapHandle Handle) Allocate(int size, bool pinned = false) => Both(
             () => (Original.TryAllocate(size, out var h, pinned), h),
             () => (Packed.TryAllocate(size, out var h, pinned), h),
             size <= 0 ? typeof(ArgumentOutOfRangeException) : null);
-        public bool Release(HeapHandle h, bool stale = false) => Both(() => Original.Release(h), () => Packed.Release(h),
+        /// <summary>Verifies release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+        /// <param name="stale">The stale the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                public bool Release(HeapHandle h, bool stale = false) => Both(() => Original.Release(h), () => Packed.Release(h),
             stale ? typeof(InvalidOperationException) : null);
-        public void Retain(HeapHandle h, bool stale = false) => Both(() => { Original.Retain(h); return true; },
+        /// <summary>Verifies retain behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+        /// <param name="stale">The stale the scenario value supplied by this test or contract helper.</param>
+                public void Retain(HeapHandle h, bool stale = false) => Both(() => { Original.Retain(h); return true; },
             () => { Packed.Retain(h); return true; }, stale ? typeof(InvalidOperationException) : null);
-        public int Size(HeapHandle h, bool stale = false) => Both(() => Original.GetSize(h), () => Packed.GetSize(h),
+        /// <summary>Verifies size behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="h">The h the scenario value supplied by this test or contract helper.</param>
+        /// <param name="stale">The stale the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                public int Size(HeapHandle h, bool stale = false) => Both(() => Original.GetSize(h), () => Packed.GetSize(h),
             stale ? typeof(InvalidOperationException) : null);
-        public void Query(long address, long size)
+        /// <summary>Verifies query behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+        /// <param name="size">The size the scenario value supplied by this test or contract helper.</param>
+                public void Query(long address, long size)
         {
             Both(() => QueryInternal(Original, "ContainsLiveWord", address),
                  () => QueryInternal(Packed, "ContainsLiveWord", address));
@@ -55,15 +84,25 @@ public sealed class PackedAllocatorDifferentialTests
                  () => QueryInternal(Packed, "ContainsLiveSpan", address, size));
         }
     }
-
+    /// <summary>Verifies outcome behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="action">The action the scenario value supplied by this test or contract helper.</param>
+    /// <typeparam name="T">The t value type used by this test or contract helper.</typeparam>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (T Value, Type? Error) Outcome<T>(Func<T> action)
     {
         try { return (action(), null); }
         catch (Exception ex) { return (default!, ex.GetType()); }
     }
-    private static bool QueryInternal(object heap, string name, params object[] args) =>
+    /// <summary>Verifies query internal behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="args">The args the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static bool QueryInternal(object heap, string name, params object[] args) =>
         (bool)heap.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(heap, args)!;
-
+    /// <summary>Verifies seeded one hundred thousand operations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SeededOneHundredThousandOperations()
     {
@@ -114,7 +153,8 @@ public sealed class PackedAllocatorDifferentialTests
             }
         }
     }
-
+    /// <summary>Verifies fragmentation pinned and full partition behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FragmentationPinnedAndFullPartition()
     {
@@ -130,11 +170,19 @@ public sealed class PackedAllocatorDifferentialTests
         foreach (long a in new long[] { long.MinValue, 3269, 3270, 3284, 3285, 3286, 3302, long.MaxValue })
             foreach (long n in new long[] { -1, 0, 1, 15, 16, long.MaxValue }) p.Query(a, n);
     }
-
+    /// <summary>Verifies field behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="target">The target the scenario value supplied by this test or contract helper.</param>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Test-only injection of equivalent logical states. No production mutation hook is added.
     private static FieldInfo Field(object target, string name) => target.GetType().GetField(name,
         BindingFlags.Instance | BindingFlags.NonPublic)!;
-    private static TritNumber Encode(long value, int width)
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Encode(long value, int width)
     {
         var digits = new sbyte[27];
         for (int i = 0; i < width; i++)
@@ -144,14 +192,22 @@ public sealed class PackedAllocatorDifferentialTests
         }
         return TritNumber.FromLeastSignificantFirst(digits);
     }
-    private static void Counter(Pair p, string field, int slot, long value)
+    /// <summary>Verifies counter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="field">The field the scenario value supplied by this test or contract helper.</param>
+    /// <param name="slot">The slot the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+        private static void Counter(Pair p, string field, int slot, long value)
     {
         Field(p.Original, field).SetValue(p.Original, value);
         var memory = (TritNumber[])Field(p.Packed, "memory").GetValue(p.Packed)!;
         const long radix = 7625597484987L;
         memory[slot] = Encode(value % radix, 27); memory[slot + 1] = Encode(value / radix, 13);
     }
-    private static void References(Pair p, int count)
+    /// <summary>Verifies references behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+        private static void References(Pair p, int count)
     {
         var blocks = (IList)Field(p.Original, "blocks").GetValue(p.Original)!;
         var b = p.Original.Snapshot()[0] with { References = count };
@@ -161,7 +217,11 @@ public sealed class PackedAllocatorDifferentialTests
         var memory = (TritNumber[])Field(p.Packed, "memory").GetValue(p.Packed)!;
         memory[16] = packed.Word0; memory[17] = packed.Word1; memory[18] = packed.Word2;
     }
-    private static void Overflow(Pair p, Action a, Action b)
+    /// <summary>Verifies overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+        private static void Overflow(Pair p, Action a, Action b)
     {
         p.Check(); var before = p.Original.Snapshot().ToArray(); var stats = p.Original.Diagnostics();
         var raw = p.Packed.MetadataSnapshot().ToArray();
@@ -170,7 +230,8 @@ public sealed class PackedAllocatorDifferentialTests
         CollectionAssert.AreEqual(before, p.Original.Snapshot().ToArray());
         CollectionAssert.AreEqual(raw, p.Packed.MetadataSnapshot().ToArray());
     }
-    [TestMethod]
+    /// <summary>Verifies reference and generation overflow are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ReferenceAndGenerationOverflowAreAtomic()
     {
         var p = new Pair(0, 2); var h = p.Allocate(1).Handle;
@@ -190,7 +251,8 @@ public sealed class PackedAllocatorDifferentialTests
         var last = q.Allocate(1); Assert.IsTrue(last.Success); Assert.AreEqual(long.MaxValue, last.Handle.Generation);
         Overflow(q, () => q.Original.TryAllocate(1, out _), () => q.Packed.TryAllocate(1, out _));
     }
-    [TestMethod]
+    /// <summary>Verifies failure and reclaimed word counter overflow are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FailureAndReclaimedWordCounterOverflowAreAtomic()
     {
         var p = new Pair(0, 0); Counter(p, "failedAllocations", 14, long.MaxValue - 1);

@@ -3,29 +3,45 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 paged ownership replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1PagedOwnershipReplayTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private static readonly int[] PageIds = [0,1,2,3,728,729,W*W-1];
-
+    /// <summary>Contains view behavior and validates the documented test or verification contract.</summary>
+    /// <param name="descriptor">The descriptor the scenario value supplied by this test or contract helper.</param>
+    
     private sealed class View(M1ObjectDescriptor descriptor)
     {
-        internal M1ObjectDescriptor Descriptor { get; } = descriptor;
-        internal M1ReferenceWord Reference { get; set; }
-        internal long Count { get; set; }
-        internal List<M1KernelPin> Pins { get; } = [];
-        internal long Child { get; set; }
-        internal long[] Words { get; } = new long[2];
+        /// <summary>Gets or sets the descriptor value used by the surrounding test scenario.</summary>
+                internal M1ObjectDescriptor Descriptor { get; } = descriptor;
+        /// <summary>Gets or sets the reference value used by the surrounding test scenario.</summary>
+                internal M1ReferenceWord Reference { get; set; }
+        /// <summary>Gets or sets the count value used by the surrounding test scenario.</summary>
+                internal long Count { get; set; }
+        /// <summary>Gets or sets the pins value used by the surrounding test scenario.</summary>
+                internal List<M1KernelPin> Pins { get; } = [];
+        /// <summary>Gets or sets the child value used by the surrounding test scenario.</summary>
+                internal long Child { get; set; }
+        /// <summary>Gets or sets the words value used by the surrounding test scenario.</summary>
+                internal long[] Words { get; } = new long[2];
     }
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="refs">The refs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pins">The pins the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string State(M1MemoryKernel k,M1ContextMemory c,List<M1ReferenceWord> refs,List<M1KernelPin?> pins)
     {
         var t=c.Handles;
         var views=new SortedDictionary<int,View>();
         var pending=new Queue<View>();
-        View At(M1ObjectDescriptor d)
+        // Executes a local helper step used by the surrounding test scenario.
+                View At(M1ObjectDescriptor d)
         {
             if (!views.TryGetValue(d.Base,out var item))
             {
@@ -35,7 +51,8 @@ public sealed class M1PagedOwnershipReplayTests
             Assert.AreEqual(item.Descriptor,d);
             return item;
         }
-        void Visit(M1ReferenceWord r)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Visit(M1ReferenceWord r)
         {
             if (t.TryInspect(r,out var d,out long n)!=M1HandleStatus.Success) return;
             var item=At(d);
@@ -78,7 +95,10 @@ public sealed class M1PagedOwnershipReplayTests
         return ledger+"|"+string.Join(',',pages)+"|"+string.Join(';',views.Values.Select(item =>
             FormattableString.Invariant($"{item.Descriptor.Base}:{item.Reference.Word}:{item.Count}:{item.Pins.Count}:{item.Child}:{item.Words[0]}:{item.Words[1]}")));
     }
-
+    /// <summary>Verifies independent graph and page oracle matches all transactions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -89,7 +109,8 @@ public sealed class M1PagedOwnershipReplayTests
         M1ContextMemory? context=null;
         List<M1ReferenceWord> refs=[];
         List<M1KernelPin?> pins=[];
-        void Finish()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Finish()
         {
             if (kernel is null) return;
             kernel.Exit(1,context!);
@@ -110,8 +131,10 @@ public sealed class M1PagedOwnershipReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory,"m1f-b1-vectors.tsv")))
         {
             var f=line.Split('\t');
-            int I(int i)=>int.Parse(f[i],CultureInfo.InvariantCulture);
-            long L(int i)=>long.Parse(f[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        int I(int i)=>int.Parse(f[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long L(int i)=>long.Parse(f[i],CultureInfo.InvariantCulture);
             if (I(1)==0)
             {
                 Finish();

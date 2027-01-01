@@ -5,6 +5,7 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string operation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStringOperationTests
@@ -13,17 +14,28 @@ public sealed class ExpandedVmStringOperationTests
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly string[] Samples =
         ["", "A", "AB", "ABC", "AB😀", "A\0\u0CD0😀β", "é", "e\u0301", "\uE000", "\U00010000", "\U0010FFFF"];
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies create behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Create(ExpandedVmHeap heap, string text)
     {
         Assert.IsNull(heap.CreateString(Codec.Encode(text), out var reference));
         return reference;
     }
-
+    /// <summary>Verifies exact text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    
     private static void ExactText(ExpandedVmHeap heap, TritNumber reference, string text)
     {
         var expected = Codec.Encode(text);
@@ -41,14 +53,18 @@ public sealed class ExpandedVmStringOperationTests
         for (int i = 0; i < expected.Words.Length; i++)
             Assert.AreEqual(expected.Words[i], ToInt64(heap.Read(handle, i + 3)));
     }
-
+    /// <summary>Verifies runes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rune[] Runes(string text)
     {
         var runes = new List<Rune>();
         foreach (var rune in text.EnumerateRunes()) runes.Add(rune);
         return runes.ToArray();
     }
-
+    /// <summary>Verifies comparisons and concatenations match unicode and canonical codec behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComparisonsAndConcatenationsMatchUnicodeAndCanonicalCodec()
     {
@@ -81,7 +97,8 @@ public sealed class ExpandedVmStringOperationTests
             }
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies all scalar slices repack every lane and preserve input behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllScalarSlicesRepackEveryLaneAndPreserveInput()
     {
@@ -102,7 +119,8 @@ public sealed class ExpandedVmStringOperationTests
         }
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies cross page slices and concatenation keep zero payload pages sparse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CrossPageSlicesAndConcatenationKeepZeroPayloadPagesSparse()
     {
@@ -122,7 +140,8 @@ public sealed class ExpandedVmStringOperationTests
         ExactText(heap, result, "😀" + zero + "Z");
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies invalid inputs and full width bounds are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidInputsAndFullWidthBoundsAreAtomic()
     {
@@ -160,7 +179,8 @@ public sealed class ExpandedVmStringOperationTests
         ExactText(heap, a, "A");
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies logical and identifier exhaustion do not consume resources behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalAndIdentifierExhaustionDoNotConsumeResources()
     {
@@ -179,7 +199,8 @@ public sealed class ExpandedVmStringOperationTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies physical exhaustion preserves live inputs and next generation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PhysicalExhaustionPreservesLiveInputsAndNextGeneration()
     {

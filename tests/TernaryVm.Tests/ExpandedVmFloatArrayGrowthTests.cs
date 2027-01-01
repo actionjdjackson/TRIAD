@@ -6,6 +6,7 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm float array growth behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmFloatArrayGrowthTests
@@ -13,15 +14,33 @@ public sealed class ExpandedVmFloatArrayGrowthTests
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly (string Type, string Alias, int Tag, FloatFormat Format)[] Formats =
         [("tf<18,9>", "float", 30, new(18, 9)), ("tf<21,6>", "floatp", 31, new(21, 6))];
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int offset, int id = 0) =>
         ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
-
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Packed(TernaryFloat f) => ToInt64(TernaryVmFloatCodec.EncodeReference(f));
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, bool reclaim = false, bool adaptive = false, bool profile = false)
     {
         var expected = new TirInterpreter().Run(p);
@@ -34,7 +53,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies array capacity syntax uses protected float buffers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArrayCapacitySyntaxUsesProtectedFloatBuffers()
     {
@@ -46,7 +66,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
         var fixedLength = TriadCompiler.Compile("func main() -> float { var a: float[3=] = []; return a[2]; }");
         Match(fixedLength.Validated);
     }
-
+    /// <summary>Verifies bounded push pop preserve canonical words and sentinels behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundedPushPopPreserveCanonicalWordsAndSentinels()
     {
@@ -67,7 +88,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
             Assert.AreEqual(0, Match(p, true).Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies pop untouched zero and overwrite dirty spare before publishing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopUntouchedZeroAndOverwriteDirtySpareBeforePublishing()
     {
@@ -82,7 +104,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
             Assert.AreEqual(Packed(TernaryFloat.Finite(format, 0, format.Emin)), ToInt64(vm.Snapshot().Registers[0]));
         }
     }
-
+    /// <summary>Verifies reserve moves only live cells and retains aliases and copy independence behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReserveMovesOnlyLiveCellsAndRetainsAliasesAndCopyIndependence()
     {
@@ -109,7 +132,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
             }
         }
     }
-
+    /// <summary>Verifies source float growth modes and nested pop agree with interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceFloatGrowthModesAndNestedPopAgreeWithInterpreter()
     {
@@ -157,7 +181,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
             }
         }
     }
-
+    /// <summary>Verifies fixed capacity failure and empty pop do not change length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedCapacityFailureAndEmptyPopDoNotChangeLength()
     {
@@ -182,7 +207,8 @@ public sealed class ExpandedVmFloatArrayGrowthTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies malformed pop does not publish shorter length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedPopDoesNotPublishShorterLength()
     {

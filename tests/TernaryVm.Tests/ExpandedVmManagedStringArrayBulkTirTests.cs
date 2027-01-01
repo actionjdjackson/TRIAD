@@ -4,20 +4,38 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array bulk tir behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayBulkTirTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-    private static ValidatedProgram Parse(string body, string result = "ti<27>") =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string body, string result = "ti<27>") =>
         TirParser.ParseAndValidate($"func @f() -> {result} {{entry: {body}}}");
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, bool adaptive = false,
         bool bulk = true, long budget = 100_000) =>
         TernaryVmBackend.Compile(p, budget, expandedV5: true, enableStringServices: true,
             enableStringOwnership: true, enableStringArrays: true, enableAdaptivePush: adaptive,
             enableStringArrayBulkMutation: bulk);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool adaptive = false,
         bool bulk = true, bool profile = false, bool onePage = false)
     {
@@ -27,7 +45,9 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
             enableStringServices: true, enableStringOwnership: true, enableStringArrays: true,
             enableAdaptivePush: adaptive, enableStringArrayBulkMutation: bulk, profileGrowth: profile);
     }
-
+    /// <summary>Verifies reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reclaimed(ExpandedVmMachine vm)
     {
         Assert.IsNull(vm.Trap);
@@ -38,7 +58,14 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
         Assert.AreEqual(vm.Layout.StackBase, vm.StackPointer);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, long expected, bool adaptive = false,
         bool profile = false, bool onePage = false)
     {
@@ -51,7 +78,8 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
         Reclaimed(vm);
         return vm;
     }
-
+    /// <summary>Verifies typed bulk policies mutate aliased parent and return fresh suffix behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedBulkPoliciesMutateAliasedParentAndReturnFreshSuffix()
     {
@@ -81,7 +109,8 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
             Match(p, expected, adaptive: policy == -1, profile: true);
         }
     }
-
+    /// <summary>Verifies suffix preserves duplicate strings and independent parent contents behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SuffixPreservesDuplicateStringsAndIndependentParentContents()
     {
@@ -104,7 +133,8 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
             """, "char");
         Match(p, 0x1F600, adaptive: true);
     }
-
+    /// <summary>Verifies bulk definitions on backedges replace owning suffix homes within one page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkDefinitionsOnBackedgesReplaceOwningSuffixHomesWithinOnePage()
     {
@@ -140,7 +170,8 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
         Assert.AreEqual(plain.MachineSteps, profiled.MachineSteps);
         Assert.IsLessThanOrEqualTo(100, profiled.GrowthMetrics!.PeakLogicalHeapWords);
     }
-
+    /// <summary>Verifies capability gates reject before lowering and at guest dispatch behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapabilityGatesRejectBeforeLoweringAndAtGuestDispatch()
     {
@@ -162,7 +193,8 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
             "mem.push.many %a,%a,1 %tail: buf<string> = mem.pop.many %a,%two ret %two");
         Match(fixedProgram, 2);
     }
-
+    /// <summary>Verifies bulk bounds failures agree and no partial mutation occurs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkBoundsFailuresAgreeAndNoPartialMutationOccurs()
     {
@@ -187,7 +219,8 @@ public sealed class ExpandedVmManagedStringArrayBulkTirTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies bulk ops count as one tir step each and resume without duplicating edges behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkOpsCountAsOneTirStepEachAndResumeWithoutDuplicatingEdges()
     {

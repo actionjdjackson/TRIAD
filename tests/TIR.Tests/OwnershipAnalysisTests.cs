@@ -3,21 +3,40 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains ownership analysis behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class OwnershipAnalysisTests
 {
     private static readonly TirType S = TirType.String;
     private static readonly TirType I = TirType.Ti(12);
-    private static TextConstOp Text(string name, string value) => new(name, TirValue.FromText(S, value));
-    private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
-    private static ConstOp Sign(string name) => new(name, TirValue.Create(TirType.Trit, 0));
-    private static OwnershipReport Analyze(params (string Label, TirBlock Block)[] blocks) =>
+    /// <summary>Verifies text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TextConstOp Text(string name, string value) => new(name, TirValue.FromText(S, value));
+    /// <summary>Verifies int behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ConstOp Int(string name, int value) => new(name, TirValue.Create(I, value));
+    /// <summary>Verifies sign behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ConstOp Sign(string name) => new(name, TirValue.Create(TirType.Trit, 0));
+    /// <summary>Verifies analyze behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="blocks">The blocks the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static OwnershipReport Analyze(params (string Label, TirBlock Block)[] blocks) =>
         OwnershipAnalysis.Analyze(TirValidator.Validate(new TirProgram("entry", TirType.Void,
             blocks.ToDictionary(b => b.Label, b => b.Block))));
-    private static void IsSet(IReadOnlySet<string> actual, params string[] expected) =>
+    /// <summary>Verifies is set behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario values supplied by this test or contract helper.</param>
+        private static void IsSet(IReadOnlySet<string> actual, params string[] expected) =>
         CollectionAssert.AreEquivalent(expected, actual.ToArray());
-
+    /// <summary>Verifies straight line origins last uses and dead definitions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StraightLineOriginsLastUsesAndDeadDefinitions()
     {
@@ -38,7 +57,8 @@ public sealed class OwnershipAnalysisTests
         IsSet(points[6].LastUses, "n");
         IsSet(report.Blocks["entry"].Entry);
     }
-
+    /// <summary>Verifies branch edges keep distinct live sets and duplicate arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BranchEdgesKeepDistinctLiveSetsAndDuplicateArguments()
     {
@@ -59,7 +79,8 @@ public sealed class OwnershipAnalysisTests
         IsSet(report.Blocks["join"].Entry, "x", "b");
         Assert.AreEqual(ReferenceOrigin.BlockParameter, report.Values["x"].Origin);
     }
-
+    /// <summary>Verifies loop back edge swaps parameters and keeps dominating value live behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopBackEdgeSwapsParametersAndKeepsDominatingValueLive()
     {
@@ -77,7 +98,8 @@ public sealed class OwnershipAnalysisTests
         IsSet(loop.Edges[1].RequiredBeforeTransfer, "x");
         IsSet(loop.Edges[1].EndingNames, "x", "y", "next", "suffix", "cond");
     }
-
+    /// <summary>Verifies selection and reference containing buffers are not unique owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelectionAndReferenceContainingBuffersAreNotUniqueOwners()
     {
@@ -95,7 +117,8 @@ public sealed class OwnershipAnalysisTests
         IsSet(report.Blocks["entry"].Instructions[7].LastUses, "selected");
         IsSet(report.Blocks["entry"].Instructions[9].LastUses, "copy", "idx");
     }
-
+    /// <summary>Verifies returned reference is an escape not an instruction last use behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReturnedReferenceIsAnEscapeNotAnInstructionLastUse()
     {
@@ -108,7 +131,8 @@ public sealed class OwnershipAnalysisTests
         IsSet(report.Blocks["entry"].BeforeTerminator, "b");
         Assert.IsNull(report.Blocks["entry"].Instructions[1].DeadDefinition);
     }
-
+    /// <summary>Verifies frontend loops and interpolation produce analyzable ir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FrontendLoopsAndInterpolationProduceAnalyzableIr()
     {

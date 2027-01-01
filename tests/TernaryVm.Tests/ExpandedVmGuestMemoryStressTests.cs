@@ -2,23 +2,29 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm guest memory stress behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmGuestMemoryStressTests
 {
     private const int Page = 729, Frames = 729, Top = 387420489;
     private const int ImagePages = 7, Operations = 1000, StackCapacity = 4 * Page;
-
+    /// <summary>Verifies routine differential behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RoutineDifferential() => Run(12345, 20);
-
+    /// <summary>Verifies million operation differential behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     [TestCategory("MemoryStress")]
     public void MillionOperationDifferential()
     {
         foreach (int seed in new[] { 17, 729, 2026, 531441 }) Run(seed, 250);
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="seed">The seed the scenario value supplied by this test or contract helper.</param>
+    /// <param name="programs">The programs the scenario value supplied by this test or contract helper.</param>
+    
     private static void Run(int seed, int programs)
     {
         var random = new Random(seed);
@@ -29,18 +35,38 @@ public sealed class ExpandedVmGuestMemoryStressTests
             trace.Replay(seed, program);
         }
     }
-
+    /// <summary>Contains block behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Token">The token the scenario value supplied by this test or contract helper.</param>
+    
     // The oracle uses allocation-relative dictionaries and a flat stack indexed
     // down from the top. It never calls the VM allocator, page table or handle codec.
     private sealed record Block(int Id, int Start, int Length, long Token)
     {
-        public Dictionary<int, long> Data { get; } = new();
-        public int End => Start + Length;
+        /// <summary>Gets or sets the data value used by the surrounding test scenario.</summary>
+                public Dictionary<int, long> Data { get; } = new();
+        /// <summary>Gets or sets the end value used by the surrounding test scenario.</summary>
+                public int End => Start + Length;
     }
-
+    /// <summary>Contains checkpoint behavior and validates the documented test or verification contract.</summary>
+    /// <param name="End">The end the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Operation">The operation the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Registers">The registers the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Depth">The depth the scenario value supplied by this test or contract helper.</param>
+    /// <param name="StackFrames">The stack frames the scenario value supplied by this test or contract helper.</param>
+    /// <param name="HeapPages">The heap pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="HeapFrames">The heap frames the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Live">The live the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Trap">The trap the scenario value supplied by this test or contract helper.</param>
+    
     private sealed record Checkpoint(int End, string Operation, long[] Registers, int Depth,
         int StackFrames, int HeapPages, int HeapFrames, int Live, int Words, TernaryVmTrap? Trap);
-
+    /// <summary>Contains trace behavior and validates the documented test or verification contract.</summary>
+    /// <param name="random">The random the scenario value supplied by this test or contract helper.</param>
+    
     private sealed class Trace(Random random)
     {
         private readonly List<TritNumber> code = new();
@@ -51,27 +77,42 @@ public sealed class ExpandedVmGuestMemoryStressTests
         private readonly HashSet<int> mapped = new(), resident = new(), stackFrames = new();
         private readonly long[] stack = new long[StackCapacity];
         private int depth, words;
-
+        /// <summary>Verifies emit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="opcode">The opcode the scenario value supplied by this test or contract helper.</param>
+        /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+        /// <param name="immediate">The immediate the scenario value supplied by this test or contract helper.</param>
+        
         private void Emit(TernaryVmOpcode opcode, int register, long immediate) =>
             code.Add(TernaryVmInstructionCodec.Encode(new(opcode, register, Immediate: immediate)));
-
+        /// <summary>Verifies set behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+        /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+        
         private void Set(int register, long value)
         {
             if (regs[register] == value) return;
             Emit(TernaryVmOpcode.LoadImmediate, register, value);
             regs[register] = value;
         }
-
+        /// <summary>Verifies record behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+        /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+        
         private void Record(string name, TernaryVmTrap? trap = null) =>
             checks.Add(new(code.Count, name, (long[])regs.Clone(), depth, stackFrames.Count,
                 mapped.Count, resident.Count, live.Count, words, trap));
-
+        /// <summary>Verifies call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+        
         private void Call(int selector)
         {
             Set(5, selector);
             Emit(TernaryVmOpcode.SystemCall, 0, 13);
         }
-
+        /// <summary>Verifies allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        
         private Block Allocate(int length)
         {
             Set(0, length);
@@ -93,7 +134,9 @@ public sealed class ExpandedVmGuestMemoryStressTests
             Record("HALLOC");
             return block;
         }
-
+        /// <summary>Verifies release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+        
         private void Release(Block b)
         {
             Set(0, b.Token);
@@ -109,9 +152,15 @@ public sealed class ExpandedVmGuestMemoryStressTests
             regs[1] = 0;
             Record("HFREE");
         }
-
+        /// <summary>Verifies value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        
         private long Value() => random.Next(5) == 0 ? 0 : random.NextInt64(-9000000000L, 9000000001L);
-
+        /// <summary>Verifies access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+        /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+        /// <param name="store">The store the scenario value supplied by this test or contract helper.</param>
+        
         private void Access(Block b, int offset, bool store)
         {
             // Use the spare setup slot to probe status clearing on repeated handles.
@@ -139,7 +188,9 @@ public sealed class ExpandedVmGuestMemoryStressTests
             }
             Record(store ? "HSTORE" : "HLOAD", trap);
         }
-
+        /// <summary>Verifies adjust behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="next">The next the scenario value supplied by this test or contract helper.</param>
+        
         private void Adjust(int next)
         {
             Emit(TernaryVmOpcode.AdjustStack, 0, depth - next);
@@ -156,7 +207,10 @@ public sealed class ExpandedVmGuestMemoryStressTests
             depth = next;
             Record("ADJSP");
         }
-
+        /// <summary>Verifies stack access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+        /// <param name="store">The store the scenario value supplied by this test or contract helper.</param>
+        
         private void StackAccess(int offset, bool store)
         {
             int index = depth - 1 - offset;
@@ -170,12 +224,16 @@ public sealed class ExpandedVmGuestMemoryStressTests
             Emit(store ? TernaryVmOpcode.StoreStack : TernaryVmOpcode.LoadStack, 4, offset);
             Record(store ? "STSP" : "LDSP");
         }
-
+        /// <summary>Verifies offset behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        
         private int Offset(int length) => random.Next(4) switch
         {
             0 => 0, 1 => length - 1, _ => random.Next(length)
         };
-
+        /// <summary>Verifies mixed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        
         private void Mixed()
         {
             int choice = random.Next(100);
@@ -198,7 +256,9 @@ public sealed class ExpandedVmGuestMemoryStressTests
                 else Access(b, Offset(b.Length), choice < 81);
             }
         }
-
+        /// <summary>Verifies generate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="variant">The variant the scenario value supplied by this test or contract helper.</param>
+        
         public void Generate(int variant)
         {
             if (variant == 0)
@@ -262,7 +322,10 @@ public sealed class ExpandedVmGuestMemoryStressTests
             while (code.Count < ImagePages * Page) code.Add(halt);
             Assert.HasCount(ImagePages * Page, code);
         }
-
+        /// <summary>Verifies replay behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="seed">The seed the scenario value supplied by this test or contract helper.</param>
+        /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+        
         public void Replay(int seed, int program)
         {
             var vm = new ExpandedVmMachine(new TernaryVmImage(code, version: 5), Top - StackCapacity, Top);

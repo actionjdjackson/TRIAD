@@ -4,11 +4,16 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm compact compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmCompactCompilerTests
 {
-    private static void Compare(ValidatedProgram program, int? expectedSavedWords = null, int? expectedStagingSavedWords = null)
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expectedSavedWords">The expected saved words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expectedStagingSavedWords">The expected staging saved words the scenario value supplied by this test or contract helper.</param>
+        private static void Compare(ValidatedProgram program, int? expectedSavedWords = null, int? expectedStagingSavedWords = null)
     {
         using var expected = new StringWriter();
         var value = new TirInterpreter().Run(program, output: expected);
@@ -61,7 +66,8 @@ public sealed class TernaryVmCompactCompilerTests
         }
         Assert.AreEqual(baseline.Assembly, TernaryVmBackend.Compile(program, reuseReferenceSlots: true).Assembly);
     }
-
+    /// <summary>Verifies text services and literal caches preserve output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TextServicesAndLiteralCachesPreserveOutput()
     {
@@ -79,7 +85,8 @@ public sealed class TernaryVmCompactCompilerTests
             }
             """).Validated);
     }
-
+    /// <summary>Verifies local reference homes shrink from pairs to words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LocalReferenceHomesShrinkFromPairsToWords()
     {
@@ -96,7 +103,8 @@ public sealed class TernaryVmCompactCompilerTests
             }
             """), expectedSavedWords: 2, expectedStagingSavedWords: 0);
     }
-
+    /// <summary>Verifies compact staging uses one word per mixed parameter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactStagingUsesOneWordPerMixedParameter()
     {
@@ -125,7 +133,8 @@ public sealed class TernaryVmCompactCompilerTests
             }
             """), expectedStagingSavedWords: 4);
     }
-
+    /// <summary>Verifies compact buffer selection and parallel copies preserve identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactBufferSelectionAndParallelCopiesPreserveIdentity()
     {

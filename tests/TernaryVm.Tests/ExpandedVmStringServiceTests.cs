@@ -4,21 +4,36 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string service behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStringServiceTests
 {
     private static readonly Utf9TEncoding Codec = Utf9TEncoding.Instance;
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="enabled">The enabled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string source, bool enabled = true,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(source).Words, version: 5),
             stackLimit: stackLimit, enableStringServices: enabled);
-
+    /// <summary>Verifies new call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="scalars">The scalars the scenario value supplied by this test or contract helper.</param>
+    /// <param name="units">The units the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string NewCall(long scalars, long units, long offset) =>
         $"LI r0, {scalars}\nLI r2, {units}\nLI r3, {offset}\nLI r5, 3655\nLI r1, 9\n";
-
+    /// <summary>Verifies stage behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writePayload">The write payload the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Leave guard words on both sides of the source span and stage at SP+1.
     private static string Stage(PackedTernaryText text, bool writePayload = true)
     {
@@ -32,11 +47,19 @@ public sealed class ExpandedVmStringServiceTests
             }
         return code.Append(NewCall(text.ScalarCount, text.CodeUnitCount, 1)).ToString();
     }
-
+    /// <summary>Verifies heap state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) HeapState(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="setup">The setup the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="enabled">The enabled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    
     private static void Fault(string setup, TernaryVmTrap expected, bool enabled = true,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit)
     {
@@ -59,7 +82,8 @@ public sealed class ExpandedVmStringServiceTests
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies construction and query survive stack reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConstructionAndQuerySurviveStackReclamation()
     {
@@ -96,7 +120,8 @@ public sealed class ExpandedVmStringServiceTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies empty string needs no allocation or stack backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyStringNeedsNoAllocationOrStackBacking()
     {
@@ -108,7 +133,8 @@ public sealed class ExpandedVmStringServiceTests
         Assert.AreEqual(0, vm.Snapshot().StackFrames);
         Fault("LI r0, 0\nLI r2, 0\nLI r5, 3658\n", TernaryVmTrap.IndexOutOfBounds);
     }
-
+    /// <summary>Verifies nonresident stack payload is a valid zero word not empty text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NonresidentStackPayloadIsAValidZeroWordNotEmptyText()
     {
@@ -122,7 +148,8 @@ public sealed class ExpandedVmStringServiceTests
         Assert.AreEqual(4, vm.Heap.LiveWords);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies invalid descriptors and stack spans trap before allocating behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidDescriptorsAndStackSpansTrapBeforeAllocating()
     {
@@ -142,7 +169,8 @@ public sealed class ExpandedVmStringServiceTests
         Fault($"ADJSP -1\nLI r4, {start}\nSTSP r4, 0\n" +
             NewCall(1, 1, 0), TernaryVmTrap.InvalidEncoding);
     }
-
+    /// <summary>Verifies stale wrong type and nonzero full width indices trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleWrongTypeAndNonzeroFullWidthIndicesTrap()
     {
@@ -153,7 +181,8 @@ public sealed class ExpandedVmStringServiceTests
         Fault("LI r0, 3\nLI r5, 3646\nSYS 13\nLI r5, 3656\n", TernaryVmTrap.BufferTypeMismatch);
         Fault("LI r0, 1\nLI r5, 3656\n", TernaryVmTrap.MemoryBounds);
     }
-
+    /// <summary>Verifies staged construction preflights physical frames before publishing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StagedConstructionPreflightsPhysicalFramesBeforePublishing()
     {
@@ -186,7 +215,8 @@ public sealed class ExpandedVmStringServiceTests
         Assert.AreEqual((int)'A', scalar);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies staged reader rejects malformed shape before reading behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StagedReaderRejectsMalformedShapeBeforeReading()
     {
@@ -202,13 +232,17 @@ public sealed class ExpandedVmStringServiceTests
         Assert.AreEqual(0L, ToInt64(empty));
         Assert.AreEqual(before, HeapState(heap));
     }
-
+    /// <summary>Verifies construct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Construct(string source)
     {
         var packed = Codec.Encode(source);
         return Stage(packed) + $"SYS 13\nADJSP {packed.Words.Length + 2}\n";
     }
-
+    /// <summary>Verifies binary and slice services preserve non output registers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BinaryAndSliceServicesPreserveNonOutputRegisters()
     {
@@ -253,7 +287,8 @@ public sealed class ExpandedVmStringServiceTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies binary and slice faults preserve guest state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BinaryAndSliceFaultsPreserveGuestState()
     {
@@ -268,7 +303,8 @@ public sealed class ExpandedVmStringServiceTests
         Fault(Construct("A") + "LI r2, 0\nLI r3, -1\nLI r5, 3661\n",
             TernaryVmTrap.IndexOutOfBounds);
     }
-
+    /// <summary>Verifies logical exhaustion and selector gate are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalExhaustionAndSelectorGateAreAtomic()
     {

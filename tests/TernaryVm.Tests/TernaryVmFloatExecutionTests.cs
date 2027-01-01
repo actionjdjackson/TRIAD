@@ -4,20 +4,33 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm float execution behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmFloatExecutionTests
 {
     private static readonly FloatFormat Format = new(21,6);
-    private static BigInteger Number(TritNumber n)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Number(TritNumber n)
     {
         BigInteger value = 0;
         for (int i=n.Width-1;i>=0;i--) value=value*3+n.GetDigit(i);
         return value;
     }
-    private static BigInteger Packed(TernaryFloat f)=>f.Exponent*BigInteger.Pow(3,21)+f.Significand;
-    private static TernaryFloat F(long n,long d=1)=>FloatRounder.Round(new(n,d),Format,TieMode.EvenRank);
-    private static TernaryFloat[] Values()=>[
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Packed(TernaryFloat f)=>f.Exponent*BigInteger.Pow(3,21)+f.Significand;
+    /// <summary>Verifies f behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryFloat F(long n,long d=1)=>FloatRounder.Round(new(n,d),Format,TieMode.EvenRank);
+    /// <summary>Verifies values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryFloat[] Values()=>[
         F(0),F(1),F(-1),F(2),F(1,3),F(-1,3),
         TernaryFloat.Finite(Format,1,Format.Emin),
         TernaryFloat.Finite(Format,-1,Format.Emin),
@@ -25,7 +38,13 @@ public sealed class TernaryVmFloatExecutionTests
         TernaryFloat.Finite(Format,Format.H,Format.Emax),
         TernaryFloat.PositiveInfinity(Format),TernaryFloat.NegativeInfinity(Format),TernaryFloat.NaN(Format)
     ];
-
+    /// <summary>Verifies execute behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="instruction">The instruction the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="dest">The dest the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmRunResult Execute(string instruction,BigInteger a,BigInteger b=default,int dest=0)
     {
         var image=new TernaryVmAssembler().Assemble($"""
@@ -38,7 +57,8 @@ public sealed class TernaryVmFloatExecutionTests
         var loaded=TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(image));
         return new TernaryVmMachine(loaded).Run(1000);
     }
-
+    /// <summary>Verifies arithmetic matches exact reference for both tie policies and special values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArithmeticMatchesExactReferenceForBothTiePoliciesAndSpecialValues()
     {
@@ -57,7 +77,8 @@ public sealed class TernaryVmFloatExecutionTests
         }
         Console.WriteLine($"Passed {count} F27 arithmetic differential cases.");
     }
-
+    /// <summary>Verifies exact overflow underflow and exponent midpoints follow tie policy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactOverflowUnderflowAndExponentMidpointsFollowTiePolicy()
     {
@@ -90,7 +111,8 @@ public sealed class TernaryVmFloatExecutionTests
         Assert.AreNotEqual(Packed(FloatArithmetic.Divide(tie,F(2),TieMode.EvenRank)),
             Packed(FloatArithmetic.Divide(tie,F(2),TieMode.TowardZero)));
     }
-
+    /// <summary>Verifies compare predicates and classification match reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComparePredicatesAndClassificationMatchReference()
     {
@@ -128,7 +150,8 @@ public sealed class TernaryVmFloatExecutionTests
             }
         }
     }
-
+    /// <summary>Verifies conversions and negation match reference including overflow and specials behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConversionsAndNegationMatchReferenceIncludingOverflowAndSpecials()
     {
@@ -167,7 +190,8 @@ public sealed class TernaryVmFloatExecutionTests
             Assert.AreEqual(Packed(expected),Number(negated.Result));
         }
     }
-
+    /// <summary>Verifies malformed operands and conversion traps preserve destination and faulting pc behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedOperandsAndConversionTrapsPreserveDestinationAndFaultingPc()
     {
@@ -192,7 +216,8 @@ public sealed class TernaryVmFloatExecutionTests
             Assert.AreEqual(Packed(a),Number(result.Snapshot.Registers[1]));
         }
     }
-
+    /// <summary>Verifies assembly literals labels metrics and budget resume work together behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssemblyLiteralsLabelsMetricsAndBudgetResumeWorkTogether()
     {

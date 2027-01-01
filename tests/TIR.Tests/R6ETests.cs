@@ -3,11 +3,16 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains r6 e behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class R6ETests
 {
-    [TestMethod]
+    /// <summary>Verifies project component behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expression">The expression the scenario value supplied by this test or contract helper.</param>
+    /// <param name="component">The component the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("z + w", "real", 4)]
     [DataRow("z - w", "imag", 6)]
     [DataRow("z * w", "real", 11)]
@@ -29,7 +34,8 @@ public sealed class R6ETests
         Assert.AreEqual(asm,Rebel6Float27.Emit(p));
         StringAssert.Contains(asm,"sw.t sp, x39,");
     }
-
+    /// <summary>Verifies reject precision profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectPrecisionProfile()
     {

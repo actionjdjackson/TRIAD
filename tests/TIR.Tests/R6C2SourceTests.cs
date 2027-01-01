@@ -4,11 +4,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains r6 c2 source behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class R6C2SourceTests
 {
-    [TestMethod]
+    /// <summary>Verifies targeted loop preserves the snapshot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void TargetedLoopPreservesTheSnapshot()
     {
         var c = TriadCompiler.Compile("""
@@ -23,7 +25,9 @@ public sealed class R6C2SourceTests
         StringAssert.Contains(asm, "lw.t x65, x64, 4");
         Assert.AreEqual(NativeRebel6Backend.Emit(c.Validated), asm);
     }
-
+    /// <summary>Verifies reject unproven wide values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%v: ti<40> = const 265721")]
     [DataRow("%v: ti<40> = const -265721")]
@@ -39,7 +43,8 @@ public sealed class R6C2SourceTests
             """);
         Assert.ThrowsExactly<NotSupportedException>(() => NativeRebel6Backend.Emit(p));
     }
-
+    /// <summary>Verifies no widening of ordinary return types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NoWideningOfOrdinaryReturnTypes()
     {

@@ -2,11 +2,15 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm ownership word behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmOwnershipWordTests
 {
-    // Independent arithmetic oracle. Do not use the VM converter to
+    /// <summary>Verifies decode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        // Independent arithmetic oracle. Do not use the VM converter to
     // decode the candidate arithmetic output.
     private static long Decode(TritNumber word)
     {
@@ -21,16 +25,24 @@ public sealed class ExpandedVmOwnershipWordTests
     }
 
     private static readonly long Maximum = CountMaximum();
-
+    /// <summary>Verifies count maximum behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long CountMaximum()
     {
         long power = 1;
         for (int i = 0; i < 27; i++) power *= 3;
         return (power - 1) / 2;
     }
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Word(long count) => TernaryVmInteger.FromInt64(count);
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="delta">The delta the scenario value supplied by this test or contract helper.</param>
+    
     private static void Check(long count, long delta)
     {
         var word = Word(count);
@@ -64,7 +76,8 @@ public sealed class ExpandedVmOwnershipWordTests
         Assert.AreEqual(count + delta, Decode(plan.Word!));
         Assert.IsTrue(ExpandedVmOwnershipWord.IsLiveCount(plan.Word));
     }
-
+    /// <summary>Verifies initial word and full width range behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InitialWordAndFullWidthRange()
     {
@@ -75,7 +88,8 @@ public sealed class ExpandedVmOwnershipWordTests
         foreach (long delta in new[] { -1L, 0L, 1L })
             Check(count, delta);
     }
-
+    /// <summary>Verifies balanced carry and borrow boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BalancedCarryAndBorrowBoundaries()
     {
@@ -91,7 +105,8 @@ public sealed class ExpandedVmOwnershipWordTests
                 Check(count, delta);
         }
     }
-
+    /// <summary>Verifies deterministic differential transitions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeterministicDifferentialTransitions()
     {
@@ -103,7 +118,8 @@ public sealed class ExpandedVmOwnershipWordTests
                 Check(count, delta);
         }
     }
-
+    /// <summary>Verifies malformed counts and full signed operations fail without plan behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedCountsAndFullSignedOperationsFailWithoutPlan()
     {
@@ -129,7 +145,8 @@ public sealed class ExpandedVmOwnershipWordTests
             Assert.AreEqual(default(ExpandedVmOwnershipPlan), live);
         }
     }
-
+    /// <summary>Verifies shared owner trace does not reclaim until final release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedOwnerTraceDoesNotReclaimUntilFinalRelease()
     {

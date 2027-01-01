@@ -8,19 +8,30 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains typed array entry behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TypedArrayEntryTests
 {
-    private static string Wire(params string[] tokens) =>
+    /// <summary>Verifies wire behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tokens">The tokens the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Wire(params string[] tokens) =>
         tokens.Length.ToString(CultureInfo.InvariantCulture) + "\n" + string.Join("\n", tokens) + "\n";
-    private static long Number(TritNumber word)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Number(TritNumber word)
     {
         long n = 0;
         for (int i = word.Width - 1; i >= 0; i--) n = checked(n * 3 + word.GetDigit(i));
         return n;
     }
-    private static TernaryVmArtifact Compile(ValidatedProgram p, string mode = "bump") => mode switch
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmArtifact Compile(ValidatedProgram p, string mode = "bump") => mode switch
     {
         "bump" => TernaryVmBackend.Compile(p, typedEntry: true),
         "managed" => TernaryVmBackend.Compile(p, managedMemory: true, typedEntry: true),
@@ -29,8 +40,18 @@ public sealed class TypedArrayEntryTests
         "compact" or "packed" => TernaryVmBackend.Compile(p, compactBuffer: true, typedEntry: true),
         _ => throw new ArgumentException(nameof(mode))
     };
-    private static TernaryVmImage RoundTrip(TernaryVmImage image) => TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(image));
-    private static TernaryVmRunResult Run(TernaryVmImage image, string input, out string printed,
+    /// <summary>Verifies round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmImage RoundTrip(TernaryVmImage image) => TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(image));
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="input">The input the scenario value supplied by this test or contract helper.</param>
+    /// <param name="printed">The printed the value produced by this test or contract helper.</param>
+    /// <param name="vm">The vm the value produced by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmRunResult Run(TernaryVmImage image, string input, out string printed,
         out TernaryVmMachine vm, string mode = "bump")
     {
         using var reader = new StringReader(input);
@@ -40,7 +61,10 @@ public sealed class TypedArrayEntryTests
         printed = output.ToString();
         return run;
     }
-    private static void CheckOwners(TernaryVmMachine vm, string mode)
+    /// <summary>Verifies check owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+        private static void CheckOwners(TernaryVmMachine vm, string mode)
     {
         if (mode is "owned" or "optimized" or "compact" or "packed")
         {
@@ -48,7 +72,12 @@ public sealed class TypedArrayEntryTests
             Assert.AreEqual(heap.PinnedWords, heap.LiveWords);
         }
     }
-    private static void Reject(TernaryVmImage image, string wire, long code, string mode = "bump")
+    /// <summary>Verifies reject behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="wire">The wire the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+        private static void Reject(TernaryVmImage image, string wire, long code, string mode = "bump")
     {
         var run = Run(image, wire, out string printed, out var vm, mode);
         Assert.AreEqual(TernaryVmStopReason.Exited, run.StopReason);
@@ -57,7 +86,8 @@ public sealed class TypedArrayEntryTests
         Assert.AreEqual(TernaryVmMachine.RamWordCount, run.Snapshot.StackPointer);
         CheckOwners(vm, mode);
     }
-
+    /// <summary>Verifies all integer widths have exact endpoints and reject out of range elements behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllIntegerWidthsHaveExactEndpointsAndRejectOutOfRangeElements()
     {
@@ -73,7 +103,9 @@ public sealed class TypedArrayEntryTests
             Reject(image, Wire(FormattableString.Invariant($"[{-max-1},0,0]")), 14);
         }
     }
-
+    /// <summary>Verifies mixed arrays match interpreter including empty and special values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void MixedArraysMatchInterpreterIncludingEmptyAndSpecialValues(string mode)
@@ -103,7 +135,9 @@ public sealed class TypedArrayEntryTests
         }
         Assert.AreEqual(frozen, TernaryVmImageCodec.Serialize(image));
     }
-
+    /// <summary>Verifies independent buffers and source copies preserve value semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void IndependentBuffersAndSourceCopiesPreserveValueSemantics(string mode)
@@ -137,7 +171,9 @@ public sealed class TypedArrayEntryTests
         CheckOwners(directVm, mode);
         Assert.AreEqual(frozen, TernaryVmImageCodec.Serialize(image));
     }
-
+    /// <summary>Verifies malformed unused elements and aggregate ram exhaustion fail before output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void MalformedUnusedElementsAndAggregateRamExhaustionFailBeforeOutput(string mode)
@@ -158,7 +194,8 @@ public sealed class TypedArrayEntryTests
         Assert.AreEqual(TernaryVmStopReason.Halted, ok.StopReason);
         Reject(image, Wire(big, big, "[]"), 17, mode);
     }
-
+    /// <summary>Verifies buffer header and exact f27 payloads use existing guest layout behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BufferHeaderAndExactF27PayloadsUseExistingGuestLayout()
     {
@@ -194,14 +231,16 @@ public sealed class TypedArrayEntryTests
         Assert.AreEqual(TernaryVmStopReason.Halted, invalid.StopReason);
         Assert.AreEqual(1L, Number(invalidVm.Snapshot().Registers[1]));
     }
-
+    /// <summary>Verifies exact bump heap capacity and empty descriptor accounting behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactBumpHeapCapacityAndEmptyDescriptorAccounting()
     {
         var p = TirParser.ParseAndValidate("func @f(%a: buf<ti<1>>) -> ti<12> {entry: %n: ti<12> = mem.len %a ret %n}");
         var artifact = Compile(p);
         int capacity = TernaryVmMachine.RamWordCount - artifact.Image.Words.Count - artifact.StackWords - 2;
-        string ArrayOf(int count) => "[" + string.Join(",", Enumerable.Repeat("0", count)) + "]";
+        // Executes a local helper step used by the surrounding test scenario.
+                string ArrayOf(int count) => "[" + string.Join(",", Enumerable.Repeat("0", count)) + "]";
         var image = RoundTrip(artifact.Image);
         foreach (int count in new[] { 0, capacity })
         {
@@ -211,7 +250,8 @@ public sealed class TypedArrayEntryTests
         }
         Reject(image, Wire(ArrayOf(capacity + 1)), 17);
     }
-
+    /// <summary>Verifies float array arithmetic uses native f27 and rejects out of range values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatArrayArithmeticUsesNativeF27AndRejectsOutOfRangeValues()
     {

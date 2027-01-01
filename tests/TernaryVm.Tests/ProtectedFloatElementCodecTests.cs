@@ -2,6 +2,7 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains protected float element codec behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ProtectedFloatElementCodecTests
@@ -11,13 +12,21 @@ public sealed class ProtectedFloatElementCodecTests
         (ProtectedFloatElementCodec.RangeFormatProtectedTag, TernaryVmFloatCodec.RangeFormatId),
         (ProtectedFloatElementCodec.PrecisionFormatProtectedTag, TernaryVmFloatCodec.PrecisionFormatId)
     ];
-
+    /// <summary>Verifies finite behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <param name="significand">The significand the scenario value supplied by this test or contract helper.</param>
+    /// <param name="exponent">The exponent the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatValue Finite(TernaryFloatFormat format, long significand, int exponent) =>
         TernaryFloatValue.Finite(
             format,
             TernaryVmInteger.FromInt64(significand, format.Precision),
             exponent);
-
+    /// <summary>Verifies exact values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatValue[] ExactValues(TernaryFloatFormat format) =>
     [
         TernaryFloatValue.Finite(
@@ -32,7 +41,8 @@ public sealed class ProtectedFloatElementCodecTests
         TernaryFloatValue.NegativeInfinity(format),
         TernaryFloatValue.NaN(format)
     ];
-
+    /// <summary>Verifies signed tags select only the two existing formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SignedTagsSelectOnlyTheTwoExistingFormats()
     {
@@ -52,7 +62,8 @@ public sealed class ProtectedFloatElementCodecTests
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(
                 () => ProtectedFloatElementCodec.ForSignedTag(tag));
     }
-
+    /// <summary>Verifies array zero sentinel and canonical scalar zero remain distinct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArrayZeroSentinelAndCanonicalScalarZeroRemainDistinct()
     {
@@ -76,7 +87,8 @@ public sealed class ProtectedFloatElementCodecTests
             Assert.AreEqual(new string('0', format.Precision), decoded.Significand.ToString());
         }
     }
-
+    /// <summary>Verifies finite boundaries subnormals and specials round trip without changing words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FiniteBoundariesSubnormalsAndSpecialsRoundTripWithoutChangingWords()
     {
@@ -100,7 +112,8 @@ public sealed class ProtectedFloatElementCodecTests
             }
         }
     }
-
+    /// <summary>Verifies invalid f27 words and wrong element widths are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidF27WordsAndWrongElementWidthsAreRejected()
     {
@@ -129,7 +142,8 @@ public sealed class ProtectedFloatElementCodecTests
                 () => codec.Decode([TernaryVmInteger.FromInt64(0), TernaryVmInteger.FromInt64(0)]));
         }
     }
-
+    /// <summary>Verifies encoding rejects mismatched types and destination widths before writing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EncodingRejectsMismatchedTypesAndDestinationWidthsBeforeWriting()
     {

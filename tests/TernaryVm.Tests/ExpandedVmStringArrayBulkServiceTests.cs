@@ -2,10 +2,12 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string array service behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmStringArrayServiceTests
 {
-    [TestMethod]
+    /// <summary>Verifies guest bulk push policies preserve all registers and parent identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void GuestBulkPushPoliciesPreserveAllRegistersAndParentIdentity()
     {
         foreach (var (policy, initial, expected) in new[] {
@@ -38,7 +40,8 @@ public sealed partial class ExpandedVmStringArrayServiceTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies guest bulk pop returns only r3 and transfers saturated child counts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestBulkPopReturnsOnlyR3AndTransfersSaturatedChildCounts()
     {
@@ -80,7 +83,8 @@ public sealed partial class ExpandedVmStringArrayServiceTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies guest bulk capabilities fail closed and adaptive is independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestBulkCapabilitiesFailClosedAndAdaptiveIsIndependent()
     {
@@ -101,7 +105,8 @@ public sealed partial class ExpandedVmStringArrayServiceTests
             ToInt64(Parent), -1, seed: heap => Seed(heap, occupied: false, length: 0),
             adaptive: false, bulk: true);
     }
-
+    /// <summary>Verifies guest bulk validates wide policies counts and both parent identities behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestBulkValidatesWidePoliciesCountsAndBothParentIdentities()
     {
@@ -129,7 +134,8 @@ public sealed partial class ExpandedVmStringArrayServiceTests
                 Assert.AreEqual(Parent, parent);
             }, bulk: true);
     }
-
+    /// <summary>Verifies guest bulk aggregate overflow and corrupt suffix preserve every word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestBulkAggregateOverflowAndCorruptSuffixPreserveEveryWord()
     {
@@ -152,7 +158,8 @@ public sealed partial class ExpandedVmStringArrayServiceTests
             Assert.AreEqual(child, heap.Read(H(Child), 0));
         }
     }
-
+    /// <summary>Verifies guest bulk logical exhaustion preserves registers graph and extent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestBulkLogicalExhaustionPreservesRegistersGraphAndExtent()
     {
@@ -178,7 +185,8 @@ public sealed partial class ExpandedVmStringArrayServiceTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies guest bulk lifecycle resumes at instruction boundaries and reclaims every owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestBulkLifecycleResumesAtInstructionBoundariesAndReclaimsEveryOwner()
     {

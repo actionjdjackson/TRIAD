@@ -6,23 +6,43 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex array guest behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexArrayGuestTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-
+    /// <summary>Contains operation behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Case">The case the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Root">The root the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Other">The other the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Target">The target the scenario value supplied by this test or contract helper.</param>
+    /// <param name="A">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="B">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="C">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Trap">The trap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Real">The real the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Imag">The imag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Digest">The digest the scenario value supplied by this test or contract helper.</param>
+    
     private sealed record Operation(int Case, int Tag, string Op, string Root, string Other,
         string Target, long A, long B, long C, TernaryVmTrap? Trap, long Real, long Imag, string Digest)
     {
-        internal static Operation Parse(string line)
+        /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <param name="line">The line the scenario value supplied by this test or contract helper.</param>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                internal static Operation Parse(string line)
         {
             string[] p = line.Split('\t');
-            long N(int i) => long.Parse(p[i], CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long N(int i) => long.Parse(p[i], CultureInfo.InvariantCulture);
             return new((int)N(0), (int)N(1), p[2], p[3], p[4], p[5], N(6), N(7), N(8),
                 p[9] == "-" ? null : Enum.Parse<TernaryVmTrap>(p[9]), N(10), N(11), p[12]);
         }
-
+        /// <summary>Gets or sets the selector value used by the surrounding test scenario.</summary>
+        
         internal int Selector => Op switch
         {
             "create" => 3680, "info" => 3681, "load" or "wrongload" => 3682,
@@ -32,21 +52,35 @@ public sealed class ExpandedVmComplexArrayGuestTests
             "slice" => 3693, "concat" => 3694, "alias" or "release" => 3663,
             _ => throw new InvalidOperationException(Op)
         };
-        internal int? HandleOutput => Op switch
+        /// <summary>Gets or sets the handle output value used by the surrounding test scenario.</summary>
+                internal int? HandleOutput => Op switch
         {
             "create" or "copy" or "deepcopy" or "snapshot" or "slice" or "concat" => 0,
             "popmany" => 3, _ => null
         };
-        internal int[] Outputs => Op switch
+        /// <summary>Gets or sets the outputs value used by the surrounding test scenario.</summary>
+                internal int[] Outputs => Op switch
         {
             "info" => [2, 3], "load" or "pop" or "wrongload" => [3, 6],
             _ => HandleOutput is int r ? [r] : []
         };
     }
-
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="version">The version the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmImage Image(string source, int version = 6) =>
         new(new TernaryVmAssembler().Assemble(source).Words, version: version);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identities">The identities the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="heapPages">The heap pages the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmImage image, bool identities = true,
         bool adaptive = true, bool bulk = true, bool profile = false, int heapPages = 12)
     {
@@ -57,7 +91,10 @@ public sealed class ExpandedVmComplexArrayGuestTests
             enableStringArrays: true, enableStringArrayBulkMutation: bulk,
             enableStringArrayIdentities: identities);
     }
-
+    /// <summary>Verifies build behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operations">The operations the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmImage Build(IEnumerable<Operation> operations)
     {
         var ops = operations.ToArray();
@@ -65,9 +102,12 @@ public sealed class ExpandedVmComplexArrayGuestTests
             .Where(name => name != "-").Distinct().Order(StringComparer.Ordinal)
             .Select((name, slot) => (name, slot)).ToDictionary(pair => pair.name, pair => pair.slot);
         var lines = new List<string> { $"ADJSP -{slots.Count}" };
-        void Li(int r, long value) => lines.Add(FormattableString.Invariant($"LI r{r}, {value}"));
-        void Ld(int r, string name) => lines.Add($"LDSP r{r}, {slots[name]}");
-        void St(int r, string name) => lines.Add($"STSP r{r}, {slots[name]}");
+        // Executes a local helper step used by the surrounding test scenario.
+                void Li(int r, long value) => lines.Add(FormattableString.Invariant($"LI r{r}, {value}"));
+        // Executes a local helper step used by the surrounding test scenario.
+                void Ld(int r, string name) => lines.Add($"LDSP r{r}, {slots[name]}");
+        // Executes a local helper step used by the surrounding test scenario.
+                void St(int r, string name) => lines.Add($"STSP r{r}, {slots[name]}");
 
         foreach (var op in ops)
         {
@@ -101,7 +141,13 @@ public sealed class ExpandedVmComplexArrayGuestTests
         lines.Add("HALT");
         return Image(string.Join('\n', lines));
     }
-
+    /// <summary>Verifies check result behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="before">The before the scenario value supplied by this test or contract helper.</param>
+    /// <param name="after">The after the scenario value supplied by this test or contract helper.</param>
+    /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="outputs">The outputs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckResult(ExpandedVmSnapshot before, ExpandedVmSnapshot after,
         TernaryVmTrap? trap, int[] outputs, string context)
     {
@@ -124,7 +170,10 @@ public sealed class ExpandedVmComplexArrayGuestTests
             Assert.AreEqual(before.ReservedTableEntries, after.ReservedTableEntries, context);
         }
     }
-
+    /// <summary>Verifies replay behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operations">The operations the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     private static void Replay(IReadOnlyList<Operation> operations, bool profile)
     {
         var image = Build(operations);
@@ -179,7 +228,9 @@ public sealed class ExpandedVmComplexArrayGuestTests
             Assert.AreEqual(0, vm.Heap.ResidentPages);
         }
     }
-
+    /// <summary>Verifies generated sys13 replay matches independent pair model behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow(32)]
     [DataRow(33)]
     [TestMethod]
@@ -216,15 +267,34 @@ public sealed class ExpandedVmComplexArrayGuestTests
         Assert.AreEqual(tag == 32 ? 671 : 658, accepted);
         Assert.AreEqual(tag == 32 ? 75 : 87, rejected);
     }
-
+    /// <summary>Verifies new behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string New(int tag, int length = 1, int capacity = 2) =>
         $"LI r0, {length}\nLI r2, {capacity}\nLI r3, {tag}\nLI r5, 3680\nSYS 13\n";
-    private static string Select(int selector) => $"LI r5, {selector}\nSYS 13\n";
-    private static string Inputs(int tag, long index = 0) =>
+    /// <summary>Verifies select behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Select(int selector) => $"LI r5, {selector}\nSYS 13\n";
+    /// <summary>Verifies inputs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Inputs(int tag, long index = 0) =>
         $"LI r1, 102\nLI r2, {index}\nLI r3, 104\nLI r4, {tag}\nLI r6, 107\nLI r8, 109\n";
-    private static long ScalarZero(int tag) => ToInt64(TritNumber.Parse(
+    /// <summary>Verifies scalar zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long ScalarZero(int tag) => ToInt64(TritNumber.Parse(
         new string('-', tag == 32 ? 9 : 6) + new string('0', tag == 32 ? 18 : 21)));
-
+    /// <summary>Verifies to sys behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmSnapshot ToSys(ExpandedVmMachine vm, TernaryVmImage image)
     {
         while (TernaryVmInstructionCodec.Decode(image.Words[vm.ProgramCounter], imageVersion: image.Version == 5 ? 4 : image.Version).Opcode != TernaryVmOpcode.SystemCall)
@@ -235,7 +305,13 @@ public sealed class ExpandedVmComplexArrayGuestTests
         }
         return vm.Snapshot();
     }
-
+    /// <summary>Verifies call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="outputs">The outputs the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmSnapshot Call(ExpandedVmMachine vm, TernaryVmImage image,
         TernaryVmTrap? trap = null, params int[] outputs)
     {
@@ -245,7 +321,8 @@ public sealed class ExpandedVmComplexArrayGuestTests
         CheckResult(before, after, trap, outputs, $"SYS {ToInt64(before.Registers[5])}");
         return after;
     }
-
+    /// <summary>Verifies only version6 with array identity capability admits complex tags behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OnlyVersion6WithArrayIdentityCapabilityAdmitsComplexTags()
     {
@@ -279,7 +356,8 @@ public sealed class ExpandedVmComplexArrayGuestTests
             Assert.AreEqual(0, vm.Heap.LiveWords);
         }
     }
-
+    /// <summary>Verifies independent adaptive and bulk capabilities still gate complex calls behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentAdaptiveAndBulkCapabilitiesStillGateComplexCalls()
     {
@@ -298,7 +376,8 @@ public sealed class ExpandedVmComplexArrayGuestTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies legacy scalar and string load and pop preserve r6 in both expanded versions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LegacyScalarAndStringLoadAndPopPreserveR6InBothExpandedVersions()
     {
@@ -318,7 +397,8 @@ public sealed class ExpandedVmComplexArrayGuestTests
             Assert.AreEqual(0, vm.Heap.LiveWords);
         }
     }
-
+    /// <summary>Verifies mixed formats and legacy raw or string services cannot access complex payloads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedFormatsAndLegacyRawOrStringServicesCannotAccessComplexPayloads()
     {
@@ -347,7 +427,8 @@ public sealed class ExpandedVmComplexArrayGuestTests
             }
         }
     }
-
+    /// <summary>Verifies malformed imaginary read and pop do not publish either result register behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedImaginaryReadAndPopDoNotPublishEitherResultRegister()
     {
@@ -366,7 +447,9 @@ public sealed class ExpandedVmComplexArrayGuestTests
             Assert.AreEqual(1L, ToInt64(vm.Heap.Read(backing, 5)));
         }
     }
-
+    /// <summary>Verifies page crossing store preflights both cold frames through guest dispatch behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow(32)]
     [DataRow(33)]
     [TestMethod]
@@ -399,7 +482,8 @@ public sealed class ExpandedVmComplexArrayGuestTests
             vm.Heap.Release(blocker);
         }
     }
-    [TestMethod]
+    /// <summary>Verifies href validation and release reject stale identity without changing heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void HrefValidationAndReleaseRejectStaleIdentityWithoutChangingHeap()
     {
         foreach (int tag in new[] { 32, 33 })

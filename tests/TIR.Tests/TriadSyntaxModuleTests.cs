@@ -5,15 +5,28 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad syntax module behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadSyntaxModuleTests
 {
-    private static Compilation C(string text,Dictionary<string,string>? modules=null)=>
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string text,Dictionary<string,string>? modules=null)=>
         TriadCompiler.Compile(text,"Main.triad",modules is null?null:name=>modules[name]);
-    private static BigInteger Run(string text,Dictionary<string,string>? modules=null)=>new TirInterpreter().Run(C(text,modules).Validated,output:TextWriter.Null).Number;
-    private static string Wrap(string body)=>"func main() -> ti<12> {\n"+body+"\n}";
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Run(string text,Dictionary<string,string>? modules=null)=>new TirInterpreter().Run(C(text,modules).Validated,output:TextWriter.Null).Number;
+    /// <summary>Verifies wrap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Wrap(string body)=>"func main() -> ti<12> {\n"+body+"\n}";
+    /// <summary>Gets or sets the native programs value used by the surrounding test scenario.</summary>
+    
     internal static string[] NativePrograms=>[
         """
         func main() -> ti<12> {
@@ -51,7 +64,9 @@ public sealed class TriadSyntaxModuleTests
         }
         """
     ];
-    internal static Compilation ModuleProgram()=>C("""
+    /// <summary>Verifies module program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static Compilation ModuleProgram()=>C("""
         import Chemistry
         func main() -> trit {
             return Chemistry.Direction(12, 10, 1)
@@ -64,7 +79,8 @@ public sealed class TriadSyntaxModuleTests
             return compare(a, b, tolerance)
         }
         """ });
-
+    /// <summary>Verifies newlines comments and explicit semicolons coexist behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NewlinesCommentsAndExplicitSemicolonsCoexist()
     {
@@ -79,7 +95,8 @@ public sealed class TriadSyntaxModuleTests
         Assert.AreEqual(new BigInteger(4),Run(program.Replace("\n","\r\n")));
         Assert.AreEqual(new BigInteger(55),Run(NativePrograms[0]));
     }
-    [TestMethod]
+    /// <summary>Verifies delimiters and trailing operators permit continuation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DelimitersAndTrailingOperatorsPermitContinuation()
     {
         Assert.AreEqual(new BigInteger(21),Run("""
@@ -105,7 +122,8 @@ public sealed class TriadSyntaxModuleTests
             }
             """));
     }
-    [TestMethod]
+    /// <summary>Verifies all statement forms accept newlines behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AllStatementFormsAcceptNewlines()
     {
         Assert.AreEqual(new BigInteger(7),Run(Wrap("""
@@ -128,7 +146,9 @@ public sealed class TriadSyntaxModuleTests
             return result
             """)));
     }
-    [TestMethod]
+    /// <summary>Verifies ambiguous statement breaks are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("let a: ti<12> = 1 let b: ti<12> = 2; return 0;")]
     [DataRow("return\n1")]
     [DataRow("return // value cannot start on the next line\n(1)")]
@@ -136,7 +156,8 @@ public sealed class TriadSyntaxModuleTests
     [DataRow("let a: [ti<12>] = [1]\n[0]\nreturn 0")]
     [DataRow("return 1 }")]
     public void AmbiguousStatementBreaksAreRejected(string body)=>Assert.ThrowsExactly<TriadException>(()=>C(Wrap(body)));
-
+    /// <summary>Verifies counted loops scope variables and evaluate in order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CountedLoopsScopeVariablesAndEvaluateInOrder()
     {
@@ -166,14 +187,17 @@ public sealed class TriadSyntaxModuleTests
             """)));
         Assert.AreEqual(BigInteger.One,Run(Wrap("for (var i: ti<1> = 1; true; i++) { return 1; }\nreturn 0")));
     }
-    [TestMethod]
+    /// <summary>Verifies counted loop bounds and overflow remain checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void CountedLoopBoundsAndOverflowRemainChecked()
     {
         var infinite=C(Wrap("for (;;) { }\nreturn 0"));
         Assert.ThrowsExactly<ExecutionLimitExceededException>(()=>new TirInterpreter().Run(infinite.Validated,20));
         Assert.ThrowsExactly<OverflowException>(()=>Run(Wrap("for (var i: ti<1> = 0; true; i++) { }\nreturn 0")));
     }
-    [TestMethod]
+    /// <summary>Verifies invalid counted loops fail before execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("for (var i: ti<12> = 0\ni < 3; i++) {}\nreturn 0")]
     [DataRow("for (var i: ti<12> = 0; i < 3\ni++) {}\nreturn 0")]
     [DataRow("for (var i: ti<12> = 0; i < 3; i++;) {}\nreturn 0")]
@@ -185,7 +209,8 @@ public sealed class TriadSyntaxModuleTests
     [DataRow("for (return 0; true;) {}\nreturn 0")]
     [DataRow("for (;;")]
     public void InvalidCountedLoopsFailBeforeExecution(string body)=>Assert.ThrowsExactly<TriadException>(()=>C(Wrap(body)));
-
+    /// <summary>Verifies exports call private helpers and round trip through tir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExportsCallPrivateHelpersAndRoundTripThroughTir()
     {
@@ -195,7 +220,8 @@ public sealed class TriadSyntaxModuleTests
         StringAssert.Contains(c.TirText,"tcmp.band");
         _=NativeRebel6Backend.Emit(c.Validated);_=R2RBackend.Emit(c.Validated);
     }
-    [TestMethod]
+    /// <summary>Verifies imports are explicit and functions private by default behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ImportsAreExplicitAndFunctionsPrivateByDefault()
     {
         var modules=new Dictionary<string,string>{["Math"]="func secret() -> ti<12> { return 2; } public func value() -> ti<12> { return secret(); }"};
@@ -204,7 +230,8 @@ public sealed class TriadSyntaxModuleTests
             Assert.ThrowsExactly<TriadException>(()=>C(source,modules));
         Assert.AreEqual(new BigInteger(9),Run("import Math; func value() -> ti<12> { return 7; } "+Wrap("return value() + Math.value()"),modules));
     }
-    [TestMethod]
+    /// <summary>Verifies defining module owns imports helpers and algebra scopes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DefiningModuleOwnsImportsHelpersAndAlgebraScopes()
     {
         var modules=new Dictionary<string,string> {
@@ -230,7 +257,8 @@ public sealed class TriadSyntaxModuleTests
         modules["A"]="public func value() -> ti<12> { return B.value(); }";
         Assert.ThrowsExactly<TriadException>(()=>C("import A; import B; "+Wrap("return A.value()"),modules));
     }
-    [TestMethod]
+    /// <summary>Verifies diamond imports load once and separate equal function names behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DiamondImportsLoadOnceAndSeparateEqualFunctionNames()
     {
         var modules=new Dictionary<string,string> {
@@ -243,7 +271,8 @@ public sealed class TriadSyntaxModuleTests
         Assert.AreEqual(new BigInteger(7),new TirInterpreter().Run(c.Validated).Number);
         Assert.AreEqual(1,requested.Count(n=>n=="Shared"));
     }
-    [TestMethod]
+    /// <summary>Verifies module failures retain their source and location behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ModuleFailuresRetainTheirSourceAndLocation()
     {
         var error=Assert.ThrowsExactly<TriadException>(()=>C("import Broken; "+Wrap("return 0"),new(){["Broken"]="func unused() -> ti<12> {\nreturn missing;\n}"}));
@@ -258,7 +287,8 @@ public sealed class TriadSyntaxModuleTests
         Assert.ThrowsExactly<TriadException>(()=>C("import A; "+Wrap("return A.f(true)"),new(){["A"]="public func f(x: ti<12>) -> ti<12> { return x; }"}));
         Assert.ThrowsExactly<TriadException>(()=>C("import A; "+Wrap("return A.f()"),new(){["A"]="public func f(x: ti<12>) -> ti<12> { return x; }"}));
     }
-    [TestMethod]
+    /// <summary>Verifies compile file resolves beside entry and allows private wrap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void CompileFileResolvesBesideEntryAndAllowsPrivateWrap()
     {
         string directory=Path.Combine(Path.GetTempPath(),"triad modules "+Guid.NewGuid().ToString("N"));

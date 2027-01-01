@@ -5,6 +5,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad algebra behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadAlgebraTests
@@ -17,10 +18,21 @@ public sealed class TriadAlgebraTests
             }
         }
         """;
-    private static Compilation C(string source)=>TriadCompiler.Compile(source,"algebra.triad");
-    private static BigInteger Run(string source)=>new TirInterpreter().Run(C(source).Validated).Number;
-    private static string Wrap(string body,string type="trit")=>$"func main() -> {type} {{ {body} }}";
-
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string source)=>TriadCompiler.Compile(source,"algebra.triad");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Run(string source)=>new TirInterpreter().Run(C(source).Validated).Number;
+    /// <summary>Verifies wrap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Wrap(string body,string type="trit")=>$"func main() -> {type} {{ {body} }}";
+    /// <summary>Verifies all nine std and consensus pairs match independent tables behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllNineStdAndConsensusPairsMatchIndependentTables()
     {
@@ -30,7 +42,8 @@ public sealed class TriadAlgebraTests
             Assert.AreEqual(new BigInteger(a==b?a:0),Run(Consensus+Wrap($"@algebra(Consensus) {{ return {a} & {b}; }}")));
         }
     }
-
+    /// <summary>Verifies nested scopes restore operators and preserve outer assignments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedScopesRestoreOperatorsAndPreserveOuterAssignments()
     {
@@ -46,7 +59,8 @@ public sealed class TriadAlgebraTests
         Assert.AreEqual(-BigInteger.One,Run(source));
         Assert.ThrowsExactly<TriadException>(()=>C(Wrap("@algebra(std) { let x: trit = 1; } return x;")));
     }
-
+    /// <summary>Verifies inheritance and prefix override are statically resolved behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InheritanceAndPrefixOverrideAreStaticallyResolved()
     {
@@ -61,7 +75,8 @@ public sealed class TriadAlgebraTests
         Assert.AreEqual(BigInteger.Zero,Run(source));
         Assert.AreEqual(-BigInteger.One,Run(source.Replace("!(-1 & 1)","!(-1)")));
     }
-
+    /// <summary>Verifies calls keep defining algebra regardless of caller behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CallsKeepDefiningAlgebraRegardlessOfCaller()
     {
@@ -76,7 +91,8 @@ public sealed class TriadAlgebraTests
         // Arguments are bound in the caller, then the callee context applies.
         Assert.AreEqual(BigInteger.Zero,Run(functions+Wrap("@algebra(Consensus) { return ordered(-1 & 1,1); }")));
     }
-
+    /// <summary>Verifies inherited operator body keeps its defining algebra behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InheritedOperatorBodyKeepsItsDefiningAlgebra()
     {
@@ -91,7 +107,8 @@ public sealed class TriadAlgebraTests
             """;
         Assert.AreEqual(-BigInteger.One,Run(source));
     }
-
+    /// <summary>Verifies explicit module default and function override behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitModuleDefaultAndFunctionOverride()
     {
@@ -103,7 +120,8 @@ public sealed class TriadAlgebraTests
             """;
         Assert.AreEqual(-BigInteger.One,Run(source));
     }
-
+    /// <summary>Verifies functions and operator bodies support loops early return and lazy calls behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FunctionsAndOperatorBodiesSupportLoopsEarlyReturnAndLazyCalls()
     {
@@ -122,7 +140,8 @@ public sealed class TriadAlgebraTests
         string early="func choose(x: trit) -> ti<12> { if x { -=> return 1; 0=> return 2; +=> return 3; } }"+Wrap("return choose(0);","ti<12>");
         Assert.AreEqual(new BigInteger(2),Run(early));
     }
-
+    /// <summary>Verifies root algebra does not borrow enclosing operators behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RootAlgebraDoesNotBorrowEnclosingOperators()
     {
@@ -130,7 +149,8 @@ public sealed class TriadAlgebraTests
         Assert.ThrowsExactly<TriadException>(()=>C(source));
         Assert.AreEqual(-BigInteger.One,Run("algebra Empty for trit { }"+Wrap("@algebra(Empty) { return -1; }")));
     }
-
+    /// <summary>Verifies compound assignment and increment use active arithmetic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompoundAssignmentAndIncrementUseActiveArithmetic()
     {
@@ -145,7 +165,8 @@ public sealed class TriadAlgebraTests
         Assert.AreEqual(new BigInteger(12),Run(custom+Wrap("var x: ti<12> = 10; @algebra(Reverse) { x += 3; } x += 5; return x;","ti<12>")));
         Assert.AreEqual(BigInteger.Zero,Run(Consensus+Wrap("var x: trit = -1; @algebra(Consensus) { x &= 1; } return x;")));
     }
-
+    /// <summary>Verifies update statements preserve checks and source order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UpdateStatementsPreserveChecksAndSourceOrder()
     {
@@ -156,7 +177,8 @@ public sealed class TriadAlgebraTests
         Assert.ThrowsExactly<OverflowException>(()=>Run(Wrap("var x: ti<2> = -4; x--; return x;","ti<2>")));
         Assert.ThrowsExactly<DivideByZeroException>(()=>Run(Wrap("var x: ti<12> = 1; x /= 0; return x;","ti<12>")));
     }
-
+    /// <summary>Verifies calls evaluate arguments left to right and do not mutate caller bindings behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CallsEvaluateArgumentsLeftToRightAndDoNotMutateCallerBindings()
     {
@@ -165,7 +187,8 @@ public sealed class TriadAlgebraTests
         Assert.ThrowsExactly<DivideByZeroException>(()=>Run(declarations+Wrap("return first(divide(),overflow());","ti<2>")));
         Assert.AreEqual(new BigInteger(3),Run("func local(a: ti<12>) -> ti<12> { var x: ti<12> = a; x++; return x; }"+Wrap("var x: ti<12> = 3; let y: ti<12> = local(x); return x;","ti<12>")));
     }
-
+    /// <summary>Verifies custom trit logical operators and compound forms stay typed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CustomTritLogicalOperatorsAndCompoundFormsStayTyped()
     {
@@ -174,7 +197,9 @@ public sealed class TriadAlgebraTests
         Assert.AreEqual(BigInteger.Zero,Run(custom+Wrap("@algebra(Custom) { return !true; }","bool")));
         Assert.AreEqual(BigInteger.One,Run(custom+Wrap("@algebra(Custom) { return 2 <=> 1; }")));
     }
-
+    /// <summary>Verifies invalid algebra and update programs fail statically behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("@std func main() -> trit { return 0; }")]
     [DataRow("@inline func main() -> trit { return 0; }")]

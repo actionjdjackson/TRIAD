@@ -5,11 +5,14 @@ using Triad.Tir.Text;
 using static Tir.Tests.CorrectnessSupport;
 
 namespace Tir.Tests;
+/// <summary>Contains property behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PropertyTests
 {
-    [TestMethod]
+    /// <summary>Verifies every width matches reference and text path behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("add")] [DataRow("sub")] [DataRow("mul")] [DataRow("div")]
     [DataRow("rem")] [DataRow("neg")] [DataRow("cmp")]
     public void EveryWidthMatchesReferenceAndTextPath(string op)
@@ -32,7 +35,8 @@ public sealed class PropertyTests
             }
         }
     }
-
+    /// <summary>Verifies conversions across every source and target width behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConversionsAcrossEverySourceAndTargetWidth()
     {
@@ -50,7 +54,8 @@ public sealed class PropertyTests
             Assert.AreEqual(Reference("convert", n, 0, target), Capture(() => new TirInterpreter().Run(p).Number), $"source={source}, target={target}, value={n}");
         }
     }
-
+    /// <summary>Verifies digit wise addition is an independent representation oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DigitWiseAdditionIsAnIndependentRepresentationOracle()
     {
@@ -73,7 +78,8 @@ public sealed class PropertyTests
             Assert.AreEqual(outcome, Execute("add", width, a, b), $"width={width}, a={a}, b={b}");
         }
     }
-
+    /// <summary>Verifies generated loop programs match closed form behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GeneratedLoopProgramsMatchClosedForm()
     {

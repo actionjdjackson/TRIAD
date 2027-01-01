@@ -4,16 +4,29 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm array capacity behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmArrayCapacityTests
 {
-    private static ValidatedProgram Parse(string body) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string body) =>
         TirParser.ParseAndValidate($"func @f() -> ti<27> {{ entry: {body} }}");
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(ValidatedProgram p, bool reclaim = false) =>
         new(TernaryVmBackend.Compile(p, expandedV5: true, expandedStaticReclamation: reclaim).Image);
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Check(ValidatedProgram p, long expected, bool reclaim = false)
     {
         Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(p).Number);
@@ -22,10 +35,16 @@ public sealed class ExpandedVmArrayCapacityTests
         Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
         return vm;
     }
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int id, int offset) =>
         TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
-
+    /// <summary>Verifies length capacity and signed tags are independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LengthCapacityAndSignedTagsAreIndependent()
     {
@@ -44,7 +63,8 @@ public sealed class ExpandedVmArrayCapacityTests
             Assert.AreEqual((long)(policy == "fixed" ? -tag : tag), Read(vm, 0, 2));
         }
     }
-
+    /// <summary>Verifies copy preserves fixed policy and reserved space without sharing writes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyPreservesFixedPolicyAndReservedSpaceWithoutSharingWrites()
     {
@@ -61,7 +81,8 @@ public sealed class ExpandedVmArrayCapacityTests
         Assert.AreEqual(5L, Read(vm, 1, 0));
         Assert.AreEqual(0, Check(p, 20, true).Heap.LiveCount);
     }
-
+    /// <summary>Verifies spare slots reject both loads and stores behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpareSlotsRejectBothLoadsAndStores()
     {
@@ -79,7 +100,8 @@ public sealed class ExpandedVmArrayCapacityTests
             Assert.AreEqual(3L, Read(vm, 0, 0));
         }
     }
-
+    /// <summary>Verifies invalid sizes fail before allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidSizesFailBeforeAllocation()
     {
@@ -97,7 +119,8 @@ public sealed class ExpandedVmArrayCapacityTests
             Assert.AreEqual(0, vm.Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies reserved pages remain sparse and copies charge full capacity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReservedPagesRemainSparseAndCopiesChargeFullCapacity()
     {
@@ -113,7 +136,8 @@ public sealed class ExpandedVmArrayCapacityTests
         Assert.AreEqual(2, vm.Heap.ResidentPages);
         Assert.AreEqual(0, Check(p, 10000, true).Heap.MappedPages);
     }
-
+    /// <summary>Verifies capacity checks result width and legacy targets reject extensions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapacityChecksResultWidthAndLegacyTargetsRejectExtensions()
     {

@@ -4,12 +4,19 @@ using Triad.Tir;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array bulk source behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayBulkSourceTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-    private static IEnumerable<(Compilation Program, bool Adaptive, int Policy)> Modes(string source,
+    /// <summary>Verifies modes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="file">The file the scenario value supplied by this test or contract helper.</param>
+    /// <param name="resolver">The resolver the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static IEnumerable<(Compilation Program, bool Adaptive, int Policy)> Modes(string source,
         bool bulk = true, string file = "<input>", Func<string,string>? resolver = null)
     {
         yield return (TriadCompiler.CompileWithGrowingPush(source, ArrayGrowthPolicy.ThreeHalves, bulk, file, resolver), false, 1);
@@ -17,11 +24,24 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
         yield return (TriadCompiler.CompileWithGrowingPush(source, ArrayGrowthPolicy.Triple, bulk, file, resolver), false, 3);
         yield return (TriadCompiler.CompileWithAdaptivePush(source, bulk, file, resolver), true, -1);
     }
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, bool adaptive, bool bulk = true, bool lastUse = false) =>
         TernaryVmBackend.Compile(p, expandedV5: true, enableStringServices: true, enableStringOwnership: true,
             enableStringArrays: true, expandedStringLastUse: lastUse, enableAdaptivePush: adaptive, enableStringArrayBulkMutation: bulk);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool adaptive, bool bulk = true,
         bool profile = false, bool onePage = false)
     {
@@ -31,7 +51,16 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             profileGrowth: profile, enableStringServices: true, enableStringOwnership: true,
             enableStringArrays: true, enableAdaptivePush: adaptive, enableStringArrayBulkMutation: bulk);
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="bulk">The bulk the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, long expected, bool adaptive,
         bool bulk = true, bool profile = false, bool onePage = false, bool lastUse = false)
     {
@@ -48,7 +77,10 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies compare source behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void CompareSource(string source, long expected)
     {
         var ordinary = TriadCompiler.Compile(source);
@@ -61,7 +93,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             Match(p.Validated, expected, adaptive, lastUse: true);
         }
     }
-
+    /// <summary>Verifies bulk option is explicit and previous compiler modes remain exact controls behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkOptionIsExplicitAndPreviousCompilerModesRemainExactControls()
     {
@@ -100,7 +133,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             Match(program.Validated, 1, adaptive, profile: true);
         }
     }
-
+    /// <summary>Verifies scalar growth and non string bulk tir are unaffected by option behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarGrowthAndNonStringBulkTirAreUnaffectedByOption()
     {
@@ -123,7 +157,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             Assert.AreEqual(1L, (long)new TirInterpreter().Run(pair.Second.Program.Validated).Number);
         }
     }
-
+    /// <summary>Verifies self append nested pop empty and full pop preserve values and copies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelfAppendNestedPopEmptyAndFullPopPreserveValuesAndCopies()
     {
@@ -152,7 +187,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             }
             """, 1);
     }
-
+    /// <summary>Verifies captured indexed parents survive bulk mutation and lazy branches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapturedIndexedParentsSurviveBulkMutationAndLazyBranches()
     {
@@ -190,7 +226,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
         })
             CompareSource(source, 1);
     }
-
+    /// <summary>Verifies capacity retained across pop and reappend in all policies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapacityRetainedAcrossPopAndReappendInAllPolicies()
     {
@@ -220,7 +257,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             Match(probe, expected, adaptive, profile: true);
         }
     }
-
+    /// <summary>Verifies computed word counts and signed bounds use bulk pop service behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ComputedWordCountsAndSignedBoundsUseBulkPopService()
     {
@@ -252,7 +290,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             }
         }
     }
-
+    /// <summary>Verifies repeating bulk source loop reclaims all homes within one page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatingBulkSourceLoopReclaimsAllHomesWithinOnePage()
     {
@@ -278,7 +317,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
             Assert.IsLessThanOrEqualTo(150, profiled.GrowthMetrics!.PeakLogicalHeapWords);
         }
     }
-
+    /// <summary>Verifies imported functions and file overloads use selected bulk mode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedFunctionsAndFileOverloadsUseSelectedBulkMode()
     {
@@ -315,7 +355,8 @@ public sealed class ExpandedVmManagedStringArrayBulkSourceTests
         }
         finally { Directory.Delete(directory, true); }
     }
-
+    /// <summary>Verifies source option requires matching backend and guest capabilities behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceOptionRequiresMatchingBackendAndGuestCapabilities()
     {

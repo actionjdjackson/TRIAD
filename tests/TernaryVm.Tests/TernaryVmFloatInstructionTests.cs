@@ -3,14 +3,19 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm float instruction behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmFloatInstructionTests
 {
-    private static bool Binary(TernaryVmFloatFunction f)=>f is TernaryVmFloatFunction.Add or
+    /// <summary>Verifies binary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static bool Binary(TernaryVmFloatFunction f)=>f is TernaryVmFloatFunction.Add or
         TernaryVmFloatFunction.Subtract or TernaryVmFloatFunction.Multiply or
         TernaryVmFloatFunction.Divide or TernaryVmFloatFunction.Compare;
-
+    /// <summary>Verifies all functions modes and register selectors round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllFunctionsModesAndRegisterSelectorsRoundTrip()
     {
@@ -33,7 +38,8 @@ public sealed class TernaryVmFloatInstructionTests
             }
         }
     }
-
+    /// <summary>Verifies reserved function mode and unused fields are rejected before operands behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReservedFunctionModeAndUnusedFieldsAreRejectedBeforeOperands()
     {
@@ -59,7 +65,8 @@ public sealed class TernaryVmFloatInstructionTests
             Assert.ThrowsExactly<TernaryVmDecodeException>(()=>TernaryVmInstructionCodec.Decode(TritNumber.Parse(badMode),2)).Trap);
         Assert.ThrowsExactly<ArgumentException>(()=>TernaryVmInstructionCodec.Encode(new(TernaryVmOpcode.Halt,Mode:1)));
     }
-
+    /// <summary>Verifies writable code retains original image feature profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WritableCodeRetainsOriginalImageFeatureProfile()
     {

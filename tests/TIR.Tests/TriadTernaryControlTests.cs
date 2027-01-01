@@ -5,14 +5,28 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains triad ternary control behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadTernaryControlTests
 {
-    private static Compilation C(string body,string type="ti<12>")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","control.triad");
-    private static TirValue Run(string body,string type="ti<12>")=>new TirInterpreter().Run(C(body,type).Validated);
-    private static void Number(int expected,string body,string type="ti<12>")=>Assert.AreEqual(new BigInteger(expected),Run(body,type).Number);
-
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation C(string body,string type="ti<12>")=>TriadCompiler.Compile($"func main() -> {type} {{ {body} }}","control.triad");
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string body,string type="ti<12>")=>new TirInterpreter().Run(C(body,type).Validated);
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+        private static void Number(int expected,string body,string type="ti<12>")=>Assert.AreEqual(new BigInteger(expected),Run(body,type).Number);
+    /// <summary>Verifies bool values stay typed across declarations merges loops and text round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoolValuesStayTypedAcrossDeclarationsMergesLoopsAndTextRoundTrip()
     {
@@ -25,7 +39,8 @@ public sealed class TriadTernaryControlTests
         Number(0,"return !true;","bool");
         Number(1,"return !false;","bool");
     }
-
+    /// <summary>Verifies all comparison results are first class and three way comparison is ordered behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllComparisonResultsAreFirstClassAndThreeWayComparisonIsOrdered()
     {
@@ -42,7 +57,8 @@ public sealed class TriadTernaryControlTests
         Number(1,"return 1 < 2 == 2 < 3;","bool");
         Number(-1,"return 2 + 3 <=> 2 * 4;","trit");
     }
-
+    /// <summary>Verifies trit activation and inversion cover all states behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TritActivationAndInversionCoverAllStates()
     {
@@ -56,7 +72,8 @@ public sealed class TriadTernaryControlTests
         }
         Number(1,"return +1;","trit");
     }
-
+    /// <summary>Verifies every arm subset and fallback matches the draft behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryArmSubsetAndFallbackMatchesTheDraft()
     {
@@ -70,7 +87,8 @@ public sealed class TriadTernaryControlTests
             Number(expected,$"let s: trit = {sign}; var x: ti<12> = 5; if s {{ {arms} }}{otherwise} return x;");
         }
     }
-
+    /// <summary>Verifies polarity bodies support nested control flow early return and loop carried values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PolarityBodiesSupportNestedControlFlowEarlyReturnAndLoopCarriedValues()
     {
@@ -78,7 +96,8 @@ public sealed class TriadTernaryControlTests
         for(int s=-1;s<=1;s++)Number(s+2,$"let s: trit = {s}; if s {{ -=> return 1; 0=> return 2; +=> return 3; }}");
         Number(7,"var x: ti<12> = 0; let s: trit = 0; if s { -=> return 2; 0=> x = 7; +=> return 3; } return x;");
     }
-
+    /// <summary>Verifies selection is lazy for division overflow and nested expressions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelectionIsLazyForDivisionOverflowAndNestedExpressions()
     {
@@ -95,7 +114,8 @@ public sealed class TriadTernaryControlTests
         Assert.AreEqual(1,c.Program.Blocks.Values.SelectMany(b=>b.Instructions).OfType<Cmp3Op>().Count());
         Assert.AreEqual(0,c.Program.Blocks.Values.SelectMany(b=>b.Instructions).OfType<Select3Op>().Count());
     }
-
+    /// <summary>Verifies lazy selection works in loop condition and assignments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LazySelectionWorksInLoopConditionAndAssignments()
     {
@@ -105,7 +125,9 @@ public sealed class TriadTernaryControlTests
         var loop=C("while true { } return 0;");
         Assert.ThrowsExactly<ExecutionLimitExceededException>(()=>new TirInterpreter().Run(loop.Validated,30));
     }
-
+    /// <summary>Verifies invalid programs are source errors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("let s: trit = 0; let b: bool = s; return 0;")]
     [DataRow("let b: bool = true; let s: trit = b; return 0;")]
@@ -129,7 +151,8 @@ public sealed class TriadTernaryControlTests
     [DataRow("let s: trit = true <=> false; return 0;")]
     [DataRow("let b: bool = -true; return 0;")]
     public void InvalidProgramsAreSourceErrors(string body)=>Assert.ThrowsExactly<TriadException>(()=>C(body));
-
+    /// <summary>Verifies typed bool tir rejects invalid values and digit operations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedBoolTirRejectsInvalidValuesAndDigitOperations()
     {

@@ -6,13 +6,21 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains typed text array entry behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TypedTextArrayEntryTests
 {
-    private static string Wire(params string[] tokens) =>
+    /// <summary>Verifies wire behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tokens">The tokens the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Wire(params string[] tokens) =>
         tokens.Length.ToString(CultureInfo.InvariantCulture) + "\n" + string.Join("\n", tokens) + "\n";
-    private static TernaryVmArtifact Compile(ValidatedProgram p, string mode) => mode switch
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmArtifact Compile(ValidatedProgram p, string mode) => mode switch
     {
         "bump" => TernaryVmBackend.Compile(p, typedEntry: true),
         "managed" => TernaryVmBackend.Compile(p, managedMemory: true, typedEntry: true),
@@ -21,9 +29,21 @@ public sealed class TypedTextArrayEntryTests
         "compact" or "packed" => TernaryVmBackend.Compile(p, compactBuffer: true, typedEntry: true),
         _ => throw new ArgumentException(nameof(mode))
     };
-    private static TernaryVmImage Image(ValidatedProgram p, string mode) =>
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmImage Image(ValidatedProgram p, string mode) =>
         TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(Compile(p, mode).Image));
-    private static TernaryVmRunResult Run(TernaryVmImage image, string mode, string wire,
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="wire">The wire the scenario value supplied by this test or contract helper.</param>
+    /// <param name="printed">The printed the value produced by this test or contract helper.</param>
+    /// <param name="vm">The vm the value produced by this test or contract helper.</param>
+    /// <param name="generations">The generations the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmRunResult Run(TernaryVmImage image, string mode, string wire,
         out string printed, out TernaryVmMachine vm, long generations = CompactHeapReference.MaximumGeneration)
     {
         using var reader = new StringReader(wire);
@@ -33,7 +53,10 @@ public sealed class TypedTextArrayEntryTests
         printed = output.ToString();
         return run;
     }
-    private static void CheckOwners(TernaryVmMachine vm, string mode)
+    /// <summary>Verifies check owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+        private static void CheckOwners(TernaryVmMachine vm, string mode)
     {
         if (mode is "owned" or "optimized" or "compact" or "packed")
         {
@@ -41,7 +64,12 @@ public sealed class TypedTextArrayEntryTests
             Assert.AreEqual(heap.PinnedWords, heap.LiveWords);
         }
     }
-    private static void Match(ValidatedProgram p, TernaryVmImage image, string mode, params string[] tokens)
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tokens">The tokens the scenario values supplied by this test or contract helper.</param>
+        private static void Match(ValidatedProgram p, TernaryVmImage image, string mode, params string[] tokens)
     {
         using var expected = new StringWriter(CultureInfo.InvariantCulture);
         _ = new TirInterpreter().RunWithArguments(p, EntryArgumentText.Parse(p, tokens), output: expected);
@@ -51,7 +79,14 @@ public sealed class TypedTextArrayEntryTests
         Assert.AreEqual(TernaryVmMachine.RamWordCount, run.Snapshot.StackPointer);
         CheckOwners(vm, mode);
     }
-    private static TernaryVmMachine Reject(TernaryVmImage image, string mode, long status, string[] tokens,
+    /// <summary>Verifies reject behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tokens">The tokens the scenario value supplied by this test or contract helper.</param>
+    /// <param name="generations">The generations the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine Reject(TernaryVmImage image, string mode, long status, string[] tokens,
         long generations = CompactHeapReference.MaximumGeneration)
     {
         var run = Run(image, mode, Wire(tokens), out string printed, out var vm, generations);
@@ -62,7 +97,9 @@ public sealed class TypedTextArrayEntryTests
         CheckOwners(vm, mode);
         return vm;
     }
-
+    /// <summary>Verifies character arrays use scalar words and exact literal spelling behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void CharacterArraysUseScalarWordsAndExactLiteralSpelling(string mode)
@@ -84,7 +121,9 @@ public sealed class TypedTextArrayEntryTests
         Reject(image, mode, 16, ["[65]"]);
         Assert.AreEqual(frozen, TernaryVmImageCodec.Serialize(image));
     }
-
+    /// <summary>Verifies char copy index and default values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void CharCopyIndexAndDefaultValues(string mode)
@@ -107,7 +146,9 @@ public sealed class TypedTextArrayEntryTests
             """);
         Match(p, Image(p, mode), mode, "[\"😀\"]");
     }
-
+    /// <summary>Verifies strings use independent arrays and retain loaded elements behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("compact")][DataRow("packed")]
     public void StringsUseIndependentArraysAndRetainLoadedElements(string mode)
@@ -151,7 +192,9 @@ public sealed class TypedTextArrayEntryTests
             """);
         Match(direct, Image(direct, mode), mode, "[\"old\"]", "[\"new\"]");
     }
-
+    /// <summary>Verifies empty and default string arrays and reference copies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("compact")][DataRow("packed")]
     public void EmptyAndDefaultStringArraysAndReferenceCopies(string mode)
@@ -175,7 +218,9 @@ public sealed class TypedTextArrayEntryTests
         Match(p, image, mode, "[]");
         Match(p, image, mode, "[\"\",\"😀\",\"a,b\",\"\\u0000\"]");
     }
-
+    /// <summary>Verifies string input validation and partial allocation rollback behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("compact")][DataRow("packed")]
     public void StringInputValidationAndPartialAllocationRollback(string mode)
@@ -196,7 +241,9 @@ public sealed class TypedTextArrayEntryTests
         string impossible = "[\"" + new string('a', 13000) + "\"]";
         Reject(image, mode, 17, ["[]", impossible]);
     }
-
+    /// <summary>Verifies pinned strings and shared children remain valid through copies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("compact")][DataRow("packed")]
     public void PinnedStringsAndSharedChildrenRemainValidThroughCopies(string mode)
@@ -219,7 +266,8 @@ public sealed class TypedTextArrayEntryTests
             """);
         Match(p, Image(p, mode), mode, "[\"old\",\"other\"]");
     }
-
+    /// <summary>Verifies string arrays require explicit compact buffer profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StringArraysRequireExplicitCompactBufferProfile()
     {

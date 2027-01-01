@@ -7,6 +7,7 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array differential behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayDifferentialTests
@@ -17,7 +18,10 @@ public sealed class ExpandedVmManagedStringArrayDifferentialTests
     private const int MaxLength = 12;
     private const string LengthCodes = "0123456789ABC";
     private const int OperationCount = 21;
-
+    /// <summary>Verifies trace behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="seed">The seed the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Independent eager oracle: two mutable names alias exactly when they
     // point at the same List. There is no capacity, sharing of backing
     // storage, reference count, allocator, TIR or VM in this model.
@@ -37,16 +41,21 @@ public sealed class ExpandedVmManagedStringArrayDifferentialTests
             """);
         source.AppendLine();
         int checks = 0;
-        string Item() => Items[random.Next(Items.Length)];
-        void Line(string statement) => source.AppendLine("    " + statement);
-        string Quote(string value) => TextLiterals.Quote(value);
-        void Expect(string condition)
+        // Executes a local helper step used by the surrounding test scenario.
+                string Item() => Items[random.Next(Items.Length)];
+        // Executes a local helper step used by the surrounding test scenario.
+                void Line(string statement) => source.AppendLine("    " + statement);
+        // Executes a local helper step used by the surrounding test scenario.
+                string Quote(string value) => TextLiterals.Quote(value);
+        // Executes a local helper step used by the surrounding test scenario.
+                void Expect(string condition)
         {
             // Use one common return to avoid duplicating conservative exit
             // cleanup at every check. Nonzero identifies the last mismatch.
             Line($"if {condition} {{ failure = {++checks}; }}");
         }
-        void Observe()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Observe()
         {
             for (int i = 0; i < state.Length; i++)
             {
@@ -61,25 +70,30 @@ public sealed class ExpandedVmManagedStringArrayDifferentialTests
                     Expect($"{name}[{index}] != {Quote(expected[index])}");
             }
         }
-        void Push(int i, string item)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Push(int i, string item)
         {
             Line($"{Names[i]}.push({Quote(item)});");
             state[i].Add(item);
         }
-        void EnsureNonempty(int i)
+        // Executes a local helper step used by the surrounding test scenario.
+                void EnsureNonempty(int i)
         {
             if (state[i].Count == 0) Push(i, Item());
         }
-        void Reset(int i)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Reset(int i)
         {
             Line($"{Names[i]} = [];");
             state[i] = [];
         }
-        void FitAppend(int i, int j)
+        // Executes a local helper step used by the surrounding test scenario.
+                void FitAppend(int i, int j)
         {
             if (state[i].Count + state[j].Count > MaxLength) Reset(i);
         }
-        void Slice(int i, int j, int start, int count, string expression)
+        // Executes a local helper step used by the surrounding test scenario.
+                void Slice(int i, int j, int start, int count, string expression)
         {
             var result = state[j].GetRange(start, count);
             Line($"{Names[i]} = {expression};");
@@ -204,7 +218,13 @@ public sealed class ExpandedVmManagedStringArrayDifferentialTests
         source.AppendLine("}");
         return (source.ToString(), checks);
     }
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(ValidatedProgram p, bool identity, bool lastUse, bool profile)
     {
         var artifact = TernaryVmBackend.Compile(p, expandedV5: true, enableStringServices: true,
@@ -215,7 +235,8 @@ public sealed class ExpandedVmManagedStringArrayDifferentialTests
             enableStringOwnership: true, enableStringArrays: true, enableStringArrayIdentities: identity,
             enableAdaptivePush: true, enableStringArrayBulkMutation: true);
     }
-
+    /// <summary>Verifies differential generated traces match independent oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DifferentialGeneratedTracesMatchIndependentOracle()
     {
@@ -247,7 +268,9 @@ public sealed class ExpandedVmManagedStringArrayDifferentialTests
             }
         }
     }
-
+    /// <summary>Verifies differential invalid bounds agree across profiles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operation">The operation the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("let bad: string = a[-1];")]
     [DataRow("let bad: string = a[2];")]

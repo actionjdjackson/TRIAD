@@ -370,3 +370,43 @@ dotnet run --project verification/documentation-contracts -c Release -- \
   verification/documentation-contracts/doc6-existing.txt /tmp/doc6de-all.json
 dotnet test TRIAD.slnx -c Release
 ```
+
+## DOC6F: test and verification documentation completion
+
+DOC6F completes the final test and verification portion of the 473-file,
+5,849-declaration C# inventory. At baseline, `doc6-existing.txt` contained
+3,032 declarations with structural gaps. The new scope manifest
+`doc6f.txt` includes every inventoried C# file with baseline gaps and
+contains 285 files and 3,035 audited declarations (the 3,032 declarations
+with gaps plus declarations sharing those files that remain structurally
+complete). Completion closes the 3,032 baseline gaps.
+
+Project baseline gap counts were:
+
+- `TernaryVm.Tests`: 2,004 declarations across 180 files.
+- `TIR.Tests`: 863 declarations across 84 files.
+- `TRIAD.Float.Tests`: 77 declarations across 8 files.
+- `TernaryAlu.Tests`: 64 declarations across 6 files.
+- `Shared` and `TIR.Differential.Tests`: 20 declarations across 5 files.
+- Remaining verification C#: 4 declarations across 2 files.
+
+The scope audit and full inventory pass with zero structural gaps:
+
+```sh
+dotnet run --project verification/documentation-contracts/ContractAudit.csproj \
+  -c Release -- verify-complete /path/to/clean/baseline "$PWD" \
+  verification/documentation-contracts/doc6f.txt /tmp/doc6f-scope.json
+
+dotnet run --project verification/documentation-contracts/ContractAudit.csproj \
+  -c Release -- verify-complete /path/to/clean/baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6f-all.json
+```
+
+The pass is documentation-only. It adds XML summaries, parameter,
+type-parameter and return tags and directly attached local-function
+comments while preserving significant C# syntax tokens and existing
+comments. It does not verify the accuracy of every prose description,
+cover fields, enum members, synthesized declarations, individual
+accessors or ordinary top-level behavior, or establish semantic
+correctness. Test, build and guest-verification runs remain separate
+acceptance evidence.

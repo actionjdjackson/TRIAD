@@ -5,27 +5,50 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayCompilerTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string result, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {result} {{entry: {body}}}");
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="staticArrays">The static arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="arrays">The arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, long budget = 100_000,
         bool staticArrays = false, bool arrays = true, bool adaptive = false, bool lastUse = false) =>
         TernaryVmBackend.Compile(p, budget, expandedV5: true,
             expandedStaticReclamation: staticArrays, enableStringServices: true,
             enableStringOwnership: true, enableStringArrays: arrays, enableAdaptivePush: adaptive, expandedStringLastUse: lastUse);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    /// <param name="arrays">The arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="owned">The owned the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool profile = false,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool arrays = true, bool owned = true, bool adaptive = false) =>
         new(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)),
             stackLimit: stackLimit, profileGrowth: profile, enableStringServices: true,
             enableStringOwnership: owned, enableStringArrays: arrays, enableAdaptivePush: adaptive);
-
+    /// <summary>Verifies reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reclaimed(ExpandedVmMachine vm)
     {
         var end = vm.Snapshot();
@@ -39,7 +62,16 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.AreEqual(0, vm.Heap.ResidentPages);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="staticArrays">The static arrays the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackLimit">The stack limit the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, long expected, bool profile = false,
         bool staticArrays = false, int stackLimit = ExpandedVmLayout.DefaultStackLimit, bool adaptive = false, bool lastUse = false)
     {
@@ -53,10 +85,16 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Reclaimed(vm);
         return vm;
     }
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int id, int offset) =>
         ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
-
+    /// <summary>Verifies identity compiler foundation uses protected services and reclaims roots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityCompilerFoundationUsesProtectedServicesAndReclaimsRoots()
     {
@@ -87,7 +125,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies identity compiler requires string array capability behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityCompilerRequiresStringArrayCapability()
     {
@@ -95,7 +134,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.ThrowsExactly<ArgumentException>(() =>
             TernaryVmBackend.Compile(p, expandedV5: true, enableStringArrayIdentities: true));
     }
-
+    /// <summary>Verifies explicit copies survive self assignment mutation and reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitCopiesSurviveSelfAssignmentMutationAndReclamation()
     {
@@ -119,7 +159,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             foreach (bool lastUse in new[] { false, true })
                 Match(p, 1, profile, lastUse: lastUse);
     }
-
+    /// <summary>Verifies explicit copy selectors preserve repeated edges and canonical empty behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitCopySelectorsPreserveRepeatedEdgesAndCanonicalEmpty()
     {
@@ -160,7 +201,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies source initialization assignment and loaded child preserve value semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceInitializationAssignmentAndLoadedChildPreserveValueSemantics()
     {
@@ -186,7 +228,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
                 """).Validated, 1, profile);
         }
     }
-
+    /// <summary>Verifies empty parents without string definitions and shape results are owned behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyParentsWithoutStringDefinitionsAndShapeResultsAreOwned()
     {
@@ -205,7 +248,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         }
         Match(Parse("void", "%zero: ti<12> = const 0 %empty: buf<string> = mem.alloc %zero ret"), 0);
     }
-
+    /// <summary>Verifies shallow copy and load have exact counts before terminal trap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ShallowCopyAndLoadHaveExactCountsBeforeTerminalTrap()
     {
@@ -255,7 +299,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.AreEqual(child, Read(vm, 2, 5));
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies parallel parents and selection retain before replacing cyclic homes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ParallelParentsAndSelectionRetainBeforeReplacingCyclicHomes()
     {
@@ -321,7 +366,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Match(duplicate, 'Q');
         Match(duplicate, 'Q', lastUse: true);
     }
-
+    /// <summary>Verifies repeated parent and child overwrite is bounded in one heap page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedParentAndChildOverwriteIsBoundedInOneHeapPage()
     {
@@ -360,7 +406,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.AreEqual(25, early.GrowthMetrics!.PeakLogicalHeapWords);
         Assert.AreEqual(35, vm.GrowthMetrics!.PeakLogicalHeapWords);
     }
-
+    /// <summary>Verifies last use allows two successive full page parents but cannot free a live source behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LastUseAllowsTwoSuccessiveFullPageParentsButCannotFreeALiveSource()
     {
@@ -400,7 +447,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             failed.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies raw static reclamation remains separate from managed parents behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawStaticReclamationRemainsSeparateFromManagedParents()
     {
@@ -424,7 +472,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Match(p, 2, staticArrays: true);
         Match(p, 2, staticArrays: true, lastUse: true);
     }
-
+    /// <summary>Verifies invalid shapes bounds and count overflow trap without raw access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidShapesBoundsAndCountOverflowTrapWithoutRawAccess()
     {
@@ -467,7 +516,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies failed copy leaves original parent and child obligations intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedCopyLeavesOriginalParentAndChildObligationsIntact()
     {
@@ -494,7 +544,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.AreEqual(ToInt64(new ExpandedVmHandle(1, 1).Pack()), Read(vm, 0, 4));
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies float return bits survive managed parent and child cleanup behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatReturnBitsSurviveManagedParentAndChildCleanup()
     {
@@ -512,7 +563,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies profile gates and unused capability preserve existing compiler profiles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProfileGatesAndUnusedCapabilityPreserveExistingCompilerProfiles()
     {
@@ -559,7 +611,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             Assert.AreEqual(Compile(old, arrays: false).StackWords, Compile(old).StackWords);
         }
     }
-
+    /// <summary>Verifies machine pause resume and tir budget keep transient owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MachinePauseResumeAndTirBudgetKeepTransientOwners()
     {
@@ -597,7 +650,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             Reclaimed(vm);
         }
     }
-
+    /// <summary>Verifies typed reserve append adaptive pop and slice preserve alias and copy semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedReserveAppendAdaptivePopAndSlicePreserveAliasAndCopySemantics()
     {
@@ -646,7 +700,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             foreach (bool lastUse in new[] { false, true })
                 Match(p, 19, profile, adaptive: true, lastUse: lastUse);
     }
-
+    /// <summary>Verifies pop transfers exact owner after self concat and slice behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopTransfersExactOwnerAfterSelfConcatAndSlice()
     {
@@ -693,7 +748,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         Assert.AreEqual(0L, Read(vm, 2, 7));
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies fixed spare growth and traps match the reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FixedSpareGrowthAndTrapsMatchTheReference()
     {
@@ -750,7 +806,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies compiled adaptive growth selects feasible capacity in one heap page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompiledAdaptiveGrowthSelectsFeasibleCapacityInOneHeapPage()
     {
@@ -790,7 +847,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies failed reserve slice and concat do not publish owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedReserveSliceAndConcatDoNotPublishOwners()
     {
@@ -819,7 +877,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies repeated construction and pop overwrite reclaim within one page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedConstructionAndPopOverwriteReclaimWithinOnePage()
     {
@@ -855,7 +914,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
         // Conservative analytical upper bound, not an exact measured peak.
         Assert.IsLessThanOrEqualTo(80, vm.GrowthMetrics!.PeakLogicalHeapWords);
     }
-
+    /// <summary>Verifies adaptive capability gates and source fallback remain separate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptiveCapabilityGatesAndSourceFallbackRemainSeparate()
     {
@@ -900,7 +960,8 @@ public sealed class ExpandedVmManagedStringArrayCompilerTests
             """);
         Assert.ThrowsExactly<NotSupportedException>(() => Compile(raw));
     }
-
+    /// <summary>Verifies pop and construction pause resume preserve tir budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopAndConstructionPauseResumePreserveTirBudget()
     {

@@ -2,17 +2,24 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm machine behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmMachineTests
 {
-    private static TritNumber Encode(TernaryVmOpcode opcode, long immediate = 0, int register = 0) =>
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="opcode">The opcode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="immediate">The immediate the scenario value supplied by this test or contract helper.</param>
+    /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Encode(TernaryVmOpcode opcode, long immediate = 0, int register = 0) =>
         TernaryVmInstructionCodec.Encode(new(opcode,
             Destination: opcode == TernaryVmOpcode.LoadImmediate ? register : 0,
             SourceA: opcode == TernaryVmOpcode.LoadImmediate ? 0 : register, Immediate: immediate));
 
     private static readonly TritNumber Halt = Encode(TernaryVmOpcode.Halt);
-
+    /// <summary>Verifies parsed image beyond legacy ram uses six frames behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ParsedImageBeyondLegacyRamUsesSixFrames()
     {
@@ -37,7 +44,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(4096, vm.ProgramCounter);
         Assert.ThrowsExactly<NotSupportedException>(() => new TernaryVmMachine(parsed));
     }
-
+    /// <summary>Verifies padding is never executable and snapshots are detached behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PaddingIsNeverExecutableAndSnapshotsAreDetached()
     {
@@ -55,7 +63,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(730, vm.ProgramCounter);
         Assert.AreEqual(-42L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[8]));
     }
-
+    /// <summary>Verifies full image can halt with no free frames behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullImageCanHaltWithNoFreeFrames()
     {
@@ -65,7 +74,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(1));
         Assert.AreEqual(531440, vm.ProgramCounter);
     }
-
+    /// <summary>Verifies stack window requires alignment and guard behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StackWindowRequiresAlignmentAndGuard()
     {
@@ -78,7 +88,8 @@ public sealed class ExpandedVmMachineTests
             (1458, 1458), (2187, 1458), (1458, 387421218), (int.MinValue, 2187) })
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new ExpandedVmMachine(image, limit, top));
     }
-
+    /// <summary>Verifies loader rejects legacy and invalid direct branches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoaderRejectsLegacyAndInvalidDirectBranches()
     {
@@ -90,7 +101,8 @@ public sealed class ExpandedVmMachineTests
             Assert.ThrowsExactly<FormatException>(() => new ExpandedVmMachine(bad));
         }
     }
-
+    /// <summary>Verifies zero page consumes a frame and malformed words trap only on fetch behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ZeroPageConsumesAFrameAndMalformedWordsTrapOnlyOnFetch()
     {
@@ -105,7 +117,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(0, vm.ProgramCounter);
         Assert.AreEqual(1L, vm.MachineSteps);
     }
-
+    /// <summary>Verifies unsupported valid instruction stops without legacy fallback behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedValidInstructionStopsWithoutLegacyFallback()
     {
@@ -116,7 +129,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(0, vm.ProgramCounter);
         Assert.AreEqual(1L, vm.MachineSteps);
     }
-
+    /// <summary>Verifies branch reaches beyond legacy ram behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BranchReachesBeyondLegacyRam()
     {
@@ -128,7 +142,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(4097, vm.ProgramCounter);
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[0]));
     }
-
+    /// <summary>Verifies backward branch resumes within budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BackwardBranchResumesWithinBudget()
     {
@@ -140,7 +155,8 @@ public sealed class ExpandedVmMachineTests
         Assert.AreEqual(9L, vm.MachineSteps);
         Assert.AreEqual(0, vm.ProgramCounter);
     }
-
+    /// <summary>Verifies conditional branches match legacy across page boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConditionalBranchesMatchLegacyAcrossPageBoundary()
     {

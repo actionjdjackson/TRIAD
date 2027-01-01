@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm typed print behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmTypedPrintTests
 {
-    [TestMethod]
+    /// <summary>Verifies source arrays and booleans match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SourceArraysAndBooleansMatchInterpreter()
     {
         var compiled = TriadCompiler.Compile("""
@@ -42,7 +44,8 @@ public sealed class TernaryVmTypedPrintTests
             actual.ToString().Split(new[] {'\r','\n'}, StringSplitOptions.RemoveEmptyEntries));
         Assert.AreEqual(4096, run.Snapshot.StackPointer);
     }
-
+    /// <summary>Verifies extended services preserve legacy encoding and require v2 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExtendedServicesPreserveLegacyEncodingAndRequireV2()
     {
@@ -63,7 +66,8 @@ public sealed class TernaryVmTypedPrintTests
             Assert.ThrowsExactly<FormatException>(() => new TernaryVmAssembler().Assemble($"SYS {service}\nHALT", 1));
         }
     }
-
+    /// <summary>Verifies invalid boolean traps before output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidBooleanTrapsBeforeOutput()
     {
@@ -73,7 +77,8 @@ public sealed class TernaryVmTypedPrintTests
         Assert.AreEqual(TernaryVmTrap.InvalidEncoding, run.Snapshot.Trap);
         Assert.AreEqual("", output.ToString());
     }
-
+    /// <summary>Verifies buffer monitor validates complete span tag and cells before output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BufferMonitorValidatesCompleteSpanTagAndCellsBeforeOutput()
     {
@@ -107,7 +112,8 @@ public sealed class TernaryVmTypedPrintTests
             Assert.AreEqual("", output.ToString());
         }
     }
-
+    /// <summary>Verifies wide array bookkeeping does not enable wide arithmetic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void WideArrayBookkeepingDoesNotEnableWideArithmetic()
     {

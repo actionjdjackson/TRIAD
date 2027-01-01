@@ -3,13 +3,18 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 stack replay behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1StackReplayTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string State(M1MemoryKernel k,M1ContextMemory c)
     {
         int size = Top-c.StackPointer, pages = (size+W-1)/W;
@@ -49,14 +54,16 @@ public sealed class M1StackReplayTests
         Assert.AreEqual(0,c.StackTagCount);
         return FormattableString.Invariant($"{size}|{k.CommittedPages}|{k.ResidentPages}|{(blocker?1:0)}|{string.Join(',',resident)}|{string.Join(',',payload)}");
     }
-
+    /// <summary>Verifies independent dense stack oracle matches guard and every live word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IndependentDenseStackOracleMatchesGuardAndEveryLiveWord()
     {
         M1MemoryKernel? kernel = null;
         M1ContextMemory? context = null;
         M1PageExtent? blocker = null;
-        void Finish()
+        // Executes a local helper step used by the surrounding test scenario.
+                void Finish()
         {
             if (kernel is null) return;
             kernel.Exit(1,context!);
@@ -68,7 +75,8 @@ public sealed class M1StackReplayTests
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory,"m1f-b2-vectors.tsv")))
         {
             string[] f = line.Split('\t');
-            long L(int i) => long.Parse(f[i],CultureInfo.InvariantCulture);
+            // Executes a local helper step used by the surrounding test scenario.
+                        long L(int i) => long.Parse(f[i],CultureInfo.InvariantCulture);
             if (L(1) == 0)
             {
                 Finish();

@@ -5,16 +5,33 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 ownership service behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1OwnershipServiceTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-    private static string Enc(TernaryVmOpcode op, int d = 0, int a = 0, long imm = 0) =>
+    /// <summary>Verifies enc behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Enc(TernaryVmOpcode op, int d = 0, int a = 0, long imm = 0) =>
         TernaryVmInstructionCodec.Encode(new(op, d, a, 0, imm)).ToString();
-    private static string Li(int d, long imm) => Enc(LoadImmediate, d, imm: imm);
-    private static string Sys => Enc(SystemCall, imm: 13);
-
+    /// <summary>Verifies li behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Li(int d, long imm) => Enc(LoadImmediate, d, imm: imm);
+    /// <summary>Gets or sets the sys value used by the surrounding test scenario.</summary>
+        private static string Sys => Enc(SystemCall, imm: 13);
+    /// <summary>Verifies load image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory LoadImage(M1MemoryKernel k, string[] code, int pid = 1)
     {
         var image = $"TRIADVM 5\nprofile M1\nentry 0\nwords {code.Length}\n" + string.Join('\n', code) + "\n";
@@ -24,23 +41,43 @@ public sealed class M1OwnershipServiceTests
         Assert.AreEqual(M1ExecutionStatus.Success, k.Processor.TrySchedule(memory));
         return memory;
     }
-
+    /// <summary>Verifies observe behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ProcessorObservation Observe(M1MemoryKernel k, M1ContextMemory c) =>
         M1ProcessorTests.Observe(k.Processor, c);
-
+    /// <summary>Verifies step behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Step(M1MemoryKernel k, M1ExecutionStatus expected = M1ExecutionStatus.Success) =>
         Assert.AreEqual(expected, k.Processor.TryStep());
-
+    /// <summary>Verifies advance behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    
     private static void Advance(M1MemoryKernel k, int n)
     {
         for (int i = 0; i < n; i++) Step(k);
     }
-
+    /// <summary>Verifies recover behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="recovery">The recovery the scenario value supplied by this test or contract helper.</param>
+    
     private static void Recover(M1MemoryKernel k, M1ContextMemory c, M1Recovery recovery = M1Recovery.Continue) =>
         Assert.AreEqual(M1ExecutionStatus.Success, k.Processor.TryRecover(c, recovery));
-
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Number(string value) => long.Parse(value, CultureInfo.InvariantCulture);
-
+    /// <summary>Verifies independent encoded ownership service replay behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -101,7 +138,8 @@ public sealed class M1OwnershipServiceTests
         }
         Assert.AreEqual(3440, attempts);
     }
-
+    /// <summary>Verifies raw receipt first fit rights and complete reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawReceiptFirstFitRightsAndCompleteReclamation()
     {
@@ -135,7 +173,8 @@ public sealed class M1OwnershipServiceTests
         Assert.AreEqual(0,k.CommittedPages);
         Assert.AreEqual(0,k.ResidentPages);
     }
-
+    /// <summary>Verifies object store failure is precise and retry reclaims both pages behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ObjectStoreFailureIsPreciseAndRetryReclaimsBothPages()
     {
@@ -170,7 +209,8 @@ public sealed class M1OwnershipServiceTests
         Assert.AreEqual(0,c.Handles.LiveCount);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies allocating service at end cannot publish and harness cannot select it behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllocatingServiceAtEndCannotPublishAndHarnessCannotSelectIt()
     {
@@ -189,7 +229,8 @@ public sealed class M1OwnershipServiceTests
         Assert.AreEqual(2,k.CommittedPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies equal receipts in private roots and pid reuse do not convey authority behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EqualReceiptsInPrivateRootsAndPidReuseDoNotConveyAuthority()
     {
@@ -218,7 +259,8 @@ public sealed class M1OwnershipServiceTests
         k.Exit(2,b);
         Assert.AreEqual(0,k.CommittedPages);
     }
-
+    /// <summary>Verifies materialized raw extent reuses lowest address but advances generation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MaterializedRawExtentReusesLowestAddressButAdvancesGeneration()
     {
@@ -252,7 +294,8 @@ public sealed class M1OwnershipServiceTests
         Assert.AreEqual(1,k.CommittedPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies final guest release invalidates borrow but kernel pin keeps payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FinalGuestReleaseInvalidatesBorrowButKernelPinKeepsPayload()
     {

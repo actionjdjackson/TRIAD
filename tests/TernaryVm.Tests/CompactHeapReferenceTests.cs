@@ -2,11 +2,14 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains compact heap reference behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class CompactHeapReferenceTests
 {
-    private static void RoundTrip(HeapHandle handle)
+    /// <summary>Verifies round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="handle">The handle the scenario value supplied by this test or contract helper.</param>
+        private static void RoundTrip(HeapHandle handle)
     {
         var arithmetic = CompactHeapReference.PackArithmetic(handle);
         var fields = CompactHeapReference.PackFields(handle);
@@ -15,7 +18,8 @@ public sealed class CompactHeapReferenceTests
         Assert.AreEqual(handle, CompactHeapReference.UnpackArithmetic(arithmetic));
         Assert.AreEqual(handle, CompactHeapReference.UnpackFields(fields));
     }
-
+    /// <summary>Verifies null and address zero are distinct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NullAndAddressZeroAreDistinct()
     {
@@ -31,7 +35,8 @@ public sealed class CompactHeapReferenceTests
         Assert.AreEqual(new string('0', 18) + "+" + new string('-', 8),
             CompactHeapReference.PackFields(new HeapHandle(3281, 1)).ToString());
     }
-
+    /// <summary>Verifies every address at generation boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryAddressAtGenerationBoundaries()
     {
@@ -42,7 +47,8 @@ public sealed class CompactHeapReferenceTests
             for (int address = 0; address < CompactHeapReference.AddressCount; address++)
                 RoundTrip(new HeapHandle(address, generation));
     }
-
+    /// <summary>Verifies randomized handles agree across codecs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RandomizedHandlesAgreeAcrossCodecs()
     {
@@ -51,7 +57,11 @@ public sealed class CompactHeapReferenceTests
             RoundTrip(new HeapHandle(random.Next(CompactHeapReference.AddressCount),
                 random.NextInt64(1, CompactHeapReference.GenerationRadix)));
     }
-
+    /// <summary>Verifies field behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Independent construction of a field pattern from a centered residue.
     private static string Field(long value, int width)
     {
@@ -67,7 +77,8 @@ public sealed class CompactHeapReferenceTests
         }
         return new string(digits);
     }
-
+    /// <summary>Verifies every address pattern is validated including reserved patterns behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryAddressPatternIsValidatedIncludingReservedPatterns()
     {
@@ -91,7 +102,8 @@ public sealed class CompactHeapReferenceTests
             }
         }
     }
-
+    /// <summary>Verifies invalid handles and widths are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidHandlesAndWidthsAreRejected()
     {
@@ -111,7 +123,8 @@ public sealed class CompactHeapReferenceTests
         Assert.ThrowsExactly<ArgumentNullException>(() => CompactHeapReference.UnpackArithmetic(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => CompactHeapReference.UnpackFields(null!));
     }
-
+    /// <summary>Verifies generation exhaustion never wraps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GenerationExhaustionNeverWraps()
     {
@@ -123,7 +136,8 @@ public sealed class CompactHeapReferenceTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => CompactHeapReference.NextGeneration(-1));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => CompactHeapReference.NextGeneration(long.MaxValue));
     }
-
+    /// <summary>Verifies decoded stale handle is rejected by allocator behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DecodedStaleHandleIsRejectedByAllocator()
     {

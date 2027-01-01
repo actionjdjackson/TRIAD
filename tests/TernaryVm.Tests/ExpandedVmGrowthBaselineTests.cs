@@ -1,13 +1,15 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm growth baseline behavior and validates the documented test or verification contract.</summary>
 
 // E3A characterizes the existing heap primitives before introducing reserve.
 [TestClass]
 public sealed class ExpandedVmGrowthBaselineTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-
+    /// <summary>Verifies reallocating an identifier cannot redirect an existing alias behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReallocatingAnIdentifierCannotRedirectAnExistingAlias()
     {
@@ -25,7 +27,8 @@ public sealed class ExpandedVmGrowthBaselineTests
         Assert.IsFalse(heap.TryGetLiveHandle(alias, out _, out _));
         Assert.AreEqual(0L, TernaryVmInteger.ToInt64(heap.Read(replacement, 3)));
     }
-
+    /// <summary>Verifies clearing a staged range can leave a neighbor page resident behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ClearingAStagedRangeCanLeaveANeighborPageResident()
     {
@@ -47,7 +50,8 @@ public sealed class ExpandedVmGrowthBaselineTests
         heap.Release(neighbor);
         Assert.AreEqual(ExpandedVmMemoryProfile.FrameCount, heap.FreeFrames);
     }
-
+    /// <summary>Verifies sufficient aggregate space can still reject a replacement behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SufficientAggregateSpaceCanStillRejectAReplacement()
     {

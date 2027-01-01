@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm text binary behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmTextBinaryTests
 {
-    [TestMethod]
+    /// <summary>Verifies source operations match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SourceOperationsMatchInterpreter()
     {
         var p = TriadCompiler.Compile("""
@@ -38,7 +40,8 @@ public sealed class TernaryVmTextBinaryTests
         Assert.AreEqual(expected.ToString(), actual.ToString());
         Assert.AreEqual(4096, run.Snapshot.StackPointer);
     }
-
+    /// <summary>Verifies packed operations match canonical encoding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PackedOperationsMatchCanonicalEncoding()
     {
@@ -64,7 +67,10 @@ public sealed class TernaryVmTextBinaryTests
             Assert.AreEqual(Math.Sign(reference), cmp);
         }
     }
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Triad.TernaryAlu.TritNumber Word(long value)
     {
         var digits = new char[27];
@@ -77,7 +83,8 @@ public sealed class TernaryVmTextBinaryTests
         }
         return Triad.TernaryAlu.TritNumber.Parse(new string(digits));
     }
-
+    /// <summary>Verifies invalid operands and full heap trap without allocating behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidOperandsAndFullHeapTrapWithoutAllocating()
     {
@@ -104,7 +111,8 @@ public sealed class TernaryVmTextBinaryTests
             Assert.AreEqual(Word(4096), result.Snapshot.Registers[3]);
         }
     }
-
+    /// <summary>Verifies services require version two behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ServicesRequireVersionTwo()
     {

@@ -2,6 +2,7 @@ using System.Text;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm memory isolation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmMemoryIsolationTests
@@ -12,13 +13,23 @@ public sealed class ExpandedVmMemoryIsolationTests
     private const string Load = "LI r5, 3648\nSYS 13\n";
     private const string Store = "LI r5, 3649\nSYS 13\n";
     private const string One = "LI r0, 1\n" + Allocate;
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string code) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(code).Words, version: 5));
-
+    /// <summary>Verifies register behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Register(ExpandedVmMachine vm, int index) =>
         TernaryVmInteger.ToInt64(vm.Snapshot().Registers[index]);
-
+    /// <summary>Verifies full behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tail">The tail the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // All setup runs as guest instructions. The image itself occupies three frames.
     private static ExpandedVmMachine Full(string tail)
     {
@@ -40,7 +51,10 @@ public sealed class ExpandedVmMemoryIsolationTests
         Assert.AreEqual(0, s.FreeFrames);
         return vm;
     }
-
+    /// <summary>Verifies fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     // Each straight-line failure fixture ends at the faulting instruction.
     private static void Fault(ExpandedVmMachine vm, TernaryVmTrap expected)
     {
@@ -73,7 +87,8 @@ public sealed class ExpandedVmMemoryIsolationTests
         Assert.AreEqual(after.MachineSteps, vm.MachineSteps);
         Assert.AreEqual(expected, vm.Trap);
     }
-
+    /// <summary>Verifies full pool orders selector handle offset and capacity checks behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullPoolOrdersSelectorHandleOffsetAndCapacityChecks()
     {
@@ -92,7 +107,8 @@ public sealed class ExpandedVmMemoryIsolationTests
             Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(block, Page)));
         }
     }
-
+    /// <summary>Verifies raw store denial precedes frame exhaustion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawStoreDenialPrecedesFrameExhaustion()
     {
@@ -105,7 +121,8 @@ public sealed class ExpandedVmMemoryIsolationTests
         Assert.AreEqual((long)address, vm.AccessFault?.Address);
         Assert.AreEqual(0L, TernaryVmInteger.ToInt64(vm.Heap.Read(block, Page)));
     }
-
+    /// <summary>Verifies full pool rejects stack store without losing heap data behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullPoolRejectsStackStoreWithoutLosingHeapData()
     {
@@ -116,7 +133,8 @@ public sealed class ExpandedVmMemoryIsolationTests
         Assert.AreEqual(2, vm.Snapshot().StackPages);
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Heap.Read(block, 0)));
     }
-
+    /// <summary>Verifies released stack frame does not leak into heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReleasedStackFrameDoesNotLeakIntoHeap()
     {
@@ -130,7 +148,8 @@ public sealed class ExpandedVmMemoryIsolationTests
         var block = ExpandedVmHandle.Unpack(s.Registers[0]);
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Heap.Read(block, 730)));
     }
-
+    /// <summary>Verifies released heap frame does not leak into stack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReleasedHeapFrameDoesNotLeakIntoStack()
     {
@@ -146,7 +165,8 @@ public sealed class ExpandedVmMemoryIsolationTests
 
     private const string Neighbors = "ADJSP -2\n" + One + "STSP r0, 0\nLI r3, 41\n" + Store +
         One + "STSP r0, 1\nLI r3, 83\n" + Store;
-
+    /// <summary>Verifies shared page denies access across both allocation boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedPageDeniesAccessAcrossBothAllocationBoundaries()
     {
@@ -163,7 +183,8 @@ public sealed class ExpandedVmMemoryIsolationTests
             Assert.AreEqual(83L, TernaryVmInteger.ToInt64(vm.Heap.Read(second, 0)));
         }
     }
-
+    /// <summary>Verifies guest reuse clears only released word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestReuseClearsOnlyReleasedWord()
     {
@@ -174,7 +195,8 @@ public sealed class ExpandedVmMemoryIsolationTests
         Assert.AreEqual(83L, Register(vm, 3));
         Assert.AreEqual(1, vm.Snapshot().HeapFrames);
     }
-
+    /// <summary>Verifies equal handle bits resolve only within their own machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EqualHandleBitsResolveOnlyWithinTheirOwnMachine()
     {

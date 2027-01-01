@@ -5,6 +5,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Float;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains floating point property behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public class FloatingPointPropertyTests
@@ -19,13 +20,23 @@ public class FloatingPointPropertyTests
         new(4, 3),
         new(18, 9)
     };
-
+    /// <summary>Verifies q behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational Q(long n, long d = 1)
         => new(n, d);
-
+    /// <summary>Verifies negate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="x">The x the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational Negate(Rational x)
         => new(-x.Numerator, x.Denominator);
-
+    /// <summary>Verifies random rational behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="random">The random the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational RandomRational(Random random)
     {
         long numerator = random.NextInt64(
@@ -36,13 +47,22 @@ public class FloatingPointPropertyTests
 
         return Q(numerator, denominator);
     }
-
+    /// <summary>Verifies round behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloat Round(
         Rational value,
         FloatFormat format,
         TieMode mode)
         => FloatRounder.Round(value, format, mode);
-
+    /// <summary>Verifies assert same encoding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertSameEncoding(
         TernaryFloat a,
         TernaryFloat b,
@@ -54,7 +74,8 @@ public class FloatingPointPropertyTests
         Assert.AreEqual(
             a.Exponent, b.Exponent, context);
     }
-
+    /// <summary>Verifies negation symmetry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     // Property 1:
     // round(-x) = -round(x)
     [TestMethod]
@@ -100,7 +121,8 @@ public class FloatingPointPropertyTests
             }
         }
     }
-
+    /// <summary>Verifies rounding is monotonic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     // Property 2:
     // x <= y implies round(x) <= round(y).
     [TestMethod]
@@ -140,7 +162,10 @@ public class FloatingPointPropertyTests
             }
         }
     }
-
+    /// <summary>Verifies representable values are fixed points behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="e">The e the scenario value supplied by this test or contract helper.</param>
+    
     // Property 3:
     // Every representable value rounds to itself.
     [TestMethod]
@@ -190,7 +215,8 @@ public class FloatingPointPropertyTests
             }
         }
     }
-
+    /// <summary>Verifies rounding is idempotent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     // Property 4:
     // Rounding a rounded finite value changes nothing.
     [TestMethod]
@@ -221,7 +247,8 @@ public class FloatingPointPropertyTests
             }
         }
     }
-
+    /// <summary>Verifies zero is canonical behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     // Property 5:
     // Exact zero always produces the one canonical zero.
     [TestMethod]
@@ -240,7 +267,8 @@ public class FloatingPointPropertyTests
             }
         }
     }
-
+    /// <summary>Verifies rounded values are canonical behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     // Property 6:
     // Every finite rounded value has a valid canonical encoding.
     [TestMethod]

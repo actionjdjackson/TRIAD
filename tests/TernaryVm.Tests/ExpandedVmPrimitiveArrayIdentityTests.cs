@@ -2,11 +2,13 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm primitive array identity behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmPrimitiveArrayIdentityTests
 {
-    [TestMethod]
+    /// <summary>Verifies primitive backing lifecycle and mixed kinds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void PrimitiveBackingLifecycleAndMixedKinds()
     {
         foreach (int tag in Enumerable.Range(1, 27)
@@ -47,7 +49,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityTests
             Assert.AreEqual(0, heap.ResidentPages);
         }
     }
-
+    /// <summary>Verifies trit and bool tags are distinct and malformed descriptors are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TritAndBoolTagsAreDistinctAndMalformedDescriptorsAreRejected()
     {
@@ -92,7 +95,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies primitive backing allocation failure is atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrimitiveBackingAllocationFailureIsAtomic()
     {

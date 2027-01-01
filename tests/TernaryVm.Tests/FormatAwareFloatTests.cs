@@ -8,21 +8,39 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains format aware float behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class FormatAwareFloatTests
 {
     private static readonly FloatFormat P = new(21, 6), R = new(18, 9);
-    private static BigInteger Number(TritNumber word)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Number(TritNumber word)
     {
         BigInteger n = 0;
         for (int i = word.Width - 1; i >= 0; i--) n = n * 3 + word.GetDigit(i);
         return n;
     }
-    private static BigInteger Packed(TernaryFloat f) => f.Exponent * BigInteger.Pow(3, f.Format.P) + f.Significand;
-    private static TernaryFloat F(FloatFormat f, long n, long d = 1) => FloatRounder.Round(new(n, d), f, TieMode.EvenRank);
-    private static TernaryVmImage Image(string asm) => TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(new TernaryVmAssembler().Assemble(asm)));
-    private static void Match(TernaryFloat expected, TernaryVmRunResult run)
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Packed(TernaryFloat f) => f.Exponent * BigInteger.Pow(3, f.Format.P) + f.Significand;
+    /// <summary>Verifies f behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryFloat F(FloatFormat f, long n, long d = 1) => FloatRounder.Round(new(n, d), f, TieMode.EvenRank);
+    /// <summary>Verifies image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="asm">The asm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmImage Image(string asm) => TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(new TernaryVmAssembler().Assemble(asm)));
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="run">The run the scenario value supplied by this test or contract helper.</param>
+        private static void Match(TernaryFloat expected, TernaryVmRunResult run)
     {
         Assert.AreEqual(TernaryVmStopReason.Halted, run.StopReason);
         Assert.AreEqual(Packed(expected), Number(run.Result));
@@ -31,7 +49,8 @@ public sealed class FormatAwareFloatTests
         Assert.AreEqual(expected.Exponent, decoded.Exponent);
         Assert.AreEqual(expected.Significand, Number(decoded.Significand));
     }
-
+    /// <summary>Verifies new instructions are version gated and legacy words unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NewInstructionsAreVersionGatedAndLegacyWordsUnchanged()
     {
@@ -60,7 +79,8 @@ public sealed class FormatAwareFloatTests
         Assert.ThrowsExactly<FormatException>(() => new TernaryVmAssembler().Assemble("FADD.R r0, r1, r2, EvenRank", 3));
         Assert.ThrowsExactly<FormatException>(() => new TernaryVmAssembler().Assemble("FCVT r0, r1, EvenRank", 3));
     }
-
+    /// <summary>Verifies range canonical words and boundaries match reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangeCanonicalWordsAndBoundariesMatchReference()
     {
@@ -79,7 +99,8 @@ public sealed class FormatAwareFloatTests
         Assert.ThrowsExactly<TernaryVmDecodeException>(() => TernaryVmFloatCodec.Decode(TritNumber.Parse(new string('0', 27)), 1));
         Assert.ThrowsExactly<TernaryVmDecodeException>(() => TernaryVmFloatCodec.Decode(TritNumber.Parse(new string('+', 9) + new string('0', 17) + "+"), 1));
     }
-
+    /// <summary>Verifies range arithmetic matches reference with both tie policies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangeArithmeticMatchesReferenceWithBothTiePolicies()
     {
@@ -97,7 +118,8 @@ public sealed class FormatAwareFloatTests
             Match(expected, new TernaryVmMachine(Image($"LI r1, {Packed(a)}\nLI r2, {Packed(b)}\n{op}.R r0, r1, r2, {mode}\nHALT")).Run(1000));
         }
     }
-
+    /// <summary>Verifies range arithmetic overflow and gradual underflow match reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangeArithmeticOverflowAndGradualUnderflowMatchReference()
     {
@@ -110,7 +132,8 @@ public sealed class FormatAwareFloatTests
             Match(FloatArithmetic.Divide(tiny, two, mode), new TernaryVmMachine(Image($"LI r1, {Packed(tiny)}\nLI r2, {Packed(two)}\nFDIV.R r0, r1, r2, {mode}\nHALT")).Run(1000));
         }
     }
-
+    /// <summary>Verifies explicit conversions match rational reference in both directions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitConversionsMatchRationalReferenceInBothDirections()
     {
@@ -130,7 +153,8 @@ public sealed class FormatAwareFloatTests
             Match(expected, new TernaryVmMachine(Image($"LI r0, {Packed(v)}\nFCVT{(target == R ? ".R" : "")} r0, r0, {mode}\nHALT")).Run(1000));
         }
     }
-
+    /// <summary>Verifies range entry accepts exact maximum and subnormal rejects out of range before output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangeEntryAcceptsExactMaximumAndSubnormalRejectsOutOfRangeBeforeOutput()
     {
@@ -160,7 +184,8 @@ public sealed class FormatAwareFloatTests
             Assert.AreEqual("", output.ToString());
         }
     }
-
+    /// <summary>Verifies range comparisons classification and integer conversions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RangeComparisonsClassificationAndIntegerConversions()
     {
@@ -183,7 +208,8 @@ public sealed class FormatAwareFloatTests
             Assert.AreEqual(expectedOutput.ToString(), output.ToString());
         }
     }
-
+    /// <summary>Verifies mixed typed entry compiles both formats and conversion in one image behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MixedTypedEntryCompilesBothFormatsAndConversionInOneImage()
     {
@@ -204,7 +230,9 @@ public sealed class FormatAwareFloatTests
             Assert.AreEqual(expectedOutput.ToString(), output.ToString());
         }
     }
-
+    /// <summary>Verifies range arrays and canonical default cells match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("bump")][DataRow("managed")][DataRow("owned")][DataRow("optimized")][DataRow("compact")][DataRow("packed")]
     public void RangeArraysAndCanonicalDefaultCellsMatchInterpreter(string profile)

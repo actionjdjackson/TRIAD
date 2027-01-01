@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm image behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmImageTests
 {
-    [TestMethod]
+    /// <summary>Verifies expanded image round trips but cannot execute behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExpandedImageRoundTripsButCannotExecute()
     {
         var halt = new TernaryVmAssembler().Assemble("HALT").Words[0];
@@ -23,7 +25,8 @@ public sealed class ExpandedVmImageTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TernaryVmImage(words, version: 4));
         Assert.ThrowsExactly<FormatException>(() => TernaryVmImageCodec.Parse(text.Replace("TRIADVM 5", "TRIADVM 4")));
     }
-
+    /// <summary>Verifies expanded image rejects invalid counts and entry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExpandedImageRejectsInvalidCountsAndEntry()
     {
@@ -40,7 +43,8 @@ public sealed class ExpandedVmImageTests
         CollectionAssert.AreEqual(words.ToArray(), v6.Words.ToArray());
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TernaryVmAssembler().Assemble("HALT", 7));
     }
-
+    /// <summary>Verifies expanded image retains branch validation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExpandedImageRetainsBranchValidation()
     {

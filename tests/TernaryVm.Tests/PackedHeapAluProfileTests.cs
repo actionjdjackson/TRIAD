@@ -1,13 +1,20 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains packed heap alu profile behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PackedHeapAluProfileTests
 {
-    private static PackedHeapAluWork Work(PackedHeapAluProfile p, string name) =>
+    /// <summary>Verifies work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static PackedHeapAluWork Work(PackedHeapAluProfile p, string name) =>
         p.Operations.Single(x => x.Name == name).Work;
-
+    /// <summary>Verifies reconciles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reconciles(PackedHeapAluProfile p)
     {
         // Check every public scalar, including new counters added in future revisions.
@@ -15,7 +22,8 @@ public sealed class PackedHeapAluProfileTests
             Assert.AreEqual((long)property.GetValue(p.Total)!,
                 p.Operations.Sum(x => (long)property.GetValue(x.Work)!), property.Name);
     }
-
+    /// <summary>Verifies exact codec and global limb work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactCodecAndGlobalLimbWork()
     {
@@ -37,7 +45,8 @@ public sealed class PackedHeapAluProfileTests
         Reconciles(p);
         Assert.IsNull(new PackedTernaryHeapAllocator(100,112).AluProfile);
     }
-
+    /// <summary>Verifies reference updates and failed searches are attributed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReferenceUpdatesAndFailedSearchesAreAttributed()
     {
@@ -60,7 +69,8 @@ public sealed class PackedHeapAluProfileTests
         Assert.AreEqual(2L, heap.AluProfile!.Total.ReferenceArithmetic);
         Reconciles(heap.AluProfile!);
     }
-
+    /// <summary>Verifies vm inspection and disabled profiling do not affect guest state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void VmInspectionAndDisabledProfilingDoNotAffectGuestState()
     {

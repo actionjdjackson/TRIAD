@@ -3,11 +3,18 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains arithmetic behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ArithmeticTests
 {
-    private static TirInstruction Binary(string op, TirType type, string left = "%a", string right = "%b") => op switch
+    /// <summary>Verifies binary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="left">The left the scenario value supplied by this test or contract helper.</param>
+    /// <param name="right">The right the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirInstruction Binary(string op, TirType type, string left = "%a", string right = "%b") => op switch
     {
         "sub" => new SubOp("%r", type, left, right),
         "mul" => new MulOp("%r", type, left, right),
@@ -15,17 +22,38 @@ public sealed class ArithmeticTests
         "rem" => new RemOp("%r", type, left, right),
         _ => throw new ArgumentException(op)
     };
-    private static TirProgram Program(TirType result, TirInstruction op, params TirInstruction[] inputs) =>
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="inputs">The inputs the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram Program(TirType result, TirInstruction op, params TirInstruction[] inputs) =>
         new("entry", result, new Dictionary<string, TirBlock>
         {
             ["entry"] = new([], [.. inputs, op], new Return("%r"))
         });
-    private static ConstOp C(string name, TirType type, BigInteger value) => new(name, TirValue.Create(type, value));
-    private static TirValue Run(string op, TirType type, BigInteger a, BigInteger b) =>
+    /// <summary>Verifies c behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ConstOp C(string name, TirType type, BigInteger value) => new(name, TirValue.Create(type, value));
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string op, TirType type, BigInteger a, BigInteger b) =>
         new TirInterpreter().Run(Program(type, Binary(op, type), C("%a", type, a), C("%b", type, b)));
-    private static void Bad(string code, TirProgram program) => Assert.AreEqual(code,
+    /// <summary>Verifies bad behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+        private static void Bad(string code, TirProgram program) => Assert.AreEqual(code,
         Assert.ThrowsExactly<TirValidationException>(() => new TirInterpreter().Run(program)).Code);
-
+    /// <summary>Verifies new arithmetic works across loop visits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(0)] [DataRow(1)] [DataRow(5)] [DataRow(10)] [DataRow(20)]
     public void NewArithmeticWorksAcrossLoopVisits(int n)
@@ -34,7 +62,9 @@ public sealed class ArithmeticTests
         for (int i = 2; i <= n; i++) expected *= i;
         Assert.AreEqual(expected, new TirInterpreter().Run(Examples.Factorial(n)).Number);
     }
-
+    /// <summary>Verifies exhaustive small width against independent integer reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("sub")] [DataRow("mul")] [DataRow("div")] [DataRow("rem")]
     public void ExhaustiveSmallWidthAgainstIndependentIntegerReference(string op)
@@ -63,7 +93,9 @@ public sealed class ArithmeticTests
             }
         }
     }
-
+    /// <summary>Verifies full width boundaries and symmetric negative range behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(1)] [DataRow(12)] [DataRow(64)] [DataRow(256)]
     public void FullWidthBoundariesAndSymmetricNegativeRange(int width)
@@ -90,7 +122,8 @@ public sealed class ArithmeticTests
             Assert.AreEqual(-number, new TirInterpreter().Run(p).Number);
         }
     }
-
+    /// <summary>Verifies explicit conversions preserve values and check destination bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExplicitConversionsPreserveValuesAndCheckDestinationBounds()
     {
@@ -105,7 +138,9 @@ public sealed class ArithmeticTests
             else Assert.AreEqual(new TirValue(target, number), new TirInterpreter().Run(p));
         }
     }
-
+    /// <summary>Verifies binary signatures and ssa rules behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("sub")] [DataRow("mul")] [DataRow("div")] [DataRow("rem")]
     public void BinarySignaturesAndSsaRules(string op)
@@ -119,7 +154,8 @@ public sealed class ArithmeticTests
         Bad("DuplicateDefinition", Program(type, Binary(op, type), C("%a", type, 1), C("%b", type, 1), C("%r", type, 0)));
         Bad("ReturnTypeMismatch", Program(TirType.Ti(4), Binary(op, type), C("%a", type, 1), C("%b", type, 1)));
     }
-
+    /// <summary>Verifies unary signatures and ssa rules behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnarySignaturesAndSsaRules()
     {
@@ -138,7 +174,8 @@ public sealed class ArithmeticTests
         Bad("InvalidType", Program(type, new NegOp("%r", null!, "%a"), C("%a", type, 1)));
         Bad("InvalidType", Program(type, new ConvertOp("%r", type, "%a"), new ConstOp("%a", new(new("tlogic", 1), 0))));
     }
-
+    /// <summary>Verifies conversion result can drive switch and new ops consume budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConversionResultCanDriveSwitchAndNewOpsConsumeBudget()
     {

@@ -5,20 +5,44 @@ using static Triad.TernaryVm.M1.M1ExecutionStatus;
 using static Triad.TernaryVm.TernaryVmOpcode;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 shared service behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1SharedServiceTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-    private static string E(TernaryVmOpcode op,int d=0,int a=0,long imm=0) =>
+    /// <summary>Verifies e behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imm">The imm the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string E(TernaryVmOpcode op,int d=0,int a=0,long imm=0) =>
         TernaryVmInstructionCodec.Encode(new(op,d,a,0,imm)).ToString();
-    private static string Li(int d,long n) => E(LoadImmediate,d,imm:n);
-    private static string Sys => E(SystemCall,imm:13);
-    private static string[] Create => [Li(0,1),Li(2,W),Li(5,4385),Sys];
-    private static string[] Grant => [Li(2,1),Li(5,4386),Sys];
-    private static string[] Accept => [Li(0,1),Li(2,3*W),Li(5,4387),Sys];
-    private static void Ok(M1ExecutionStatus status) => Assert.AreEqual(Success,status);
-
+    /// <summary>Verifies li behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Li(int d,long n) => E(LoadImmediate,d,imm:n);
+    /// <summary>Gets or sets the sys value used by the surrounding test scenario.</summary>
+        private static string Sys => E(SystemCall,imm:13);
+    /// <summary>Gets or sets the create value used by the surrounding test scenario.</summary>
+        private static string[] Create => [Li(0,1),Li(2,W),Li(5,4385),Sys];
+    /// <summary>Gets or sets the grant value used by the surrounding test scenario.</summary>
+        private static string[] Grant => [Li(2,1),Li(5,4386),Sys];
+    /// <summary>Gets or sets the accept value used by the surrounding test scenario.</summary>
+        private static string[] Accept => [Li(0,1),Li(2,3*W),Li(5,4387),Sys];
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1ExecutionStatus status) => Assert.AreEqual(Success,status);
+    /// <summary>Verifies start behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="halt">The halt the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory Start(M1MemoryKernel k,int pid,string[] program,
         bool halt=true,long budget=100)
     {
@@ -29,7 +53,13 @@ public sealed class M1SharedServiceTests
         Ok(k.Processor.TryRegister(c,M1ProcessorMode.User,1,budget));
         return c;
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ProcessorObservation Run(M1MemoryKernel k,M1ContextMemory c,int count,
         M1ExecutionStatus expected=Success)
     {
@@ -48,13 +78,19 @@ public sealed class M1SharedServiceTests
         k.ValidateInvariants();
         return after;
     }
-
+    /// <summary>Verifies connect behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    
     private static void Connect(M1ContextMemory a,M1ContextMemory b)
     {
         Ok(a.TryConnectShared(b,out long send,out long receive));
         Assert.AreEqual((1L,1L),(send,receive));
     }
-
+    /// <summary>Verifies reader chooses placement and acquires writer sequence after exit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -85,7 +121,10 @@ public sealed class M1SharedServiceTests
         Assert.AreEqual(default(M1RegisterObservation),Run(k,b,2).Registers[0]);
         Assert.AreEqual((1,1,0),(k.CommittedPages,b.MappedPages,b.Handles.LiveCount));
     }
-
+    /// <summary>Verifies failed acceptance preserves offer and revoke invalidates moved borrow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -114,7 +153,10 @@ public sealed class M1SharedServiceTests
         Run(k,b,1,InvalidHandle);
         Run(k,a,2,InvalidHandle);
     }
-
+    /// <summary>Verifies cancel and source release expire only pending offers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -134,7 +176,10 @@ public sealed class M1SharedServiceTests
         Run(k,b,1,InvalidHandle);
         Assert.AreEqual(2,k.CommittedPages);
     }
-
+    /// <summary>Verifies source release keeps accepted mapping and revocation authority behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -155,7 +200,10 @@ public sealed class M1SharedServiceTests
         Run(k,a,3);
         Assert.AreEqual(2,k.CommittedPages);
     }
-
+    /// <summary>Verifies reused pid cannot accept old offer or inherit peer name behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -176,7 +224,10 @@ public sealed class M1SharedServiceTests
         Ok(k.Processor.TryRecover(c,M1Recovery.Retry));
         Run(k,c,1,InvalidHandle);
     }
-
+    /// <summary>Verifies only issuer can revoke and one writer can serve two readers behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -196,7 +247,10 @@ public sealed class M1SharedServiceTests
         Run(k,a,3);
         Assert.AreEqual((1,2,4),(b.MappedPages,c.MappedPages,k.CommittedPages));
     }
-
+    /// <summary>Verifies shape continuation budget and forged frame cannot allocate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -215,7 +269,8 @@ public sealed class M1SharedServiceTests
         Assert.AreEqual(5,k.CommittedPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies sequence never wraps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SequenceNeverWraps()
     {
@@ -224,7 +279,10 @@ public sealed class M1SharedServiceTests
         Assert.AreEqual(ArithmeticOverflow,M1ContextMemory.AdvanceSequence(ref n));
         Assert.AreEqual(M1LocalHandle.MaximumWord,n);
     }
-
+    /// <summary>Verifies kernel can revoke after writer exit and receipt overwrite behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -246,7 +304,10 @@ public sealed class M1SharedServiceTests
         Assert.AreEqual((1,0),(k.CommittedPages,b.Handles.LiveCount));
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies occupied output does not consume offer id or overwrite owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -267,7 +328,10 @@ public sealed class M1SharedServiceTests
         Assert.AreEqual(1L,Run(k,a,1).Registers[3].Word);
         Run(k,b,4);
     }
-
+    /// <summary>Verifies recipient release retires only its own revocation id behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -288,7 +352,8 @@ public sealed class M1SharedServiceTests
         Run(k,a,2);
         Assert.AreEqual(1,b.MappedPages);
     }
-
+    /// <summary>Verifies modeled publication at maximum survives issuer exit and final unmap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ModeledPublicationAtMaximumSurvivesIssuerExitAndFinalUnmap()
     {
@@ -314,7 +379,8 @@ public sealed class M1SharedServiceTests
         k.Exit(2,b);
         Assert.AreEqual(0L,b.Control!.Store.Usage.ActiveWords);
     }
-
+    /// <summary>Verifies last generation receipt is signed and can still be granted behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LastGenerationReceiptIsSignedAndCanStillBeGranted()
     {

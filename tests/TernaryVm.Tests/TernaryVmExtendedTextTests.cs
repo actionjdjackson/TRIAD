@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm extended text behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmExtendedTextTests
 {
-    [TestMethod]
+    /// <summary>Verifies slice and interpolation match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SliceAndInterpolationMatchInterpreter()
     {
         var p = TriadCompiler.Compile("""
@@ -33,7 +35,8 @@ public sealed class TernaryVmExtendedTextTests
         Assert.AreEqual(TernaryVmStopReason.Halted, run.StopReason);
         Assert.AreEqual(expected.ToString(), actual.ToString());
     }
-
+    /// <summary>Verifies every slice matches canonical packing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EverySliceMatchesCanonicalPacking()
     {
@@ -54,7 +57,8 @@ public sealed class TernaryVmExtendedTextTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Utf9TTritTraversal.Slice(words,input.ScalarCount,input.CodeUnitCount,0,long.MaxValue,out _));
         Assert.ThrowsExactly<FormatException>(() => Utf9TTritTraversal.Slice([Word(-9841)],1,1,0,0,out _));
     }
-
+    /// <summary>Verifies dispatcher version and unknown selector behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DispatcherVersionAndUnknownSelector()
     {
@@ -67,7 +71,8 @@ public sealed class TernaryVmExtendedTextTests
         var run = new TernaryVmMachine(image).Run(100);
         Assert.AreEqual(TernaryVmTrap.InvalidSystemCall, run.Snapshot.Trap);
     }
-
+    /// <summary>Verifies slice bounds and allocation failure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SliceBoundsAndAllocationFailure()
     {
@@ -80,7 +85,10 @@ public sealed class TernaryVmExtendedTextTests
             Assert.AreEqual(Word(end), run.Snapshot.Registers[3]);
         }
     }
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Triad.TernaryAlu.TritNumber Word(long value)
     {
         var digits = new char[27];

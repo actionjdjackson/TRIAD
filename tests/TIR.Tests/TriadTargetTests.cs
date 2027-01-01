@@ -3,12 +3,16 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains triad target behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadTargetTests
 {
     private const string Main="func main() -> ti<12> { return 3 + 4; }";
-
+    /// <summary>Verifies annotated file selects existing backend behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="target">The target the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("REBEL6",TriadTarget.REBEL6)]
     [DataRow("RV32I",TriadTarget.RV32I)]
@@ -25,7 +29,8 @@ public sealed class TriadTargetTests
         Assert.AreEqual(expected,TriadTargets.EmitAssembly(bound,target));
         Assert.ThrowsExactly<ArgumentException>(()=>TriadTargets.EmitAssembly(bound,target==TriadTarget.REBEL6?TriadTarget.RV32I:TriadTarget.REBEL6));
     }
-
+    /// <summary>Verifies portable compilation does not require target behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PortableCompilationDoesNotRequireTarget()
     {
@@ -34,7 +39,9 @@ public sealed class TriadTargetTests
         Assert.ThrowsExactly<ArgumentException>(()=>TriadTargets.EmitAssembly(c));
         Assert.ThrowsExactly<NotSupportedException>(()=>TriadTargets.EmitAssembly(c,TriadTarget.RV32I));
     }
-
+    /// <summary>Verifies target checks reject unsupported widths and instructions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="target">The target the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("REBEL6")]
     [DataRow("RV32I")]
@@ -46,7 +53,9 @@ public sealed class TriadTargetTests
             StringAssert.Contains(error.Message,$"Target {target}:");
         }
     }
-
+    /// <summary>Verifies invalid file targets fail statically behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="prefix">The prefix the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("@target(RISCV);")]
     [DataRow("@target(rebel6);")]
@@ -56,7 +65,8 @@ public sealed class TriadTargetTests
     [DataRow("@target(REBEL6); @target(REBEL6);")]
     [DataRow("@target(REBEL6); @target(RV32I);")]
     public void InvalidFileTargetsFailStatically(string prefix)=>Assert.ThrowsExactly<TriadException>(()=>TriadCompiler.Compile(prefix+Main));
-
+    /// <summary>Verifies targets are not function or block attributes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TargetsAreNotFunctionOrBlockAttributes()
     {

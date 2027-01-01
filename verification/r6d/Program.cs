@@ -3,7 +3,7 @@ using Triad.Float;
 using Triad.Language;
 using Triad.Tir;
 using Triad.Tir.Text;
-
+// Converts a finite or special Float27 result into the pair used by the R6D comparison.
 static (int,int) Pair(TernaryFloat f) =>
     (f.Kind switch
     {

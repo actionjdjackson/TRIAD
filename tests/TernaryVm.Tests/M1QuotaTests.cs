@@ -4,22 +4,37 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.M1.M1ExecutionStatus;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 quota behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1QuotaTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
-    private static M1ContextMemory Start(M1MemoryKernel k, int pid, bool supervisor = false) =>
+    /// <summary>Verifies start behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="supervisor">The supervisor the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1ContextMemory Start(M1MemoryKernel k, int pid, bool supervisor = false) =>
         M1ProcessorTests.Register(k, pid, supervisor ? M1ProcessorMode.Supervisor : M1ProcessorMode.User, 1, 50);
-    private static void Ok(M1ExecutionStatus status) => Assert.AreEqual(Success, status);
-    private static M1PageExtent Reserve(M1ContextMemory c, int pages)
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1ExecutionStatus status) => Assert.AreEqual(Success, status);
+    /// <summary>Verifies reserve behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1PageExtent Reserve(M1ContextMemory c, int pages)
     {
         Assert.AreEqual(M1MemoryStatus.Success, c.TryReserveLowest(pages, M1DataRights.ReadWrite, out var extent));
         Assert.IsNotNull(extent);
         return extent;
     }
-
+    /// <summary>Verifies three additional pages require release then reduction before reassignment behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -59,7 +74,10 @@ public sealed class M1QuotaTests
         Assert.AreEqual(0L,M1ProcessorTests.Observe(k.Processor,s).Steps);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies revocation exit and pid reuse never transfer authority or discard data behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -102,7 +120,10 @@ public sealed class M1QuotaTests
         Assert.AreEqual(2,replacement.QuotaPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies stack arena relocation and pins respect whole operation preflight behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -137,7 +158,10 @@ public sealed class M1QuotaTests
         Ok(k.TrySetQuota(a,1));
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies global exhaustion does not consume local headroom and frames freeze management behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -164,7 +188,10 @@ public sealed class M1QuotaTests
         Reserve(a,1);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies exhaustive small assignments match independent feasibility matrix behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -208,14 +235,18 @@ public sealed class M1QuotaTests
         }
         Assert.AreEqual(1400,checkedCases);
     }
-
+    /// <summary>Verifies encoded page request retries only after explicit recovery behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
     [DataRow(true, true)]
     public void EncodedPageRequestRetriesOnlyAfterExplicitRecovery(bool modeled, bool profile)
     {
-        static string Encode(TernaryVmOpcode op, int d, long value) =>
+        // Executes a local helper step used by the surrounding test scenario.
+                static string Encode(TernaryVmOpcode op, int d, long value) =>
             TernaryVmInstructionCodec.Encode(new(op,d,0,0,value)).ToString();
         string[] code = [
             Encode(TernaryVmOpcode.LoadImmediate,0,2),

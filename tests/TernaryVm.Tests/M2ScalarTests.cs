@@ -5,11 +5,19 @@ using Triad.TernaryVm.M1;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m2 scalar behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M2ScalarTests
 {
-    private static M1ProcessorObservation Run(string image, M1PageMode mode, bool profile,
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1ProcessorObservation Run(string image, M1PageMode mode, bool profile,
         M1ExecutionStatus expected = M1ExecutionStatus.Success, long budget = 100_000)
     {
         var kernel = new M1MemoryKernel(729 * 8, mode, profile);
@@ -23,7 +31,9 @@ public sealed class M2ScalarTests
         Assert.AreEqual(expected == M1ExecutionStatus.Success, state.Halted);
         return state;
     }
-
+    /// <summary>Verifies matches interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("let n: ti<12> = 6; return n * 7;")]
     [DataRow("var s: ti<12> = 0; for n in 1...24 { s += n; } return s;")]
@@ -54,11 +64,13 @@ public sealed class M2ScalarTests
             Assert.AreEqual(steps.Value, state.Steps);
         }
     }
-
+    /// <summary>Verifies preserves faults and separate budgets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PreservesFaultsAndSeparateBudgets()
     {
-        static string Emit(string source, long limit = 100_000) =>
+        // Executes a local helper step used by the surrounding test scenario.
+                static string Emit(string source, long limit = 100_000) =>
             M1ScalarBackend.Compile(TriadCompiler.Compile(source).Validated, limit);
         const string sum = "let n: ti<12> = 3; return n + 1;";
         foreach (var mode in new[] { M1PageMode.Host, M1PageMode.Modeled })
@@ -69,7 +81,9 @@ public sealed class M2ScalarTests
             Run(Emit(sum), mode, false, M1ExecutionStatus.VmInstructionLimit, 1);
         }
     }
-
+    /// <summary>Verifies rejects unsupported programs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("var a: [ti<12>] = [1,2]; a.push(3); return a[0];")]
     [DataRow("let z: complex = 3.0 + 2i; return z;")]

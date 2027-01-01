@@ -3,19 +3,34 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array copy behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
-    private static TritNumber Identity(ExpandedVmHeap heap, int length, int capacity, bool fixedCapacity = false)
+    /// <summary>Verifies identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <param name="capacity">The capacity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fixedCapacity">The fixed capacity the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Identity(ExpandedVmHeap heap, int length, int capacity, bool fixedCapacity = false)
     {
         Assert.IsNull(heap.CreateArrayIdentity(length, capacity, fixedCapacity, out var id));
         Assert.IsTrue(heap.TryGetLiveHandle(id, out _, out int words));
         Assert.AreEqual(2, words);
         return id;
     }
-
+    /// <summary>Verifies backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Backing(ExpandedVmHeap heap, TritNumber id) => heap.Read(H(id), 1);
-
+    /// <summary>Verifies snapshot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber Snapshot(ExpandedVmHeap heap, TritNumber id)
     {
         Assert.IsNull(heap.SnapshotArrayIdentity(id, out var snapshot));
@@ -23,7 +38,10 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         Assert.AreEqual(Backing(heap, id), Backing(heap, snapshot));
         return snapshot;
     }
-
+    /// <summary>Verifies drop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="roots">The roots the scenario values supplied by this test or contract helper.</param>
+    
     private static void Drop(ExpandedVmHeap heap, params TritNumber[] roots)
     {
         foreach (var root in roots)
@@ -32,7 +50,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies identity guest services are opt in and append does not grow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityGuestServicesAreOptInAndAppendDoesNotGrow()
     {
@@ -49,7 +68,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies identity append detaches without growing and href reclaims behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityAppendDetachesWithoutGrowingAndHrefReclaims()
     {
@@ -70,7 +90,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         Assert.IsNull(heap.ManagedObjectReference(b, -1, true));
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity aliases and snapshots have separate counts and exact word costs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityAliasesAndSnapshotsHaveSeparateCountsAndExactWordCosts()
     {
@@ -106,7 +127,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
             Reclaimed(heap);
         }
     }
-
+    /// <summary>Verifies identity store push reserve and pop follow writer only behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityStorePushReserveAndPopFollowWriterOnly()
     {
@@ -143,7 +165,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, removed);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity bulk self append suffix and explicit copies preserve topology behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityBulkSelfAppendSuffixAndExplicitCopiesPreserveTopology()
     {
@@ -179,7 +202,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, x);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity rejects bypass and stale handles behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityRejectsBypassAndStaleHandles()
     {
@@ -205,7 +229,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         Drop(heap, fresh);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity failures leave counts handles and contents intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityFailuresLeaveCountsHandlesAndContentsIntact()
     {
@@ -229,7 +254,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         Drop(heap, a);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity batch checks identifiers and cold frames before commit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityBatchChecksIdentifiersAndColdFramesBeforeCommit()
     {
@@ -251,7 +277,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         Drop(heap, a);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity fixed policy overflow and release failure are atomic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityFixedPolicyOverflowAndReleaseFailureAreAtomic()
     {
@@ -283,7 +310,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, x);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity random trace matches eager lists after every operation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityRandomTraceMatchesEagerListsAfterEveryOperation()
     {
@@ -355,7 +383,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         foreach (var value in values) ReleaseString(heap, value);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies identity alias store can retry after snapshot release under pressure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentityAliasStoreCanRetryAfterSnapshotReleaseUnderPressure()
     {

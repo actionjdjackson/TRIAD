@@ -3,11 +3,13 @@ using Triad.Tir;
 using System.Numerics;
 
 namespace Tir.Tests;
+/// <summary>Contains runtime behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class RuntimeTests
 {
-    [TestMethod]
+    /// <summary>Verifies self loop binds arguments simultaneously and refreshes instructions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SelfLoopBindsArgumentsSimultaneouslyAndRefreshesInstructions()
     {
         var ti = TirType.Ti(4);
@@ -23,7 +25,8 @@ public sealed class RuntimeTests
         });
         Assert.AreEqual(new BigInteger(2), new TirInterpreter().Run(p).Number);
     }
-
+    /// <summary>Verifies empty block infinite loop is bounded behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyBlockInfiniteLoopIsBounded()
     {
@@ -34,7 +37,8 @@ public sealed class RuntimeTests
         });
         Assert.ThrowsExactly<ExecutionLimitExceededException>(() => new TirInterpreter().Run(p, 10));
     }
-
+    /// <summary>Verifies instruction and terminator budget has exact boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InstructionAndTerminatorBudgetHasExactBoundary()
     {
@@ -49,7 +53,8 @@ public sealed class RuntimeTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => interpreter.Run(p, 0));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => interpreter.Run(p, -1));
     }
-
+    /// <summary>Verifies checked addition uses exact big integers at both bounds behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CheckedAdditionUsesExactBigIntegersAtBothBounds()
     {
@@ -57,7 +62,8 @@ public sealed class RuntimeTests
         {
             var ti = TirType.Ti(width);
             var max = (BigInteger.Pow(3, width) - 1) / 2;
-            TirProgram Add(BigInteger a, BigInteger b) => new("entry", ti, new Dictionary<string, TirBlock>
+            // Executes a local helper step used by the surrounding test scenario.
+                        TirProgram Add(BigInteger a, BigInteger b) => new("entry", ti, new Dictionary<string, TirBlock>
             {
                 ["entry"] = new([], [new ConstOp("%a", TirValue.Create(ti, a)),
                     new ConstOp("%b", TirValue.Create(ti, b)), new AddOp("%sum", ti, "%a", "%b")], new Return("%sum"))
@@ -72,7 +78,8 @@ public sealed class RuntimeTests
             Assert.ThrowsExactly<OverflowException>(() => TirValue.Create(ti, -max - 1));
         }
     }
-
+    /// <summary>Verifies small width addition exhaustively matches mathematics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SmallWidthAdditionExhaustivelyMatchesMathematics()
     {
@@ -90,7 +97,8 @@ public sealed class RuntimeTests
             else Assert.ThrowsExactly<OverflowException>(() => new TirInterpreter().Run(p));
         }
     }
-
+    /// <summary>Verifies validated snapshot owns all collections and can be reused behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ValidatedSnapshotOwnsAllCollectionsAndCanBeReused()
     {

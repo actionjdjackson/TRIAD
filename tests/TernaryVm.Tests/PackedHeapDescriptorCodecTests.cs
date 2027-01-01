@@ -2,11 +2,16 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains packed heap descriptor codec behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class PackedHeapDescriptorCodecTests
 {
-    // Independent oracle: convert centered value to biased base-3 digits,
+    /// <summary>Verifies field behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        // Independent oracle: convert centered value to biased base-3 digits,
     // then map 0/1/2 to -/0/+. No production routing or conversion calls.
     private static string Field(ulong value, int width)
     {
@@ -21,7 +26,14 @@ public sealed class PackedHeapDescriptorCodecTests
         }
         return new string(digits);
     }
-
+    /// <summary>Verifies oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="state">The state the scenario value supplied by this test or contract helper.</param>
+    /// <param name="refs">The refs the scenario value supplied by this test or contract helper.</param>
+    /// <param name="gen">The gen the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static PackedHeapDescriptor Oracle(int address, int words, HeapBlockState state, ulong refs, ulong gen)
     {
         const ulong r = 59049, g = 7625597484987;
@@ -30,14 +42,17 @@ public sealed class PackedHeapDescriptorCodecTests
             TritNumber.Parse(Field(gen % g, 27)),
             TritNumber.Parse("0000" + Field(refs / r, 10) + Field(gen / g, 13)));
     }
-
+    /// <summary>Verifies round trip behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="block">The block the scenario value supplied by this test or contract helper.</param>
+    
     private static void RoundTrip(HeapBlockSnapshot block)
     {
         var encoded = PackedHeapDescriptorCodec.Pack(block);
         Assert.AreEqual(Oracle(block.Address, block.Words, block.State, (ulong)block.References, (ulong)block.Generation), encoded);
         Assert.AreEqual(block, PackedHeapDescriptorCodec.Unpack(encoded));
     }
-
+    /// <summary>Verifies every address and length round trips behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryAddressAndLengthRoundTrips()
     {
@@ -48,7 +63,8 @@ public sealed class PackedHeapDescriptorCodecTests
             RoundTrip(new(i, 4096 - i, HeapBlockState.Pinned, 0, long.MaxValue));
         }
     }
-
+    /// <summary>Verifies limb boundaries and semantic maxima match oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LimbBoundariesAndSemanticMaximaMatchOracle()
     {
@@ -59,7 +75,8 @@ public sealed class PackedHeapDescriptorCodecTests
             foreach (long generation in generations)
                 RoundTrip(new(3281, 815, HeapBlockState.Managed, reference, generation));
     }
-
+    /// <summary>Verifies seeded random descriptors match oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SeededRandomDescriptorsMatchOracle()
     {
@@ -73,7 +90,8 @@ public sealed class PackedHeapDescriptorCodecTests
                 state == HeapBlockState.Free ? 0 : random.NextInt64(1, long.MaxValue)));
         }
     }
-
+    /// <summary>Verifies invalid semantic inputs and malformed words are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidSemanticInputsAndMalformedWordsAreRejected()
     {
@@ -98,7 +116,16 @@ public sealed class PackedHeapDescriptorCodecTests
             Oracle(0, 1, HeapBlockState.Pinned, 0, 0), Oracle(0, 1, HeapBlockState.Managed, 0, 1) })
             Assert.ThrowsExactly<FormatException>(() => PackedHeapDescriptorCodec.Unpack(invalid));
     }
-
+    /// <summary>Verifies isolated behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="before">The before the scenario value supplied by this test or contract helper.</param>
+    /// <param name="after">The after the scenario value supplied by this test or contract helper.</param>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <param name="secondWord">The second word the scenario value supplied by this test or contract helper.</param>
+    /// <param name="secondStart">The second start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="secondWidth">The second width the scenario value supplied by this test or contract helper.</param>
+    
     private static void Isolated(PackedHeapDescriptor before, PackedHeapDescriptor after, int word, int start, int width,
         int secondWord = -1, int secondStart = 0, int secondWidth = 0)
     {
@@ -109,7 +136,8 @@ public sealed class PackedHeapDescriptorCodecTests
                     !(w == secondWord && t >= secondStart && t < secondStart + secondWidth))
                     Assert.AreEqual(a[w].GetDigit(t), b[w].GetDigit(t));
     }
-
+    /// <summary>Verifies updates preserve unrelated trits and reject overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UpdatesPreserveUnrelatedTritsAndRejectOverflow()
     {

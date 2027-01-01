@@ -4,11 +4,13 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm float print behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmFloatPrintTests
 {
-    [TestMethod]
+    /// <summary>Verifies float and integer output match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void FloatAndIntegerOutputMatchInterpreter()
     {
         var p = TriadCompiler.Compile("""
@@ -39,7 +41,8 @@ public sealed class TernaryVmFloatPrintTests
             actual.ToString().Split(new[] {'\r','\n'}, StringSplitOptions.RemoveEmptyEntries));
         Assert.AreEqual("0.333333333333", TernaryVmFloatCodec.FormatDecimal(run.Result));
     }
-
+    /// <summary>Verifies invalid float word traps without output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidFloatWordTrapsWithoutOutput()
     {
@@ -51,7 +54,8 @@ public sealed class TernaryVmFloatPrintTests
         Assert.AreEqual(0, run.Snapshot.ProgramCounter);
         Assert.AreEqual("", output.ToString());
     }
-
+    /// <summary>Verifies block comments preserve lines and literal text behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BlockCommentsPreserveLinesAndLiteralText()
     {

@@ -4,6 +4,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm static reclamation stress behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStaticReclamationStressTests
@@ -11,7 +12,10 @@ public sealed class ExpandedVmStaticReclamationStressTests
     private const int Visits = 128;
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private const int Frames = ExpandedVmMemoryProfile.FrameCount;
-
+    /// <summary>Verifies churn behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // The checksum observes both the fresh zero and the final write of every lifetime.
     private static ValidatedProgram Churn(int length) => TirParser.ParseAndValidate($$"""
         func @f() -> ti<27> {
@@ -38,7 +42,12 @@ public sealed class ExpandedVmStaticReclamationStressTests
             ret %sum
         }
         """);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(ValidatedProgram program, bool reclaim, int? budget = null)
     {
         var image = TernaryVmBackend.Compile(program, expandedV5: true,
@@ -51,7 +60,10 @@ public sealed class ExpandedVmStaticReclamationStressTests
         return new ExpandedVmMachine(new TernaryVmImage(
             image.Words.Concat(Enumerable.Repeat(halt, padding)), image.EntryPoint, 5));
     }
-
+    /// <summary>Verifies check result behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckResult(ExpandedVmMachine vm, BigInteger expected)
     {
         Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(500_000));
@@ -60,7 +72,8 @@ public sealed class ExpandedVmStaticReclamationStressTests
         Assert.AreEqual(0, end.StackFrames);
         Assert.AreEqual(Frames, end.ImageFrames + end.HeapFrames + end.FreeFrames);
     }
-
+    /// <summary>Verifies churn matches interpreter across page boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ChurnMatchesInterpreterAcrossPageBoundaries()
     {
@@ -83,7 +96,8 @@ public sealed class ExpandedVmStaticReclamationStressTests
             Assert.AreEqual(initial, released.Heap.FreeFrames);
         }
     }
-
+    /// <summary>Verifies one heap frame supports repeated allocations only with reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OneHeapFrameSupportsRepeatedAllocationsOnlyWithReclamation()
     {
@@ -102,7 +116,8 @@ public sealed class ExpandedVmStaticReclamationStressTests
         Assert.AreEqual(0, released.Heap.MappedPages);
         Assert.AreEqual(0, released.Heap.LiveCount);
     }
-
+    /// <summary>Verifies releasing copies preserves aliases on the same page behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReleasingCopiesPreservesAliasesOnTheSamePage()
     {

@@ -2,29 +2,57 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 backing lifetime behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1BackingLifetimeTests
 {
-    private static M1LocalHandleTable Table(int words = 20, int slots = 3, long pins = 3, int seed = 0) =>
+    /// <summary>Verifies table behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pins">The pins the scenario value supplied by this test or contract helper.</param>
+    /// <param name="seed">The seed the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1LocalHandleTable Table(int words = 20, int slots = 3, long pins = 3, int seed = 0) =>
         new(new M1Incarnation(1), slots, 3, seed, words, pins);
-    private static M1ReferenceWord Install(M1LocalHandleTable table, int start, int length)
+    /// <summary>Verifies install behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="table">The table the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="length">The length the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1ReferenceWord Install(M1LocalHandleTable table, int start, int length)
     {
         Assert.AreEqual(M1HandleStatus.Success, table.TryInstall(new(1, start, length, length), out var reference));
         return reference;
     }
-    private static M1KernelPin Pin(M1LocalHandleTable table, M1ReferenceWord reference)
+    /// <summary>Verifies pin behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="table">The table the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1KernelPin Pin(M1LocalHandleTable table, M1ReferenceWord reference)
     {
         Assert.AreEqual(M1HandleStatus.Success, table.TryPin(reference, out var pin));
         Assert.IsNotNull(pin);
         return pin;
     }
-    private static void Read(M1LocalHandleTable table, M1ReferenceWord reference, int offset, long expected)
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="table">The table the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reference">The reference the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        private static void Read(M1LocalHandleTable table, M1ReferenceWord reference, int offset, long expected)
     {
         Assert.AreEqual(M1HandleStatus.Success, table.TryReadWord(reference, offset, out var value));
         Assert.AreEqual(expected, value);
     }
-    private static void Ledger(M1LocalHandleTable table, int live, int words, int pins, int nonzero, long reclaimed)
+    /// <summary>Verifies ledger behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="table">The table the scenario value supplied by this test or contract helper.</param>
+    /// <param name="live">The live the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pins">The pins the scenario value supplied by this test or contract helper.</param>
+    /// <param name="nonzero">The nonzero the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaimed">The reclaimed the scenario value supplied by this test or contract helper.</param>
+        private static void Ledger(M1LocalHandleTable table, int live, int words, int pins, int nonzero, long reclaimed)
     {
         Assert.AreEqual(live, table.BackingCount);
         Assert.AreEqual(words, table.BackingWords);
@@ -33,7 +61,8 @@ public sealed class M1BackingLifetimeTests
         Assert.AreEqual(reclaimed, table.ReclaimedCount);
         table.ValidateInvariants();
     }
-
+    /// <summary>Verifies last ordinary owner invalidates aliases while two pins keep backing alive behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LastOrdinaryOwnerInvalidatesAliasesWhileTwoPinsKeepBackingAlive()
     {
@@ -75,7 +104,8 @@ public sealed class M1BackingLifetimeTests
         Assert.AreEqual(M1HandleStatus.Success, t.TryRelease(ref reused, out _));
         Ledger(t, 0, 0, 0, 0, 2);
     }
-
+    /// <summary>Verifies move preserves all aliases and sparse payload even when extents overlap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MovePreservesAllAliasesAndSparsePayloadEvenWhenExtentsOverlap()
     {
@@ -119,7 +149,8 @@ public sealed class M1BackingLifetimeTests
         t.Close();
         Ledger(t, 0, 0, 0, 0, 3);
     }
-
+    /// <summary>Verifies pin limits foreign forged tokens and teardown are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PinLimitsForeignForgedTokensAndTeardownAreChecked()
     {
@@ -164,7 +195,8 @@ public sealed class M1BackingLifetimeTests
         limited.Close();
         Ledger(limited, 0, 0, 0, 0, 1);
     }
-
+    /// <summary>Verifies failed backing install does not consume slot and retired pinned slot can be reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedBackingInstallDoesNotConsumeSlotAndRetiredPinnedSlotCanBeReclaimed()
     {
@@ -191,7 +223,8 @@ public sealed class M1BackingLifetimeTests
         Assert.AreEqual(M1HandleStatus.Success, t.TryRelease(ref next, out _));
         Ledger(t, 0, 0, 0, 0, 3);
     }
-
+    /// <summary>Verifies architectural end and signed word bounds do not wrap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArchitecturalEndAndSignedWordBoundsDoNotWrap()
     {

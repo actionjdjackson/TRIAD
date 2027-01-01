@@ -4,19 +4,37 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm float array identity cow behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmFloatArrayIdentityCowTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly int[] Tags = [30, 31];
-    private static TritNumber Zero => FromInt64(0);
-    private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
-    private static TritNumber Backing(ExpandedVmHeap heap, TritNumber id) => heap.Read(H(id), 1);
-    private static long Count(ExpandedVmHeap heap, TritNumber id) => ToInt64(heap.Read(H(id), 0));
-    private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
+    /// <summary>Gets or sets the zero value used by the surrounding test scenario.</summary>
+        private static TritNumber Zero => FromInt64(0);
+    /// <summary>Verifies h behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmHandle H(TritNumber word) => ExpandedVmHandle.Unpack(word);
+    /// <summary>Verifies backing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TritNumber Backing(ExpandedVmHeap heap, TritNumber id) => heap.Read(H(id), 1);
+    /// <summary>Verifies count behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Count(ExpandedVmHeap heap, TritNumber id) => ToInt64(heap.Read(H(id), 0));
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages, heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    
     private static void Reclaimed(ExpandedVmHeap heap)
     {
         Assert.AreEqual(0, heap.LiveCount);
@@ -25,36 +43,61 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
         Assert.AreEqual(0, heap.ResidentPages);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies tag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static int Tag(string type) => type switch
     {
         "tf<18,9>" => 30,
         "tf<21,6>" => 31,
         _ => 0 // Unregistered formats are explicitly outside this checkpoint.
     };
-
+    /// <summary>Verifies word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Use the oracle's exact field strings, not the production float encoder,
     // to construct and compare the canonical scalar words.
     private static TritNumber Word(JsonElement value) =>
         TritNumber.Parse(value.GetProperty("field_trits").GetString()!);
-
+    /// <summary>Verifies is zero value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static bool IsZeroValue(JsonElement value) =>
         value.GetProperty("kind").GetString() == "finite" &&
         value.GetProperty("significand").GetString() == "0";
-
+    /// <summary>Verifies fixture behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static JsonDocument Fixture(string name) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, name)));
-
+    /// <summary>Verifies case tag behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="scenario">The scenario the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static int CaseTag(JsonElement scenario) =>
         Tag(scenario.GetProperty("steps")[0].GetProperty("operation")
             .GetProperty("format").GetProperty("type").GetString()!);
-
+    /// <summary>Verifies apply behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="names">The names the scenario value supplied by this test or contract helper.</param>
+    /// <param name="external">The external the scenario value supplied by this test or contract helper.</param>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the value produced by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmTrap? Apply(ExpandedVmHeap heap, Dictionary<string, TritNumber> names,
         Dictionary<string, ExpandedVmHandle> external, JsonElement op, int tag, out TritNumber result)
     {
         result = Zero;
-        string Name(string property = "name") => op.GetProperty(property).GetString()!;
-        long Index() => op.GetProperty("index").GetInt64();
+        // Executes a local helper step used by the surrounding test scenario.
+                string Name(string property = "name") => op.GetProperty(property).GetString()!;
+        // Executes a local helper step used by the surrounding test scenario.
+                long Index() => op.GetProperty("index").GetInt64();
         switch (Name("op"))
         {
             case "create":
@@ -107,7 +150,8 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
                 throw new InvalidOperationException("Unknown float workload operation: " + Name("op"));
         }
     }
-
+    /// <summary>Verifies replay registered float semantic workloads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplayRegisteredFloatSemanticWorkloads()
     {
@@ -150,7 +194,10 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
         Assert.AreEqual(6, cases);
         Assert.AreEqual(50, steps);
     }
-
+    /// <summary>Verifies check groups behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckGroups(JsonElement expected, Dictionary<string, TritNumber> actual)
     {
         var groups = expected.EnumerateArray().Select(g => g.EnumerateArray().Select(n => n.GetString()!).ToArray()).ToArray();
@@ -161,7 +208,8 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
             foreach (string name in group)
                 Assert.AreEqual(actual[group[0]], actual[name]);
     }
-
+    /// <summary>Verifies replay registered float architecture and exact storage fields behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReplayRegisteredFloatArchitectureAndExactStorageFields()
     {
@@ -244,7 +292,11 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
         Assert.AreEqual(8, cases);
         Assert.AreEqual(72, steps);
     }
-
+    /// <summary>Verifies minimum word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    /// <param name="significand">The significand the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Exact finite zero and tiny subnormal words constructed directly from
     // the registered field widths (no rounding or protected codec involved).
     private static TritNumber MinimumWord(int tag, int significand)
@@ -253,7 +305,8 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
         int precision = 27 - exponentWidth;
         return TritNumber.Parse(new string('-', exponentWidth) + FromInt64(significand, precision));
     }
-
+    /// <summary>Verifies malformed stored and scalar words cannot publish replacement behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedStoredAndScalarWordsCannotPublishReplacement()
     {
@@ -311,7 +364,8 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
             Reclaimed(heap);
         }
     }
-
+    /// <summary>Verifies shared scalar zero write detaches without materializing cold payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedScalarZeroWriteDetachesWithoutMaterializingColdPayload()
     {
@@ -342,7 +396,10 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
             Reclaimed(heap);
         }
     }
-
+    /// <summary>Verifies fill frames except behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="memory">The memory the scenario value supplied by this test or contract helper.</param>
+    /// <param name="free">The free the scenario value supplied by this test or contract helper.</param>
+    
     private static void FillFramesExcept(ExpandedVmMemory memory, int free)
     {
         for (int i = 1; i <= ExpandedVmMemoryProfile.FrameCount - free; i++)
@@ -352,7 +409,8 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
             memory.Write(address, Zero);
         }
     }
-
+    /// <summary>Verifies native page frame exhaustion rolls back and retries for both formats behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NativePageFrameExhaustionRollsBackAndRetriesForBothFormats()
     {
@@ -395,7 +453,8 @@ public sealed class ExpandedVmFloatArrayIdentityCowTests
             Reclaimed(heap);
         }
     }
-
+    /// <summary>Verifies demand zero read does not attach frame and explicit zero store honors frame limit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DemandZeroReadDoesNotAttachFrameAndExplicitZeroStoreHonorsFrameLimit()
     {

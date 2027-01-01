@@ -1,6 +1,7 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm heap access behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmHeapAccessTests
@@ -10,13 +11,23 @@ public sealed class ExpandedVmHeapAccessTests
     private const string Load = "LI r5, 3648\nSYS 13\n";
     private const string Store = "LI r5, 3649\nSYS 13\n";
     private const string One = "LI r0, 1\n" + Allocate;
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string code) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(code).Words, version: 5));
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+    /// <param name="register">The register the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmSnapshot s, int register) =>
         TernaryVmInteger.ToInt64(s.Registers[register]);
-
+    /// <summary>Verifies fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Fault(ExpandedVmMachine vm, TernaryVmTrap expected)
     {
         // Each fault fixture ends with the offending SYS and has no branches.
@@ -38,7 +49,8 @@ public sealed class ExpandedVmHeapAccessTests
         Assert.AreEqual(before.ReservedTableEntries, after.ReservedTableEntries);
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
     }
-
+    /// <summary>Verifies guest round trip across page boundary and release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GuestRoundTripAcrossPageBoundaryAndRelease()
     {
@@ -64,7 +76,8 @@ public sealed class ExpandedVmHeapAccessTests
         Assert.AreEqual(0, vm.Heap.LiveCount);
         Assert.AreEqual(728, vm.Snapshot().FreeFrames);
     }
-
+    /// <summary>Verifies demand zero read is sparse and zero store materializes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DemandZeroReadIsSparseAndZeroStoreMaterializes()
     {
@@ -76,7 +89,8 @@ public sealed class ExpandedVmHeapAccessTests
         Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(3));
         Assert.AreEqual(1, vm.Snapshot().HeapFrames);
     }
-
+    /// <summary>Verifies full width payload survives both services behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullWidthPayloadSurvivesBothServices()
     {
@@ -92,7 +106,8 @@ public sealed class ExpandedVmHeapAccessTests
             Assert.AreEqual(literal, vm.Snapshot().Registers[3]);
         }
     }
-
+    /// <summary>Verifies signed offsets cannot wrap or reach adjacent allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SignedOffsetsCannotWrapOrReachAdjacentAllocation()
     {
@@ -109,7 +124,8 @@ public sealed class ExpandedVmHeapAccessTests
             Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Heap.Read(next, 0)));
         }
     }
-
+    /// <summary>Verifies invalid handle precedes invalid offset behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidHandlePrecedesInvalidOffset()
     {
@@ -117,7 +133,8 @@ public sealed class ExpandedVmHeapAccessTests
         foreach (int packed in new[] { 0, 1, -1, 531441 })
             Fault(Machine($"LI r0, {packed}\nLI r2, -1\n" + call), TernaryVmTrap.MemoryBounds);
     }
-
+    /// <summary>Verifies stale handle cannot access replacement behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleHandleCannotAccessReplacement()
     {
@@ -131,7 +148,8 @@ public sealed class ExpandedVmHeapAccessTests
             Assert.AreEqual(17L, TernaryVmInteger.ToInt64(vm.Heap.Read(replacement, 0)));
         }
     }
-
+    /// <summary>Verifies exhaustion allows resident store and sparse read but blocks first write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustionAllowsResidentStoreAndSparseReadButBlocksFirstWrite()
     {

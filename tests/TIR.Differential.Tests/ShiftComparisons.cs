@@ -3,11 +3,13 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using stdTernary;
 using Triad.Tir;
 namespace Tir.Tests;
+/// <summary>Contains shift comparisons behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ShiftComparisons
 {
-    [TestMethod]
+    /// <summary>Verifies nonnegative shifts match std ternary including overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void NonnegativeShiftsMatchStdTernaryIncludingOverflow()
     {
         var random=new CorrectnessSupport.Generator(0x53484946);

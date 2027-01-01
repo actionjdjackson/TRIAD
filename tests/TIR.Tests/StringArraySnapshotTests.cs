@@ -5,11 +5,13 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains string array snapshot behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class StringArraySnapshotTests
 {
-    [TestMethod]
+    /// <summary>Verifies snapshot tir is fresh and eager oracle keeps its value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SnapshotTirIsFreshAndEagerOracleKeepsItsValue()
     {
         var p = TirParser.ParseAndValidate("""
@@ -35,7 +37,8 @@ public sealed class StringArraySnapshotTests
         StringAssert.Contains(NativeAotBackend.EmitCSharp(p), "memory.Copy(");
         Assert.ThrowsExactly<NotSupportedException>(() => NativeRebel6Backend.Emit(p));
     }
-
+    /// <summary>Verifies snapshot accepts supported primitive and string arrays and rejects mismatches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotAcceptsSupportedPrimitiveAndStringArraysAndRejectsMismatches()
     {
@@ -54,7 +57,8 @@ public sealed class StringArraySnapshotTests
         Assert.AreEqual("TypeMismatch", Assert.ThrowsExactly<TirValidationException>(
             () => TirParser.ParseAndValidate(mismatch)).Code);
     }
-
+    /// <summary>Verifies iteration still captures an independent value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IterationStillCapturesAnIndependentValue()
     {
@@ -72,7 +76,8 @@ public sealed class StringArraySnapshotTests
             """).Validated;
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p).Number);
     }
-
+    /// <summary>Verifies source profile is opt in for primitive and string snapshots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceProfileIsOptInForPrimitiveAndStringSnapshots()
     {
@@ -99,7 +104,8 @@ public sealed class StringArraySnapshotTests
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(plain.Validated).Number);
         Assert.IsFalse(plain.TirText.Contains("mem.snapshot", StringComparison.Ordinal));
     }
-
+    /// <summary>Verifies nested store uses current identity only in opt in source profile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedStoreUsesCurrentIdentityOnlyInOptInSourceProfile()
     {

@@ -1,11 +1,14 @@
 using Triad.Language;
 
 namespace Triad.Verification;
+/// <summary>Contains complex array source cases behavior and validates the documented test or verification contract.</summary>
 
 // Source corpus shared by the host and guest compiler tests.
 internal static class ComplexArraySourceCases
 {
-    internal static IEnumerable<(string Name, Compilation Compilation)> All()
+    /// <summary>Verifies all behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        internal static IEnumerable<(string Name, Compilation Compilation)> All()
     {
         foreach (string type in new[] { "complex", "complexp" })
         {

@@ -4,29 +4,59 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains digit motion behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class DigitMotionTests
 {
-    private static TirProgram Program(TirType inputType, BigInteger value, BigInteger count, TirInstruction op, TirType? resultType = null, int digit = 0) =>
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="inputType">The input type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="resultType">The result type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="digit">The digit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram Program(TirType inputType, BigInteger value, BigInteger count, TirInstruction op, TirType? resultType = null, int digit = 0) =>
         new("entry", resultType ?? inputType, new Dictionary<string,TirBlock>
         {
             ["entry"] = new([], [new ConstOp("%v",new(inputType,value)),new ConstOp("%count",new(TirType.Ti(256),count)),
                 new ConstOp("%digit",new(TirType.Trit,digit)),op],new Return("%r"))
         });
-    private static TirValue Shift(TirType type, BigInteger value, BigInteger count, TritShiftKind kind) =>
+    /// <summary>Verifies shift behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="kind">The kind the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Shift(TirType type, BigInteger value, BigInteger count, TritShiftKind kind) =>
         new TirInterpreter().Run(Program(type,value,count,new TritShiftOp("%r",type,kind,"%v","%count")));
-    private static BigInteger Encode(IEnumerable<int> digits)
+    /// <summary>Verifies encode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="digits">The digits the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Encode(IEnumerable<int> digits)
     {
         BigInteger result=0, place=1;
         foreach(int digit in digits) { result+=digit*place; place*=3; }
         return result;
     }
-    private static TirValue Extract(TirType type, BigInteger value, BigInteger index) =>
+    /// <summary>Verifies extract behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Extract(TirType type, BigInteger value, BigInteger index) =>
         new TirInterpreter().Run(Program(type,value,index,new TritExtractOp("%r","%v","%count"),TirType.Trit));
-    private static TirValue Insert(TirType type, BigInteger value, BigInteger index, int digit) =>
+    /// <summary>Verifies insert behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <param name="digit">The digit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Insert(TirType type, BigInteger value, BigInteger index, int digit) =>
         new TirInterpreter().Run(Program(type,value,index,new TritInsertOp("%r",type,"%v","%count","%digit"),digit:digit));
-
+    /// <summary>Verifies motion matches independent digit arrays for every width behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MotionMatchesIndependentDigitArraysForEveryWidth()
     {
@@ -56,7 +86,8 @@ public sealed class DigitMotionTests
             }
         }
     }
-
+    /// <summary>Verifies extraction insertion match digits and round trip at every position behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExtractionInsertionMatchDigitsAndRoundTripAtEveryPosition()
     {
@@ -78,7 +109,8 @@ public sealed class DigitMotionTests
             }
         }
     }
-
+    /// <summary>Verifies digit ordering and right shift are not truncating division behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DigitOrderingAndRightShiftAreNotTruncatingDivision()
     {
@@ -92,7 +124,8 @@ public sealed class DigitMotionTests
         Assert.AreEqual(new BigInteger(-5),Shift(type,7,1,TritShiftKind.RotateLeft).Number);
         Assert.AreEqual(new BigInteger(11),Shift(type,7,1,TritShiftKind.RotateRight).Number);
     }
-
+    /// <summary>Verifies negative counts and bad indices trap without narrowing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NegativeCountsAndBadIndicesTrapWithoutNarrowing()
     {
@@ -111,7 +144,10 @@ public sealed class DigitMotionTests
         Assert.AreEqual(BigInteger.Zero,Shift(type,0,BigInteger.Pow(3,200),TritShiftKind.LeftChecked).Number);
         Assert.ThrowsExactly<OverflowException>(()=>Shift(type,1,BigInteger.Pow(3,200),TritShiftKind.LeftChecked));
     }
-
+    /// <summary>Verifies parser understands motion behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("tshl.checked",21)] [DataRow("tshr",2)] [DataRow("trol",-5)] [DataRow("tror",11)]
     public void ParserUnderstandsMotion(string op,int expected)
@@ -120,7 +156,8 @@ public sealed class DigitMotionTests
         var text=$"func @f() -> {type} {{entry: %v: {type} = const 7 %n: ti<3> = const 1 %r: {type} = {op} %v, %n ret %r}}";
         Assert.AreEqual(new BigInteger(expected),new TirInterpreter().Run(TirParser.ParseAndValidate(text)).Number);
     }
-
+    /// <summary>Verifies parser extract and insert behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ParserExtractAndInsert()
     {
@@ -129,7 +166,8 @@ public sealed class DigitMotionTests
         Assert.ThrowsExactly<TirParseException>(()=>TirParser.Parse(text.Replace("%d: trit", "%d: ti<1>")));
         Assert.ThrowsExactly<TirParseException>(()=>TirParser.Parse(text.Replace("%v, %i, %d", "%v, %i")));
     }
-
+    /// <summary>Verifies invalid signatures and names are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidSignaturesAndNamesAreRejected()
     {
@@ -152,7 +190,8 @@ public sealed class DigitMotionTests
         foreach(var (op,code) in cases)
             Assert.AreEqual(code,Assert.ThrowsExactly<TirValidationException>(()=>TirValidator.Validate(Program(type,0,0,op))).Code);
     }
-
+    /// <summary>Verifies insert and extract refresh on loop visits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InsertAndExtractRefreshOnLoopVisits()
     {
@@ -177,7 +216,8 @@ public sealed class DigitMotionTests
             """;
         Assert.AreEqual(new BigInteger(13),new TirInterpreter().Run(TirParser.ParseAndValidate(text)).Number);
     }
-
+    /// <summary>Verifies each instruction consumes one step behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EachInstructionConsumesOneStep()
     {

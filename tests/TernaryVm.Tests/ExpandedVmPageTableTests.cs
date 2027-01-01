@@ -1,11 +1,13 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm page table behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmPageTableTests
 {
-    [TestMethod]
+    /// <summary>Verifies sparse tables and reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SparseTablesAndReclamation()
     {
         var table = new ExpandedVmPageTable();
@@ -28,7 +30,8 @@ public sealed class ExpandedVmPageTableTests
         Assert.AreEqual(0, table.MappedPages);
         Assert.AreEqual(0, table.ResidentPages);
     }
-
+    /// <summary>Verifies state transitions and offsets behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StateTransitionsAndOffsets()
     {
@@ -46,7 +49,8 @@ public sealed class ExpandedVmPageTableTests
         table.Unmap(387419760);
         Assert.AreEqual(ExpandedVmPageState.Unmapped, table.Lookup(387420488).State);
     }
-
+    /// <summary>Verifies invalid operations preserve mappings behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidOperationsPreserveMappings()
     {
@@ -64,7 +68,8 @@ public sealed class ExpandedVmPageTableTests
         Assert.AreEqual(1, table.ResidentPages);
         Assert.AreEqual(new ExpandedVmPageLookup(ExpandedVmPageState.Resident, 5103), table.Lookup(0));
     }
-
+    /// <summary>Verifies every page matches independent flat address oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryPageMatchesIndependentFlatAddressOracle()
     {

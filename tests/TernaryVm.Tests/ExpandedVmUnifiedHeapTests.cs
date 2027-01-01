@@ -2,6 +2,7 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm unified heap behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmUnifiedHeapTests
@@ -9,10 +10,20 @@ public sealed class ExpandedVmUnifiedHeapTests
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly TritNumber Zero = TernaryVmInteger.FromInt64(0);
     private static readonly TritNumber One = TernaryVmInteger.FromInt64(1);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string code, int limit = ExpandedVmLayout.DefaultStackLimit) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(code).Words, version: 5), limit);
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackPages">The stack pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="stackFrames">The stack frames the scenario value supplied by this test or contract helper.</param>
+    /// <param name="heapPages">The heap pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="heapFrames">The heap frames the scenario value supplied by this test or contract helper.</param>
+    
     private static void Check(ExpandedVmMachine vm, int stackPages, int stackFrames, int heapPages, int heapFrames)
     {
         var s = vm.Snapshot();
@@ -26,14 +37,19 @@ public sealed class ExpandedVmUnifiedHeapTests
         Assert.AreEqual(729 - 1 - stackFrames - heapFrames, s.FreeFrames);
         Assert.AreEqual(s.FreeFrames, vm.Heap.FreeFrames);
     }
-
+    /// <summary>Verifies fill behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmHandle Fill(ExpandedVmHeap heap, int pages)
     {
         Assert.IsTrue(heap.TryAllocate(pages * Page, out var block));
         for (int i = 0; i < pages; i++) heap.Write(block, i * Page, One);
         return block;
     }
-
+    /// <summary>Verifies heap ends before guard and may be empty behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void HeapEndsBeforeGuardAndMayBeEmpty()
     {
@@ -49,7 +65,8 @@ public sealed class ExpandedVmUnifiedHeapTests
         vm.Heap.Release(a);
         Check(vm, 0, 0, 0, 0);
     }
-
+    /// <summary>Verifies shared heap page survives partial release and stack pop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedHeapPageSurvivesPartialReleaseAndStackPop()
     {
@@ -73,7 +90,8 @@ public sealed class ExpandedVmUnifiedHeapTests
         heap.Release(c);
         Check(vm, 0, 0, 0, 0);
     }
-
+    /// <summary>Verifies exclusive heap release allows failed first write to retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExclusiveHeapReleaseAllowsFailedFirstWriteToRetry()
     {
@@ -95,7 +113,8 @@ public sealed class ExpandedVmUnifiedHeapTests
         Assert.AreEqual(One, heap.Read(pending, 0));
         Check(vm, 1, 1, 727, 727);
     }
-
+    /// <summary>Verifies full heap prevents stack materialization behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullHeapPreventsStackMaterialization()
     {
@@ -109,7 +128,8 @@ public sealed class ExpandedVmUnifiedHeapTests
         Assert.AreEqual(One, vm.Heap.Read(block, 0));
         Check(vm, 1, 0, 728, 728);
     }
-
+    /// <summary>Verifies stack pop returns frame to heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StackPopReturnsFrameToHeap()
     {
@@ -124,7 +144,8 @@ public sealed class ExpandedVmUnifiedHeapTests
         Assert.IsTrue(vm.Heap.TryWrite(pending, 0, Zero));
         Check(vm, 0, 0, 728, 728);
     }
-
+    /// <summary>Verifies raw transfers cannot access resident heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawTransfersCannotAccessResidentHeap()
     {

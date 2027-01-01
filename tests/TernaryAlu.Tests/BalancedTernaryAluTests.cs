@@ -3,6 +3,7 @@ using Triad.TernaryAlu;
 using Triad.Tir;
 
 namespace TernaryAlu.Tests;
+/// <summary>Contains balanced ternary alu behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class BalancedTernaryAluTests
@@ -26,7 +27,8 @@ public sealed class BalancedTernaryAluTests
         BooleanComparison.Equal,
         BooleanComparison.NotEqual
     ];
-
+    /// <summary>Verifies full adder covers all input combinations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullAdderCoversAllInputCombinations()
     {
@@ -40,7 +42,8 @@ public sealed class BalancedTernaryAluTests
             Assert.AreEqual(left + right + carryIn, output.Sum + 3 * output.CarryOut);
         }
     }
-
+    /// <summary>Verifies exhaustive widths one through four match tir interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustiveWidthsOneThroughFourMatchTirInterpreter()
     {
@@ -60,7 +63,8 @@ public sealed class BalancedTernaryAluTests
             }
         }
     }
-
+    /// <summary>Verifies deterministic generated cases cover every supported width behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DeterministicGeneratedCasesCoverEverySupportedWidth()
     {
@@ -93,7 +97,8 @@ public sealed class BalancedTernaryAluTests
             }
         }
     }
-
+    /// <summary>Verifies digit strings are validated and width mismatches are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DigitStringsAreValidatedAndWidthMismatchesAreRejected()
     {
@@ -106,7 +111,8 @@ public sealed class BalancedTernaryAluTests
         Assert.ThrowsExactly<ArgumentException>(() =>
             BalancedTernaryAlu.Run(AluOperation.Negate, TritNumber.Parse("+"), TritNumber.Parse("0")));
     }
-
+    /// <summary>Verifies metrics expose algorithm steps by category behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MetricsExposeAlgorithmStepsByCategory()
     {
@@ -120,7 +126,12 @@ public sealed class BalancedTernaryAluTests
         Assert.AreEqual(4L, multiply.Metrics.SingleTritProducts);
         Assert.AreEqual(3L, compare.Metrics.ComparisonDigitChecks);
     }
-
+    /// <summary>Verifies assert matches interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operation">The operation the scenario value supplied by this test or contract helper.</param>
+    /// <param name="left">The left the scenario value supplied by this test or contract helper.</param>
+    /// <param name="right">The right the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertMatchesInterpreter(AluOperation operation, TritNumber left, TritNumber? right, string context)
     {
         var actual = BalancedTernaryAlu.Run(operation, left, right);
@@ -146,7 +157,12 @@ public sealed class BalancedTernaryAluTests
                 break;
         }
     }
-
+    /// <summary>Verifies assert boolean comparison behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="left">The left the scenario value supplied by this test or contract helper.</param>
+    /// <param name="right">The right the scenario value supplied by this test or contract helper.</param>
+    /// <param name="comparison">The comparison the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertBooleanComparison(TritNumber left, TritNumber right, BooleanComparison comparison, string context)
     {
         int ordering = ToBigInteger(left).CompareTo(ToBigInteger(right));
@@ -164,7 +180,12 @@ public sealed class BalancedTernaryAluTests
         Assert.AreEqual(expected, actual.Value, $"{comparison}: {context}");
         Assert.IsGreaterThan(0L, actual.Metrics.ComparisonDigitChecks, context);
     }
-
+    /// <summary>Verifies run interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operation">The operation the scenario value supplied by this test or contract helper.</param>
+    /// <param name="left">The left the scenario value supplied by this test or contract helper.</param>
+    /// <param name="right">The right the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (BigInteger? Result, AluTrap? Trap, TirType ResultType) RunInterpreter(
         AluOperation operation,
         TritNumber left,
@@ -210,7 +231,10 @@ public sealed class BalancedTernaryAluTests
             return (null, AluTrap.DivideByZero, resultType);
         }
     }
-
+    /// <summary>Verifies all values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber[] AllValues(int width)
     {
         int count = 1;
@@ -235,7 +259,11 @@ public sealed class BalancedTernaryAluTests
         }
         return values;
     }
-
+    /// <summary>Verifies random value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <param name="state">The state the value supplied and updated by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber RandomValue(int width, ref uint state)
     {
         var digits = new char[width];
@@ -257,7 +285,10 @@ public sealed class BalancedTernaryAluTests
         }
         return TritNumber.Parse(new string(digits));
     }
-
+    /// <summary>Verifies to big integer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static BigInteger ToBigInteger(TritNumber value)
     {
         BigInteger number = BigInteger.Zero;

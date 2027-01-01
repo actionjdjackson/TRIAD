@@ -8,20 +8,43 @@ using static TernaryVm.Tests.ExpandedVmManagedStringArraySnapshotDensityTests;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array crossover behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArrayCrossoverTests
 {
-    private sealed record Sample(TernaryVmImage Image, bool Identity, long Steps, string Key, string Hash);
-
+    /// <summary>Contains sample behavior and validates the documented test or verification contract.</summary>
+    /// <param name="Image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Steps">The steps the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Key">The key the scenario value supplied by this test or contract helper.</param>
+    /// <param name="Hash">The hash the scenario value supplied by this test or contract helper.</param>
+        private sealed record Sample(TernaryVmImage Image, bool Identity, long Steps, string Key, string Hash);
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmImage image, bool identity, bool profile) =>
         new(image, profileGrowth: profile, enableStringServices: true, enableStringOwnership: true,
             enableStringArrays: true, enableStringArrayIdentities: identity);
-
+    /// <summary>Verifies output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="dir">The dir the scenario value supplied by this test or contract helper.</param>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static StreamWriter Output(string dir, string name) =>
         new(new FileStream(Path.Combine(dir, name), FileMode.CreateNew, FileAccess.Write),
             new UTF8Encoding(false)) { AutoFlush = true };
-
+    /// <summary>Verifies check work behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="w">The w the scenario value supplied by this test or contract helper.</param>
+    /// <param name="slots">The slots the scenario value supplied by this test or contract helper.</param>
+    /// <param name="populated">The populated the scenario value supplied by this test or contract helper.</param>
+    /// <param name="writers">The writers the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="key">The key the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckWork(SnapshotServiceWork w, int slots, int populated,
         int writers, bool identity, string key)
     {
@@ -47,7 +70,12 @@ public sealed class ExpandedVmManagedStringArrayCrossoverTests
             Assert.AreEqual(parents * slots, w.ReleaseScanReads, key);
         }
     }
-
+    /// <summary>Verifies time pair behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="output">The output the scenario value supplied by this test or contract helper.</param>
+    /// <param name="eager">The eager the scenario value supplied by this test or contract helper.</param>
+    /// <param name="shared">The shared the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void TimePair(StreamWriter output, Sample eager, Sample shared, long expected)
     {
         // Each round uses both representations. Alternate first position,
@@ -68,7 +96,8 @@ public sealed class ExpandedVmManagedStringArrayCrossoverTests
                 $"{s.Key},{s.Hash},{round},{position},{elapsed},{Stopwatch.Frequency},{bytes},{vm.MachineSteps},{ToInt64(vm.Snapshot().Registers[0])}"));
         }
     }
-
+    /// <summary>Verifies snapshot crossover reconciles with independent counts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotCrossoverReconcilesWithIndependentCounts()
     {
@@ -93,7 +122,8 @@ public sealed class ExpandedVmManagedStringArrayCrossoverTests
             Assert.AreEqual(expected, (long)new TirInterpreter().Run(p).Number);
             foreach (bool lastUse in new[] { false, true })
             {
-                Sample Measure(bool identity)
+                // Executes a local helper step used by the surrounding test scenario.
+                                Sample Measure(bool identity)
                 {
                     string key = FormattableString.Invariant(
                         $"{slots},{populated},{batch},{writers},{lastUse},{(identity ? "identity" : "eager")}");

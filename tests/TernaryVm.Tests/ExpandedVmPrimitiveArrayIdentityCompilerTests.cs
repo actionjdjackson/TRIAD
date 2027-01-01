@@ -5,6 +5,7 @@ using Triad.Tir;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm primitive array identity compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
@@ -19,7 +20,11 @@ public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
                 ("tf<21,6>", "1.0", "2.0"),
                 ("char", "'A'", "'B'")
             ]).ToArray();
-
+    /// <summary>Verifies execute behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Execute(string source, bool lastUse)
     {
         var program = TriadCompiler.CompileWithArrayIdentities(source).Validated;
@@ -33,7 +38,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
             enableStringArrayIdentities: true, enableAdaptivePush: true,
             enableStringArrayBulkMutation: true);
     }
-
+    /// <summary>Verifies source identity snapshot and explicit copy work for all registered primitive types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceIdentitySnapshotAndExplicitCopyWorkForAllRegisteredPrimitiveTypes()
     {
@@ -60,7 +66,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies typed guest services check expected tag and string calls ignore r4 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedGuestServicesCheckExpectedTagAndStringCallsIgnoreR4()
     {
@@ -84,7 +91,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
         Assert.AreEqual(2, ToInt64(stringCall.Snapshot().Registers[3]));
         Assert.AreEqual(99, ToInt64(stringCall.Snapshot().Registers[4]));
     }
-
+    /// <summary>Verifies typed guest reserve uses r4 and reports updated primitive capacity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedGuestReserveUsesR4AndReportsUpdatedPrimitiveCapacity()
     {
@@ -102,7 +110,8 @@ public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
         Assert.AreEqual(TernaryVmStopReason.Trapped, mismatch.Run(20));
         Assert.AreEqual(TernaryVmTrap.BufferTypeMismatch, mismatch.Trap);
     }
-
+    /// <summary>Verifies typed guest mutations slice and concat work for all registered primitive types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TypedGuestMutationsSliceAndConcatWorkForAllRegisteredPrimitiveTypes()
     {
@@ -136,7 +145,11 @@ public sealed class ExpandedVmPrimitiveArrayIdentityCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="assembly">The assembly the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profileGrowth">The profile growth the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Run(string assembly, bool profileGrowth = false)
     {
         var image = new TernaryVmImage(new TernaryVmAssembler().Assemble(assembly).Words, version: 5);

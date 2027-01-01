@@ -3,17 +3,22 @@ using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm string object behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStringObjectTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private static readonly Utf9TEncoding Codec = Utf9TEncoding.Instance;
-
+    /// <summary>Verifies state behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static (int, int, int, int, int, int) State(ExpandedVmHeap heap) =>
         (heap.LiveCount, heap.LiveWords, heap.MappedPages, heap.ResidentPages,
             heap.FreeFrames, heap.ReservedTableEntries);
-
+    /// <summary>Verifies empty string uses zero without any allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyStringUsesZeroWithoutAnyAllocation()
     {
@@ -33,7 +38,8 @@ public sealed class ExpandedVmStringObjectTests
         Assert.AreEqual(empty, anotherEmpty);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies unicode scalar indexing matches reference across word boundaries behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnicodeScalarIndexingMatchesReferenceAcrossWordBoundaries()
     {
@@ -63,7 +69,8 @@ public sealed class ExpandedVmStringObjectTests
         }
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies zero packed payload stays demand zero without meaning empty or nul behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ZeroPackedPayloadStaysDemandZeroWithoutMeaningEmptyOrNul()
     {
@@ -83,7 +90,8 @@ public sealed class ExpandedVmStringObjectTests
         Assert.AreEqual(0x0CD0, scalar);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies physical preflight fails without allocating then succeeds with second frame behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PhysicalPreflightFailsWithoutAllocatingThenSucceedsWithSecondFrame()
     {
@@ -112,7 +120,8 @@ public sealed class ExpandedVmStringObjectTests
         Assert.AreEqual((int)'A', scalar);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies logical and identifier exhaustion do not consume resources behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LogicalAndIdentifierExhaustionDoNotConsumeResources()
     {
@@ -127,7 +136,8 @@ public sealed class ExpandedVmStringObjectTests
             heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies invalid descriptors are rejected before allocating behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidDescriptorsAreRejectedBeforeAllocating()
     {
@@ -154,7 +164,8 @@ public sealed class ExpandedVmStringObjectTests
         Assert.AreEqual(new ExpandedVmHandle(0, 1), ExpandedVmHandle.Unpack(reference));
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies malformed heap payload and wrong type are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedHeapPayloadAndWrongTypeAreRejected()
     {
@@ -180,7 +191,8 @@ public sealed class ExpandedVmStringObjectTests
         Assert.IsNull(heap.ValidateStringReference(reference));
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies stale string handle cannot refer to reused object behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StaleStringHandleCannotReferToReusedObject()
     {

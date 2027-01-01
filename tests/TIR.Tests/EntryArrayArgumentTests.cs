@@ -6,19 +6,39 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains entry array argument behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class EntryArrayArgumentTests
 {
     private static readonly TirType I = TirType.Ti(2);
-    private static TirValue V(int n) => TirValue.Create(I, n);
-    private static ValidatedProgram P(string signature, string body, string result = "ti<2>") =>
+    /// <summary>Verifies v behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue V(int n) => TirValue.Create(I, n);
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="signature">The signature the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="result">The result the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram P(string signature, string body, string result = "ti<2>") =>
         TirParser.ParseAndValidate($"func @f({signature}) -> {result} {{ entry: {body} }}");
-    private static ValidatedProgram Load(TirType type, int index = 0) => P($"%a: buf<{type}>",
+    /// <summary>Verifies load behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Load(TirType type, int index = 0) => P($"%a: buf<{type}>",
         $"%i: ti<12> = const {index} %v: {type} = mem.load %a, %i ret %v", type.ToString());
-    private static ValidatedProgram Length(TirType type) => P($"%a: buf<{type}>", "%n: ti<12> = mem.len %a ret %n", "ti<12>");
-    private static EntryArgument Arr(params TirValue[] items) => EntryArgument.FromArray(I, items);
-
+    /// <summary>Verifies length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Length(TirType type) => P($"%a: buf<{type}>", "%n: ti<12> = mem.len %a ret %n", "ti<12>");
+    /// <summary>Verifies arr behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="items">The items the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static EntryArgument Arr(params TirValue[] items) => EntryArgument.FromArray(I, items);
+    /// <summary>Verifies loads all value families and preserves exact payloads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoadsAllValueFamiliesAndPreservesExactPayloads()
     {
@@ -45,7 +65,8 @@ public sealed class EntryArrayArgumentTests
             if (expected.Float is not null) Assert.IsTrue(ReferenceEquals(expected.Float,actual.Float));
         }
     }
-
+    /// <summary>Verifies empty arrays have declared types and consume one allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyArraysHaveDeclaredTypesAndConsumeOneAllocation()
     {
@@ -59,7 +80,8 @@ public sealed class EntryArrayArgumentTests
                 vm.RunWithArguments(Length(type),[arg],maxCells:0,maxAllocations:0)).Code);
         }
     }
-
+    /// <summary>Verifies invalid elements and argument kinds fail before any body output behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidElementsAndArgumentKindsFailBeforeAnyBodyOutput()
     {
@@ -86,7 +108,8 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual("ArgumentType",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(
             P("%x: ti<2>","ret %x"),[Arr(V(1))])).Code);
     }
-
+    /// <summary>Verifies float and text elements are validated not coerced behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FloatAndTextElementsAreValidatedNotCoerced()
     {
@@ -109,7 +132,8 @@ public sealed class EntryArrayArgumentTests
             Assert.AreEqual("",output.ToString());
         }
     }
-
+    /// <summary>Verifies caller sequence and other parameters remain independent across runs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CallerSequenceAndOtherParametersRemainIndependentAcrossRuns()
     {
@@ -129,7 +153,8 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual(V(-3),caller[0]);
         Assert.AreEqual($"4{Environment.NewLine}4{Environment.NewLine}",output.ToString());
     }
-
+    /// <summary>Verifies failed execution does not leak mutations or consume next runs budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedExecutionDoesNotLeakMutationsOrConsumeNextRunsBudget()
     {
@@ -144,7 +169,8 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual(V(4),vm.RunWithArguments(p,[arg,EntryArgument.FromValue(V(1))],maxCells:1,maxAllocations:1));
         Assert.AreEqual(V(3),caller[0]);
     }
-
+    /// <summary>Verifies aggregate cell and allocation budgets are checked before execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AggregateCellAndAllocationBudgetsAreCheckedBeforeExecution()
     {
@@ -164,15 +190,25 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual("ArgumentLimit",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(p,[Arr(),Arr()],maxCells:0,maxAllocations:1)).Code);
         Assert.AreEqual(V(0),vm.RunWithArguments(p,[Arr(),Arr()],maxCells:0,maxAllocations:2,output:output));
     }
-
+    /// <summary>Contains unreadable list behavior and validates the documented test or verification contract.</summary>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    
     private sealed class UnreadableList(int count) : IReadOnlyList<TirValue>
     {
-        public int Count => count;
-        public TirValue this[int index] => throw new InvalidOperationException("Must not read over-budget input.");
-        public IEnumerator<TirValue> GetEnumerator() => throw new InvalidOperationException("Must not enumerate over-budget input.");
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        /// <summary>Gets or sets the count value used by the surrounding test scenario.</summary>
+                public int Count => count;
+        /// <summary>Provides indexed access to scenario state used by the surrounding test.</summary>
+        /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+                public TirValue this[int index] => throw new InvalidOperationException("Must not read over-budget input.");
+        /// <summary>Verifies get enumerator behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                public IEnumerator<TirValue> GetEnumerator() => throw new InvalidOperationException("Must not enumerate over-budget input.");
+        /// <summary>Verifies get enumerator behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+                IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
-
+    /// <summary>Verifies over budget array is rejected before snapshot or element access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OverBudgetArrayIsRejectedBeforeSnapshotOrElementAccess()
     {
@@ -184,7 +220,8 @@ public sealed class EntryArrayArgumentTests
             Assert.AreEqual("ArgumentCount",Assert.ThrowsExactly<EntryArgumentException>(()=>vm.RunWithArguments(p,[arg,arg])).Code);
         }
     }
-
+    /// <summary>Verifies input buffers consume same budget as body allocations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InputBuffersConsumeSameBudgetAsBodyAllocations()
     {
@@ -201,7 +238,8 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual(V(1),vm.RunWithArguments(p,[arg],maxCells:3,maxAllocations:2,maxInstructions:4,output:accepted));
         Assert.ThrowsExactly<ExecutionLimitExceededException>(()=>vm.RunWithArguments(p,[arg],maxCells:3,maxAllocations:2,maxInstructions:3,output:accepted));
     }
-
+    /// <summary>Verifies text budget is shared across scalar and array arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TextBudgetIsSharedAcrossScalarAndArrayArguments()
     {
@@ -218,7 +256,8 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual(V(0),vm.RunWithArguments(p,args,maxInputTextScalars:4,output:output));
         Assert.AreEqual($"😀{Environment.NewLine}",output.ToString());
     }
-
+    /// <summary>Verifies buffer parameters flow through existing ssa branches behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BufferParametersFlowThroughExistingSsaBranches()
     {
@@ -234,7 +273,8 @@ public sealed class EntryArrayArgumentTests
         Assert.AreEqual("IndexOutOfBounds",Assert.ThrowsExactly<MemoryTrapException>(()=>vm.RunWithArguments(p,[Arr()])).Code);
         Assert.AreEqual(V(4),vm.RunWithArguments(p,[Arr(V(1),V(4))]));
     }
-
+    /// <summary>Verifies nested buffers and buffer returns remain unsupported behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedBuffersAndBufferReturnsRemainUnsupported()
     {

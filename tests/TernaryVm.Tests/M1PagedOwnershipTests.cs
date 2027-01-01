@@ -2,35 +2,60 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 paged ownership behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1PagedOwnershipTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
-    private static M1ReferenceWord Install(M1ContextMemory c,int start,int count,params int[] fields)
+    /// <summary>Verifies install behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="fields">The fields the scenario values supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1ReferenceWord Install(M1ContextMemory c,int start,int count,params int[] fields)
     {
         Assert.AreEqual(M1HandleStatus.Success,c.Handles.TryInstall(new(1,start,count,count),fields,out var r));
         return r;
     }
-    private static void Release(M1ContextMemory c,ref M1ReferenceWord r)
+    /// <summary>Verifies release behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="r">The r the value supplied and updated by this test or contract helper.</param>
+        private static void Release(M1ContextMemory c,ref M1ReferenceWord r)
     {
         Assert.AreEqual(M1HandleStatus.Success,c.Handles.TryRelease(ref r,out _));
         Assert.AreEqual(default,r);
     }
-    private static void Read(M1ContextMemory c,M1ReferenceWord r,int offset,long expected)
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="r">The r the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        private static void Read(M1ContextMemory c,M1ReferenceWord r,int offset,long expected)
     {
         Assert.AreEqual(M1HandleStatus.Success,c.Handles.TryReadWord(r,offset,out var word));
         Assert.AreEqual(expected,word);
     }
-    private static void Write(M1ContextMemory c,M1ReferenceWord r,int offset,long value) =>
+    /// <summary>Verifies write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="r">The r the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+        private static void Write(M1ContextMemory c,M1ReferenceWord r,int offset,long value) =>
         Assert.AreEqual(M1HandleStatus.Success,c.Handles.TryWriteWord(r,offset,value));
-    private static void Ledger(M1MemoryKernel kernel,int committed,int resident)
+    /// <summary>Verifies ledger behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="kernel">The kernel the scenario value supplied by this test or contract helper.</param>
+    /// <param name="committed">The committed the scenario value supplied by this test or contract helper.</param>
+    /// <param name="resident">The resident the scenario value supplied by this test or contract helper.</param>
+        private static void Ledger(M1MemoryKernel kernel,int committed,int resident)
     {
         Assert.AreEqual(committed,kernel.CommittedPages);
         Assert.AreEqual(resident,kernel.ResidentPages);
         kernel.ValidateInvariants();
     }
-
+    /// <summary>Verifies multiple objects share one page and reclaim only their own words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MultipleObjectsShareOnePageAndReclaimOnlyTheirOwnWords()
     {
@@ -70,7 +95,8 @@ public sealed class M1PagedOwnershipTests
         k.Exit(1,c);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies raw and code pages compete for commitment and failed placement consumes no slot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawAndCodePagesCompeteForCommitmentAndFailedPlacementConsumesNoSlot()
     {
@@ -101,7 +127,8 @@ public sealed class M1PagedOwnershipTests
         k.Exit(1,a); k.Exit(2,b);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies relocation stages new pages and rolls back failure on last frame behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RelocationStagesNewPagesAndRollsBackFailureOnLastFrame()
     {
@@ -137,7 +164,8 @@ public sealed class M1PagedOwnershipTests
         Ledger(k,0,0);
         Assert.AreEqual(M1HandleStatus.InvalidHandle,c.Handles.TryInspect(edge,out _,out _));
     }
-
+    /// <summary>Verifies pinned orphan preserves shared page and owning child until final unpin behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PinnedOrphanPreservesSharedPageAndOwningChildUntilFinalUnpin()
     {
@@ -169,7 +197,8 @@ public sealed class M1PagedOwnershipTests
         Release(c,ref fresh); Release(c,ref other);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies zero writes and conservative relocation headroom are transactional behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ZeroWritesAndConservativeRelocationHeadroomAreTransactional()
     {
@@ -191,7 +220,8 @@ public sealed class M1PagedOwnershipTests
         Release(c,ref r);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies exiting context cancels pins and invalidates both memory and handle authority behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExitingContextCancelsPinsAndInvalidatesBothMemoryAndHandleAuthority()
     {

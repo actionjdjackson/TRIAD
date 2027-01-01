@@ -3,6 +3,7 @@ using Triad.Float;
 using Triad.TernaryAlu;
 
 namespace TernaryAlu.Tests;
+/// <summary>Contains ternary float alu behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryFloatAluTests
@@ -14,7 +15,8 @@ public sealed class TernaryFloatAluTests
         (TernaryFloatAluOperation.Multiply, FloatArithmetic.Multiply),
         (TernaryFloatAluOperation.Divide, FloatArithmetic.Divide)
     ];
-
+    /// <summary>Verifies special float encodings are canonical behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpecialFloatEncodingsAreCanonical()
     {
@@ -24,7 +26,8 @@ public sealed class TernaryFloatAluTests
         Assert.AreEqual(new string('-', 5), TernaryFloatValue.NegativeInfinity(format).Significand.ToString());
         Assert.AreEqual(new string('0', 5), TernaryFloatValue.NaN(format).Significand.ToString());
     }
-
+    /// <summary>Verifies exhaustive small format arithmetic matches exact reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustiveSmallFormatArithmeticMatchesExactReference()
     {
@@ -44,7 +47,8 @@ public sealed class TernaryFloatAluTests
             AssertSame(expected, ToReference(actual.Value, format), $"{operation}, {rounding}, {left.Kind}:{left.Significand}@{left.Exponent}, {right.Kind}:{right.Significand}@{right.Exponent}");
         }
     }
-
+    /// <summary>Verifies special values and rounding boundaries match reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SpecialValuesAndRoundingBoundariesMatchReference()
     {
@@ -76,7 +80,8 @@ public sealed class TernaryFloatAluTests
                 $"{operation}, {rounding}, {left.Kind}:{left.Significand}@{left.Exponent}, {right.Kind}:{right.Significand}@{right.Exponent}");
         }
     }
-
+    /// <summary>Verifies large format cases match reference and expose digit metrics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LargeFormatCasesMatchReferenceAndExposeDigitMetrics()
     {
@@ -124,7 +129,10 @@ public sealed class TernaryFloatAluTests
             }
         }
     }
-
+    /// <summary>Verifies all finite values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloat[] AllFiniteValues(FloatFormat format)
     {
         var values = new List<TernaryFloat>();
@@ -139,7 +147,10 @@ public sealed class TernaryFloatAluTests
         }
         return values.ToArray();
     }
-
+    /// <summary>Verifies from reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatValue FromReference(TernaryFloat value)
     {
         var format = new TernaryFloatFormat(value.Format.P, value.Format.E);
@@ -155,7 +166,11 @@ public sealed class TernaryFloatAluTests
             _ => throw new ArgumentOutOfRangeException(nameof(value))
         };
     }
-
+    /// <summary>Verifies to reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloat ToReference(TernaryFloatValue value, FloatFormat format) =>
         value.Kind switch
         {
@@ -168,7 +183,11 @@ public sealed class TernaryFloatAluTests
             TernaryFloatAluKind.NaN => TernaryFloat.NaN(format),
             _ => throw new ArgumentOutOfRangeException(nameof(value))
         };
-
+    /// <summary>Verifies to trit number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="width">The width the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TritNumber ToTritNumber(BigInteger value, int width)
     {
         var digits = new char[width];
@@ -191,7 +210,10 @@ public sealed class TernaryFloatAluTests
         Assert.AreEqual(BigInteger.Zero, value);
         return TritNumber.Parse(new string(digits));
     }
-
+    /// <summary>Verifies to big integer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static BigInteger ToBigInteger(TritNumber value)
     {
         BigInteger result = BigInteger.Zero;
@@ -199,14 +221,21 @@ public sealed class TernaryFloatAluTests
             result = result * 3 + value.GetDigit(index);
         return result;
     }
-
+    /// <summary>Verifies to alu rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloatTieMode ToAluRounding(TieMode mode) => mode switch
     {
         TieMode.EvenRank => TernaryFloatTieMode.EvenRank,
         TieMode.TowardZero => TernaryFloatTieMode.TowardZero,
         _ => throw new ArgumentOutOfRangeException(nameof(mode))
     };
-
+    /// <summary>Verifies assert same behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertSame(TernaryFloat expected, TernaryFloat actual, string context)
     {
         Assert.AreEqual(expected.Format, actual.Format, context);

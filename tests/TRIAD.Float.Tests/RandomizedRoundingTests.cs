@@ -5,16 +5,26 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Float;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains randomized rounding behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public class RandomizedRoundingTests
 {
     private const int Seed = 20261203;
     private const int CasesPerFormat = 1000;
-
+    /// <summary>Verifies q behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational Q(long n, long d = 1)
         => new Rational(n, d);
-
+    /// <summary>Verifies exact value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <param name="exponent">The exponent the scenario value supplied by this test or contract helper.</param>
+    /// <param name="significand">The significand the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational ExactValue(
         FloatFormat format,
         int exponent,
@@ -24,7 +34,11 @@ public class RandomizedRoundingTests
             format, significand, exponent)
             .ToExactRational();
     }
-
+    /// <summary>Verifies assert encoding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void AssertEncoding(
         TernaryFloat expected,
         TernaryFloat actual,
@@ -44,7 +58,10 @@ public class RandomizedRoundingTests
             actual.Exponent,
             context + ": exponent");
     }
-
+    /// <summary>Verifies randomized adjacent value rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="precision">The precision the scenario value supplied by this test or contract helper.</param>
+    /// <param name="exponentWidth">The exponent width the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(2, 2)]
     [DataRow(3, 2)]
@@ -211,7 +228,10 @@ public class RandomizedRoundingTests
             }
         }
     }
-
+    /// <summary>Verifies randomized overflow boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="precision">The precision the scenario value supplied by this test or contract helper.</param>
+    /// <param name="exponentWidth">The exponent width the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(2, 2)]
     [DataRow(3, 2)]

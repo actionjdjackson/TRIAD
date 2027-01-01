@@ -1,0 +1,1378 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>TernaryAlu</name>
+    </assembly>
+    <members>
+        <member name="T:Triad.TernaryAlu.AluOperation">
+            <summary>
+            Identifies the fixed-width integer operations of the standalone digit-level ALU.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.BooleanComparison">
+            <summary>
+            Boolean predicates derived from the ALU's one three-way numerical comparison.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.AluTrap">
+            <summary>
+            Guest arithmetic failures modeled as outcomes rather than host argument-validation
+            exceptions.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.FullAdderOutput">
+            <summary>
+            The balanced full-adder result: total input equals Sum plus three times CarryOut.
+            </summary>
+            <param name="Sum">Balanced result digit at the current position.</param>
+            <param name="CarryOut">Balanced carry digit for the next higher position.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.FullAdderOutput.#ctor(System.SByte,System.SByte)">
+            <summary>
+            The balanced full-adder result: total input equals Sum plus three times CarryOut.
+            </summary>
+            <param name="Sum">Balanced result digit at the current position.</param>
+            <param name="CarryOut">Balanced carry digit for the next higher position.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.FullAdderOutput.Sum">
+            <summary>Balanced result digit at the current position.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.FullAdderOutput.CarryOut">
+            <summary>Balanced carry digit for the next higher position.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.AluMetrics">
+            <summary>
+            Counts logical digit operations performed by an integer ALU call; not a cycle, power or
+            timing model.
+            </summary>
+            <param name="FullAdderSteps">Number of single-trit full-adder applications.</param>
+            <param name="SingleTritProducts">Number of single-trit products.</param>
+            <param name="ComparisonDigitChecks">Number of digit comparisons for ordering.</param>
+            <param name="SignDigitChecks">Number of digit checks for sign determination.</param>
+            <param name="DigitwiseNegations">Number of digits negated.</param>
+            <param name="DivisionSubtractions">Number of nonnegative division subtraction steps.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.AluMetrics.#ctor(System.Int64,System.Int64,System.Int64,System.Int64,System.Int64,System.Int64)">
+            <summary>
+            Counts logical digit operations performed by an integer ALU call; not a cycle, power or
+            timing model.
+            </summary>
+            <param name="FullAdderSteps">Number of single-trit full-adder applications.</param>
+            <param name="SingleTritProducts">Number of single-trit products.</param>
+            <param name="ComparisonDigitChecks">Number of digit comparisons for ordering.</param>
+            <param name="SignDigitChecks">Number of digit checks for sign determination.</param>
+            <param name="DigitwiseNegations">Number of digits negated.</param>
+            <param name="DivisionSubtractions">Number of nonnegative division subtraction steps.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluMetrics.FullAdderSteps">
+            <summary>Number of single-trit full-adder applications.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluMetrics.SingleTritProducts">
+            <summary>Number of single-trit products.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluMetrics.ComparisonDigitChecks">
+            <summary>Number of digit comparisons for ordering.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluMetrics.SignDigitChecks">
+            <summary>Number of digit checks for sign determination.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluMetrics.DigitwiseNegations">
+            <summary>Number of digits negated.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluMetrics.DivisionSubtractions">
+            <summary>Number of nonnegative division subtraction steps.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.AluOutcome">
+            <summary>
+            Common base for successful typed results and arithmetic traps, each retaining work counts.
+            </summary>
+            <param name="Metrics">Algorithm work measured for this outcome, including traps.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.AluOutcome.#ctor(Triad.TernaryAlu.AluMetrics)">
+            <summary>
+            Common base for successful typed results and arithmetic traps, each retaining work counts.
+            </summary>
+            <param name="Metrics">Algorithm work measured for this outcome, including traps.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.AluOutcome.Metrics">
+            <summary>Algorithm work measured for this outcome, including traps.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.IntegerOutcome">
+            <summary>
+            A successful same-width balanced integer result and its digit-work metrics.
+            </summary>
+            <param name="Value">Fixed-width integer result.</param>
+            <param name="Metrics">Algorithm work measured for the operation.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.IntegerOutcome.#ctor(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.AluMetrics)">
+            <summary>
+            A successful same-width balanced integer result and its digit-work metrics.
+            </summary>
+            <param name="Value">Fixed-width integer result.</param>
+            <param name="Metrics">Algorithm work measured for the operation.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.IntegerOutcome.Value">
+            <summary>Fixed-width integer result.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TritOutcome">
+            <summary>
+            A numerical comparison result in -1, 0 or +1, distinct from a Boolean or ti&lt;1&gt;.
+            </summary>
+            <param name="Value">Signed comparison trit.</param>
+            <param name="Metrics">Algorithm work measured for the operation.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritOutcome.#ctor(System.SByte,Triad.TernaryAlu.AluMetrics)">
+            <summary>
+            A numerical comparison result in -1, 0 or +1, distinct from a Boolean or ti&lt;1&gt;.
+            </summary>
+            <param name="Value">Signed comparison trit.</param>
+            <param name="Metrics">Algorithm work measured for the operation.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TritOutcome.Value">
+            <summary>Signed comparison trit.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.BooleanOutcome">
+            <summary>
+            A Boolean comparison result derived from the numerical ordering.
+            </summary>
+            <param name="Value">Boolean result.</param>
+            <param name="Metrics">Algorithm work measured for the comparison.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BooleanOutcome.#ctor(System.Boolean,Triad.TernaryAlu.AluMetrics)">
+            <summary>
+            A Boolean comparison result derived from the numerical ordering.
+            </summary>
+            <param name="Value">Boolean result.</param>
+            <param name="Metrics">Algorithm work measured for the comparison.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.BooleanOutcome.Value">
+            <summary>Boolean result.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TrapOutcome">
+            <summary>
+            A checked arithmetic failure with the algorithm work performed prior to the trap.
+            </summary>
+            <param name="Trap">ALU trap classification.</param>
+            <param name="Metrics">Algorithm work accumulated before the trap.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TrapOutcome.#ctor(Triad.TernaryAlu.AluTrap,Triad.TernaryAlu.AluMetrics)">
+            <summary>
+            A checked arithmetic failure with the algorithm work performed prior to the trap.
+            </summary>
+            <param name="Trap">ALU trap classification.</param>
+            <param name="Metrics">Algorithm work accumulated before the trap.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TrapOutcome.Trap">
+            <summary>ALU trap classification.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryAlu">
+            <summary>
+            Correctness-first balanced integer ALU using explicit trit vectors and carries,
+            independent of the TIR interpreter and arbitrary-precision host arithmetic.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.AddTrits(System.SByte,System.SByte,System.SByte)">
+            <summary>
+            Validate three balanced input digits and compute one full-adder sum and carry.
+            </summary>
+            <param name="left">Left balanced trit.</param>
+            <param name="right">Right balanced trit.</param>
+            <param name="carryIn">Incoming balanced carry.</param>
+            <returns>Result trit and outgoing carry.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Run(Triad.TernaryAlu.AluOperation,Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber)">
+            <summary>
+            Validate operation, operand arity and equal width; dispatch with an independent
+            counter for this invocation.
+            </summary>
+            <param name="operation">ALU operation to execute.</param>
+            <param name="left">Left fixed-width operand.</param>
+            <param name="right">Right operand of matching width for binary operations; null for unary operations.</param>
+            <returns>Typed value or trap with algorithm metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.CompareBoolean(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.BooleanComparison)">
+            <summary>
+            Compare equal-width digit vectors once and map the ordering to the requested Boolean
+            predicate.
+            </summary>
+            <param name="left">Left fixed-width comparison operand.</param>
+            <param name="right">Right operand of matching width.</param>
+            <param name="comparison">Boolean predicate to evaluate.</param>
+            <returns>Boolean result and comparison metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Add(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Add with a low-to-high carry chain; nonzero carry beyond the fixed width is overflow.
+            </summary>
+            <param name="left">Left fixed-width addend.</param>
+            <param name="right">Right fixed-width addend.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Fixed-width sum or overflow trap with metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Subtract(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Subtract by digitwise negating the right operand and adding, with the same fixed-width
+            overflow check.
+            </summary>
+            <param name="left">Fixed-width minuend.</param>
+            <param name="right">Fixed-width subtrahend.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Fixed-width difference or overflow trap with metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Negate(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Negate each digit exactly; the symmetric signed range permits negation of every word.
+            </summary>
+            <param name="value">Fixed-width value to negate.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Negated fixed-width result and metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Multiply(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Accumulate schoolbook single-trit products in a 2N-trit carry-propagating workspace;
+            reject any nonzero high digits outside N.
+            </summary>
+            <param name="left">First fixed-width factor.</param>
+            <param name="right">Second fixed-width factor.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Fixed-width product or overflow trap with metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.DivideOrRemainder(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber,System.Boolean,Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Divide magnitudes by shifted subtraction (at most twice per radix-three quotient
+            digit), balance the quotient and restore signs for truncation toward zero and
+            dividend-signed remainder.
+            </summary>
+            <param name="left">Signed dividend.</param>
+            <param name="right">Signed divisor of matching width.</param>
+            <param name="returnRemainder">True for remainder, false for quotient.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Selected signed result or division-by-zero trap with metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Compare(System.ReadOnlySpan{System.SByte},System.ReadOnlySpan{System.SByte},Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Wrap the digit ordering as a numerical trit result and snapshot the measured work.
+            </summary>
+            <param name="left">Left digits in increasing significance.</param>
+            <param name="right">Right digits in increasing significance.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Comparison trit with metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.AddDigits(System.ReadOnlySpan{System.SByte},System.ReadOnlySpan{System.SByte},Triad.TernaryAlu.BalancedTernaryAlu.StepCounter,System.SByte@)">
+            <summary>
+            Apply one balanced full-adder per digit from least to most significant, returning the
+            final carry separately.
+            </summary>
+            <param name="left">Left digit vector, least significant first.</param>
+            <param name="right">Right digit vector of matching length.</param>
+            <param name="steps">Mutable accumulator of full-adder work.</param>
+            <param name="finalCarry">Final carry beyond the vector width.</param>
+            <returns>Fixed-width sum digits before overflow handling.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.NegateDigits(System.ReadOnlySpan{System.SByte},Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Produce a negated vector without mutating the input and count the digit negations.
+            </summary>
+            <param name="digits">Digit vector ordered least significant first.</param>
+            <param name="steps">Mutable accumulator of digit-negation work.</param>
+            <returns>New vector with each digit negated.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.NegateDigitsInPlace(System.SByte[],Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Flip the signs in an owned work vector and record the digit count.
+            </summary>
+            <param name="digits">Writable digit vector negated in place.</param>
+            <param name="steps">Mutable accumulator of digit-negation work.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.CompareDigits(System.ReadOnlySpan{System.SByte},System.ReadOnlySpan{System.SByte},Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Compare equal-width vectors from high to low; the first differing trit outweighs all
+            lower digits.
+            </summary>
+            <param name="left">Left digits in increasing significance.</param>
+            <param name="right">Right digits in increasing significance.</param>
+            <param name="steps">Mutable accumulator of comparison work.</param>
+            <returns>Minus one, zero or plus one according to signed ordering.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.SubtractNonnegative(System.ReadOnlySpan{System.SByte},System.ReadOnlySpan{System.SByte},Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Subtract the shifted divisor from a nonnegative remainder using the full-adder and
+            reject an unexpected final carry.
+            </summary>
+            <param name="left">Nonnegative minuend digits.</param>
+            <param name="right">Nonnegative subtrahend digits not exceeding the minuend.</param>
+            <param name="steps">Mutable accumulator of algorithm work.</param>
+            <returns>Balanced digits of the nonnegative difference.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Magnitude(System.ReadOnlySpan{System.SByte},System.Int32,Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Copy a signed digit vector, negating only when necessary to obtain its magnitude.
+            </summary>
+            <param name="digits">Signed balanced digit vector.</param>
+            <param name="sign">Previously determined sign of the vector.</param>
+            <param name="steps">Mutable accumulator of digit-negation work.</param>
+            <returns>Digit vector representing the absolute value.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.Sign(System.ReadOnlySpan{System.SByte},Triad.TernaryAlu.BalancedTernaryAlu.StepCounter)">
+            <summary>
+            Find the sign from the highest nonzero trit and count each inspected digit.
+            </summary>
+            <param name="digits">Balanced digits in increasing significance.</param>
+            <param name="steps">Mutable accumulator of sign-digit checks.</param>
+            <returns>Minus one, zero or plus one according to the highest nonzero digit.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.IsZero(System.ReadOnlySpan{System.SByte})">
+            <summary>
+            Test whether every trit is zero.
+            </summary>
+            <param name="digits">Balanced digits to inspect.</param>
+            <returns>True if all digits are zero.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.NormalizeQuotient(System.ReadOnlySpan{System.SByte})">
+            <summary>
+            Convert raw quotient digits 0, 1 and 2 into balanced digits by propagating a positive
+            carry; require the result to fit its original width.
+            </summary>
+            <param name="rawQuotient">Ordinary radix-three quotient digits, least significant first.</param>
+            <returns>Balanced quotient digits after propagating carries.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.ApplyFullAdder(System.SByte,System.SByte,System.SByte)">
+            <summary>
+            Compute the unique balanced sum congruent to the three-input total modulo three, and
+            the corresponding carry.
+            </summary>
+            <param name="left">Valid left balanced trit.</param>
+            <param name="right">Valid right balanced trit.</param>
+            <param name="carryIn">Valid incoming carry.</param>
+            <returns>Balanced sum and carry.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.MultiplyTrits(System.SByte,System.SByte)">
+            <summary>
+            Apply the single-trit product truth table without multiplying represented whole
+            integers.
+            </summary>
+            <param name="left">Valid left balanced trit.</param>
+            <param name="right">Valid right balanced trit.</param>
+            <returns>Single-trit product.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.ValidateTrit(System.SByte,System.String)">
+            <summary>
+            Reject an input outside the three valid balanced states.
+            </summary>
+            <param name="value">Candidate digit.</param>
+            <param name="parameterName">Argument name used for the exception if the digit is invalid.</param>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter">
+            <summary>
+            Mutable per-operation accumulator for the integer ALU's logical work counters.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.FullAdderSteps">
+            <summary>
+            Running count of full-adder applications.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.SingleTritProducts">
+            <summary>
+            Running count of single-trit products.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.ComparisonDigitChecks">
+            <summary>
+            Running count of ordering digit checks.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.SignDigitChecks">
+            <summary>
+            Running count of sign digit checks.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.DigitwiseNegations">
+            <summary>
+            Running count of digitwise negations.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.DivisionSubtractions">
+            <summary>
+            Running count of division subtractions.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryAlu.StepCounter.ToMetrics">
+            <summary>
+            Snapshot the accumulated integer work as an immutable metrics record.
+            </summary>
+            <returns>Immutable snapshot of the accumulated algorithm-work counters.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryComplexValue">
+            <summary>Immutable pair of canonical F27 components; not a guest handle or register ABI.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexValue.Real">
+            <summary>
+            Digit-oriented floating-point real component.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexValue.Imaginary">
+            <summary>
+            Digit-oriented floating-point imaginary coefficient.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexValue.Format">
+            <summary>
+            Shared format of the components.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryComplexValue.#ctor(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue)">
+            <summary>
+            Validate matching canonical components and admit only the two supported F27 formats.
+            </summary>
+            <param name="real">Real floating value.</param>
+            <param name="imaginary">Imaginary floating value of the same format.</param>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryComplexAluOperation">
+            <summary>
+            Selects the four binary operations of the standalone complex digit ALU.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryComplexAluMetrics">
+            <summary>Digit work and largest individual dense vectors, not total live storage or hardware cycles.
+            Vector width includes the component width even when no scratch is needed.
+            Product/sum width counts only exact product-form coefficients, or zero if none.
+            </summary>
+            <param name="DigitWork">Aggregate digit arithmetic work.</param>
+            <param name="LargestProductSumCoefficientTrits">Largest exact product-sum coefficient width observed.</param>
+            <param name="LargestVectorTrits">Largest temporary digit vector width observed.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryComplexAluMetrics.#ctor(Triad.TernaryAlu.TernaryFloatAluMetrics,System.Int32,System.Int32)">
+            <summary>Digit work and largest individual dense vectors, not total live storage or hardware cycles.
+            Vector width includes the component width even when no scratch is needed.
+            Product/sum width counts only exact product-form coefficients, or zero if none.
+            </summary>
+            <param name="DigitWork">Aggregate digit arithmetic work.</param>
+            <param name="LargestProductSumCoefficientTrits">Largest exact product-sum coefficient width observed.</param>
+            <param name="LargestVectorTrits">Largest temporary digit vector width observed.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexAluMetrics.DigitWork">
+            <summary>Aggregate digit arithmetic work.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexAluMetrics.LargestProductSumCoefficientTrits">
+            <summary>Largest exact product-sum coefficient width observed.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexAluMetrics.LargestVectorTrits">
+            <summary>Largest temporary digit vector width observed.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryComplexAluOutcome">
+            <summary>
+            Contains a canonical complex result and its digit-work and individual-vector metrics.
+            </summary>
+            <param name="Value">Computed complex value.</param>
+            <param name="Metrics">Measured complex arithmetic work.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryComplexAluOutcome.#ctor(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexAluMetrics)">
+            <summary>
+            Contains a canonical complex result and its digit-work and individual-vector metrics.
+            </summary>
+            <param name="Value">Computed complex value.</param>
+            <param name="Metrics">Measured complex arithmetic work.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexAluOutcome.Value">
+            <summary>Computed complex value.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryComplexAluOutcome.Metrics">
+            <summary>Measured complex arithmetic work.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryComplexAlu">
+            <summary>Standalone, once-rounded digit-level complex arithmetic (CX5B1).</summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryComplexAlu.Run(Triad.TernaryAlu.TernaryComplexAluOperation,Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Dispatch to the shared digit kernel for checked-format, once-rounded complex
+            arithmetic.
+            </summary>
+            <param name="operation">Complex arithmetic operation.</param>
+            <param name="left">Left complex operand.</param>
+            <param name="right">Right operand in the same format.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <returns>Complex result and measured digit work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryComplexAlu.Negate(Triad.TernaryAlu.TernaryComplexValue)">
+            <summary>
+            Negate both components using exact sign reversal.
+            </summary>
+            <param name="value">Complex value to negate.</param>
+            <returns>Value with both components negated and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryComplexAlu.Conjugate(Triad.TernaryAlu.TernaryComplexValue)">
+            <summary>
+            Preserve the real component and negate the imaginary component.
+            </summary>
+            <param name="value">Complex value to conjugate.</param>
+            <returns>Value with only the imaginary component negated and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryComplexAlu.AbsSquared(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Return the once-rounded sum of squared components, with metrics.
+            </summary>
+            <param name="value">Complex operand.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <returns>Rounded squared magnitude and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryComplexAlu.NumericEquals(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexValue)">
+            <summary>
+            Compare components numerically, returning false on NaN and reporting the comparison
+            work.
+            </summary>
+            <param name="left">Left complex operand.</param>
+            <param name="right">Right complex operand of matching format.</param>
+            <returns>Numeric equality result and measured work; NaN is unequal.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryFloatAlu">
+            <summary>
+            Digit-oriented ternary floating ALU, extended with exact complex product-sum arithmetic.
+            </summary>
+            <summary>
+            Digit-level scalar floating-point ALU with exact intermediate significand arithmetic and
+            bounded host exponent control. The complex partial shares the private kernel.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic">
+            <summary>
+            Implements the complex operations within the scalar digit kernel, keeping exact
+            products and norms unrounded until the result components are chosen.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ScaledInteger">
+            <summary>
+            Represents an exact signed digit integer multiplied by three raised to a host
+            integer power.
+            </summary>
+            <param name="Coefficient">Exact signed balanced integer coefficient.</param>
+            <param name="Power">Radix-three power scaling the coefficient.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ScaledInteger.#ctor(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,System.Int32)">
+            <summary>
+            Represents an exact signed digit integer multiplied by three raised to a host
+            integer power.
+            </summary>
+            <param name="Coefficient">Exact signed balanced integer coefficient.</param>
+            <param name="Power">Radix-three power scaling the coefficient.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ScaledInteger.Coefficient">
+            <summary>Exact signed balanced integer coefficient.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ScaledInteger.Power">
+            <summary>Radix-three power scaling the coefficient.</summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.CreateMetrics(Triad.TernaryAlu.TernaryFloatFormat)">
+            <summary>
+            Set a conservative individual-vector width bound for the allowed formats and
+            initialize maximum width to component precision.
+            </summary>
+            <param name="format">Format controlling the initial metric vector size.</param>
+            <returns>Fresh metric accumulator for complex arithmetic.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.Metrics(Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Snapshot shared digit-work counts and the largest exact product/sum coefficient
+            and audited vector.
+            </summary>
+            <param name="metrics">Mutable floating arithmetic metric accumulator.</param>
+            <returns>Complex metrics snapshot including peak coefficient and vector widths.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ValidatePair(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexValue)">
+            <summary>
+            Reject null or mismatched-format complex operands before any special-value
+            shortcut.
+            </summary>
+            <param name="left">First complex operand.</param>
+            <param name="right">Second operand required to have the same format.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ValidateRounding(Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Reject unrecognized nearest-rounding tie policies.
+            </summary>
+            <param name="rounding">Candidate midpoint tie policy to validate.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.Run(Triad.TernaryAlu.TernaryComplexAluOperation,Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Validate and dispatch the requested operation, sharing one metrics accumulator
+            across both components.
+            </summary>
+            <param name="operation">Complex binary operation.</param>
+            <param name="left">Left complex operand.</param>
+            <param name="right">Right operand of matching format.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <returns>Computed complex value and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.IsFinite(Triad.TernaryAlu.TernaryFloatValue)">
+            <summary>
+            Test whether a scalar component admits exact finite digit arithmetic.
+            </summary>
+            <param name="value">Digit-oriented float operand.</param>
+            <returns>True for finite values, including zero.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.IsFinite(Triad.TernaryAlu.TernaryComplexValue)">
+            <summary>
+            Test whether both components are finite.
+            </summary>
+            <param name="value">Complex operand.</param>
+            <returns>True if both components are finite.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.DividePair(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryFloatTieMode,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Handle zero, infinite and NaN divisors first. For finite pairs use the exact
+            squared norm and unrounded product sums; nonfinite numerators are classified per
+            term.
+            </summary>
+            <param name="left">Complex dividend.</param>
+            <param name="right">Complex divisor.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Complex quotient according to finite and special-value rules.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.Combine(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,System.Boolean,Triad.TernaryAlu.TernaryFloatTieMode,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder,System.Nullable{Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ScaledInteger})">
+            <summary>
+            Combine two products with the requested sign and optional exact positive
+            denominator, resolving exceptional terms separately and rounding each finite
+            component only once.
+            </summary>
+            <param name="a">First factor of the left product.</param>
+            <param name="b">Second factor of the left product.</param>
+            <param name="c">First factor of the right product.</param>
+            <param name="d">Second factor of the right product.</param>
+            <param name="subtract">True to subtract, false to add the right product.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <param name="denominator">Optional exact scaled divisor.</param>
+            <returns>Rounded component, combining exact finite products before rounding.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.Product(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Compute the signed exact product coefficient and its combined radix-three power;
+            observe the coefficient width.
+            </summary>
+            <param name="a">First finite floating factor.</param>
+            <param name="b">Second finite floating factor.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exact scaled product before rounding.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.SumProducts(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,System.Boolean,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Align nonzero products to a common radix-three power and add or subtract
+            coefficients exactly, bypassing unnecessary zero alignments.
+            </summary>
+            <param name="a">First factor of the left product.</param>
+            <param name="b">Second factor of the left product.</param>
+            <param name="c">First factor of the right product.</param>
+            <param name="d">Second factor of the right product.</param>
+            <param name="subtract">True to subtract the second product.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exact scaled sum or difference of the products.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.ObserveExact(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Record the largest trimmed exact product or sum coefficient observed, separate
+            from scratch vector width.
+            </summary>
+            <param name="coefficient">Exact intermediate coefficient being observed.</param>
+            <param name="metrics">Metric accumulator whose peak coefficient width is updated.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.Negate(Triad.TernaryAlu.TernaryComplexValue,System.Boolean)">
+            <summary>
+            Apply exact component sign changes with one complex metrics accumulator, leaving
+            the real component intact for conjugation.
+            </summary>
+            <param name="value">Complex operand.</param>
+            <param name="conjugate">True to negate only the imaginary component; false to negate both.</param>
+            <returns>Transformed value and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.AbsSquared(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Validate rounding and combine the two squares through the exact product-sum
+            kernel.
+            </summary>
+            <param name="value">Complex operand.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <returns>Squared magnitude and measured digit work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ComplexArithmetic.NumericEquals(Triad.TernaryAlu.TernaryComplexValue,Triad.TernaryAlu.TernaryComplexValue)">
+            <summary>
+            Validate the pair and compare canonical component encodings using the same
+            classification and digit-work rules.
+            </summary>
+            <param name="left">Left complex operand.</param>
+            <param name="right">Right complex operand.</param>
+            <returns>Componentwise numeric equality and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Run(Triad.TernaryAlu.TernaryFloatAluOperation,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Check both operands, equal format, operation and tie policy; run one binary scalar
+            operation with fresh metrics.
+            </summary>
+            <param name="operation">Floating arithmetic operation.</param>
+            <param name="left">Left floating operand.</param>
+            <param name="right">Right operand in the same format.</param>
+            <param name="rounding">Nearest-rounding midpoint tie policy.</param>
+            <returns>Computed floating value and algorithm metrics.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.FromInteger(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TernaryFloatFormat,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Round a signed exact integer digit vector to the requested float format without
+            whole-value host conversion.
+            </summary>
+            <param name="value">Exact balanced integer input.</param>
+            <param name="format">Destination floating format.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <returns>Rounded floating result and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ConvertFormat(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatFormat,Triad.TernaryAlu.TernaryFloatTieMode)">
+            <summary>
+            Convert a canonical value to another format, preserving specials and rounding the
+            exact scaled finite significand once.
+            </summary>
+            <param name="value">Source floating value.</param>
+            <param name="format">Destination precision and exponent format.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <returns>Converted value and measured work, preserving special classification.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.ToInteger(Triad.TernaryAlu.TernaryFloatValue,System.Int32)">
+            <summary>
+            Convert a finite value to a signed integer by truncating the scaled magnitude and
+            restoring sign; return null for width overflow and reject nonfinite input.
+            </summary>
+            <param name="value">Finite floating value to truncate toward zero.</param>
+            <param name="width">Destination signed trit width, from 1 through 256.</param>
+            <returns>Truncated integer if representable, otherwise null, and measured work.</returns>
+            <exception cref="T:System.ArgumentException">The source is NaN or infinity.</exception>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Negate(Triad.TernaryAlu.TernaryFloatValue)">
+            <summary>
+            Reverse finite digits or infinity sign exactly, retaining the unique zero and NaN.
+            </summary>
+            <param name="value">Floating value to negate.</param>
+            <returns>Negated value preserving canonical zero and NaN, and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Compare(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue)">
+            <summary>
+            Return null for unordered NaNs; otherwise compare infinities or finite significands
+            aligned to a common exponent.
+            </summary>
+            <param name="left">Left floating operand.</param>
+            <param name="right">Right operand in the same format.</param>
+            <returns>Signed ordering, or null for unordered NaN, and measured work.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.AddOrSubtract(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,System.Boolean,Triad.TernaryAlu.TernaryFloatTieMode,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Align finite significands with radix-three shifts, add or subtract them exactly and
+            round once, with special-value and zero shortcuts.
+            </summary>
+            <param name="left">Left floating operand.</param>
+            <param name="right">Right floating operand.</param>
+            <param name="subtract">True to subtract rather than add.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Rounded result after exact finite coefficient alignment or special-value handling.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Multiply(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatTieMode,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Multiply finite significands with digit products and combine their radix-three
+            exponents before rounding; classify nonfinite cases first.
+            </summary>
+            <param name="left">Left floating factor.</param>
+            <param name="right">Right floating factor.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Rounded product or applicable special value.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Divide(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatTieMode,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Represent finite division as a positive digit ratio plus sign and exponent difference;
+            delegate exact remainder rounding and handle exceptional cases separately.
+            </summary>
+            <param name="left">Floating dividend.</param>
+            <param name="right">Floating divisor.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Rounded quotient or applicable special value.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.RoundRational(System.Int32,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,System.Int32,Triad.TernaryAlu.TernaryFloatFormat,Triad.TernaryAlu.TernaryFloatTieMode,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Round a positive digit ratio times a radix-three power, applying sign after magnitude
+            selection. Compare the overflow midpoint, locate exponent, divide exactly and choose
+            adjacent encodings including the wider exponent-boundary gap.
+            </summary>
+            <param name="sign">Sign of the result.</param>
+            <param name="numerator">Nonnegative exact numerator digits.</param>
+            <param name="denominator">Positive exact denominator digits.</param>
+            <param name="power">Radix-three scale applied to the ratio.</param>
+            <param name="format">Destination floating format.</param>
+            <param name="rounding">Midpoint tie policy.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Canonical rounded floating value, including underflow and overflow.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.FindExponent(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,System.Int32,Triad.TernaryAlu.TernaryFloatFormat,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Binary-search for the highest finite exponent whose minimum normal value does not
+            exceed the ratio; default to the minimum exponent for subnormals.
+            </summary>
+            <param name="numerator">Positive numerator digits.</param>
+            <param name="denominator">Positive denominator digits.</param>
+            <param name="power">Radix-three scale of the ratio.</param>
+            <param name="format">Destination format.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exponent selected for the finite ratio within the supported exponent range.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.CompareRatioToScaledInteger(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,System.Int32,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,System.Int32,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Cross-multiply and shift digit vectors to compare an exact scaled ratio against an
+            integer significand times a power of three.
+            </summary>
+            <param name="numerator">Nonnegative exact numerator digits.</param>
+            <param name="denominator">Positive exact denominator digits.</param>
+            <param name="power">Radix-three power of the ratio.</param>
+            <param name="significand">Integer significand to compare against.</param>
+            <param name="significandPower">Radix-three power of the comparison significand.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Signed comparison of the scaled exact magnitudes.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.DividePositive(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Divide nonnegative digit integers using radix-three shifted subtraction, normalize raw
+            quotient digits to balanced form and retain the exact remainder.
+            </summary>
+            <param name="dividend">Nonnegative dividend digits.</param>
+            <param name="divisor">Positive divisor digits.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exact integer quotient and remainder.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Finite(Triad.TernaryAlu.TernaryFloatFormat,System.Int32,Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,System.Int32)">
+            <summary>
+            Apply sign and pad a rounded magnitude to the requested significand precision,
+            canonicalizing zero independently of exponent.
+            </summary>
+            <param name="format">Destination format.</param>
+            <param name="sign">Sign to apply to the magnitude.</param>
+            <param name="magnitude">Nonnegative significand digits.</param>
+            <param name="exponent">Canonical finite exponent.</param>
+            <returns>Signed canonical finite value.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Zero(Triad.TernaryAlu.TernaryFloatFormat)">
+            <summary>
+            Construct the sole finite zero at the minimum exponent.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical zero at the format's minimum exponent.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.Infinity(Triad.TernaryAlu.TernaryFloatFormat,System.Int32)">
+            <summary>
+            Select the signed infinity encoding.
+            </summary>
+            <param name="format">Destination format.</param>
+            <param name="sign">Negative to select negative infinity; otherwise positive.</param>
+            <returns>Signed infinity.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder">
+            <summary>
+            Accumulates logical float digit-work metrics and optional complex-only
+            individual-vector bounds.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder.ObserveVector(System.Int32)">
+            <summary>
+            When the complex workspace audit is active, enforce its per-vector width limit and
+            update the maximum; not a total allocation counter.
+            </summary>
+            <param name="width">Temporary digit vector width to include in peak tracking.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder.ToMetrics">
+            <summary>
+            Snapshot the scalar work fields without changing their definitions for complex
+            operations.
+            </summary>
+            <returns>Immutable snapshot of floating algorithm-work counters.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger">
+            <summary>
+            Private variable-width exact balanced integer workspace, trimmed at the high end and
+            not constrained to the public TritNumber width.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Zero">
+            <summary>
+            Canonical internal one-digit zero.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.IsZero">
+            <summary>
+            Whether the trimmed digit vector represents zero.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.IsOdd">
+            <summary>
+            Whether the integer value is odd, computed from the digit parity.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Sign">
+            <summary>
+            Signed highest balanced digit, which determines the integer sign.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Length">
+            <summary>
+            Number of digits after removing redundant high zeroes.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.#ctor(System.SByte[])">
+            <summary>
+            Copy a nonempty low-first digit vector and remove high zero trits while retaining
+            one digit for zero; internal callers supply balanced digits.
+            </summary>
+            <param name="digits">Signed digits in least-significant-first order, trimmed to canonical length.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.FromTritNumber(Triad.TernaryAlu.TritNumber)">
+            <summary>
+            Copy a fixed-width immutable TritNumber into the trimmed exact arithmetic
+            workspace.
+            </summary>
+            <param name="value">Fixed-width balanced ternary input.</param>
+            <returns>Internal exact integer with redundant high zeros removed.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.ToTritNumber(System.Int32)">
+            <summary>
+            Reject precision overflow and zero-extend the trimmed vector to a fixed-width
+            TritNumber via its textual representation.
+            </summary>
+            <param name="width">Requested fixed output width.</param>
+            <returns>Balanced ternary number padded to that width.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Add(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Zero-extend operands to common width, add by a full-adder chain and retain a
+            possible new high carry.
+            </summary>
+            <param name="other">Exact integer addend.</param>
+            <param name="metrics">Optional mutable metric accumulator; null suppresses counting.</param>
+            <returns>Exact balanced sum.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Subtract(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Subtract exactly by negating the right operand and adding with extended width.
+            </summary>
+            <param name="other">Exact integer subtrahend.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exact balanced difference.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Multiply(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Accumulate schoolbook digit products and propagate carries in an extended
+            workspace, counting each product and full-adder use.
+            </summary>
+            <param name="other">Exact integer factor.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exact balanced product.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Negate(Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Return a digitwise sign reversal and record work when a metrics accumulator is
+            supplied.
+            </summary>
+            <param name="metrics">Optional mutable metric accumulator; null suppresses counting.</param>
+            <returns>Exact integer with each digit negated.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.Shift(System.Int32,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Multiply by a nonnegative power of three by inserting low zero digits, counting
+            shifted positions and checking workspace width.
+            </summary>
+            <param name="positions">Number of radix-three positions to shift left.</param>
+            <param name="metrics">Mutable metric accumulator.</param>
+            <returns>Exact integer scaled by three to the given power.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.CompareTo(Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger,Triad.TernaryAlu.BalancedTernaryFloatAlu.FloatMetricsBuilder)">
+            <summary>
+            Compare two trimmed signed vectors with virtual zero extension, scanning from the
+            most significant position.
+            </summary>
+            <param name="other">Other exact integer.</param>
+            <param name="metrics">Optional mutable metric accumulator; null suppresses counting.</param>
+            <returns>Minus one, zero or plus one according to numeric ordering.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.DigitAt(System.Int32)">
+            <summary>
+            Read a digit or supply zero beyond the current trimmed width.
+            </summary>
+            <param name="position">Zero-based position from the least significant digit.</param>
+            <returns>Digit at that position, or zero beyond the vector.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.AddTrits(System.SByte,System.SByte,System.SByte)">
+            <summary>
+            Normalize the three-trit total into its balanced residue and carry.
+            </summary>
+            <param name="left">Left balanced trit.</param>
+            <param name="right">Right balanced trit.</param>
+            <param name="carryIn">Incoming balanced carry.</param>
+            <returns>Balanced sum digit and outgoing carry.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.BalancedTernaryFloatAlu.TernaryDigitInteger.MultiplyTrits(System.SByte,System.SByte)">
+            <summary>
+            Apply the single-trit product table to already valid input digits.
+            </summary>
+            <param name="left">Left balanced trit.</param>
+            <param name="right">Right balanced trit.</param>
+            <returns>Single-trit product.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatAluOperation">
+            <summary>
+            Selects the four rounded binary operations exposed by the scalar digit-level float ALU.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatAluKind">
+            <summary>
+            Classifies finite and canonical exceptional float encodings independently of the reference
+            library.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatTieMode">
+            <summary>
+            Selects the nearest-rounding midpoint rule: even encoding rank or smaller magnitude.
+            </summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatFormat">
+            <summary>
+            Digit-level format descriptor for precision 2-256 and exponent width 2-9; computes
+            significand limits and reserves the highest exponent for specials.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatFormat.Precision">
+            <summary>
+            Number of balanced significand trits.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatFormat.ExponentWidth">
+            <summary>
+            Number of balanced exponent trits.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatFormat.MinimumExponent">
+            <summary>
+            Minimum finite exponent and canonical zero exponent.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatFormat.MaximumExponent">
+            <summary>
+            Maximum finite exponent, below the reserved special encoding.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatFormat.MaximumSignificand">
+            <summary>
+            Largest positive finite significand at the selected precision.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatFormat.MinimumNormalSignificand">
+            <summary>
+            Smallest positive normal significand.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatFormat.#ctor(System.Int32,System.Int32)">
+            <summary>
+            Validate the supported widths and construct exponent and normalized-significand
+            bounds.
+            </summary>
+            <param name="precision">Significand precision in trits.</param>
+            <param name="exponentWidth">Exponent width in trits.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatFormat.PowerOfThree(System.Int32)">
+            <summary>
+            Compute a small integer power of three for exponent geometry, not whole-significand
+            arithmetic.
+            </summary>
+            <param name="exponent">Nonnegative exponent of three.</param>
+            <returns>Integer power of three.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatFormat.IsOddPositiveRank(System.Int32,Triad.TernaryAlu.TritNumber)">
+            <summary>
+            Determine positive encoding-rank parity directly from exponent distance and
+            significand parity, avoiding a large host rank calculation.
+            </summary>
+            <param name="exponent">Finite exponent of a canonical positive magnitude.</param>
+            <param name="significand">Positive significand digits.</param>
+            <returns>True if the magnitude's representable ordinal is odd.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatFormat.IsOddMaximumRank">
+            <summary>
+            Compute the last finite encoding's rank parity for overflow midpoint decisions.
+            </summary>
+            <returns>True if the largest finite positive value has an odd ordinal.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatFormat.IsOdd(Triad.TernaryAlu.TritNumber)">
+            <summary>
+            Determine integer parity from nonzero digit count because every radix-three weight is
+            odd.
+            </summary>
+            <param name="number">Balanced integer digit vector.</param>
+            <returns>True if its integer value is odd.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatValue">
+            <summary>
+            Immutable scalar with a fixed-width balanced significand, bounded host exponent and
+            canonical float classification.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatValue.Format">
+            <summary>
+            Format defining the value's precision and exponent widths.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatValue.Significand">
+            <summary>
+            Fixed-width signed balanced significand.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatValue.Exponent">
+            <summary>
+            Encoded exponent of the finite or special value.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatValue.Kind">
+            <summary>
+            Finite, signed infinity or NaN classification.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatValue.#ctor(Triad.TernaryAlu.TernaryFloatFormat,Triad.TernaryAlu.TritNumber,System.Int32,Triad.TernaryAlu.TernaryFloatAluKind)">
+            <summary>
+            Store an encoding already checked by the appropriate factory.
+            </summary>
+            <param name="format">Validated format.</param>
+            <param name="significand">Canonical significand digits.</param>
+            <param name="exponent">Canonical exponent.</param>
+            <param name="kind">Value classification.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatValue.IsZero">
+            <summary>
+            Whether the value is the canonical finite zero.
+            </summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatValue.Sign">
+            <summary>
+            Numeric sign of the value, with zero for NaN.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatValue.Finite(Triad.TernaryAlu.TernaryFloatFormat,Triad.TernaryAlu.TritNumber,System.Int32)">
+            <summary>
+            Validate precision and finite exponent constraints; require canonical zero and permit
+            a subnormal significand only at the lowest exponent.
+            </summary>
+            <param name="format">Destination floating-point format.</param>
+            <param name="significand">Signed significand with the required precision.</param>
+            <param name="exponent">Canonical finite exponent.</param>
+            <returns>Validated finite value.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatValue.PositiveInfinity(Triad.TernaryAlu.TernaryFloatFormat)">
+            <summary>
+            Construct the reserved positive-infinity encoding with all-positive significand trits.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical positive infinity.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatValue.NegativeInfinity(Triad.TernaryAlu.TernaryFloatFormat)">
+            <summary>
+            Construct the reserved negative-infinity encoding with all-negative significand trits.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical negative infinity.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatValue.NaN(Triad.TernaryAlu.TernaryFloatFormat)">
+            <summary>
+            Construct the reserved NaN encoding with an all-zero significand.
+            </summary>
+            <param name="format">Destination format.</param>
+            <returns>Canonical NaN.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatValue.SignOf(Triad.TernaryAlu.TritNumber)">
+            <summary>
+            Scan high to low for the sign of the first nonzero significand digit.
+            </summary>
+            <param name="significand">Signed balanced significand.</param>
+            <returns>Minus one, zero or plus one according to its highest nonzero trit.</returns>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatAluMetrics">
+            <summary>
+            Records the scalar float algorithm's logical digit, shift and exponent work; not a count
+            of physical instructions or cycles.
+            </summary>
+            <param name="FullAdderSteps">Number of full-adder applications.</param>
+            <param name="TritProducts">Number of single-trit products.</param>
+            <param name="CompareDigitChecks">Number of digit comparisons.</param>
+            <param name="DigitwiseNegations">Number of digits negated.</param>
+            <param name="DivisionSubtractions">Number of division subtractions.</param>
+            <param name="TritShiftPositions">Number of trit shift positions processed.</param>
+            <param name="ExponentOperations">Number of exponent operations.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatAluMetrics.#ctor(System.Int64,System.Int64,System.Int64,System.Int64,System.Int64,System.Int64,System.Int64)">
+            <summary>
+            Records the scalar float algorithm's logical digit, shift and exponent work; not a count
+            of physical instructions or cycles.
+            </summary>
+            <param name="FullAdderSteps">Number of full-adder applications.</param>
+            <param name="TritProducts">Number of single-trit products.</param>
+            <param name="CompareDigitChecks">Number of digit comparisons.</param>
+            <param name="DigitwiseNegations">Number of digits negated.</param>
+            <param name="DivisionSubtractions">Number of division subtractions.</param>
+            <param name="TritShiftPositions">Number of trit shift positions processed.</param>
+            <param name="ExponentOperations">Number of exponent operations.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.FullAdderSteps">
+            <summary>Number of full-adder applications.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.TritProducts">
+            <summary>Number of single-trit products.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.CompareDigitChecks">
+            <summary>Number of digit comparisons.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.DigitwiseNegations">
+            <summary>Number of digits negated.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.DivisionSubtractions">
+            <summary>Number of division subtractions.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.TritShiftPositions">
+            <summary>Number of trit shift positions processed.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluMetrics.ExponentOperations">
+            <summary>Number of exponent operations.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TernaryFloatAluOutcome">
+            <summary>
+            Returns the canonical rounded result alongside its measured algorithm work.
+            </summary>
+            <param name="Value">Computed floating value.</param>
+            <param name="Metrics">Measured algorithm work.</param>
+        </member>
+        <member name="M:Triad.TernaryAlu.TernaryFloatAluOutcome.#ctor(Triad.TernaryAlu.TernaryFloatValue,Triad.TernaryAlu.TernaryFloatAluMetrics)">
+            <summary>
+            Returns the canonical rounded result alongside its measured algorithm work.
+            </summary>
+            <param name="Value">Computed floating value.</param>
+            <param name="Metrics">Measured algorithm work.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluOutcome.Value">
+            <summary>Computed floating value.</summary>
+        </member>
+        <member name="P:Triad.TernaryAlu.TernaryFloatAluOutcome.Metrics">
+            <summary>Measured algorithm work.</summary>
+        </member>
+        <member name="T:Triad.TernaryAlu.TritFieldAlu">
+            <summary>Digit routing only; positions are zero-based from the least significant trit.
+            No numerical conversion, carry propagation, or string construction is required.</summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritFieldAlu.Extract(Triad.TernaryAlu.TritNumber,System.Int32,System.Int32)">
+            <summary>Extract a field, right aligned in a result of the original width.
+            All higher digits are zero; balanced digits retain their signs.</summary>
+            <param name="word">Source fixed-width word.</param>
+            <param name="start">Zero-based start from the least significant trit.</param>
+            <param name="width">Positive field width.</param>
+            <returns>Original-width result containing the extracted field right-aligned with high zero trits.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritFieldAlu.Insert(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber,System.Int32,System.Int32)">
+            <summary>Replace a field with the low digits of value. Nonzero digits
+            above the field are rejected rather than silently truncated.</summary>
+            <param name="word">Original fixed-width word.</param>
+            <param name="value">Replacement trit field.</param>
+            <param name="start">Zero-based start from the least significant trit.</param>
+            <param name="width">Width of the replacement field.</param>
+            <returns>New word with only the selected digits replaced.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritFieldAlu.Pack(Triad.TernaryAlu.TritNumber,Triad.TernaryAlu.TritNumber)">
+            <summary>Concatenate exact-width fields, low first, without arithmetic.
+            The output width is the sum of the input widths.</summary>
+            <param name="low">Least significant field.</param>
+            <param name="high">Most significant field.</param>
+            <returns>Concatenated word with the original low and high field widths.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritFieldAlu.Unpack(Triad.TernaryAlu.TritNumber,System.Int32)">
+            <summary>Split a word into two exact-width nonempty fields, low first.</summary>
+            <param name="word">Packed word.</param>
+            <param name="lowWidth">Width of the low field, leaving a nonempty high field.</param>
+            <returns>Pair of low and high fixed-width fields.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritFieldAlu.ValidateRange(System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Reject empty or out-of-bounds fields, using subtraction rather than a potentially
+            overflowing start-plus-width check.
+            </summary>
+            <param name="wordWidth">Total width of the containing word.</param>
+            <param name="start">Zero-based start from the least significant trit.</param>
+            <param name="width">Positive width that must fit inside the word.</param>
+        </member>
+        <member name="T:Triad.TernaryAlu.TritNumber">
+            <summary>
+            Immutable fixed-width balanced-ternary digit vector, stored as signed bytes from least to
+            most significant; width is part of its identity.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.#ctor(System.ReadOnlySpan{System.SByte})">
+            <summary>
+            Validate the 1-256 trit width and all digit states, then copy the input.
+            </summary>
+            <param name="leastSignificantFirst">Signed balanced digits in increasing significance, copied into owned storage.</param>
+        </member>
+        <member name="P:Triad.TernaryAlu.TritNumber.Width">
+            <summary>
+            Fixed number of balanced digits, including leading zeroes.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.Parse(System.String)">
+            <summary>
+            Read a most-significant-first string of minus, zero and plus symbols into the
+            low-first array.
+            </summary>
+            <param name="mostSignificantFirst">Nonempty string of minus, zero and plus trit symbols, most significant first.</param>
+            <returns>Fixed-width ternary number preserving all supplied digits.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.GetDigit(System.Int32)">
+            <summary>
+            Return the digit at a zero-based position from the least significant end.
+            </summary>
+            <param name="position">Zero-based position from the least significant trit.</param>
+            <returns>Signed digit at that position.</returns>
+        </member>
+        <member name="P:Triad.TernaryAlu.TritNumber.LeastSignificantFirst">
+            <summary>
+            Read-only span of digits ordered from least to most significant.
+            </summary>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.FromLeastSignificantFirst(System.ReadOnlySpan{System.SByte})">
+            <summary>Create an immutable word from validated balanced digits, low trit first.
+            The input is copied; subsequent changes to the source cannot affect the word.</summary>
+            <param name="values">Signed balanced trits ordered from least to most significant.</param>
+            <returns>Fixed-width value with an owned copy of the digits.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.ToString">
+            <summary>
+            Display the exact width as a most-significant-first sequence of balanced digit
+            symbols.
+            </summary>
+            <returns>String of balanced trit symbols, most significant first.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.Equals(Triad.TernaryAlu.TritNumber)">
+            <summary>
+            Compare the entire digit sequence, so leading zero trits and width remain significant.
+            </summary>
+            <param name="other">Other fixed-width ternary value, or null.</param>
+            <returns>True if the widths and every digit agree.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.Equals(System.Object)">
+            <summary>
+            Accept only another TritNumber with the same digit sequence.
+            </summary>
+            <param name="obj">Candidate comparison object.</param>
+            <returns>True only for a ternary number with identical digits and width.</returns>
+        </member>
+        <member name="M:Triad.TernaryAlu.TritNumber.GetHashCode">
+            <summary>
+            Hash the width and every digit consistently with representation equality.
+            </summary>
+            <returns>Hash code derived from the fixed-width digit sequence.</returns>
+        </member>
+    </members>
+</doc>

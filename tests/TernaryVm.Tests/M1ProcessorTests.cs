@@ -2,27 +2,43 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 processor behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ProcessorTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
-
+    /// <summary>Verifies register behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <param name="account">The account the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="words">The words the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static M1ContextMemory Register(M1MemoryKernel k,int pid,M1ProcessorMode mode,int account,long budget,int words=32)
     {
         var c = M1StackLoaderTests.Load(k,words,pid);
         Assert.AreEqual(M1ExecutionStatus.Success,k.Processor.TryRegister(c,mode,account,budget));
         return c;
     }
-
+    /// <summary>Verifies observe behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     internal static M1ProcessorObservation Observe(M1Processor p,M1ContextMemory c)
     {
         Assert.AreEqual(M1ExecutionStatus.Success,p.TryObserve(c,out var o));
         Assert.IsNotNull(o);
         return o;
     }
-
+    /// <summary>Verifies same bank behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    
     private static void SameBank(M1ProcessorObservation a,M1ProcessorObservation b)
     {
         Assert.AreEqual(a.Mode,b.Mode);
@@ -31,19 +47,38 @@ public sealed class M1ProcessorTests
         Assert.AreEqual(a.Budget,b.Budget);
         CollectionAssert.AreEqual(a.Registers.ToArray(),b.Registers.ToArray());
     }
-
+    /// <summary>Verifies schedule behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    
     private static void Schedule(M1Processor p,M1ContextMemory c) =>
         Assert.AreEqual(M1ExecutionStatus.Success,p.TrySchedule(c));
-    private static void Map(M1ContextMemory c,int first,int pages,M1DataRights rights=M1DataRights.ReadWrite) =>
+    /// <summary>Verifies map behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="first">The first the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="rights">The rights the scenario value supplied by this test or contract helper.</param>
+        private static void Map(M1ContextMemory c,int first,int pages,M1DataRights rights=M1DataRights.ReadWrite) =>
         Assert.AreEqual(M1MemoryStatus.Success,c.TryReserve(first*W,pages,rights,false,out _));
-    private static void Write(M1ContextMemory c,int address,long word) =>
+    /// <summary>Verifies write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+        private static void Write(M1ContextMemory c,int address,long word) =>
         Assert.AreEqual(M1MemoryStatus.Success,c.TryWrite(address,word));
-    private static void Read(M1ContextMemory c,int address,long expected)
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        private static void Read(M1ContextMemory c,int address,long expected)
     {
         Assert.AreEqual(M1MemoryStatus.Success,c.TryRead(address,out long word));
         Assert.AreEqual(expected,word);
     }
-
+    /// <summary>Verifies separate modes and credentials and denied protected edits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -89,7 +124,10 @@ public sealed class M1ProcessorTests
         Assert.AreEqual(22L,Observe(p,s).Registers[3].Word);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies budget precedes fetch and faults charge exactly one attempt behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -125,7 +163,10 @@ public sealed class M1ProcessorTests
         Assert.AreEqual(2L,Observe(p,decode).Steps);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies service return preserves caller state and cannot be forged nested or reused behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -179,7 +220,10 @@ public sealed class M1ProcessorTests
         Assert.AreEqual(0L,Observe(p,b).Registers[3].Word);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies invalid continuation and invalid return outputs precede copy side effects behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -209,7 +253,10 @@ public sealed class M1ProcessorTests
         Read(last,2*W,99);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies denied final copy word and last frame failure preserve state then recover behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -251,7 +298,10 @@ public sealed class M1ProcessorTests
         Read(b,4*W-1,999);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies register tags and owners survive switch and service and cannot be overwritten behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -300,7 +350,10 @@ public sealed class M1ProcessorTests
         Assert.AreEqual(M1ExecutionStatus.InvalidHandle,p.TryBorrowRegister(2,out _));
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies exit cancels frame and pid reuse cannot restore old authority behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]

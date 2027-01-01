@@ -5,6 +5,7 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains string array bulk mutation behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class StringArrayBulkMutationTests
@@ -13,9 +14,13 @@ public sealed class StringArrayBulkMutationTests
     private const int Maximum = ExpandedMemoryGeometry.MaximumSingleWordArrayCapacity - 1;
     private const string Setup = "%one: ti<27> = const 1 %two: ti<27> = const 2 " +
         "%a: buf<string> = mem.alloc %two %b: buf<string> = mem.alloc %one ";
-    private static ValidatedProgram Parse(string body) =>
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Parse(string body) =>
         TirParser.ParseAndValidate($"func @f() -> ti<27> {{entry: {body}}}");
-
+    /// <summary>Verifies bulk operations have exact types operands and fresh suffix origin behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkOperationsHaveExactTypesOperandsAndFreshSuffixOrigin()
     {
@@ -34,7 +39,8 @@ public sealed class StringArrayBulkMutationTests
         Assert.AreEqual(Strings, ownership.Values["%tail"].ReferenceType);
         Assert.IsNull(ProtectedArrayLifetimeAnalysis.Analyze(p)["%a"].ReleaseAfterInstruction);
     }
-
+    /// <summary>Verifies rejects mismatched operands and unassigned policies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectsMismatchedOperandsAndUnassignedPolicies()
     {
@@ -51,7 +57,8 @@ public sealed class StringArrayBulkMutationTests
             Assert.AreEqual("InvalidPolicy", Assert.ThrowsExactly<TirValidationException>(
                 () => Parse(Setup + $"mem.push.many %a,%b,{policy} ret %one")).Code);
     }
-
+    /// <summary>Verifies bulk push host budget fallback and fixed factors match candidates behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkPushHostBudgetFallbackAndFixedFactorsMatchCandidates()
     {
@@ -67,7 +74,8 @@ public sealed class StringArrayBulkMutationTests
         Assert.AreEqual("MemoryLimitExceeded", Assert.ThrowsExactly<MemoryTrapException>(() =>
             new TirInterpreter().Run(Parse(body + "mem.push.many %a,%b,-1 ret %five"), maxCells: 14)).Code);
     }
-
+    /// <summary>Verifies self append and pop keep identity and clear inactive host cells behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelfAppendAndPopKeepIdentityAndClearInactiveHostCells()
     {
@@ -94,7 +102,8 @@ public sealed class StringArrayBulkMutationTests
         Assert.HasCount(0, empty.Cells);
         Assert.AreEqual(3, buf.Length);
     }
-
+    /// <summary>Verifies host failures leave original buffers and allocation budget unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void HostFailuresLeaveOriginalBuffersAndAllocationBudgetUnchanged()
     {
@@ -121,7 +130,8 @@ public sealed class StringArrayBulkMutationTests
         Assert.AreEqual(5, buf.Length);
         Assert.AreEqual(x, before[4]);
     }
-
+    /// <summary>Verifies primitive bulk mutation preserves registered element types behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrimitiveBulkMutationPreservesRegisteredElementTypes()
     {
@@ -157,7 +167,8 @@ public sealed class StringArrayBulkMutationTests
             _ = new TirInterpreter().Run(parsed);
         }
     }
-
+    /// <summary>Verifies native aot supports bulk operations and other targets reject them explicitly behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NativeAotSupportsBulkOperationsAndOtherTargetsRejectThemExplicitly()
     {

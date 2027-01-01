@@ -2,16 +2,29 @@ using Triad.Language;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm compact text behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmCompactTextTests
 {
     private const string Init = "ADJSP -16\nLI r0, 4080\nLI r5, 2202\nSYS 13\n";
-    private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
-    private static string Format(int value) => $"LI r0, {value}\nLI r2, 112\n" + Call(739);
-    private static TernaryVmMachine Machine(string body, TextWriter output, long limit = CompactHeapReference.MaximumGeneration) =>
+    /// <summary>Verifies call behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="selector">The selector the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Call(int selector) => $"LI r5, {selector}\nSYS 13\n";
+    /// <summary>Verifies format behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Format(int value) => $"LI r0, {value}\nLI r2, 112\n" + Call(739);
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="output">The output the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmMachine Machine(string body, TextWriter output, long limit = CompactHeapReference.MaximumGeneration) =>
         new(new TernaryVmAssembler().Assemble(body + "HALT\n"), output: output, compactGenerationLimit: limit);
-
+    /// <summary>Verifies direct text reduces code and executed steps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DirectTextReducesCodeAndExecutedSteps()
     {
@@ -49,7 +62,8 @@ public sealed class TernaryVmCompactTextTests
         Assert.AreEqual(oldHeap.Reclamations, newHeap.Reclamations);
         Assert.AreEqual(newHeap.PinnedWords, newHeap.LiveWords);
     }
-
+    /// <summary>Verifies compact text rejects stale second operand before allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactTextRejectsStaleSecondOperandBeforeAllocation()
     {
@@ -62,7 +76,8 @@ public sealed class TernaryVmCompactTextTests
         Assert.AreEqual(1L, heap.Reclamations);
         Assert.AreEqual(string.Empty, output.ToString());
     }
-
+    /// <summary>Verifies compact text rejects null malformed and legacy mode behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactTextRejectsNullMalformedAndLegacyMode()
     {
@@ -77,7 +92,8 @@ public sealed class TernaryVmCompactTextTests
         Assert.AreEqual(TernaryVmTrap.InvalidSystemCall, legacy.Run(1000).Snapshot.Trap);
         Assert.AreEqual(string.Empty, output.ToString());
     }
-
+    /// <summary>Verifies compact text allocation exhaustion does not mutate heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactTextAllocationExhaustionDoesNotMutateHeap()
     {
@@ -89,7 +105,8 @@ public sealed class TernaryVmCompactTextTests
         Assert.AreEqual(1L, heap.Reclamations);
         Assert.AreEqual(0, heap.LiveWords);
     }
-
+    /// <summary>Verifies compact text exact format returns packed owner behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompactTextExactFormatReturnsPackedOwner()
     {

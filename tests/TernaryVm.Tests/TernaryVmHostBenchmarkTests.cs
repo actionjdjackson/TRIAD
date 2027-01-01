@@ -2,11 +2,13 @@ using Triad.TernaryVm;
 using System.Diagnostics;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm host benchmark behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmHostBenchmarkTests
 {
-    [TestMethod]
+    /// <summary>Verifies comparison uses fresh machines and alternates measured order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ComparisonUsesFreshMachinesAndAlternatesMeasuredOrder()
     {
         var image = new TernaryVmAssembler().Assemble("LI r0, 7\nSYS 2\nLI r0, 7\nHALT");
@@ -21,7 +23,8 @@ public sealed class TernaryVmHostBenchmarkTests
         foreach (var t in result.Trials)
             Assert.IsTrue(t.ElapsedTicks >= 0 && t.AllocatedBytes >= 0 && t.Gen0 >= 0 && t.Gen1 >= 0 && t.Gen2 >= 0);
     }
-
+    /// <summary>Verifies statistics use median and nearest rank p95 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StatisticsUseMedianAndNearestRankP95()
     {
@@ -34,7 +37,8 @@ public sealed class TernaryVmHostBenchmarkTests
         Assert.AreEqual(2000.0, stats.StepsPerSecond!.Value);
         Assert.IsNull(TernaryVmHostStatistics.Calculate([new(1, false, 0, 0, 0, 0, 0)], 1).StepsPerSecond);
     }
-
+    /// <summary>Verifies failed and incomplete runs do not produce timing results behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedAndIncompleteRunsDoNotProduceTimingResults()
     {
@@ -46,7 +50,8 @@ public sealed class TernaryVmHostBenchmarkTests
         Assert.HasCount(1, result.Trials);
         Assert.IsFalse(result.Trials[0].Profiled);
     }
-
+    /// <summary>Verifies cli validates benchmark options behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CliValidatesBenchmarkOptions()
     {

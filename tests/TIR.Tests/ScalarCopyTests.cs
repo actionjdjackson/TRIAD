@@ -5,13 +5,18 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains scalar copy behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ScalarCopyTests
 {
-    private static int Copies(ValidatedProgram p) =>
+    /// <summary>Verifies copies behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static int Copies(ValidatedProgram p) =>
         p.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<TextCopyOp>().Count();
-
+    /// <summary>Verifies four explicit string forms lower once and ordinary assignment shares behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FourExplicitStringFormsLowerOnceAndOrdinaryAssignmentShares()
     {
@@ -33,7 +38,8 @@ public sealed class ScalarCopyTests
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(reparsed).Number);
         Assert.IsTrue(NativeAotBackend.EmitCSharp(reparsed).Contains("TextOperations.Copy(", StringComparison.Ordinal));
     }
-
+    /// <summary>Verifies copy evaluates receiver exactly once and keeps rebinding order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyEvaluatesReceiverExactlyOnceAndKeepsRebindingOrder()
     {
@@ -49,7 +55,8 @@ public sealed class ScalarCopyTests
             Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(c.Validated).Number);
         }
     }
-
+    /// <summary>Verifies value scalar copies do not introduce string or buffer allocation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ValueScalarCopiesDoNotIntroduceStringOrBufferAllocation()
     {
@@ -66,7 +73,8 @@ public sealed class ScalarCopyTests
         Assert.AreEqual(0, Copies(c.Validated));
         Assert.AreEqual(new BigInteger(7), new TirInterpreter().Run(c.Validated).Number);
     }
-
+    /// <summary>Verifies ternary selection and counted for colon tokens remain distinct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TernarySelectionAndCountedForColonTokensRemainDistinct()
     {
@@ -83,7 +91,8 @@ public sealed class ScalarCopyTests
             """);
         Assert.AreEqual("😀", new TirInterpreter().Run(c.Validated).Text);
     }
-
+    /// <summary>Verifies tir copy creates independent nonempty string and canonical empty behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TirCopyCreatesIndependentNonemptyStringAndCanonicalEmpty()
     {
@@ -104,7 +113,8 @@ public sealed class ScalarCopyTests
         Assert.ThrowsExactly<TirParseException>(() => TirParser.ParseAndValidate(
             "func @f() -> char {entry: %a: string = text.const \"A\" %r: char = text.copy %a ret %r}"));
     }
-
+    /// <summary>Verifies primitive array explicit copies are independent and not copied twice behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrimitiveArrayExplicitCopiesAreIndependentAndNotCopiedTwice()
     {
@@ -128,7 +138,8 @@ public sealed class ScalarCopyTests
         Assert.AreEqual(7, p.Program.Blocks.Values.SelectMany(b => b.Instructions).OfType<BufferCopyOp>().Count());
         Assert.AreEqual(new BigInteger(16), new TirInterpreter().Run(p).Number);
     }
-
+    /// <summary>Verifies unsupported copy forms fail without silently changing array or immutable semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedCopyFormsFailWithoutSilentlyChangingArrayOrImmutableSemantics()
     {

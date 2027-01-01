@@ -6,20 +6,33 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array snapshot compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
 {
-    private static TernaryVmArtifact Compile(ValidatedProgram p, bool identities, bool lastUse = false) =>
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identities">The identities the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmArtifact Compile(ValidatedProgram p, bool identities, bool lastUse = false) =>
         TernaryVmBackend.Compile(p, expandedV5: true, enableStringServices: true,
             enableStringOwnership: true, enableStringArrays: true, enableStringArrayIdentities: identities,
             enableAdaptivePush: true, enableStringArrayBulkMutation: true, expandedStringLastUse: lastUse);
-    private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool identities, bool profile = false) =>
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identities">The identities the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool identities, bool profile = false) =>
         new(TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image)),
             profileGrowth: profile, enableStringServices: true, enableStringOwnership: true,
             enableStringArrays: true, enableStringArrayIdentities: identities,
             enableAdaptivePush: true, enableStringArrayBulkMutation: true);
-    private static void Reclaimed(ExpandedVmMachine vm)
+    /// <summary>Verifies reclaimed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+        private static void Reclaimed(ExpandedVmMachine vm)
     {
         Assert.AreEqual(0, vm.Heap.LiveCount);
         Assert.AreEqual(0, vm.Heap.LiveWords);
@@ -28,7 +41,12 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         Assert.AreEqual(vm.Layout.StackBase, vm.StackPointer);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identities">The identities the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     private static void Match(ValidatedProgram p, bool identities, bool lastUse, bool profile = false)
     {
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p).Number);
@@ -37,7 +55,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         Assert.AreEqual(1L, ToInt64(vm.Snapshot().Registers[0]));
         Reclaimed(vm);
     }
-
+    /// <summary>Verifies snapshot compiler assignment matrix matches independent expectations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotCompilerAssignmentMatrixMatchesIndependentExpectations()
     {
@@ -76,7 +95,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
                 Match(p, identities, lastUse);
         }
     }
-
+    /// <summary>Verifies snapshot compiler aliases survive growth loop rebinding and bulk mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotCompilerAliasesSurviveGrowthLoopRebindingAndBulkMutation()
     {
@@ -114,7 +134,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
             StringAssert.Contains(artifact.Assembly, $"LI r5, {selector}");
         Assert.IsFalse(Compile(c.Validated, false).Assembly.Contains("LI r5, 3690", StringComparison.Ordinal));
     }
-
+    /// <summary>Verifies snapshot compiler emits separate identity with shared backing before mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotCompilerEmitsSeparateIdentityWithSharedBackingBeforeMutation()
     {
@@ -152,7 +173,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         Assert.AreEqual(TernaryVmStopReason.Halted, vm.Run(100000));
         Reclaimed(vm);
     }
-
+    /// <summary>Verifies snapshot compiler function boundaries still copy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotCompilerFunctionBoundariesStillCopy()
     {
@@ -173,7 +195,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         foreach (bool lastUse in new[] { false, true })
             Match(p, true, lastUse);
     }
-
+    /// <summary>Verifies nested mutation follows the captured identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedMutationFollowsTheCapturedIdentity()
     {
@@ -233,7 +256,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
                 Match(p, identities, lastUse, profile);
         }
     }
-
+    /// <summary>Verifies nested mutation trap preserves completed pop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedMutationTrapPreservesCompletedPop()
     {
@@ -269,7 +293,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies identity slice concat compiler matches eager control and reclaims behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentitySliceConcatCompilerMatchesEagerControlAndReclaims()
     {
@@ -303,7 +328,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
                 Match(p, identities, lastUse, profile);
         }
     }
-
+    /// <summary>Verifies identity slice concat guest preserves source on invalid range behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentitySliceConcatGuestPreservesSourceOnInvalidRange()
     {
@@ -331,7 +357,8 @@ public sealed class ExpandedVmManagedStringArraySnapshotCompilerTests
         Assert.AreEqual(2, vm.Heap.LiveCount);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies identity slice concat source ranges append and rebinding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void IdentitySliceConcatSourceRangesAppendAndRebinding()
     {

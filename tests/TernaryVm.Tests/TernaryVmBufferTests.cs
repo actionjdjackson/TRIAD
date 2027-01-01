@@ -4,19 +4,30 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm buffer behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmBufferTests
 {
-    private static ValidatedProgram P(string body, string type = "ti<12>") =>
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram P(string body, string type = "ti<12>") =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{ {body} }}");
-    private static BigInteger Number(Triad.TernaryAlu.TritNumber n)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static BigInteger Number(Triad.TernaryAlu.TritNumber n)
     {
         BigInteger v = 0;
         for (int i = n.Width - 1; i >= 0; i--) v = v * 3 + n.GetDigit(i);
         return v;
     }
-    private static void Compare(ValidatedProgram p, long steps = 1000)
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="steps">The steps the scenario value supplied by this test or contract helper.</param>
+        private static void Compare(ValidatedProgram p, long steps = 1000)
     {
         TirValue? expected = null;
         TernaryVmTrap? trap = null;
@@ -39,7 +50,8 @@ public sealed class TernaryVmBufferTests
         }
         CollectionAssert.AreEqual(artifact.Image.Words.ToArray(), machine.Snapshot(true).Memory.Take(artifact.Image.Words.Count).ToArray());
     }
-
+    /// <summary>Verifies scalar and float cells initialize and round trip exactly behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarAndFloatCellsInitializeAndRoundTripExactly()
     {
@@ -54,7 +66,8 @@ public sealed class TernaryVmBufferTests
                 Compare(P(setup + $"%v: {type} = {constant} mem.store %b, %i, %v %r: {type} = mem.load %b, %i ret %r", type));
         }
     }
-
+    /// <summary>Verifies full width indices sizes and length conversions are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullWidthIndicesSizesAndLengthConversionsAreChecked()
     {
@@ -71,7 +84,8 @@ public sealed class TernaryVmBufferTests
             Compare(P($"entry: %n: ti<27> = const {count} %b: buf<ti<12>> = mem.alloc %n %r: ti<12> = mem.len %b ret %r"));
         Compare(P("entry: %n: ti<12> = const 3 %b: buf<ti<12>> = mem.alloc %n %r: ti<1> = mem.len %b ret %r", "ti<1>"));
     }
-
+    /// <summary>Verifies aliases and cyclic block arguments preserve buffer identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AliasesAndCyclicBlockArgumentsPreserveBufferIdentity()
     {
@@ -93,11 +107,13 @@ public sealed class TernaryVmBufferTests
             Compare(P($"entry: %n: ti<12> = const 1 %i: ti<12> = const 0 %a: buf<{type}> = mem.alloc %n %b: buf<{type}> = mem.alloc %n %v: {type} = {value} mem.store %a, %i, %v %r: {type} = mem.load %b, %i ret %r", type));
         }
     }
-
+    /// <summary>Verifies exact heap fit and failed allocation leave code and existing data intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactHeapFitAndFailedAllocationLeaveCodeAndExistingDataIntact()
     {
-        ValidatedProgram Program(int count, bool more) => P($"entry: %n: ti<12> = const {count} %z: ti<12> = const 0 %b: buf<ti<12>> = mem.alloc %n " +
+        // Executes a local helper step used by the surrounding test scenario.
+                ValidatedProgram Program(int count, bool more) => P($"entry: %n: ti<12> = const {count} %z: ti<12> = const 0 %b: buf<ti<12>> = mem.alloc %n " +
             (more ? "%empty: buf<ti<12>> = mem.alloc %z " : "") + "%r: ti<12> = mem.len %b ret %r");
         foreach (bool more in new[] { false, true })
         {
@@ -117,7 +133,8 @@ public sealed class TernaryVmBufferTests
             Assert.IsTrue(memory.Skip(artifact.Image.Words.Count + 2).Take(count).All(w => Number(w).IsZero));
         }
     }
-
+    /// <summary>Verifies repeated empty and nonempty allocations exhaust the heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedEmptyAndNonemptyAllocationsExhaustTheHeap()
     {
@@ -132,7 +149,8 @@ public sealed class TernaryVmBufferTests
             Assert.AreEqual(TernaryVmTrap.MemoryLimitExceeded, result.Snapshot.Trap);
         }
     }
-
+    /// <summary>Verifies tir budget precedes memory traps and initialization can resume behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void TirBudgetPrecedesMemoryTrapsAndInitializationCanResume()
     {
@@ -147,7 +165,8 @@ public sealed class TernaryVmBufferTests
         Assert.IsTrue(TernaryVmFloatCodec.Decode(resumed.Result).IsZero);
         Compare(p);
     }
-
+    /// <summary>Verifies failed store preserves cells and descriptor tags are checked behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedStorePreservesCellsAndDescriptorTagsAreChecked()
     {
@@ -166,7 +185,8 @@ public sealed class TernaryVmBufferTests
         var mismatch = new TernaryVmMachine(new TernaryVmAssembler().Assemble(corrupt)).Run(10000);
         Assert.AreEqual(TernaryVmTrap.BufferTypeMismatch, mismatch.Snapshot.Trap);
     }
-
+    /// <summary>Verifies unsupported element types and slice operations are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedElementTypesAndSliceOperationsAreRejected()
     {

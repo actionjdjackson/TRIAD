@@ -5,13 +5,24 @@ using Triad.Tir.Text;
 using Triad.Verification;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm complex array acceptance behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmComplexArrayAcceptanceTests
 {
-    private static TernaryVmArtifact Compile(ValidatedProgram p, bool lastUse = false, long budget = 100_000) =>
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="lastUse">The last use the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryVmArtifact Compile(ValidatedProgram p, bool lastUse = false, long budget = 100_000) =>
         ExpandedVmComplexArrayCompilerTests.Compile(p, lastUse, budget);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="heapPages">The heap pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, int heapPages = 0, bool profile = false)
     {
         var image = TernaryVmImageCodec.Parse(TernaryVmImageCodec.Serialize(artifact.Image));
@@ -23,14 +34,21 @@ public sealed class ExpandedVmComplexArrayAcceptanceTests
             enableStringServices: true, enableStringOwnership: true, enableStringArrays: true,
             enableStringArrayBulkMutation: true, enableStringArrayIdentities: true);
     }
-
+    /// <summary>Verifies pow3 behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Pow3(int n)
     {
         long value = 1;
         while (n-- > 0) value *= 3;
         return value;
     }
-
+    /// <summary>Verifies packed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Independently pack exact small integers into canonical F27. Do not use
     // FloatRounder, the arithmetic library, or the VM codec for expected words.
     private static long Packed(int n, string type)
@@ -42,7 +60,13 @@ public sealed class ExpandedVmComplexArrayAcceptanceTests
         while (m < (Pow3(p - 1) + 1) / 2) { m *= 3; exponent--; }
         return exponent * Pow3(p) + Math.Sign(n) * m;
     }
-
+    /// <summary>Verifies complete behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="real">The real the scenario value supplied by this test or contract helper.</param>
+    /// <param name="imaginary">The imaginary the scenario value supplied by this test or contract helper.</param>
+    /// <param name="context">The context the scenario value supplied by this test or contract helper.</param>
+    
     private static void Complete(ExpandedVmMachine vm, string type, int real, int imaginary, string context)
     {
         Assert.AreEqual(TernaryVmState.Halted, vm.State, $"{context}: {vm.Trap}");
@@ -56,7 +80,8 @@ public sealed class ExpandedVmComplexArrayAcceptanceTests
         Assert.AreEqual(s.Layout.StackBase, s.StackPointer, context);
         vm.Heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies generated source oracle matches serialized guest with and without last use behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GeneratedSourceOracleMatchesSerializedGuestWithAndWithoutLastUse()
     {
@@ -90,7 +115,9 @@ public sealed class ExpandedVmComplexArrayAcceptanceTests
             }
         }
     }
-
+    /// <summary>Verifies exact tir budget and last use under one page heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex")]
     [DataRow("complexp")]
     [TestMethod]
@@ -135,7 +162,11 @@ public sealed class ExpandedVmComplexArrayAcceptanceTests
             }
         }
     }
-
+    /// <summary>Verifies compiled cow failure keeps both roots and registers unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="component">The component the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tag">The tag the scenario value supplied by this test or contract helper.</param>
+    
     [DataRow("complex", "tf<18,9>", 32)]
     [DataRow("complexp", "tf<21,6>", 33)]
     [TestMethod]

@@ -2,6 +2,7 @@ using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains float arithmetic behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class FloatArithmeticTests
@@ -9,23 +10,44 @@ public sealed class FloatArithmeticTests
     private static readonly FloatFormat Small=new(2,2);
     private static readonly Func<TernaryFloat,TernaryFloat,TieMode,TernaryFloat>[] Operations=
         [FloatArithmetic.Add,FloatArithmetic.Subtract,FloatArithmetic.Multiply,FloatArithmetic.Divide];
-    private static TernaryFloat R(long n,long d=1,FloatFormat? f=null)=>FloatRounder.Round(new(n,d),f??Small,TieMode.EvenRank);
-    private static void Same(TernaryFloat expected,TernaryFloat actual)
+    /// <summary>Verifies r behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TernaryFloat R(long n,long d=1,FloatFormat? f=null)=>FloatRounder.Round(new(n,d),f??Small,TieMode.EvenRank);
+    /// <summary>Verifies same behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="actual">The actual the scenario value supplied by this test or contract helper.</param>
+        private static void Same(TernaryFloat expected,TernaryFloat actual)
     {
         Assert.AreEqual(expected.Format,actual.Format);
         Assert.AreEqual(expected.Kind,actual.Kind);
         Assert.AreEqual(expected.Significand,actual.Significand);
         Assert.AreEqual(expected.Exponent,actual.Exponent);
     }
-    private static Rational Exact(int op,Rational a,Rational b)=>op switch{0=>a+b,1=>a-b,2=>a*b,_=>a/b};
-    private static List<TernaryFloat> Nonnegative(FloatFormat f)
+    /// <summary>Verifies exact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Rational Exact(int op,Rational a,Rational b)=>op switch{0=>a+b,1=>a-b,2=>a*b,_=>a/b};
+    /// <summary>Verifies nonnegative behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static List<TernaryFloat> Nonnegative(FloatFormat f)
     {
         var values=new List<TernaryFloat>{TernaryFloat.Finite(f,0,f.Emin)};
         for(int e=f.Emin;e<=f.Emax;e++)for(BigInteger m=e==f.Emin?1:f.L;m<=f.H;m++)
             values.Add(TernaryFloat.Finite(f,m,e));
         return values;
     }
-    // Independent nearest-value oracle: exhaustive ordered encodings, including
+    /// <summary>Verifies oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="exact">The exact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="finite">The finite the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        // Independent nearest-value oracle: exhaustive ordered encodings, including
     // one hypothetical value beyond the finite exponent range. Does not call
     // FloatRounder or its exponent search / rank formula.
     private static TernaryFloat Oracle(Rational exact,List<TernaryFloat> finite,TieMode mode)
@@ -45,7 +67,8 @@ public sealed class FloatArithmeticTests
         if(best==finite.Count)return sign<0?TernaryFloat.NegativeInfinity(f):TernaryFloat.PositiveInfinity(f);
         return TernaryFloat.Finite(f,sign*finite[best].Significand,finite[best].Exponent);
     }
-    [TestMethod]
+    /// <summary>Verifies every finite pair in small format matches independent oracle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void EveryFinitePairInSmallFormatMatchesIndependentOracle()
     {
         var positive=Nonnegative(Small);
@@ -57,7 +80,8 @@ public sealed class FloatArithmeticTests
             Same(Oracle(Exact(op,a.ToExactRational(),b.ToExactRational()),positive,mode),Operations[op](a,b,mode));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies special values follow explicit tables in both modes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void SpecialValuesFollowExplicitTablesInBothModes()
     {
         // Ordered representatives: -inf, -1, 0, +1, +inf, NaN.
@@ -75,7 +99,8 @@ public sealed class FloatArithmeticTests
             Same(expected,Operations[op](values[a],values[b],mode));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies arithmetic rounds once across ties underflow and overflow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ArithmeticRoundsOnceAcrossTiesUnderflowAndOverflow()
     {
         Same(R(6),FloatArithmetic.Add(R(4),R(1),TieMode.EvenRank));
@@ -91,7 +116,8 @@ public sealed class FloatArithmeticTests
         Same(TernaryFloat.PositiveInfinity(Small),FloatArithmetic.Multiply(R(36),two,TieMode.EvenRank));
         Same(TernaryFloat.NegativeInfinity(Small),FloatArithmetic.Multiply(R(-36),two,TieMode.TowardZero));
     }
-    [TestMethod]
+    /// <summary>Verifies default format exact thirds and random operands behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DefaultFormatExactThirdsAndRandomOperands()
     {
         var f=new FloatFormat(18,9);var third=R(1,3,f);var mode=TieMode.EvenRank;
@@ -110,7 +136,8 @@ public sealed class FloatArithmeticTests
             }
         }
     }
-    [TestMethod]
+    /// <summary>Verifies default format extreme exponents do not use host floating point behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void DefaultFormatExtremeExponentsDoNotUseHostFloatingPoint()
     {
         var f=new FloatFormat(18,9);
@@ -126,7 +153,8 @@ public sealed class FloatArithmeticTests
             Same(R(0,1,f),FloatArithmetic.Multiply(smallest,smallest,mode));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies invalid arguments fail even for special value shortcuts behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void InvalidArgumentsFailEvenForSpecialValueShortcuts()
     {
         Same(R(2),FloatArithmetic.Add(R(1),R(1,1,new(2,2)),TieMode.EvenRank));

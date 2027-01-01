@@ -6,11 +6,18 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m2 buffer behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M2BufferTests
 {
-    private static void Check(ValidatedProgram program, int peak, int pages = 8,
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="peak">The peak the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="tirBudget">The tir budget the scenario value supplied by this test or contract helper.</param>
+        private static void Check(ValidatedProgram program, int peak, int pages = 8,
         M1ExecutionStatus expected = M1ExecutionStatus.Success, long tirBudget = 100_000)
     {
         string image = M1ScalarBackend.Compile(program, tirBudget);
@@ -56,7 +63,9 @@ public sealed class M2BufferTests
             kernel.ValidateInvariants();
         }
     }
-
+    /// <summary>Verifies bound array matches interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("var a: [ti<12>] = [10,20]; a[1] = 32; return a[0]+a[1];")]
     [DataRow("let a: [float] = [1.5,2.5]; return a[1];")]
@@ -66,26 +75,34 @@ public sealed class M2BufferTests
     [DataRow("var a: [ti<12>] = [1,2,3]; return a.count;")]
     [DataRow("let a: [trit] = [1 <=> 2, 2 <=> 2]; return a[0];")]
     public void BoundArrayMatchesInterpreter(string source) => Check(TriadCompiler.Compile(source).Validated, 2);
-
+    /// <summary>Verifies buffer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Buffer(int count, string body) => TirParser.ParseAndValidate(
         $"func @f() -> ti<27> {{ entry: %n: ti<27> = const {count} %z: ti<27> = const 0 " +
         $"%a: buf<ti<27>> = mem.alloc %n {body} }}");
-
+    /// <summary>Verifies copy has independent storage behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyHasIndependentStorage() => Check(Buffer(2,
         "%v: ti<27> = const 42 mem.store %a,%z,%v %b: buf<ti<27>> = mem.copy %a " +
         "mem.store %b,%z,%z %x: ti<27> = mem.load %a,%z %y: ti<27> = mem.load %b,%z " +
         "%r: ti<27> = tadd.checked %x,%y ret %r"), 2);
-
+    /// <summary>Verifies no handle for empty buffer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NoHandleForEmptyBuffer() => Check(Buffer(0,
         "%b: buf<ti<27>> = mem.copy %a %r: ti<27> = mem.len %b ret %r"), 0, 2);
-
+    /// <summary>Verifies cross page and default zero behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CrossPageAndDefaultZero() => Check(Buffer(730,
         "%i: ti<27> = const 729 mem.store %a,%i,%n %x: ti<27> = mem.load %a,%i " +
         "%y: ti<27> = mem.load %a,%z %r: ti<27> = tadd.checked %x,%y ret %r"), 1, 4);
-
+    /// <summary>Verifies denials and exit cleanup behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DenialsAndExitCleanup()
     {
@@ -97,7 +114,9 @@ public sealed class M2BufferTests
         Check(Buffer(2, "%i: ti<27> = const -1 %x: ti<27> = mem.load %a,%i ret %x"), 1, 3, M1ExecutionStatus.IndexOutOfBounds);
         Check(Buffer(1, "ret %n"), 1, 3, M1ExecutionStatus.TirInstructionLimit, 3);
     }
-
+    /// <summary>Verifies excess owners rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%b: buf<ti<27>> = mem.alloc %n ret %z")]
     [DataRow("%b: buf<ti<27>> = mem.copy %a %c: buf<ti<27>> = mem.copy %b ret %z")]

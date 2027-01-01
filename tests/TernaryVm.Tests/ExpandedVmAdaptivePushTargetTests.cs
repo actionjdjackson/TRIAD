@@ -5,11 +5,13 @@ using Triad.Tir;
 using System.Numerics;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm adaptive push target behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmAdaptivePushTargetTests
 {
-    [TestMethod]
+    /// <summary>Verifies vm compilation rejects adaptive push without opt in behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void VmCompilationRejectsAdaptivePushWithoutOptIn()
     {
         var p = TirParser.ParseAndValidate("func @f() -> ti<27> { entry: %n: ti<27> = const 1 " +
@@ -18,7 +20,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             StringAssert.Contains(Assert.ThrowsExactly<NotSupportedException>(
                 () => TernaryVmBackend.Compile(p, expandedV5: expanded)).Message, "mem.push.adaptive");
     }
-    [TestMethod]
+    /// <summary>Verifies adaptive push lowering preserves values and supports reclamation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AdaptivePushLoweringPreservesValuesAndSupportsReclamation()
     {
         var p = TirParser.ParseAndValidate("func @f() -> ti<27> { entry: " +
@@ -42,7 +45,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies adaptive push lowering rejects legacy even with opt in behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushLoweringRejectsLegacyEvenWithOptIn()
     {
@@ -51,7 +55,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
         Assert.ThrowsExactly<NotSupportedException>(() =>
             TernaryVmBackend.Compile(p, enableAdaptivePush: true));
     }
-    [TestMethod]
+    /// <summary>Verifies adaptive push source compiler opt in and parity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AdaptivePushSourceCompilerOptInAndParity()
     {
         const string source = "func main() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(3); a.push(a.pop); return a[0] + a[1] + a[2]; }";
@@ -72,7 +77,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-    [TestMethod]
+    /// <summary>Verifies adaptive push source profiling and instruction budget parity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AdaptivePushSourceProfilingAndInstructionBudgetParity()
     {
         const string source = "func main() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(3); a.push(4); a.push(5); return a[0] + a[4]; }";
@@ -102,7 +108,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             profiled.Heap.ValidateAllocationInvariants();
         }
     }
-    [TestMethod]
+    /// <summary>Verifies adaptive push module file policy and parity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AdaptivePushModuleFilePolicyAndParity()
     {
         string directory = Path.Combine(Path.GetTempPath(), "triad-adaptive-" + Guid.NewGuid().ToString("N"));
@@ -131,7 +138,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
         }
         finally { Directory.Delete(directory, true); }
     }
-
+    /// <summary>Verifies adaptive push block aliases observe relocation but copy does not behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptivePushBlockAliasesObserveRelocationButCopyDoesNot()
     {
@@ -154,7 +162,8 @@ public sealed class ExpandedVmAdaptivePushTargetTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-    [TestMethod]
+    /// <summary>Verifies adaptive push compiled source logical fallback behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void AdaptivePushCompiledSourceLogicalFallback()
     {
         int page = ExpandedVmMemoryProfile.PageWords;

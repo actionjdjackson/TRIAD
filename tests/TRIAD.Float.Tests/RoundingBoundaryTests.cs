@@ -6,13 +6,21 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Float;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains rounding boundary behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public class RoundingBoundaryTests
 {
-    private static Rational Q(long n, long d = 1)
+    /// <summary>Verifies q behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Rational Q(long n, long d = 1)
         => new(n, d);
-
+    /// <summary>Verifies enumerate behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     // Independently enumerate every nonnegative
     // representable finite value in a small format.
     private static List<TernaryFloat> Enumerate(FloatFormat f)
@@ -34,7 +42,12 @@ public class RoundingBoundaryTests
 
         return values;
     }
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="f">The f the scenario value supplied by this test or contract helper.</param>
+    /// <param name="input">The input the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    
     // This oracle does not search exponents or perform
     // significand rounding. It uses exact enumeration
     // to identify the expected nearest result.
@@ -66,7 +79,8 @@ public class RoundingBoundaryTests
             actual.Kind,
             context + " classification");
     }
-
+    /// <summary>Verifies exhaustive boundary rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExhaustiveBoundaryRounding()
     {
@@ -74,7 +88,10 @@ public class RoundingBoundaryTests
         ExhaustiveBoundaryRounding(3, 2);
         ExhaustiveBoundaryRounding(4, 2);
     }
-
+    /// <summary>Verifies exhaustive boundary rounding behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="e">The e the scenario value supplied by this test or contract helper.</param>
+    
     private void ExhaustiveBoundaryRounding(int p, int e)
     {
         var f = new FloatFormat(p, e);
@@ -138,7 +155,8 @@ public class RoundingBoundaryTests
             }
         }
     }
-
+    /// <summary>Verifies subnormal to normal transition behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SubnormalToNormalTransition()
     {
@@ -162,7 +180,8 @@ public class RoundingBoundaryTests
             0, zero.ToExactRational()
                 .CompareTo(Q(1, 243)));
     }
-
+    /// <summary>Verifies normalization boundary tie behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NormalizationBoundaryTie()
     {

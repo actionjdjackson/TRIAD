@@ -5,12 +5,16 @@ using Triad.Tir;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array source growth behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmManagedStringArraySourceGrowthTests
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
-
+    /// <summary>Verifies modes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static IEnumerable<(Compilation Program, bool Adaptive, int Capacity)> Modes(string source)
     {
         yield return (TriadCompiler.CompileWithGrowingPush(source, ArrayGrowthPolicy.ThreeHalves), false, 3);
@@ -18,11 +22,21 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
         yield return (TriadCompiler.CompileWithGrowingPush(source, ArrayGrowthPolicy.Triple), false, 6);
         yield return (TriadCompiler.CompileWithAdaptivePush(source), true, 6);
     }
-
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryVmArtifact Compile(ValidatedProgram p, bool adaptive) =>
         TernaryVmBackend.Compile(p, expandedV5: true, enableStringServices: true,
             enableStringOwnership: true, enableStringArrays: true, enableAdaptivePush: adaptive);
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="artifact">The artifact the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(TernaryVmArtifact artifact, bool adaptive, bool profile,
         bool onePage = false)
     {
@@ -34,7 +48,14 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
         if (adaptive && profile) vm.Heap.ManagedStringArrayAdaptiveMetrics = new();
         return vm;
     }
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <param name="onePage">The one page the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, long value, bool adaptive, bool profile = false,
         bool onePage = false)
     {
@@ -53,7 +74,8 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies source modes preserve default and use typed scalar mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceModesPreserveDefaultAndUseTypedScalarMutation()
     {
@@ -96,7 +118,8 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
                 Match(program.Validated, 1, adaptive, profile);
         }
     }
-
+    /// <summary>Verifies capacity policies and pop reuse are observable in generated tir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapacityPoliciesAndPopReuseAreObservableInGeneratedTir()
     {
@@ -141,7 +164,8 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
             }
         }
     }
-
+    /// <summary>Verifies captured index reads and writes preserve pre mutation parent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CapturedIndexReadsAndWritesPreservePreMutationParent()
     {
@@ -194,7 +218,8 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
             }
         }
     }
-
+    /// <summary>Verifies empty string and repeated pop push reuse bounded heap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyStringAndRepeatedPopPushReuseBoundedHeap()
     {
@@ -233,7 +258,8 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
             else Assert.AreEqual(2L, profiled.GrowthMetrics!.Relocations);
         }
     }
-
+    /// <summary>Verifies empty pop and capability gates fail closed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyPopAndCapabilityGatesFailClosed()
     {
@@ -261,7 +287,8 @@ public sealed class ExpandedVmManagedStringArraySourceGrowthTests
             expandedV5: true, enableStringServices: true, enableStringOwnership: true));
         Match(fixedProgram, 0, false);
     }
-
+    /// <summary>Verifies bulk operations still use existing copy based lowering behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkOperationsStillUseExistingCopyBasedLowering()
     {

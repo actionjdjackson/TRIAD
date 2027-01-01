@@ -2,6 +2,7 @@ using Triad.TernaryVm;
 using Triad.TernaryAlu;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm shared page behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmSharedPageTests
@@ -9,7 +10,8 @@ public sealed class ExpandedVmSharedPageTests
     private static readonly TritNumber Zero = TernaryVmInteger.FromInt64(0);
     private static readonly TritNumber One = TernaryVmInteger.FromInt64(1);
     private const int W = ExpandedVmMemoryProfile.PageWords;
-
+    /// <summary>Verifies all release orders preserve neighbors and clear reuse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllReleaseOrdersPreserveNeighborsAndClearReuse()
     {
@@ -45,7 +47,8 @@ public sealed class ExpandedVmSharedPageTests
             Assert.AreEqual(W, heap.ReservedTableEntries);
         }
     }
-
+    /// <summary>Verifies directory boundary shared pages behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DirectoryBoundarySharedPages()
     {
@@ -74,7 +77,8 @@ public sealed class ExpandedVmSharedPageTests
         Assert.AreEqual(W, heap.ReservedTableEntries);
         Assert.AreEqual(729, heap.FreeFrames);
     }
-
+    /// <summary>Verifies shared release under full physical pressure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SharedReleaseUnderFullPhysicalPressure()
     {

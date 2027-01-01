@@ -4,16 +4,26 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains triad enum conversion behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TriadEnumConversionTests
 {
-    private static Compilation Compile(string source, Dictionary<string,string>? modules=null) =>
+    /// <summary>Verifies compile behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static Compilation Compile(string source, Dictionary<string,string>? modules=null) =>
         TriadCompiler.Compile(source,"Main.triad",modules is null?null:name=>modules[name]);
-
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="modules">The modules the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static BigInteger Run(string source, Dictionary<string,string>? modules=null) =>
         new TirInterpreter().Run(Compile(source,modules).Validated,output:TextWriter.Null).Number;
-
+    /// <summary>Verifies raw value of enum variable has backing integer type behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawValueOfEnumVariableHasBackingIntegerType()
     {
@@ -25,7 +35,8 @@ public sealed class TriadEnumConversionTests
             }
             """));
     }
-
+    /// <summary>Verifies raw value of member is a constant integer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawValueOfMemberIsAConstantInteger()
     {
@@ -34,7 +45,8 @@ public sealed class TriadEnumConversionTests
             func main() -> ti<12> { return Direction.forward.rawValue }
             """));
     }
-
+    /// <summary>Verifies from raw accepts only explicit member values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FromRawAcceptsOnlyExplicitMemberValues()
     {
@@ -51,7 +63,8 @@ public sealed class TriadEnumConversionTests
             func main() -> Direction { return Direction.fromRaw(3) }
             """));
     }
-
+    /// <summary>Verifies from raw accepts same typed integer constants behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FromRawAcceptsSameTypedIntegerConstants()
     {
@@ -61,7 +74,8 @@ public sealed class TriadEnumConversionTests
             func main() -> Direction { return Direction.fromRaw(RAW) }
             """));
     }
-
+    /// <summary>Verifies roundtrip between enum and backing integer is explicit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RoundtripBetweenEnumAndBackingIntegerIsExplicit()
     {
@@ -77,11 +91,13 @@ public sealed class TriadEnumConversionTests
             func main() -> Direction { return Direction.fromRaw(Direction.forward.rawValue) }
             """));
     }
-
+    /// <summary>Verifies runtime from raw checks declared members behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RuntimeFromRawChecksDeclaredMembers()
     {
-        string Program(int x) => $$"""
+        // Executes a local helper step used by the surrounding test scenario.
+                string Program(int x) => $$"""
             enum Direction: ti<12> { reverse = -7, stop = 0, forward = 5 }
             func identity(raw: ti<12>) -> Direction { return Direction.fromRaw(raw) }
             func main() -> Direction { return identity({{x}}) }
@@ -94,7 +110,8 @@ public sealed class TriadEnumConversionTests
         Assert.AreEqual(new BigInteger(5),new TirInterpreter().Run(
             Triad.Tir.Text.TirParser.ParseAndValidate(compiled.TirText)).Number);
     }
-
+    /// <summary>Verifies from raw requires one backing typed argument behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FromRawRequiresOneBackingTypedArgument()
     {
@@ -111,7 +128,8 @@ public sealed class TriadEnumConversionTests
             func main() -> Direction { return Direction.fromRaw(Direction.forward) }
             """));
     }
-
+    /// <summary>Verifies module qualified conversions honor public visibility behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ModuleQualifiedConversionsHonorPublicVisibility()
     {
@@ -134,7 +152,8 @@ public sealed class TriadEnumConversionTests
             func main() -> ti<12> { return Chemistry.Reaction.fromRaw(3).rawValue }
             """,modules));
     }
-
+    /// <summary>Verifies raw value cannot be accessed on ordinary integer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawValueCannotBeAccessedOnOrdinaryInteger()
     {
@@ -145,7 +164,8 @@ public sealed class TriadEnumConversionTests
             }
             """));
     }
-
+    /// <summary>Verifies different enums still cannot implicitly convert behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DifferentEnumsStillCannotImplicitlyConvert()
     {

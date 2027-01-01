@@ -3,11 +3,14 @@ using Triad.Language;
 using Triad.Tir;
 
 namespace Tir.Tests;
+/// <summary>Contains r6 g behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class R6GTests
 {
-    [TestMethod]
+    /// <summary>Verifies optimized emission is explicit and repeatable behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("let a: float = 1.0; return a + 2.0;")]
     [DataRow("let a: float = 1.0; return a * 2.0;")]
     [DataRow("return complex(1,2) * complex(2,1);")]
@@ -24,7 +27,8 @@ public sealed class R6GTests
         StringAssert.Contains(optimized,"addi.t x13, x37, 0");
         StringAssert.Contains(optimized,"addi.t x10, x12, 0");
     }
-
+    /// <summary>Verifies array profile and format gates remain in force behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ArrayProfileAndFormatGatesRemainInForce()
     {
@@ -34,7 +38,8 @@ public sealed class R6GTests
         var bad=TriadCompiler.Compile("var x: floatp = 1.25; return x;").Validated;
         Assert.ThrowsExactly<NotSupportedException>(()=>Rebel6Float27.Emit(bad,optimize:true));
     }
-
+    /// <summary>Verifies non arithmetic emission is unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NonArithmeticEmissionIsUnchanged()
     {

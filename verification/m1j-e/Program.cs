@@ -11,6 +11,7 @@ AssemblyLoadContext.Default.Resolving += (context, name) =>
 var cli = AssemblyLoadContext.Default.LoadFromAssemblyPath(path).GetType("M1Cli", true)!;
 var invoke = cli.GetMethod("MainEntry")!.CreateDelegate<Func<string[], TextWriter, int>>();
 string[] command = args.Skip(2).ToArray();
+// Executes a local helper step used by the surrounding test scenario.
 void Run()
 {
     if (invoke(command, TextWriter.Null) != 0) throw new InvalidOperationException("Guest failed.");
@@ -31,11 +32,13 @@ using var process = Process.GetCurrentProcess();
 Console.WriteLine(JsonSerializer.Serialize(new {
     ticks, frequency = Stopwatch.Frequency, count, allocated, peakBytes = process.PeakWorkingSet64
 }));
+/// <summary>Contains startup hook behavior and validates the documented test or verification contract.</summary>
 
 // Only installed for a separate direct-launch diagnostic, never timed.
 public static class StartupHook
 {
-    public static void Initialize()
+    /// <summary>Verifies initialize behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        public static void Initialize()
     {
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {

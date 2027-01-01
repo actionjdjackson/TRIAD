@@ -6,11 +6,13 @@ using Triad.TernaryVm;
 using Triad.Tir;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm growing push compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmGrowingPushCompilerTests
 {
-    [TestMethod]
+    /// <summary>Verifies explicit compiler policies agree behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExplicitCompilerPoliciesAgree()
     {
         const string source = "func main() -> ti<12> { var a: [ti<12>] = []; a.push(4); a.push(7); a.push(9);  return a[0] + a[1] + a[2]; }";
@@ -29,7 +31,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies ordinary compilation retains legacy lowering behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OrdinaryCompilationRetainsLegacyLowering()
     {
@@ -37,7 +40,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         StringAssert.Contains(compilation.TirText, "mem.concat");
         Assert.IsFalse(compilation.TirText.Contains("mem.reserve", StringComparison.Ordinal));
     }
-    [TestMethod]
+    /// <summary>Verifies experimental scalar pop uses in place lowering behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void ExperimentalScalarPopUsesInPlaceLowering()
     {
         const string source = "func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; let x: ti<12> = a.pop; return x * 10 + a[1]; }";
@@ -51,7 +55,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         }
         CheckProgram(source, 32, verifyVm: true);
     }
-
+    /// <summary>Verifies scalar pop retains grown capacity and reuses vacated slot behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarPopRetainsGrownCapacityAndReusesVacatedSlot()
     {
@@ -71,7 +76,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
                 Assert.AreEqual(i == 3 ? 9L : i + 1L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
         }
     }
-
+    /// <summary>Verifies scalar pop underflow preserves empty array capacity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarPopUnderflowPreservesEmptyArrayCapacity()
     {
@@ -98,67 +104,78 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies assignment copies remain independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssignmentCopiesRemainIndependent()
     {
         CheckSemantics("var a: [ti<12>] = [1,2]; var b: [ti<12>] = a; a.push(3); b.push(9); return a[2] + b[2] * 10;", 93);
     }
-
+    /// <summary>Verifies assigned push result remains independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AssignedPushResultRemainsIndependent()
     {
         CheckSemantics("var a: [ti<12>] = [1,2]; var b: [ti<12>] = a.push(3); a.push(4); b.push(9); return a[3] + b[3] * 10;", 94);
     }
-
+    /// <summary>Verifies repeated growth preserves independent snapshots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedGrowthPreservesIndependentSnapshots()
     {
         CheckSemantics("var a: [ti<12>] = []; a.push(1); a.push(2); var b: [ti<12>] = a; a.push(3); a.push(4); a.push(5); b.push(8); return a[4] + b[2] * 10 + b[0];", 86);
     }
-
+    /// <summary>Verifies push argument reads receiver before mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PushArgumentReadsReceiverBeforeMutation()
     {
         CheckSemantics("var a: [ti<12>] = [2,3]; a.push(a[0] + a[1]); a.push(a[2] + a[0]); return a[2] * 10 + a[3];", 57);
     }
-
+    /// <summary>Verifies push inside loop preserves control flow behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PushInsideLoopPreservesControlFlow()
     {
         CheckSemantics("var a: [ti<12>] = []; var i: ti<12> = 0; while (i < 5) { a.push(i + 1); i = i + 1; } return a[0] + a[4] * 10;", 51);
     }
-
+    /// <summary>Verifies push inside conditional preserves selected branch behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PushInsideConditionalPreservesSelectedBranch()
     {
         CheckSemantics("var a: [ti<12>] = [1]; var n: ti<12> = 2; if (n > 1) { a.push(7); } else { a.push(9); } a.push(4); return a[1] * 10 + a[2];", 74);
     }
-
+    /// <summary>Verifies nested pop argument executes exactly once behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedPopArgumentExecutesExactlyOnce()
     {
         CheckProgram("func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; a.push(a.pop); return a[0] * 100 + a[1] * 10 + a[2]; }", 123, verifyVm: true);
     }
-
+    /// <summary>Verifies nested array push preserves evaluation order in interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NestedArrayPushPreservesEvaluationOrderInInterpreter()
     {
         CheckProgram("func main() -> ti<12> { var a: [ti<12>] = [1,2]; a.push(a.push(3)); return a[2] * 100 + a[3] * 10 + a[5]; }", 313, verifyVm: false);
     }
-
+    /// <summary>Verifies function parameter and return copies remain independent behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FunctionParameterAndReturnCopiesRemainIndependent()
     {
         CheckProgram("func extend(input: [ti<12>]) -> [ti<12>] { var local: [ti<12>] = input; local.push(7); return local; } func main() -> ti<12> { var a: [ti<12>] = [1,2]; var b: [ti<12>] = extend(a); a.push(9); b.push(4); return a[2] * 100 + b[2] * 10 + b[3]; }", 974, verifyVm: false);
     }
-
+    /// <summary>Verifies scalar function argument preserves growth semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarFunctionArgumentPreservesGrowthSemantics()
     {
         CheckProgram("func twice(x: ti<12>) -> ti<12> { return x + x; } func main() -> ti<12> { var a: [ti<12>] = [3]; a.push(twice(a[0])); return a[0] * 10 + a[1]; }", 36, verifyVm: true);
     }
-
+    /// <summary>Verifies compiler growth rounds odd capacity and reuses spare slots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompilerGrowthRoundsOddCapacityAndReusesSpareSlots()
     {
@@ -175,7 +192,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             Assert.AreEqual(expected, TernaryVmInteger.ToInt64(vm.Heap.Read(handle, 1)));
         }
     }
-
+    /// <summary>Verifies compiler growth arithmetic clamps without allocating huge arrays behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompilerGrowthArithmeticClampsWithoutAllocatingHugeArrays()
     {
@@ -214,7 +232,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies imported and transitive functions use selected growth policy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedAndTransitiveFunctionsUseSelectedGrowthPolicy()
     {
@@ -245,7 +264,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies imported array copies remain independent in interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedArrayCopiesRemainIndependentInInterpreter()
     {
@@ -259,7 +279,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             Assert.AreEqual(new BigInteger(974), new TirInterpreter().Run(compilation.Validated).Number);
         }
     }
-
+    /// <summary>Verifies file compilation supports experimental policy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FileCompilationSupportsExperimentalPolicy()
     {
@@ -280,7 +301,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
         }
         finally { Directory.Delete(directory, true); }
     }
-
+    /// <summary>Verifies invalid policy is rejected before resolving modules behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidPolicyIsRejectedBeforeResolvingModules()
     {
@@ -288,7 +310,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             "import Lib; func main() -> ti<12> { return 0; }", (ArrayGrowthPolicy)99, "Main.triad",
             _ => throw new InvalidOperationException("Resolver must not run.")));
     }
-
+    /// <summary>Verifies growing push across every supported integer width behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowingPushAcrossEverySupportedIntegerWidth()
     {
@@ -298,7 +321,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             CheckProgram(source, -1, verifyVm: true);
         }
     }
-
+    /// <summary>Verifies growing push reclaims loop local arrays behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void GrowingPushReclaimsLoopLocalArrays()
     {
@@ -313,37 +337,43 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             Assert.AreEqual(0, vm.Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies pop original preserves independent copy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopOriginalPreservesIndependentCopy()
     {
         CheckSemantics("var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = a; let x: ti<12> = a.pop; return x * 100 + a[1] * 10 + b[2];", 323);
     }
-
+    /// <summary>Verifies pop copy preserves original behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopCopyPreservesOriginal()
     {
         CheckSemantics("var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = a; let x: ti<12> = b.pop; return x * 100 + b[1] * 10 + a[2];", 323);
     }
-
+    /// <summary>Verifies multiple pops preserve evaluation order behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MultiplePopsPreserveEvaluationOrder()
     {
         CheckSemantics("var a: [ti<12>] = [1,2,3]; let x: ti<12> = a.pop * 10 + a.pop; return x * 10 + a[0];", 321);
     }
-
+    /// <summary>Verifies pop as scalar function argument executes once behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopAsScalarFunctionArgumentExecutesOnce()
     {
         CheckProgram("func twice(x: ti<12>) -> ti<12> { return x + x; } func main() -> ti<12> { var a: [ti<12>] = [1,2,3]; let x: ti<12> = twice(a.pop); return x * 100 + a.pop * 10 + a[0]; }", 621, verifyVm: true);
     }
-
+    /// <summary>Verifies pop inside conditional mutates only selected array behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PopInsideConditionalMutatesOnlySelectedArray()
     {
         CheckSemantics("var a: [ti<12>] = [1,2,3]; var b: [ti<12>] = [4,5,6]; var n: ti<12> = 2; var x: ti<12> = 0; if (n > 1) { x = a.pop; } else { x = b.pop; } return x * 100 + a[1] * 10 + b[2];", 326);
     }
-
+    /// <summary>Verifies imported scalar pop preserves local copy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ImportedScalarPopPreservesLocalCopy()
     {
@@ -365,7 +395,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies repeated stack mutation retains capacity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepeatedStackMutationRetainsCapacity()
     {
@@ -394,7 +425,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
                 Assert.AreEqual(i + 1L, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
         }
     }
-
+    /// <summary>Verifies drain and refill retains original handle behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DrainAndRefillRetainsOriginalHandle()
     {
@@ -423,7 +455,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
                 Assert.AreEqual(9L - i, TernaryVmInteger.ToInt64(vm.Heap.Read(h, i + 3)));
         }
     }
-
+    /// <summary>Verifies loop local stacks are reclaimed after final pop behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopLocalStacksAreReclaimedAfterFinalPop()
     {
@@ -439,7 +472,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             Assert.AreEqual(0, vm.Heap.LiveWords);
         }
     }
-
+    /// <summary>Verifies page aligned stack oscillates across payload boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PageAlignedStackOscillatesAcrossPayloadBoundary()
     {
@@ -467,7 +501,8 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies multi page stack matches independent reference behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MultiPageStackMatchesIndependentReference()
     {
@@ -514,12 +549,19 @@ public sealed class ExpandedVmGrowingPushCompilerTests
             }
         }
     }
-
+    /// <summary>Verifies check semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckSemantics(string body, long expected)
     {
         CheckProgram($"func main() -> ti<12> {{ {body} }}", expected, verifyVm: true);
     }
-
+    /// <summary>Verifies check program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    /// <param name="verifyVm">The verify vm the scenario value supplied by this test or contract helper.</param>
+    
     private static void CheckProgram(string source, long expected, bool verifyVm)
     {
         var ordinary = TriadCompiler.Compile(source);

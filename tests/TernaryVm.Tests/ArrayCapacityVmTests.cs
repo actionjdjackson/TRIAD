@@ -5,11 +5,17 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains array capacity vm behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ArrayCapacityVmTests
 {
-    private static ExpandedVmMachine Run(ValidatedProgram program, bool identity, TernaryVmTrap? trap = null)
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="identity">The identity the scenario value supplied by this test or contract helper.</param>
+    /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ExpandedVmMachine Run(ValidatedProgram program, bool identity, TernaryVmTrap? trap = null)
     {
         var artifact = identity ? ExpandedVmComplexArrayCompilerTests.Compile(program, lastUse: true)
             : TernaryVmBackend.Compile(program, expandedV5: true, enableAdaptivePush: true);
@@ -32,7 +38,8 @@ public sealed class ArrayCapacityVmTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies runtime length default fill and writable prefix behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RuntimeLengthDefaultFillAndWritablePrefix()
     {
@@ -45,7 +52,8 @@ public sealed class ArrayCapacityVmTests
                     identity, TernaryVmTrap.InvalidAllocationSize);
         }
     }
-
+    /// <summary>Verifies failed mutations leave full float header intact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FailedMutationsLeaveFullFloatHeaderIntact()
     {
@@ -63,7 +71,8 @@ public sealed class ArrayCapacityVmTests
             }
         }
     }
-
+    /// <summary>Verifies bulk pop and snapshot respect length behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BulkPopAndSnapshotRespectLength()
     {
@@ -75,7 +84,8 @@ public sealed class ArrayCapacityVmTests
                 $"%a: buf<ti<12>> = mem.alloc.length %n,%n %b: buf<ti<12>> = {op} %a " +
                 "%r: ti<12> = mem.pop %b ret %r }"), true, TernaryVmTrap.IndexOutOfBounds);
     }
-
+    /// <summary>Verifies cyclic swap and select keep policy with chosen value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CyclicSwapAndSelectKeepPolicyWithChosenValue()
     {
@@ -103,7 +113,8 @@ public sealed class ArrayCapacityVmTests
             Run(p, true, choice == "%a" ? null : TernaryVmTrap.IndexOutOfBounds);
         }
     }
-
+    /// <summary>Verifies string and complex copies keep length but fresh slices can shrink behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StringAndComplexCopiesKeepLengthButFreshSlicesCanShrink()
     {

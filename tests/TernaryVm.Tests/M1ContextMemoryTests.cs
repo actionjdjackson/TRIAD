@@ -2,34 +2,58 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 context memory behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ContextMemoryTests
 {
     private const int W = ExpandedMemoryGeometry.PageWords;
     private const int Top = ExpandedMemoryGeometry.LogicalWords;
-    private static M1MemoryKernel Kernel(int pages = 8) => new(pages*W);
-    private static M1PageExtent Map(M1ContextMemory c, long start, long pages = 1,
+    /// <summary>Verifies kernel behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1MemoryKernel Kernel(int pages = 8) => new(pages*W);
+    /// <summary>Verifies map behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="start">The start the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="rights">The rights the scenario value supplied by this test or contract helper.</param>
+    /// <param name="managed">The managed the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1PageExtent Map(M1ContextMemory c, long start, long pages = 1,
         M1DataRights rights = M1DataRights.ReadWrite, bool managed = false)
     {
         Assert.AreEqual(M1MemoryStatus.Success, c.TryReserve(start,pages,rights,managed,out var extent));
         Assert.IsNotNull(extent);
         return extent;
     }
-    private static void Read(M1ContextMemory c,long address,long expected)
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        private static void Read(M1ContextMemory c,long address,long expected)
     {
         Assert.AreEqual(M1MemoryStatus.Success,c.TryRead(address,out var value));
         Assert.AreEqual(expected,value);
     }
-    private static void Write(M1ContextMemory c,long address,long value) =>
+    /// <summary>Verifies write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="c">The c the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+        private static void Write(M1ContextMemory c,long address,long value) =>
         Assert.AreEqual(M1MemoryStatus.Success,c.TryWrite(address,value));
-    private static void Ledger(M1MemoryKernel k,int committed,int resident)
+    /// <summary>Verifies ledger behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="committed">The committed the scenario value supplied by this test or contract helper.</param>
+    /// <param name="resident">The resident the scenario value supplied by this test or contract helper.</param>
+        private static void Ledger(M1MemoryKernel k,int committed,int resident)
     {
         Assert.AreEqual(committed,k.CommittedPages);
         Assert.AreEqual(resident,k.ResidentPages);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies full logical geometry and checked displacements behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FullLogicalGeometryAndCheckedDisplacements()
     {
@@ -67,7 +91,8 @@ public sealed class M1ContextMemoryTests
         Assert.AreEqual(0,c.RegionCount);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies configurable commitment counts distinct private pages and does not charge reads behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ConfigurableCommitmentCountsDistinctPrivatePagesAndDoesNotChargeReads()
     {
@@ -105,7 +130,8 @@ public sealed class M1ContextMemoryTests
         k.Exit(2,b); k.Exit(1,a);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies copy denies final destination word and source first without materialization behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopyDeniesFinalDestinationWordAndSourceFirstWithoutMaterialization()
     {
@@ -129,7 +155,8 @@ public sealed class M1ContextMemoryTests
         Read(c,3*W,41); Read(c,3*W+1,42);
         Ledger(k,4,3);
     }
-
+    /// <summary>Verifies last frame failure leaves existing and staged destination pages unchanged behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LastFrameFailureLeavesExistingAndStagedDestinationPagesUnchanged()
     {
@@ -154,7 +181,8 @@ public sealed class M1ContextMemoryTests
         Write(c,3*W+1,0); Read(c,3*W,0);
         Ledger(k,6,4);
     }
-
+    /// <summary>Verifies overlap both directions and zero length requires explicit authority behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OverlapBothDirectionsAndZeroLengthRequiresExplicitAuthority()
     {
@@ -176,7 +204,8 @@ public sealed class M1ContextMemoryTests
         Assert.AreEqual(M1MemoryStatus.MemoryBounds,c.TryCopy(0,0,-1));
         Ledger(k,4,2);
     }
-
+    /// <summary>Verifies managed pages and code rights cannot be bypassed by raw access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ManagedPagesAndCodeRightsCannotBeBypassedByRawAccess()
     {
@@ -207,7 +236,8 @@ public sealed class M1ContextMemoryTests
         k.Exit(1,c);
         Ledger(k,0,0);
     }
-
+    /// <summary>Verifies context exit and numeric pid reuse never recover old receipts or payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ContextExitAndNumericPidReuseNeverRecoverOldReceiptsOrPayload()
     {

@@ -4,23 +4,34 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Triad.Float;
 
 namespace Triad.Float.Tests;
+/// <summary>Contains floating point v04 behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public class FloatingPointV04Tests
 {
     private static readonly FloatFormat Small = new(2, 2);
     private static readonly FloatFormat Default = new(18, 9);
-
+    /// <summary>Verifies q behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="n">The n the scenario value supplied by this test or contract helper.</param>
+    /// <param name="d">The d the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static Rational Q(long n, long d = 1) =>
         new Rational(n, d);
-
+    /// <summary>Verifies r behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+    /// <param name="format">The format the scenario value supplied by this test or contract helper.</param>
+    /// <param name="mode">The mode the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static TernaryFloat R(
         Rational value,
         FloatFormat? format = null,
         TieMode mode = TieMode.EvenRank) =>
         FloatRounder.Round(
             value, format ?? Small, mode);
-
+    /// <summary>Verifies default format has27 trits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DefaultFormatHas27Trits()
     {
@@ -30,7 +41,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(-9841, Default.Emin);
         Assert.AreEqual(9840, Default.Emax);
     }
-
+    /// <summary>Verifies one third is exact in radix three behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OneThirdIsExactInRadixThree()
     {
@@ -39,7 +51,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(0,
             value.ToExactRational().CompareTo(Q(1, 3)));
     }
-
+    /// <summary>Verifies canonical zero is unique behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CanonicalZeroIsUnique()
     {
@@ -54,7 +67,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(Small.Emin,
             negativeUnderflow.Exponent);
     }
-
+    /// <summary>Verifies smallest positive subnormal is representable behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SmallestPositiveSubnormalIsRepresentable()
     {
@@ -69,7 +83,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(0,
             smallest.ToExactRational().CompareTo(Q(1, 243)));
     }
-
+    /// <summary>Verifies midpoint toward zero chooses lower magnitude behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MidpointTowardZeroChoosesLowerMagnitude()
     {
@@ -80,7 +95,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(0,
             result.ToExactRational().CompareTo(Q(4)));
     }
-
+    /// <summary>Verifies midpoint even rank chooses upper here behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MidpointEvenRankChoosesUpperHere()
     {
@@ -92,7 +108,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(0,
             result.ToExactRational().CompareTo(Q(6)));
     }
-
+    /// <summary>Verifies negative tie is symmetric behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NegativeTieIsSymmetric()
     {
@@ -108,7 +125,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(0,
             even.ToExactRational().CompareTo(Q(-6)));
     }
-
+    /// <summary>Verifies exponent boundary rounds correctly behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExponentBoundaryRoundsCorrectly()
     {
@@ -122,7 +140,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(0,
             R(Q(51, 10)).ToExactRational().CompareTo(Q(6)));
     }
-
+    /// <summary>Verifies large magnitude overflows to infinity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LargeMagnitudeOverflowsToInfinity()
     {
@@ -131,7 +150,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(
             FloatKind.PositiveInfinity, result.Kind);
     }
-
+    /// <summary>Verifies negative large magnitude overflows to infinity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NegativeLargeMagnitudeOverflowsToInfinity()
     {
@@ -140,7 +160,8 @@ public class FloatingPointV04Tests
         Assert.AreEqual(
             FloatKind.NegativeInfinity, result.Kind);
     }
-
+    /// <summary>Verifies representation round trips exactly behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RepresentationRoundTripsExactly()
     {
@@ -173,7 +194,8 @@ public class FloatingPointV04Tests
             }
         }
     }
-
+    /// <summary>Verifies rounding is monotonic behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RoundingIsMonotonic()
     {

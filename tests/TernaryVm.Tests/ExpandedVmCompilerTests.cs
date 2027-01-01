@@ -5,11 +5,15 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm compiler behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmCompilerTests
 {
-    [TestMethod]
+    /// <summary>Verifies range loops agree with interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="source">The source the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("var s: ti<12> = 0; for n in 1...24 { s += n; } return s;",300)]
     [DataRow("var s: ti<12> = 0; for n in 1..<24 { s += n; } return s;",276)]
     [DataRow("var s: ti<12> = 0; let hi: ti<1> = 1; for n in -1...hi { s++; continue; } return s;",3)]
@@ -21,7 +25,11 @@ public sealed class ExpandedVmCompilerTests
         Assert.AreEqual(new BigInteger(expected),new TirInterpreter().Run(p).Number);
         Compare(p);
     }
-
+    /// <summary>Verifies compare behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="program">The program the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <param name="legacy">The legacy the scenario value supplied by this test or contract helper.</param>
+    
     private static void Compare(ValidatedProgram program, long budget = 1000, bool legacy = true)
     {
         TirValue? expected = null;
@@ -57,7 +65,8 @@ public sealed class ExpandedVmCompilerTests
             if (trap is null) Assert.AreEqual(TernaryVmInteger.ToInt64(result.Result), TernaryVmInteger.ToInt64(snapshot.Registers[0]));
         }
     }
-
+    /// <summary>Verifies source and scalar traps match both references behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceAndScalarTrapsMatchBothReferences()
     {
@@ -72,7 +81,8 @@ public sealed class ExpandedVmCompilerTests
         var overflow = TirParser.ParseAndValidate("func @f() -> ti<2> { entry: %a: ti<2> = const 4 %b: ti<2> = const 1 %r: ti<2> = tadd.checked %a,%b ret %r }");
         foreach (int budget in new[] { 1, 2, 3, 4 }) Compare(overflow, budget);
     }
-
+    /// <summary>Verifies expanded image and frame exceed legacy limit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExpandedImageAndFrameExceedLegacyLimit()
     {
@@ -84,7 +94,13 @@ public sealed class ExpandedVmCompilerTests
         Compare(p, 5000, legacy: false);
         Assert.ThrowsExactly<NotSupportedException>(() => TernaryVmBackend.Compile(p));
     }
-
+    /// <summary>Verifies rotation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="count">The count the scenario value supplied by this test or contract helper.</param>
+    /// <param name="visits">The visits the scenario value supplied by this test or contract helper.</param>
+    /// <param name="observed">The observed the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reverse">The reverse the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Rotation(int count, int visits, int observed, bool reverse)
     {
         string defs = string.Join(" ", Enumerable.Range(0,count).Select(i=>$"%v{i}: ti<12> = const {i+1}"));
@@ -93,7 +109,8 @@ public sealed class ExpandedVmCompilerTests
         string rotated = string.Join(",", Enumerable.Range(0,count).Select(i=>$"%p{(i+(reverse ? count-1 : 1))%count}"));
         return TirParser.ParseAndValidate($"func @f() -> ti<12> {{ entry: {defs} %n: ti<12> = const {visits} %one: ti<12> = const 1 %zero: ti<12> = const 0 br loop({args},%n) loop({pars},%left: ti<12>): %c: trit = tcmp3 %left,%zero switch3 %c,done,done,body body: %next: ti<12> = tsub.checked %left,%one br loop({rotated},%next) done: br result(%p{observed},%p{observed}) result(%a: ti<12>,%b: ti<12>): %sum: ti<12> = tadd.checked %a,%b ret %sum }}");
     }
-
+    /// <summary>Verifies cyclic backedges preserve every home and duplicate arguments behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CyclicBackedgesPreserveEveryHomeAndDuplicateArguments()
     {
@@ -109,7 +126,8 @@ public sealed class ExpandedVmCompilerTests
             Compare(p);
         }
     }
-
+    /// <summary>Verifies multi page spill frame survives instruction budget resumption behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MultiPageSpillFrameSurvivesInstructionBudgetResumption()
     {
@@ -139,7 +157,8 @@ public sealed class ExpandedVmCompilerTests
         Assert.AreEqual(0, final.StackFrames);
         Assert.AreEqual(0, final.StackPages);
     }
-
+    /// <summary>Verifies compiled spills at exact physical capacity and one frame short behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompiledSpillsAtExactPhysicalCapacityAndOneFrameShort()
     {
@@ -217,7 +236,8 @@ public sealed class ExpandedVmCompilerTests
         Assert.AreEqual(peak, exact.Snapshot().FreeFrames);
         Assert.AreEqual(expected, TernaryVmInteger.ToInt64(exact.Snapshot().Registers[0]));
     }
-
+    /// <summary>Verifies compiled frame beyond stack window traps before mapping behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CompiledFrameBeyondStackWindowTrapsBeforeMapping()
     {
@@ -236,7 +256,8 @@ public sealed class ExpandedVmCompilerTests
         Assert.AreEqual(before.FreeFrames, after.FreeFrames);
         Assert.AreEqual(before.ReservedTableEntries, after.ReservedTableEntries);
     }
-
+    /// <summary>Verifies unsupported types operations and profiles are rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedTypesOperationsAndProfilesAreRejected()
     {

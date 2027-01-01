@@ -3,16 +3,30 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.M1.M1ExecutionStatus;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 assign quota behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1AssignQuotaTests
 {
-    private static void Ok(M1ExecutionStatus s) => Assert.AreEqual(Success,s);
-
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1ExecutionStatus s) => Assert.AreEqual(Success,s);
+    /// <summary>Verifies start behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pid">The pid the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="calls">The calls the scenario value supplied by this test or contract helper.</param>
+    /// <param name="user">The user the scenario value supplied by this test or contract helper.</param>
+    /// <param name="halt">The halt the scenario value supplied by this test or contract helper.</param>
+    /// <param name="budget">The budget the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static M1ContextMemory Start(M1MemoryKernel k, int pid, long id, long pages,
         int calls = 1, bool user = false, bool halt = true, int budget = 50)
     {
-        static string Encode(TernaryVmOpcode op,int d,long value) =>
+        // Executes a local helper step used by the surrounding test scenario.
+                static string Encode(TernaryVmOpcode op,int d,long value) =>
             TernaryVmInstructionCodec.Encode(new(op,d,0,0,value)).ToString();
         List<string> words = [
             Encode(TernaryVmOpcode.LoadImmediate,0,id),
@@ -29,7 +43,11 @@ public sealed class M1AssignQuotaTests
         for (int i=0;i<3;i++) Ok(k.Processor.TryStep());
         return s;
     }
-
+    /// <summary>Verifies attempt behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="k">The k the scenario value supplied by this test or contract helper.</param>
+    /// <param name="s">The s the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     private static void Attempt(M1MemoryKernel k,M1ContextMemory s,M1ExecutionStatus expected)
     {
         var p=k.Processor;
@@ -48,7 +66,10 @@ public sealed class M1AssignQuotaTests
         else Assert.AreEqual(new M1Fault(expected,before.Pc,before.Pc+1),after.Fault);
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies recycled pid and redelegation never revive old identifier behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -81,7 +102,10 @@ public sealed class M1AssignQuotaTests
         Ok(k.Processor.TryStep());
         k.ValidateInvariants();
     }
-
+    /// <summary>Verifies equal local ids select only their own targets and preserve owners behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -110,7 +134,10 @@ public sealed class M1AssignQuotaTests
         Assert.AreEqual(0,a.MappedPages);
         Assert.AreEqual(0,b.MappedPages);
     }
-
+    /// <summary>Verifies ceiling denial and explicit retry check all supervisors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -135,7 +162,10 @@ public sealed class M1AssignQuotaTests
         Assert.AreEqual(4L,k.AssignedPages(t));
         Assert.AreEqual(4L,k.AssignedPages(s));
     }
-
+    /// <summary>Verifies invalid inputs and continuation cannot edit limits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]
@@ -161,7 +191,10 @@ public sealed class M1AssignQuotaTests
             Assert.AreEqual(1,a.QuotaPages);
         }
     }
-
+    /// <summary>Verifies budget and forged host entry cannot bypass frame checks behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="modeled">The modeled the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, false)]

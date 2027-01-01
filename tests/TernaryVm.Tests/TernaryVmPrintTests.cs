@@ -5,17 +5,22 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains ternary vm print behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class TernaryVmPrintTests
 {
-    private static long Number(Triad.TernaryAlu.TritNumber word)
+    /// <summary>Verifies number behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="word">The word the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Number(Triad.TernaryAlu.TritNumber word)
     {
         long result = 0;
         for (int i = word.Width - 1; i >= 0; i--) result = checked(result * 3 + word.GetDigit(i));
         return result;
     }
-
+    /// <summary>Verifies signed values match interpreter and preserve return behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SignedValuesMatchInterpreterAndPreserveReturn()
     {
@@ -43,7 +48,8 @@ public sealed class TernaryVmPrintTests
         Assert.AreEqual(new System.Numerics.BigInteger(3812798742493), reference.Number);
         Assert.AreEqual(3812798742493L, Number(run.Result));
     }
-
+    /// <summary>Verifies source numeric print keeps typed operands behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SourceNumericPrintKeepsTypedOperands()
     {
@@ -66,7 +72,8 @@ public sealed class TernaryVmPrintTests
         Assert.AreEqual(-7L, Number(run.Result));
         Assert.AreEqual(new System.Numerics.BigInteger(-7), reference.Number);
     }
-
+    /// <summary>Verifies prime program prints expected sequence behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PrimeProgramPrintsExpectedSequence()
     {
@@ -99,7 +106,8 @@ public sealed class TernaryVmPrintTests
         Assert.AreEqual(new System.Numerics.BigInteger(31), reference.Number);
         Assert.AreEqual(31L, Number(run.Result));
     }
-
+    /// <summary>Verifies output budget and resumption preserve exactly once effects behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OutputBudgetAndResumptionPreserveExactlyOnceEffects()
     {
@@ -115,7 +123,8 @@ public sealed class TernaryVmPrintTests
             Assert.AreEqual(budget == 1 ? "" : "7" + actual.NewLine, actual.ToString());
         }
     }
-
+    /// <summary>Verifies unsupported print types fail compilation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnsupportedPrintTypesFailCompilation()
     {

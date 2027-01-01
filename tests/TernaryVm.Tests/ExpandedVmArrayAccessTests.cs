@@ -4,13 +4,19 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm array access behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmArrayAccessTests
 {
-    private static ValidatedProgram Program(string body, string type) =>
+    /// <summary>Verifies program behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static ValidatedProgram Program(string body, string type) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{ entry: {body} }}");
-
+    /// <summary>Verifies scalar cells and page boundaries match interpreter behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarCellsAndPageBoundariesMatchInterpreter()
     {
@@ -31,7 +37,8 @@ public sealed class ExpandedVmArrayAccessTests
             Assert.AreEqual(write ? (long)value : 0L, TernaryVmInteger.ToInt64(vm.Heap.Read(handle, index + 3)));
         }
     }
-
+    /// <summary>Verifies invalid indices trap without changing header or payload behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InvalidIndicesTrapWithoutChangingHeaderOrPayload()
     {

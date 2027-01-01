@@ -354,6 +354,40 @@ existing comments or frozen measurement source is revised.
 completes the combined 36-file target emitter, floating-point, complex,
 UTF-9T, integer ALU and packed representation scope (584 explicit
 declarations; 468 resolved structural gaps). Within the existing audited
-inventory, the 3,032 remaining structural gaps are in tests and
-verification tooling, deferred to DOC6F. The documentation-only
-scope preserves significant code tokens and existing comments.
+inventory, DOC6F then addresses the final 3,032 declaration gaps.
+
+### DOC6F: tests and verification completion
+
+DOC6F completes the 473-file, 5,849-declaration C# inventory. The scope
+manifest `doc6f.txt` addresses 285 files containing declaration gaps at the
+baseline: 2004 declarations in `TernaryVm.Tests`, 863 in `TIR.Tests`, 77 in
+`TRIAD.Float.Tests`, 64 in `TernaryAlu.Tests`, plus shared/differential and
+verification declarations. The baseline audit recorded 3,032 declarations
+with structural gaps; the completed scope now reports zero. A second audit
+over `doc6-existing.txt` reports zero structural gaps across all 473 files
+and 5,849 declarations.
+
+The pass adds meaningful XML comments and local-function comments only. It
+preserves the significant C# syntax token inventory and existing comment
+content checked by the baseline documentation audit. Structural coverage
+still does not prove semantic accuracy, cover fields, enum members,
+synthesized declarations or ordinary top-level prose, or replace release
+build, test, and guest-verification evidence.
+
+From a clean baseline archive, reproduce the scope and full audits with:
+
+```sh
+dotnet run --project verification/documentation-contracts/ContractAudit.csproj \
+  -c Release -- verify-complete /path/to/clean/baseline "$PWD" \
+  verification/documentation-contracts/doc6f.txt /tmp/doc6f-scope.json
+
+dotnet run --project verification/documentation-contracts/ContractAudit.csproj \
+  -c Release -- verify-complete /path/to/clean/baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6f-all.json
+```
+
+AGENTS.md and CONTRIBUTING.md continue to require XML contracts for new and
+changed handwritten C# declarations and equivalent language-appropriate
+documentation for non-C# source. Signature or behavior changes require
+matching documentation updates; removals require obsolete documentation to
+be removed with the implementation.

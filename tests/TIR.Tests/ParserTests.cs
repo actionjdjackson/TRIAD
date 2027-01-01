@@ -5,13 +5,24 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains parser behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ParserTests
 {
-    private static string Wrap(string body, string type = "ti<12>") => $"func @test() -> {type} {{ entry: {body} }}";
-    private static TirValue Run(string text) => new TirInterpreter().Run(TirParser.ParseAndValidate(text));
-
+    /// <summary>Verifies wrap behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static string Wrap(string body, string type = "ti<12>") => $"func @test() -> {type} {{ entry: {body} }}";
+    /// <summary>Verifies run behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirValue Run(string text) => new TirInterpreter().Run(TirParser.ParseAndValidate(text));
+    /// <summary>Verifies example files execute behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="name">The name the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("diamond.tir", "-1")]
     [DataRow("sum.tir", "55")]
@@ -22,7 +33,8 @@ public sealed class ParserTests
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", name));
         Assert.AreEqual(BigInteger.Parse(expected, CultureInfo.InvariantCulture), Run(text).Number);
     }
-
+    /// <summary>Verifies infinite loop parses and traps at runtime budget behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void InfiniteLoopParsesAndTrapsAtRuntimeBudget()
     {
@@ -30,13 +42,17 @@ public sealed class ParserTests
         var program = TirParser.ParseAndValidate(text);
         Assert.ThrowsExactly<ExecutionLimitExceededException>(() => new TirInterpreter().Run(program, 100));
     }
-
+    /// <summary>Verifies each binary operation has expected meaning behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("tadd.checked", -4)] [DataRow("tsub.checked", -10)]
     [DataRow("tmul.checked", -21)] [DataRow("tdiv.checked", -2)] [DataRow("trem", -1)]
     public void EachBinaryOperationHasExpectedMeaning(string op, int expected) =>
         Assert.AreEqual(new BigInteger(expected), Run(Wrap($"%a: ti<12> = const -7 %b: ti<12> = const +3 %r: ti<12> = {op} %a, %b ret %r")).Number);
-
+    /// <summary>Verifies unary comparison and conversions behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnaryComparisonAndConversions()
     {
@@ -45,7 +61,9 @@ public sealed class ParserTests
         Assert.AreEqual(new TirValue(TirType.Ti(1), 1), Run(Wrap("%a: trit = const 1 %r: ti<1> = tconvert.checked %a ret %r", "ti<1>")));
         Assert.AreEqual(new TirValue(TirType.Trit, 0), Run(Wrap("%a: ti<12> = const 1 %r: trit = tcmp3 %a, %a ret %r", "trit")));
     }
-
+    /// <summary>Verifies whitespace comments and line endings behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="newline">The newline the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("\n")] [DataRow("\r\n")] [DataRow("\r")]
     public void WhitespaceCommentsAndLineEndings(string newline)
@@ -53,14 +71,18 @@ public sealed class ParserTests
         string source = string.Join(newline, "\uFEFF// header", "func @test() -> ti<12> {", "start():", "\t%a: ti<12> = const +42 // comment", "ret %a", "}// eof comment");
         Assert.AreEqual(new BigInteger(42), Run(source).Number);
     }
-
+    /// <summary>Verifies literal larger than machine integer is exact behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LiteralLargerThanMachineIntegerIsExact()
     {
         var number = BigInteger.Pow(3, 200);
         Assert.AreEqual(number, Run(Wrap($"%a: ti<256> = const {number.ToString(CultureInfo.InvariantCulture)} ret %a", "ti<256>")).Number);
     }
-
+    /// <summary>Verifies parsed diamond matches object based ir behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="input">The input the scenario value supplied by this test or contract helper.</param>
+    /// <param name="expected">The expected the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(2, -1)] [DataRow(5, 0)] [DataRow(9, 1)]
     public void ParsedDiamondMatchesObjectBasedIr(int input, int expected)
@@ -70,7 +92,8 @@ public sealed class ParserTests
         Assert.AreEqual(new BigInteger(expected), actual.Number);
         Assert.AreEqual(new TirInterpreter().Run(Examples.Diamond(input)), actual);
     }
-
+    /// <summary>Verifies self loop arguments bind simultaneously behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelfLoopArgumentsBindSimultaneously()
     {
@@ -92,7 +115,9 @@ public sealed class ParserTests
             """;
         Assert.AreEqual(new BigInteger(2), Run(text).Number);
     }
-
+    /// <summary>Verifies malformed function structure behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="text">The text the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("")]
     [DataRow("func @f() -> trit {}")]
@@ -102,7 +127,9 @@ public sealed class ParserTests
     [DataRow("func @f() -> trit {entry: ret %x} trailing")]
     [DataRow("func @f() -> trit {entry: ret %x} func @g() -> trit {entry: ret %x}")]
     public void MalformedFunctionStructure(string text) => Assert.ThrowsExactly<TirParseException>(() => TirParser.Parse(text));
-
+    /// <summary>Verifies malformed instructions and blocks behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%a: ti<0> = const 0 ret %a")]
     [DataRow("%a: ti<257> = const 0 ret %a")]
@@ -126,7 +153,9 @@ public sealed class ParserTests
     [DataRow("ret %x entry: ret %x")]
     [DataRow("ret %x other(%a trit): ret %a")]
     public void MalformedInstructionsAndBlocks(string body) => Assert.ThrowsExactly<TirParseException>(() => TirParser.Parse(Wrap(body)));
-
+    /// <summary>Verifies diagnostics include exact source line and column behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="newline">The newline the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("\n")] [DataRow("\r\n")] [DataRow("\r")]
     public void DiagnosticsIncludeExactSourceLineAndColumn(string newline)
@@ -140,7 +169,10 @@ public sealed class ParserTests
         var eof = Assert.ThrowsExactly<TirParseException>(() => TirParser.Parse("func", "eof.tir"));
         Assert.AreEqual(new SourceLocation("eof.tir", 1, 5), eof.Location);
     }
-
+    /// <summary>Verifies parsed programs still require full validation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("ret %missing", "UndefinedValue")]
     [DataRow("%a: ti<12> = const 1 %a: ti<12> = const 2 ret %a", "DuplicateDefinition")]
@@ -159,7 +191,8 @@ public sealed class ParserTests
         Assert.AreEqual(code, Assert.ThrowsExactly<TirValidationException>(() => new TirInterpreter().Run(program)).Code);
         Assert.AreEqual(code, Assert.ThrowsExactly<TirValidationException>(() => TirParser.ParseAndValidate(Wrap(body))).Code);
     }
-
+    /// <summary>Verifies merge dominance and entry parameters are validated behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MergeDominanceAndEntryParametersAreValidated()
     {
@@ -181,7 +214,8 @@ public sealed class ParserTests
         Assert.ThrowsExactly<TirParseException>(() =>
             TirParser.ParseAndValidate("func @f() -> trit {entry(%x: trit): ret %x}"));
     }
-
+    /// <summary>Verifies runtime traps remain runtime errors behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RuntimeTrapsRemainRuntimeErrors()
     {

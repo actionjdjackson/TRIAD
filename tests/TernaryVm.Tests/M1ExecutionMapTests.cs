@@ -3,13 +3,19 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.M1.M1ExecutionStatus;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 execution map behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ExecutionMapTests
 {
-    private static M1MemoryKernel Kernel(bool profile = true) =>
+    /// <summary>Verifies kernel behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static M1MemoryKernel Kernel(bool profile = true) =>
         new(8 * ExpandedMemoryGeometry.PageWords, M1PageMode.Modeled, profile);
-
+    /// <summary>Verifies wide budget fault retry and shutdown behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
@@ -43,7 +49,8 @@ public sealed class M1ExecutionMapTests
         Assert.AreEqual(0L, map.Store.Usage.ActiveWords);
         Assert.AreEqual(0L, map.Store.Usage.AllocatedBlockWords);
     }
-
+    /// <summary>Verifies damaged snapshot prevents output and clears frame behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void DamagedSnapshotPreventsOutputAndClearsFrame()
     {
@@ -67,7 +74,8 @@ public sealed class M1ExecutionMapTests
         Assert.AreEqual(0L, map.Store.Usage.ActiveWords);
         Assert.AreEqual(0, p.KernelDepth);
     }
-
+    /// <summary>Verifies register and stack kinds require authentic witnesses behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RegisterAndStackKindsRequireAuthenticWitnesses()
     {

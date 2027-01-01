@@ -3,11 +3,15 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains r6 c2 buffer behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class R6C2BufferTests
 {
-    [TestMethod]
+    /// <summary>Verifies emit checked access behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="element">The element the scenario value supplied by this test or contract helper.</param>
+    /// <param name="value">The value the scenario value supplied by this test or contract helper.</param>
+        [TestMethod]
     [DataRow("bool", 1)]
     [DataRow("trit", -1)]
     [DataRow("ti<1>", 1)]
@@ -31,7 +35,8 @@ public sealed class R6C2BufferTests
         StringAssert.Contains(code, "finish:\naddi.t sp, sp, 65536");
         Assert.AreEqual(2, code.Split("jal.t zero, out_of_bounds").Length - 1);
     }
-
+    /// <summary>Verifies no memory overhead on scalar programs behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NoMemoryOverheadOnScalarPrograms()
     {
@@ -40,7 +45,8 @@ public sealed class R6C2BufferTests
         Assert.DoesNotContain("memory_limit", code);
         Assert.DoesNotContain("sp,", code);
     }
-
+    /// <summary>Verifies reject register entry buffer body behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RejectRegisterEntryBufferBody()
     {

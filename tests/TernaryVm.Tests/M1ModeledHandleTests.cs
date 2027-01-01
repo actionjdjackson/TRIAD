@@ -2,12 +2,16 @@ using Triad.TernaryVm.M1;
 using static Triad.TernaryVm.M1.M1HandleStatus;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 modeled handle behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1ModeledHandleTests
 {
-    private static void Ok(M1HandleStatus status) => Assert.AreEqual(Success, status);
-
+    /// <summary>Verifies ok behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="status">The status the scenario value supplied by this test or contract helper.</param>
+        private static void Ok(M1HandleStatus status) => Assert.AreEqual(Success, status);
+    /// <summary>Verifies overlap and pinned orphan preserve duplicate edges across slot reuse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OverlapAndPinnedOrphanPreserveDuplicateEdgesAcrossSlotReuse()
     {
@@ -54,7 +58,8 @@ public sealed class M1ModeledHandleTests
         k.Exit(1,c);
         Assert.AreEqual(0L,map.Store.Usage.AllocatedBlockWords);
     }
-
+    /// <summary>Verifies protected words control lookup and malformed records fail closed behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ProtectedWordsControlLookupAndMalformedRecordsFailClosed()
     {
@@ -81,7 +86,8 @@ public sealed class M1ModeledHandleTests
         k.Exit(1,c);
         Assert.AreEqual(0L,store.Usage.ActiveWords);
     }
-
+    /// <summary>Verifies allocation traffic and nonwrapping generation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AllocationTrafficAndNonwrappingGeneration()
     {

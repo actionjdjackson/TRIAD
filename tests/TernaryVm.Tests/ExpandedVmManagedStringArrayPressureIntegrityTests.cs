@@ -2,10 +2,17 @@ using Triad.TernaryAlu;
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm managed string array copy behavior and validates the documented test or verification contract.</summary>
 
 public sealed partial class ExpandedVmManagedStringArrayCopyTests
 {
-    private static void CheckPressureDetach(ExpandedVmHeap heap, TritNumber a, TritNumber b,
+    /// <summary>Verifies check pressure detach behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="heap">The heap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="a">The a the scenario value supplied by this test or contract helper.</param>
+    /// <param name="b">The b the scenario value supplied by this test or contract helper.</param>
+    /// <param name="x">The x the scenario value supplied by this test or contract helper.</param>
+    /// <param name="y">The y the scenario value supplied by this test or contract helper.</param>
+        private static void CheckPressureDetach(ExpandedVmHeap heap, TritNumber a, TritNumber b,
         TritNumber x, TritNumber y)
     {
         var storage = Backing(heap, a);
@@ -20,7 +27,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         Slots(heap, storage, x);
         heap.ValidateAllocationInvariants();
     }
-
+    /// <summary>Verifies snapshot pressure integrity physical frame retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotPressureIntegrityPhysicalFrameRetry()
     {
@@ -43,7 +51,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, y);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies snapshot pressure integrity identifier retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotPressureIntegrityIdentifierRetry()
     {
@@ -65,7 +74,8 @@ public sealed partial class ExpandedVmManagedStringArrayCopyTests
         ReleaseString(heap, y);
         Reclaimed(heap);
     }
-
+    /// <summary>Verifies snapshot pressure integrity fragmentation retry behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SnapshotPressureIntegrityFragmentationRetry()
     {

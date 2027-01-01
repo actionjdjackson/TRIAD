@@ -2,12 +2,14 @@ using Triad.Architecture;
 using Triad.TernaryVm.M1;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains m1 local handle behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class M1LocalHandleTests
 {
     private static readonly M1ObjectDescriptor Descriptor = new(1, 729, 5, 3);
-
+    /// <summary>Verifies foundation assembly has no legacy vm dependency behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FoundationAssemblyHasNoLegacyVmDependency()
     {
@@ -16,7 +18,8 @@ public sealed class M1LocalHandleTests
         CollectionAssert.DoesNotContain(names, "TernaryAlu");
         CollectionAssert.DoesNotContain(names, "TernaryVm");
     }
-
+    /// <summary>Verifies frozen codec and reserved fields behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FrozenCodecAndReservedFields()
     {
@@ -40,7 +43,8 @@ public sealed class M1LocalHandleTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new M1LocalHandle(1, 0).Pack());
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => M1ReferenceWord.Numeric(long.MaxValue));
     }
-
+    /// <summary>Verifies numeric forgery foreign tags and pid reuse cannot access slots behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NumericForgeryForeignTagsAndPidReuseCannotAccessSlots()
     {
@@ -79,7 +83,8 @@ public sealed class M1LocalHandleTests
         Assert.AreEqual(M1HandleStatus.Success, b.TryInspect(foreign, out _, out _));
         a.ValidateInvariants(); b.ValidateInvariants(); replacement.ValidateInvariants();
     }
-
+    /// <summary>Verifies ownership retain move release and overflow are transactional behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void OwnershipRetainMoveReleaseAndOverflowAreTransactional()
     {
@@ -116,7 +121,8 @@ public sealed class M1LocalHandleTests
         Assert.AreEqual(M1HandleStatus.InvalidHandle, table.TryInspect(borrow, out _, out _));
         table.ValidateInvariants();
     }
-
+    /// <summary>Verifies real architectural retirement does not wrap or consume on rejection behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RealArchitecturalRetirementDoesNotWrapOrConsumeOnRejection()
     {
@@ -143,7 +149,8 @@ public sealed class M1LocalHandleTests
         Assert.AreEqual(new M1LocalHandle(2, 2).Pack(), again.Word);
         table.ValidateInvariants();
     }
-
+    /// <summary>Verifies lowest available slot and teardown releases each local slot once behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LowestAvailableSlotAndTeardownReleasesEachLocalSlotOnce()
     {

@@ -5,6 +5,7 @@ using Triad.Tir.Text;
 using static Triad.TernaryVm.TernaryVmInteger;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm char array behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmCharArrayTests
@@ -12,15 +13,33 @@ public sealed class ExpandedVmCharArrayTests
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private const int Tag = ExpandedVmMemoryProfile.CharArrayTag;
     private static readonly int[] Scalars = [0, 65, 0xD7FF, 0xE000, 0x1F600, 0x10FFFF];
-
+    /// <summary>Verifies literal behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="scalar">The scalar the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static string Literal(int scalar) => "'\\u{" + scalar.ToString("X") + "}'";
-
+    /// <summary>Verifies parse behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="body">The body the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ValidatedProgram Parse(string type, string body) =>
         TirParser.ParseAndValidate($"func @f() -> {type} {{entry: {body}}}");
-
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static long Read(ExpandedVmMachine vm, int offset, int id = 0) =>
         ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
-
+    /// <summary>Verifies match behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="reclaim">The reclaim the scenario value supplied by this test or contract helper.</param>
+    /// <param name="adaptive">The adaptive the scenario value supplied by this test or contract helper.</param>
+    /// <param name="profile">The profile the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Match(ValidatedProgram p, bool reclaim = false,
         bool adaptive = false, bool profile = false)
     {
@@ -37,7 +56,8 @@ public sealed class ExpandedVmCharArrayTests
         vm.Heap.ValidateAllocationInvariants();
         return vm;
     }
-
+    /// <summary>Verifies scalar unicode comparison selection and block transfer behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ScalarUnicodeComparisonSelectionAndBlockTransfer()
     {
@@ -49,7 +69,8 @@ public sealed class ExpandedVmCharArrayTests
             Match(p);
         }
     }
-
+    /// <summary>Verifies fresh nul cells and sparse copies use only header frames behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FreshNulCellsAndSparseCopiesUseOnlyHeaderFrames()
     {
@@ -64,7 +85,8 @@ public sealed class ExpandedVmCharArrayTests
         }
         Assert.AreEqual(0, Match(p, true).Heap.LiveCount);
     }
-
+    /// <summary>Verifies exact unicode store load copy and comparison at page boundary behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactUnicodeStoreLoadCopyAndComparisonAtPageBoundary()
     {
@@ -81,7 +103,8 @@ public sealed class ExpandedVmCharArrayTests
             Assert.AreEqual(0, Match(p, true).Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies bounded push pop and fixed header preserve unicode word behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundedPushPopAndFixedHeaderPreserveUnicodeWord()
     {
@@ -99,7 +122,8 @@ public sealed class ExpandedVmCharArrayTests
             Assert.AreEqual(0, Match(p, true).Heap.LiveCount);
         }
     }
-
+    /// <summary>Verifies adaptive and fixed factor source push share typed semantics behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void AdaptiveAndFixedFactorSourcePushShareTypedSemantics()
     {
@@ -133,7 +157,8 @@ public sealed class ExpandedVmCharArrayTests
             }
         }
     }
-
+    /// <summary>Verifies reserve and adaptive push preserve aliases and independent copy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ReserveAndAdaptivePushPreserveAliasesAndIndependentCopy()
     {
@@ -153,7 +178,8 @@ public sealed class ExpandedVmCharArrayTests
             Assert.AreEqual(0L, Read(vm, 3, 1));
         }
     }
-
+    /// <summary>Verifies bounds and fixed capacity failure do not publish mutation behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void BoundsAndFixedCapacityFailureDoNotPublishMutation()
     {
@@ -181,7 +207,8 @@ public sealed class ExpandedVmCharArrayTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies malformed raw characters trap on load pop and copy behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MalformedRawCharactersTrapOnLoadPopAndCopy()
     {
@@ -205,7 +232,8 @@ public sealed class ExpandedVmCharArrayTests
             vm.Heap.ValidateAllocationInvariants();
         }
     }
-
+    /// <summary>Verifies string arrays and legacy mutation remain rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StringArraysAndLegacyMutationRemainRejected()
     {

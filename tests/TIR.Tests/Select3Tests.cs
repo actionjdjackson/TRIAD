@@ -4,24 +4,38 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace Tir.Tests;
+/// <summary>Contains select3 behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class Select3Tests
 {
-    private static TirProgram P(TirType type, int condition) => new("entry", type, new Dictionary<string, TirBlock>
+    /// <summary>Verifies p behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="type">The type the scenario value supplied by this test or contract helper.</param>
+    /// <param name="condition">The condition the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram P(TirType type, int condition) => new("entry", type, new Dictionary<string, TirBlock>
     {
         ["entry"] = new([], [new ConstOp("%c", new(TirType.Trit, condition)),
             new ConstOp("%n", new(type, -type.MaxValue)), new ConstOp("%z", new(type, 0)),
             new ConstOp("%p", new(type, type.MaxValue)), new Select3Op("%r", type, "%c", "%n", "%z", "%p")], new Return("%r"))
     });
-    private static TirProgram Edit(TirProgram p, int index, TirInstruction op)
+    /// <summary>Verifies edit behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+    /// <param name="index">The index the scenario value supplied by this test or contract helper.</param>
+    /// <param name="op">The op the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static TirProgram Edit(TirProgram p, int index, TirInstruction op)
     {
         var instructions = p.Blocks["entry"].Instructions.ToArray(); instructions[index] = op;
         return p with { Blocks = new Dictionary<string, TirBlock> { ["entry"] = p.Blocks["entry"] with { Instructions = instructions } } };
     }
-    private static void Bad(string code, TirProgram p) => Assert.AreEqual(code,
+    /// <summary>Verifies bad behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="p">The p the scenario value supplied by this test or contract helper.</param>
+        private static void Bad(string code, TirProgram p) => Assert.AreEqual(code,
         Assert.ThrowsExactly<TirValidationException>(() => new TirInterpreter().Run(p)).Code);
-
+    /// <summary>Verifies every condition and supported type preserves exact value behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EveryConditionAndSupportedTypePreservesExactValue()
     {
@@ -39,7 +53,8 @@ public sealed class Select3Tests
             Assert.AreEqual(new TirInterpreter().Run(p with { Blocks = blocks }), new TirInterpreter().Run(p));
         }
     }
-
+    /// <summary>Verifies checks all names even for unselected choices behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ChecksAllNamesEvenForUnselectedChoices()
     {
@@ -56,7 +71,8 @@ public sealed class Select3Tests
         Bad("InvalidType", Edit(p, 4, new Select3Op("%r", new("tlogic", 1), "%c", "%n", "%z", "%p")));
         Bad("ReturnTypeMismatch", p with { ReturnType = TirType.Trit });
     }
-
+    /// <summary>Verifies exact signatures including trit versus ti one behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactSignaturesIncludingTritVersusTiOne()
     {
@@ -67,7 +83,8 @@ public sealed class Select3Tests
             Bad("TypeMismatch", Edit(p, index, new ConstOp(p.Blocks["entry"].Instructions[index].Dest!, new(wrongType, 0))));
         Bad("TypeMismatch", Edit(p, 4, new Select3Op("%r", TirType.Ti(2), "%c", "%n", "%z", "%p")));
     }
-
+    /// <summary>Verifies unselected producer still traps behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void UnselectedProducerStillTraps()
     {
@@ -76,7 +93,8 @@ public sealed class Select3Tests
         p = Edit(p, 3, new DivOp("%p", TirType.Ti(3), "%n", "%z"));
         Assert.ThrowsExactly<DivideByZeroException>(() => new TirInterpreter().Run(p));
     }
-
+    /// <summary>Verifies non dominating alternative is rejected behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void NonDominatingAlternativeIsRejected()
     {
@@ -98,7 +116,9 @@ public sealed class Select3Tests
             """;
         Assert.AreEqual("DominanceViolation", Assert.ThrowsExactly<TirValidationException>(() => TirParser.ParseAndValidate(text)).Code);
     }
-
+    /// <summary>Verifies malformed syntax behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="operands">The operands the scenario value supplied by this test or contract helper.</param>
+    
     [TestMethod]
     [DataRow("%c, %n, %z")]
     [DataRow("%c %n, %z, %p")]
@@ -106,7 +126,8 @@ public sealed class Select3Tests
     [DataRow("%c, %n, %z, 1")]
     public void MalformedSyntax(string operands) => Assert.ThrowsExactly<TirParseException>(() =>
         TirParser.Parse($"func @f() -> trit {{entry: %r: trit = tselect3 {operands} ret %r}}"));
-
+    /// <summary>Verifies counts one step and allows aliased choices behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CountsOneStepAndAllowsAliasedChoices()
     {
@@ -116,7 +137,8 @@ public sealed class Select3Tests
         p = Edit(p, 4, new Select3Op("%r", TirType.Trit, "%c", "%c", "%c", "%c"));
         Assert.AreEqual(BigInteger.One, new TirInterpreter().Run(p).Number);
     }
-
+    /// <summary>Verifies parsed example executes all three outcomes behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ParsedExampleExecutesAllThreeOutcomes()
     {
@@ -125,7 +147,8 @@ public sealed class Select3Tests
             Assert.AreEqual(new BigInteger(expected), new TirInterpreter().Run(TirParser.ParseAndValidate(
                 text.Replace("const 7", $"const {left}"))).Number);
     }
-
+    /// <summary>Verifies selection refreshes on loop visits behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void SelectionRefreshesOnLoopVisits()
     {

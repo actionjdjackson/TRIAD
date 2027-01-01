@@ -4,13 +4,20 @@ using Triad.Tir;
 using Triad.Tir.Text;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm array copy behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmArrayCopyTests
 {
-    private static long Read(ExpandedVmMachine vm, int id, int offset) =>
+    /// <summary>Verifies read behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="id">The id the scenario value supplied by this test or contract helper.</param>
+    /// <param name="offset">The offset the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+        private static long Read(ExpandedVmMachine vm, int id, int offset) =>
         TernaryVmInteger.ToInt64(vm.Heap.Read(new ExpandedVmHandle(id, 1), offset));
-
+    /// <summary>Verifies copies preserve headers and independent values behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CopiesPreserveHeadersAndIndependentValues()
     {
@@ -38,7 +45,8 @@ public sealed class ExpandedVmArrayCopyTests
             Assert.AreEqual((long)value, Read(vm, 1, count + 2));
         }
     }
-
+    /// <summary>Verifies empty copies have distinct allocations behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void EmptyCopiesHaveDistinctAllocations()
     {
@@ -56,7 +64,8 @@ public sealed class ExpandedVmArrayCopyTests
             Assert.AreEqual(28L, Read(vm, id, 2));
         }
     }
-    [TestMethod]
+    /// <summary>Verifies block aliases and copies remain distinct behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+        [TestMethod]
     public void BlockAliasesAndCopiesRemainDistinct()
     {
         var p = TirParser.ParseAndValidate("func @f() -> ti<27> { entry: " +
@@ -73,7 +82,8 @@ public sealed class ExpandedVmArrayCopyTests
         Assert.AreEqual(42L, Read(vm, 0, 3));
         Assert.AreEqual(0L, Read(vm, 1, 3));
     }
-
+    /// <summary>Verifies loop swaps preserve allocation identity behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void LoopSwapsPreserveAllocationIdentity()
     {

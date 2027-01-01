@@ -1,15 +1,27 @@
 using Triad.TernaryVm;
 
 namespace TernaryVm.Tests;
+/// <summary>Contains expanded vm stack behavior and validates the documented test or verification contract.</summary>
 
 [TestClass]
 public sealed class ExpandedVmStackTests
 {
     private const int Top = 387420489;
-
+    /// <summary>Verifies machine behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="code">The code the scenario value supplied by this test or contract helper.</param>
+    /// <param name="limit">The limit the scenario value supplied by this test or contract helper.</param>
+    /// <param name="top">The top the scenario value supplied by this test or contract helper.</param>
+    /// <returns>The observed result, status or converted value for the exercised scenario.</returns>
+    
     private static ExpandedVmMachine Machine(string code, int limit = 386889048, int top = Top) =>
         new(new TernaryVmImage(new TernaryVmAssembler().Assemble(code).Words, version: 5), limit, top);
-
+    /// <summary>Verifies check behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="sp">The sp the scenario value supplied by this test or contract helper.</param>
+    /// <param name="pages">The pages the scenario value supplied by this test or contract helper.</param>
+    /// <param name="frames">The frames the scenario value supplied by this test or contract helper.</param>
+    /// <param name="image">The image the scenario value supplied by this test or contract helper.</param>
+    
     private static void Check(ExpandedVmMachine vm, int sp, int pages, int frames, int image = 1)
     {
         var s = vm.Snapshot();
@@ -20,7 +32,11 @@ public sealed class ExpandedVmStackTests
         Assert.AreEqual(0, s.HeapFrames);
         Assert.AreEqual(729 - image - frames, s.FreeFrames);
     }
-
+    /// <summary>Verifies fault behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    /// <param name="vm">The vm the scenario value supplied by this test or contract helper.</param>
+    /// <param name="trap">The trap the scenario value supplied by this test or contract helper.</param>
+    /// <param name="address">The address the scenario value supplied by this test or contract helper.</param>
+    
     private static void Fault(ExpandedVmMachine vm, TernaryVmTrap trap, long address)
     {
         var before = vm.Snapshot();
@@ -36,7 +52,8 @@ public sealed class ExpandedVmStackTests
         Check(vm, before.StackPointer, before.StackPages, before.StackFrames, before.ImageFrames);
         CollectionAssert.AreEqual(before.Registers.ToArray(), after.Registers.ToArray());
     }
-
+    /// <summary>Verifies first write materializes even zero and complete pop reclaims leaf behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void FirstWriteMaterializesEvenZeroAndCompletePopReclaimsLeaf()
     {
@@ -52,7 +69,8 @@ public sealed class ExpandedVmStackTests
         Check(vm, Top, 0, 0);
         Assert.AreEqual(1458, vm.Snapshot().ReservedTableEntries);
     }
-
+    /// <summary>Verifies partial pop clears only released words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void PartialPopClearsOnlyReleasedWords()
     {
@@ -63,7 +81,8 @@ public sealed class ExpandedVmStackTests
         Assert.AreEqual(0L, TernaryVmInteger.ToInt64(s.Registers[1]));
         Assert.AreEqual(-57L, TernaryVmInteger.ToInt64(s.Registers[2]));
     }
-
+    /// <summary>Verifies crossing pop releases full pages and clears retained prefix behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void CrossingPopReleasesFullPagesAndClearsRetainedPrefix()
     {
@@ -79,7 +98,8 @@ public sealed class ExpandedVmStackTests
         for (int i = 1; i <= 3; i++) Assert.AreEqual(0L, TernaryVmInteger.ToInt64(s.Registers[i]));
         Assert.AreEqual(91L, TernaryVmInteger.ToInt64(s.Registers[4]));
     }
-
+    /// <summary>Verifies raw and stack transfers use identical words behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawAndStackTransfersUseIdenticalWords()
     {
@@ -88,7 +108,8 @@ public sealed class ExpandedVmStackTests
         Check(vm, 2185, 1, 1);
         Assert.AreEqual(42L, TernaryVmInteger.ToInt64(vm.Snapshot().Registers[4]));
     }
-
+    /// <summary>Verifies raw access cannot reach popped words or guard behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RawAccessCannotReachPoppedWordsOrGuard()
     {
@@ -101,7 +122,8 @@ public sealed class ExpandedVmStackTests
                 vm.AccessFault?.Reason);
         }
     }
-
+    /// <summary>Verifies exact stack limit and large adjustments are checked before narrowing behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void ExactStackLimitAndLargeAdjustmentsAreCheckedBeforeNarrowing()
     {
@@ -112,7 +134,8 @@ public sealed class ExpandedVmStackTests
         foreach (long delta in new[] { 1L, -4294967296L, 4294967296L })
             Fault(Machine($"ADJSP {delta}"), TernaryVmTrap.StackBounds, Top + delta);
     }
-
+    /// <summary>Verifies relative offsets cannot escape the active stack behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void RelativeOffsetsCannotEscapeTheActiveStack()
     {
@@ -124,7 +147,8 @@ public sealed class ExpandedVmStackTests
             Fault(vm, TernaryVmTrap.StackBounds, Top - 2L + offset);
         }
     }
-
+    /// <summary>Verifies maximum image allows zero reads but rejects first stack write behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void MaximumImageAllowsZeroReadsButRejectsFirstStackWrite()
     {
@@ -137,7 +161,8 @@ public sealed class ExpandedVmStackTests
         Fault(vm, TernaryVmTrap.MemoryLimitExceeded, Top - 1);
         Assert.AreEqual(ExpandedVmAccessFailure.FrameExhaustion, vm.AccessFault?.Reason);
     }
-
+    /// <summary>Verifies stack round trip agrees with legacy execution behavior and checks the expected result or guest trap for the exercised boundary scenario.</summary>
+    
     [TestMethod]
     public void StackRoundTripAgreesWithLegacyExecution()
     {
