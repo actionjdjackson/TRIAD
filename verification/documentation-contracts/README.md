@@ -77,3 +77,48 @@ No runtime, language, IR, ABI, instruction, test assertion, measured program
 or archived evidence is changed. Preserve the DOC5 documentation rules in
 AGENTS.md. Further DOC6 work should close remaining production contracts and
 then test/verification and non-C# source gaps in separately reviewed scopes.
+
+## DOC6B: source frontend and reference TIR
+
+DOC6B builds on the author-verified DOC6A baseline. The changed-file manifest
+`doc6b.txt` lists 30 source files and 538 explicit declarations. It closes
+448 structural gaps. The broader `doc6b-reference.txt` manifest includes 38 files
+and 572 explicit declarations: all inventoried TRIAD.Compiler, TIR.Text,
+TRIAD.Cli and TIR.Interpreter source, and the completed TIR.Core reference
+and analysis files. Both manifests must pass `verify-complete`.
+
+The added contracts describe the frontend's parsing, type binding, module
+and algebra context, constants, arrays, struct value/receiver semantics,
+generic constraints, SSA emission and branch joins. In TIR they cover type
+and instruction records, reference execution, logical cell/resource budgets,
+float/complex/text/digit operations, validation, ownership/liveness facts,
+edge parallel copies, textual IR/argument parsing and workload generation.
+They document existing semantics only: raw IR remains constructible and
+validation remains the trust boundary.
+
+The full existing-source inventory should report 4,698 remaining structural
+gaps (5,146 minus 448). Compiler and TIR.Text files have zero remaining
+structural gaps in this inventory. The 174 outstanding TIR.Core gaps belong
+to target-specific backend/ABI/register-allocation and REBEL-6 numerical/heap
+lowering; defer those to DOC6C together with VM and ALU work. Standalone
+TRIAD.Float and TRIAD.Text numerical/encoding library gaps also remain,
+as do tests and broader verification utilities. Structural coverage still
+does not imply semantic coverage of excluded fields, enum members, ordinary
+top-level code, or inherited/synthesized declarations.
+
+```sh
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify-complete /path/to/clean/doc6a-baseline "$PWD" \
+  verification/documentation-contracts/doc6b-reference.txt /tmp/doc6b-reference.json
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify /path/to/clean/doc6a-baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6b-all.json
+dotnet test TRIAD.slnx -c Release
+```
+
+An earlier summary of struct equality mentions early false exits. The added
+`StructEquals` remarks clarify that the generated struct-level accumulation
+does evaluate each field comparison; early mismatch exit applies to the
+array comparison loop. Existing comment lines are preserved for the
+documentation-only audit rather than silently rewriting them. No source
+or runtime equality behavior has changed.

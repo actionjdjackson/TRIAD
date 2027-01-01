@@ -6,6 +6,9 @@ namespace Triad.Language;
 public static partial class TriadCompiler
 {
     /// <summary>Compile an entry file and explicitly imported sibling Name.triad files.</summary>
+    /// <param name="path">Entry TRIAD file path, resolved to an absolute path.</param>
+    /// <returns>Compilation of the entry and its explicitly imported sibling modules.</returns>
+    /// <exception cref="IOException">Reading the entry file fails.</exception>
     public static Compilation CompileFile(string path)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
@@ -14,6 +17,9 @@ public static partial class TriadCompiler
     }
 
     /// <summary>Compile an entry file and sibling modules with experimental growing push.</summary>
+    /// <param name="path">Entry file path.</param>
+    /// <param name="policy">Fixed-factor growable append lowering policy.</param>
+    /// <returns>Compilation using the selected growth factor, bulk string mutation disabled.</returns>
     public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy) =>
         CompileFileWithGrowingPush(path, policy, false);
 
@@ -21,6 +27,10 @@ public static partial class TriadCompiler
     /// Read an entry file and sibling imports with the selected growth policy and optional
     /// bulk string-array mutation.
     /// </summary>
+    /// <param name="path">Entry file path.</param>
+    /// <param name="policy">Fixed-factor growable append lowering policy.</param>
+    /// <param name="enableStringArrayBulkMutation">Whether to enable bulk string-array mutations.</param>
+    /// <returns>Compilation of the entry and resolved sibling modules.</returns>
     public static Compilation CompileFileWithGrowingPush(string path, ArrayGrowthPolicy policy, bool enableStringArrayBulkMutation)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
@@ -32,6 +42,8 @@ public static partial class TriadCompiler
     /// Read an entry file using adaptive push lowering with the default bulk-mutation
     /// setting.
     /// </summary>
+    /// <param name="path">Entry file path.</param>
+    /// <returns>Compilation with adaptive growth and bulk string mutation disabled.</returns>
     public static Compilation CompileFileWithAdaptivePush(string path) =>
         CompileFileWithAdaptivePush(path, false);
 
@@ -39,6 +51,9 @@ public static partial class TriadCompiler
     /// Resolve sibling module text from the entry directory and enable the requested
     /// adaptive/bulk mutation profile.
     /// </summary>
+    /// <param name="path">Entry file path.</param>
+    /// <param name="enableStringArrayBulkMutation">Whether to enable bulk string-array mutation.</param>
+    /// <returns>Compilation with the selected adaptive lowering profile.</returns>
     public static Compilation CompileFileWithAdaptivePush(string path, bool enableStringArrayBulkMutation)
     {
         string fullPath=Path.GetFullPath(path),directory=Path.GetDirectoryName(fullPath)!;
@@ -53,6 +68,9 @@ public static partial class TriadCompiler
     private sealed partial class Compiler
     {
         private Compiler? activeModule;
+        /// <summary>
+        /// Currently active defining module, falling back to the root compiler session.
+        /// </summary>
         private Compiler Context=>activeModule??this;
         private readonly List<Token> importDeclarations=[];
         private readonly Dictionary<string,Compiler> imports=new(StringComparer.Ordinal);
@@ -61,6 +79,9 @@ public static partial class TriadCompiler
         /// Flatten qualified declaration/member names while leaving property accesses on
         /// in-scope local values as receiver expressions.
         /// </summary>
+        /// <param name="expression">Parsed member syntax potentially representing a qualified name.</param>
+        /// <param name="env">Current bindings used to distinguish local receiver access.</param>
+        /// <returns>Flattened qualified name where possible, otherwise the original access tree.</returns>
         private Expr QualifiedMember(Expr expression,Dictionary<string,Binding> env)
         {
             // Flatten qualified names such as Direction.one and Chemistry.Direction.one.
@@ -80,6 +101,11 @@ public static partial class TriadCompiler
 
         // Preload dependencies before parsing declarations so imported enum types
         // are available in parameter and return type annotations.
+        /// <summary>
+        /// Scan the token stream at brace depth zero for explicit imports before full
+        /// declaration parsing.
+        /// </summary>
+        /// <returns>Tokens following top-level import keywords.</returns>
         private IEnumerable<Token> ScanImports()
         {
             int braces=0;
@@ -97,6 +123,9 @@ public static partial class TriadCompiler
         /// Load explicitly imported modules through the supplied resolver and establish their
         /// dependency order before declaration parsing.
         /// </summary>
+        /// <param name="resolver">Optional callback resolving a module name to source text.</param>
+        /// <returns>Loaded compiler modules in the traversal order used for declaration preparation.</returns>
+        /// <exception cref="TriadException">Import resolution, depth, file count or cycle validation fails.</exception>
         private List<Compiler> LoadModules(Func<string,string>? resolver)
         {
             var all=new List<Compiler>();

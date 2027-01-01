@@ -11,6 +11,10 @@ public static class TextLiterals
     /// Scan a quoted textual literal to its closing delimiter, skipping escaped sequences and
     /// rejecting unterminated or invalid literal structure.
     /// </summary>
+    /// <param name="source">Original source text containing the quoted literal.</param>
+    /// <param name="start">Zero-based UTF-16 index of the opening quote.</param>
+    /// <returns>Exclusive index following the matching closing quote.</returns>
+    /// <exception cref="FormatException">The literal is structurally invalid or unterminated.</exception>
     public static int End(string source,int start)
     {
         char quote=source[start];
@@ -31,6 +35,9 @@ public static class TextLiterals
     /// Check that text is a valid Unicode scalar sequence, optionally requiring exactly one
     /// scalar for char.
     /// </summary>
+    /// <param name="value">Text to validate, possibly null.</param>
+    /// <param name="character">Whether exactly one Unicode scalar is required.</param>
+    /// <returns>True for a valid scalar sequence satisfying the optional count rule.</returns>
     public static bool IsValid(string? value,bool character=false)
     {
         if(value is null)return false;
@@ -46,6 +53,9 @@ public static class TextLiterals
     /// Decode an escaped literal to its Unicode scalar contents, enforcing escape and
     /// surrogate validity.
     /// </summary>
+    /// <param name="literal">Complete quoted literal with supported escape spelling.</param>
+    /// <returns>Decoded Unicode scalar sequence, with a single scalar required for single quotes.</returns>
+    /// <exception cref="FormatException">The literal or an escape is invalid, or the decoded scalar sequence is inadmissible.</exception>
     public static string Decode(string literal)
     {
         if(literal.Length<2||End(literal,0)!=literal.Length)throw new FormatException("Malformed text literal.");
@@ -87,6 +97,10 @@ public static class TextLiterals
     /// Encode text as a canonical quoted TIR literal with escapes for special characters,
     /// using single quotes for char.
     /// </summary>
+    /// <param name="value">Valid Unicode scalar sequence to encode.</param>
+    /// <param name="character">Whether the result is a single-quoted char literal rather than a string.</param>
+    /// <returns>Canonical quoted and escaped TIR literal.</returns>
+    /// <exception cref="ArgumentException">The text or required character count is invalid.</exception>
     public static string Quote(string value,bool character=false)
     {
         if(!IsValid(value,character))throw new ArgumentException("Invalid Unicode text.",nameof(value));

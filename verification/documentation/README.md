@@ -291,3 +291,14 @@ documentation passes track remaining gaps rather than treating a summary-only
 method as fully documented. DOC6A also begins the test and verification
 documentation pass. DOC6 remains open; use the full inventory to prioritize the
 remaining work and preserve the existing documentation maintenance rules.
+
+## DOC6B: compiler and reference TIR contracts
+
+[DOC6B](../documentation-contracts/README.md#doc6b-source-frontend-and-reference-tir)
+completes the structural contracts for the changed frontend, reference IR,
+interpreter, memory, validation, analysis and text transport files, with
+a broader completion manifest including already-complete source. The
+target-specific backend, VM, arithmetic/encoding library and test/verification
+review remains open. The source behavior and earlier documentation lines are
+preserved. Use the structural contract audit against the accepted DOC6A
+baseline, and retain the ordinary Release regression suite.

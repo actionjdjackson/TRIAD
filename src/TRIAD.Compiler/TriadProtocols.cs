@@ -12,22 +12,34 @@ public static partial class TriadCompiler
     /// A generic source type parameter represented by a compiler-only type and its required
     /// protocol.
     /// </summary>
+    /// <param name="Name">Source generic parameter name.</param>
+    /// <param name="Type">Compiler-only placeholder type.</param>
+    /// <param name="Constraint">Required source protocol.</param>
     private sealed record GenericTypeParameter(string Name,TirType Type,ProtocolDefinition Constraint);
     /// <summary>
     /// A protocol member signature and whether its declaration supplies a default
     /// implementation.
     /// </summary>
+    /// <param name="Signature">Callable declaration specifying the requirement.</param>
+    /// <param name="HasDefault">Whether the protocol supplies a default body.</param>
     private sealed record ProtocolMember(Function Signature,bool HasDefault);
     /// <summary>
     /// A source protocol's identity, defining module, visibility and required member
     /// signatures.
     /// </summary>
+    /// <param name="At">Declaration token.</param>
+    /// <param name="Name">Protocol name.</param>
+    /// <param name="Public">Whether the protocol is exported.</param>
+    /// <param name="Owner">Defining compiler module.</param>
+    /// <param name="Members">Required members and optional defaults indexed by member name.</param>
     private sealed record ProtocolDefinition(Token At,string Name,bool Public,Compiler Owner,
         Dictionary<string,ProtocolMember> Members);
     /// <summary>
     /// Recognize a compiler-only generic placeholder type rather than a concrete executable
     /// TIR type.
     /// </summary>
+    /// <param name="type">Candidate compiler type.</param>
+    /// <returns>True for a compiler-only generic placeholder kind.</returns>
     private static bool IsGenericType(TirType type)=>type.Kind.StartsWith("generic ",StringComparison.Ordinal);
 
     /// <summary>
@@ -39,6 +51,7 @@ public static partial class TriadCompiler
         /// Read a possibly module-qualified source declaration name while retaining
         /// diagnostic coordinates.
         /// </summary>
+        /// <returns>Consumed identifier or two-part qualified name token preserving source location.</returns>
         private Token QualifiedName()
         {
             var first=Name();
@@ -50,6 +63,9 @@ public static partial class TriadCompiler
         /// <summary>
         /// Resolve a local or explicitly imported protocol, enforcing visibility.
         /// </summary>
+        /// <param name="at">Local or module-qualified protocol name token.</param>
+        /// <returns>Visible protocol definition.</returns>
+        /// <exception cref="TriadException">The name, required explicit import or export is invalid.</exception>
         private ProtocolDefinition FindProtocol(Token at)
         {
             var parts=at.Text.Split('.');
@@ -72,6 +88,7 @@ public static partial class TriadCompiler
         /// Parse generic type parameter declarations with their protocol constraints and
         /// register the placeholder types for subsequent signature parsing.
         /// </summary>
+        /// <returns>Parsed ordered constrained generic parameters; empty when no generic list is present.</returns>
         private GenericTypeParameter[] ParseGenericTypeParameters()
         {
             if(!Match("<"))return [];
@@ -95,6 +112,9 @@ public static partial class TriadCompiler
         /// Parse a protocol declaration with method signatures and optional default
         /// implementations using its lexical algebra and rounding context.
         /// </summary>
+        /// <param name="exported">Whether the protocol is exported.</param>
+        /// <param name="algebra">Lexical algebra of declared/default members.</param>
+        /// <param name="rounding">Lexical rounding mode of declared/default members.</param>
         private void ParseProtocol(bool exported,string algebra,string rounding)
         {
             var name=Name();
@@ -135,6 +155,7 @@ public static partial class TriadCompiler
         /// Check declared struct conformances against protocol requirements across the loaded
         /// modules, incorporating applicable defaults.
         /// </summary>
+        /// <param name="modules">Loaded compiler modules whose structures and conformances are checked.</param>
         private void ValidateProtocols(IEnumerable<Compiler> modules)
         {
             foreach(var module in modules)
@@ -175,6 +196,10 @@ public static partial class TriadCompiler
         /// Compare the implementing method with its protocol requirement, checking signature,
         /// receiver behavior, return types and visibility.
         /// </summary>
+        /// <param name="structure">Struct declaring conformance.</param>
+        /// <param name="protocol">Protocol defining the requirement.</param>
+        /// <param name="requirement">Required method signature.</param>
+        /// <param name="implementation">Actual struct method definition.</param>
         private void ValidateProtocolMethod(StructDefinition structure,ProtocolDefinition protocol,
             Function requirement,Function implementation)
         {
@@ -196,6 +221,13 @@ public static partial class TriadCompiler
         /// enforce protocol conformance and construct a specialized function for bounded
         /// inlining.
         /// </summary>
+        /// <param name="function">Generic function declaration, or an already concrete callable.</param>
+        /// <param name="arguments">Parsed positional argument expressions.</param>
+        /// <param name="env">Current lexical bindings used for type inference.</param>
+        /// <param name="expected">Contextual result type, if known.</param>
+        /// <param name="callAt">Source call token for inference errors.</param>
+        /// <param name="nesting">Current recursive inference depth.</param>
+        /// <returns>Callable specialized to concrete types, or the original callable if already nongeneric.</returns>
         private Function SpecializeFunction(Function function,Expr[] arguments,Dictionary<string,Binding> env,
             TirType? expected,Token callAt,int nesting)
         {
@@ -276,6 +308,10 @@ public static partial class TriadCompiler
         /// Recover protocol restrictions from an expression so specialization cannot expose
         /// unrelated concrete-type members at a constrained call site.
         /// </summary>
+        /// <param name="expression">Parsed expression whose constraint is queried.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="nesting">Current recursive inference depth.</param>
+        /// <returns>Protocol restriction retained by the expression, otherwise null.</returns>
         private ProtocolDefinition? ConstraintOfExpression(Expr expression,Dictionary<string,Binding> env,int nesting=0)
         {
             expression=QualifiedMember(expression,env);
@@ -308,6 +344,12 @@ public static partial class TriadCompiler
         /// Propagate the appropriate return constraint of a generic call using inferred
         /// argument restrictions and the surrounding expected constraint.
         /// </summary>
+        /// <param name="function">Callable whose return type or parameter is examined.</param>
+        /// <param name="arguments">Parsed argument expressions in signature order.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="expectedConstraint">Contextual return constraint to use when none is inferred.</param>
+        /// <param name="nesting">Current recursive inference depth.</param>
+        /// <returns>Explicit or propagated protocol constraint, otherwise null.</returns>
         private ProtocolDefinition? GenericReturnConstraint(Function function,Expr[] arguments,
             Dictionary<string,Binding> env,ProtocolDefinition? expectedConstraint,int nesting)
         {

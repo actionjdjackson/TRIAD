@@ -13,6 +13,10 @@ internal static class ComplexExecution
     /// comparison, conjugation, squared magnitude or arithmetic. The library applies the
     /// instruction's rounding policy; the interpreter charges one TIR step.
     /// </summary>
+    /// <param name="op">Validated operation carrying result type, selector and rounding mode.</param>
+    /// <param name="a">Left complex carrier, or real component for construction.</param>
+    /// <param name="b">Right complex carrier or imaginary construction component; unused by unary operations.</param>
+    /// <returns>Typed complex, real float or Boolean result according to operation.</returns>
     internal static TirValue Run(ComplexOp op, TirValue a, TirValue b)
     {
         var type = op.ResultType;

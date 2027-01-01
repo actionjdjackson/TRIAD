@@ -12,27 +12,66 @@ public static partial class TriadCompiler
     /// Declared function parameter with its source name, lowered TIR type and optional
     /// nominal or protocol constraints.
     /// </summary>
+    /// <param name="Name">Source parameter name.</param>
+    /// <param name="Type">Lowered static type.</param>
+    /// <param name="Nominal">Optional nominal enum identity.</param>
+    /// <param name="Constraint">Optional protocol constraint.</param>
     private sealed record Parameter(string Name,TirType Type,EnumDefinition? Nominal = null,ProtocolDefinition? Constraint = null);
     /// <summary>
     /// Compiler-side callable definition retaining syntax, signature, lexical
     /// algebra/rounding context, owner, mutability, visibility and specialization metadata.
     /// </summary>
+    /// <param name="At">Source token for location-aware diagnostics.</param>
+    /// <param name="Name">Local function or operator name.</param>
+    /// <param name="Parameters">Ordered signature, including self where applicable.</param>
+    /// <param name="ReturnType">Declared result type or void.</param>
+    /// <param name="Body">Parsed statement body.</param>
+    /// <param name="Algebra">Defining lexical algebra name.</param>
+    /// <param name="Override">Whether an operator explicitly overrides an inherited definition.</param>
+    /// <param name="Rounding">Defining rounding mode.</param>
+    /// <param name="Public">Whether the declaration is exported.</param>
+    /// <param name="ReturnNominal">Optional nominal enum result identity.</param>
+    /// <param name="Mutating">Whether the receiver is updated by the call.</param>
+    /// <param name="Static">Whether the member is invoked on its type rather than an instance.</param>
+    /// <param name="Computed">Whether the member is a computed property.</param>
+    /// <param name="Initializer">Whether the method implements a struct initializer.</param>
     private sealed record Function(Token At,string Name,Parameter[] Parameters,TirType ReturnType,
         List<Statement> Body,string Algebra,bool Override=false,string Rounding="evenrank", bool Public=false,EnumDefinition? ReturnNominal=null, bool Mutating=false, bool Static=false, bool Computed=false, bool Initializer=false)
     {
+        /// <summary>
+        /// Defining compiler module used for imports and private-name resolution during
+        /// expansion.
+        /// </summary>
         public Compiler Owner { get; init; } = null!;
+        /// <summary>
+        /// Declared generic type parameters and their protocol constraints.
+        /// </summary>
         public GenericTypeParameter[] TypeParameters { get; init; }=[];
+        /// <summary>
+        /// Optional source-level constraint on the returned type parameter.
+        /// </summary>
         public ProtocolDefinition? ReturnConstraint { get; init; }
+        /// <summary>
+        /// Whether the function has already been specialized to concrete types.
+        /// </summary>
         public bool GenericSpecialization { get; init; }
     }
     /// <summary>
     /// Identifies an overload by operator spelling, operand count and exact target type.
     /// </summary>
+    /// <param name="Symbol">Source operator spelling.</param>
+    /// <param name="Arity">Operand count.</param>
+    /// <param name="Type">Exact operand target type.</param>
     private sealed record OperatorKey(string Symbol,int Arity,TirType Type);
     /// <summary>
     /// A named algebra declaration with an optional parent and type-specific operator
     /// implementations.
     /// </summary>
+    /// <param name="At">Source declaration token.</param>
+    /// <param name="Name">Name used in lexical algebra selection.</param>
+    /// <param name="Parent">Parent algebra name, or null for no parent.</param>
+    /// <param name="Type">Type targeted by this algebra.</param>
+    /// <param name="Operators">Explicit operator implementations keyed by spelling, arity and type.</param>
     private sealed record Algebra(Token At,string Name,string? Parent,TirType Type,
         Dictionary<OperatorKey,Function> Operators);
 
@@ -68,6 +107,7 @@ public static partial class TriadCompiler
         /// Parse a declaration annotation and normalize accepted rounding names to TIR
         /// tokens; reject unsupported or misplaced annotations.
         /// </summary>
+        /// <returns>Parsed annotation name and normalized argument.</returns>
         private (string Kind,string Value) Annotation()
         {
             Expect("@");var name=Take();
@@ -90,6 +130,7 @@ public static partial class TriadCompiler
         /// Parse positional parameter names and types, preserving nominal identity and
         /// rejecting duplicate names.
         /// </summary>
+        /// <returns>Ordered parameter signature with source names and nominal types.</returns>
         private Parameter[] Parameters()
         {
             Expect("(");var result=new List<Parameter>();
@@ -256,6 +297,8 @@ public static partial class TriadCompiler
         /// Verify that the selected algebra exists in the current module, treating std as
         /// intrinsic.
         /// </summary>
+        /// <param name="name">Lexically selected algebra name.</param>
+        /// <param name="at">Diagnostic token for an unresolved selection.</param>
         private void EnsureAlgebra(string name,Token at)
         {
             if(name!="std"&&!Context.algebras.ContainsKey(name))throw Error(at,$"Unknown algebra '{name}'.");
@@ -264,6 +307,9 @@ public static partial class TriadCompiler
         /// Resolve a local or explicitly imported function, enforcing export visibility
         /// before binding its call.
         /// </summary>
+        /// <param name="name">Local or module-qualified callable name token.</param>
+        /// <returns>Resolved callable definition.</returns>
+        /// <exception cref="TriadException">An import, function or required export is absent.</exception>
         private Function GetFunction(Token name)
         {
             var parts=name.Text.Split('.');var owner=Context;
@@ -279,6 +325,8 @@ public static partial class TriadCompiler
         /// Determine whether the standard algebra implements the requested operator for its
         /// exact type and arity.
         /// </summary>
+        /// <param name="key">Exact operator spelling, arity and target type.</param>
+        /// <returns>True if that combination has a standard intrinsic implementation.</returns>
         private static bool Builtin(OperatorKey key)=>key.Arity==1
             ? key.Type==TirType.Trit&&key.Symbol=="!"
             : ((key.Type.IsFloat||key.Type.IsComplex)&&key.Symbol is "+" or "-" or "*" or "/") || (key.Type.Kind=="ti"&&key.Symbol is "+" or "-" or "*" or "/" or "%") || (key.Type==TirType.Trit&&key.Symbol=="&");
@@ -286,6 +334,9 @@ public static partial class TriadCompiler
         /// Walk an algebra inheritance chain until an explicit operator or standard
         /// implementation is found; a found null function denotes an intrinsic.
         /// </summary>
+        /// <param name="name">Starting algebra name, or null to indicate an exhausted chain.</param>
+        /// <param name="key">Operator signature to search.</param>
+        /// <returns>Found flag and optional explicit function; a found null function denotes an intrinsic.</returns>
         private (bool Found,Function? Function) Find(string? name,OperatorKey key)
         {
             while(name is not null)
@@ -301,6 +352,11 @@ public static partial class TriadCompiler
         /// Resolve an operator in the active lexical algebra and diagnose unsupported
         /// type/arity combinations.
         /// </summary>
+        /// <param name="op">Operator token anchoring diagnostics.</param>
+        /// <param name="type">Exact operand type.</param>
+        /// <param name="arity">Number of operands.</param>
+        /// <returns>Explicit operator function, or null for a standard intrinsic.</returns>
+        /// <exception cref="TriadException">No matching implementation exists in the selected inheritance chain.</exception>
         private Function? Resolve(Token op,TirType type,int arity)
         {
             var found=Find(activeAlgebra,new(op.Text,arity,type));
@@ -338,6 +394,16 @@ public static partial class TriadCompiler
         }
         // Calls are expanded into ordinary typed SSA blocks. No runtime algebra state
         // or new TIR call opcode is required. Recursive expansion is rejected.
+        /// <summary>
+        /// Inline a typed function into the current SSA graph and join its returned values,
+        /// restoring caller context afterward.
+        /// </summary>
+        /// <param name="function">Callable with a resolved signature and lexical context.</param>
+        /// <param name="values">Evaluated argument SSA or aggregate identifiers, including self when applicable.</param>
+        /// <param name="current">Caller block, updated to the function return join.</param>
+        /// <param name="receiverResult">Optional callback receiving the updated self for a mutating call.</param>
+        /// <returns>Joined result identifier or empty string for void.</returns>
+        /// <exception cref="TriadException">Expansion is recursive, too deep or has a missing value return.</exception>
         private string Inline(Function function,string[] values,ref Block current,Action<string>? receiverResult=null)
         {
             if(expanding.Count>=32||!expanding.Add(function))throw Error(function.At,"Recursive calls or expansion deeper than 32 are not supported.");

@@ -20,6 +20,9 @@ public static partial class TriadCompiler
         /// Collect return-edge values in ABI-independent SSA order, including the updated
         /// self value for a mutating receiver.
         /// </summary>
+        /// <param name="result">Optional returned value identifier; null for void.</param>
+        /// <param name="env">Current bindings, including self for mutating methods.</param>
+        /// <returns>Result followed by updated self when required by the callable.</returns>
         private IEnumerable<string> ReturnValues(string? result,Dictionary<string,Binding> env)
         {
             if(result is not null)yield return result;
@@ -30,6 +33,11 @@ public static partial class TriadCompiler
         /// protocol constraints and visibility; distinguish ordinary fields from member
         /// calls.
         /// </summary>
+        /// <param name="e">Parsed member access or method call.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="method">Resolved callable on success, null sentinel on false.</param>
+        /// <param name="nesting">Current inference recursion depth.</param>
+        /// <returns>True for a resolved struct method or computed member; false for an unrelated access.</returns>
         private bool TryStructMethod(Expr e,Dictionary<string,Binding> env,out Function method,int nesting=0)
         {
             method=null!;
@@ -64,6 +72,9 @@ public static partial class TriadCompiler
         /// and field policy; allow initialization of an immutable field only in the
         /// designated initializer case.
         /// </summary>
+        /// <param name="statement">Parsed stored-field assignment or update.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <returns>Validated receiver path and typed replacement expression.</returns>
         private (string Path,Bound Value) BindFieldUpdate(Statement statement,Dictionary<string,Binding> env)
         {
             var destination=statement.Destination!;
@@ -79,6 +90,10 @@ public static partial class TriadCompiler
         /// Resolve a mutable lvalue path from a root var through stored fields. Reject
         /// temporary receivers, immutable paths and inaccessible members.
         /// </summary>
+        /// <param name="expression">Parsed receiver expression.</param>
+        /// <param name="env">Visible bindings from which a mutable root must be resolved.</param>
+        /// <param name="at">Token for receiver validation diagnostics.</param>
+        /// <returns>Dot-separated root and accessible stored field names.</returns>
         private string ReceiverPath(Expr expression,Dictionary<string,Binding> env,Token at)
         {
             var fields=new List<string>();
@@ -104,6 +119,11 @@ public static partial class TriadCompiler
         /// Bind the receiver and positional arguments to the method signature, retaining the
         /// writeback path for a mutating call.
         /// </summary>
+        /// <param name="e">Parsed call or computed member expression.</param>
+        /// <param name="method">Resolved callable signature.</param>
+        /// <param name="env">Current lexical bindings.</param>
+        /// <param name="nesting">Current recursive binding depth.</param>
+        /// <returns>Typed call node with arguments, receiver, and optional writeback path.</returns>
         private Bound BindMethod(Expr e,Function method,Dictionary<string,Binding> env,int nesting)
         {
             int offset=method.Static?0:1;var expressions=e.Arguments??[];
@@ -119,6 +139,9 @@ public static partial class TriadCompiler
         /// Replace the updated receiver within the root aggregate and store the reconstructed
         /// SSA value in the lexical environment.
         /// </summary>
+        /// <param name="path">Previously validated dot-separated root and field path.</param>
+        /// <param name="updated">Updated SSA or aggregate value identifier.</param>
+        /// <param name="env">Lexical environment whose root aggregate is replaced.</param>
         private void WriteReceiver(string path,string updated,Dictionary<string,Binding> env)
         {
             var parts=path.Split('.');var root=env[parts[0]];
@@ -138,6 +161,10 @@ public static partial class TriadCompiler
         /// methods read the receiver after argument effects, then write back the returned
         /// self.
         /// </summary>
+        /// <param name="e">Bound method call.</param>
+        /// <param name="env">Current lexical bindings, updated on mutating receiver writeback.</param>
+        /// <param name="current">Current block, updated by argument evaluation and inlining.</param>
+        /// <returns>Returned SSA or aggregate identifier, empty for void.</returns>
         private string MethodValue(Bound e,Dictionary<string,Binding> env,ref Block current)
         {
             var method=e.Function!;

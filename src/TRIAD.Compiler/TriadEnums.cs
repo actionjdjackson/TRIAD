@@ -11,6 +11,10 @@ public static partial class TriadCompiler
     /// <summary>
     /// Source enum identity, backing integer type, export status and named raw member values.
     /// </summary>
+    /// <param name="At">Declaration token carrying source location and enum name.</param>
+    /// <param name="Type">Backing ti type.</param>
+    /// <param name="Public">Whether the enum is exported.</param>
+    /// <param name="Members">Named raw integer members.</param>
     private sealed record EnumDefinition(Token At, TirType Type, bool Public,
         IReadOnlyDictionary<string, BigInteger> Members);
 
@@ -21,6 +25,13 @@ public static partial class TriadCompiler
     {
         // Resolve a constructor only when the receiver is a visible nominal enum.
         // Local enum names are two components; imported enums are three.
+        /// <summary>
+        /// Resolve an enum fromRaw constructor from a local or imported nominal declaration.
+        /// </summary>
+        /// <param name="name">Potential qualified constructor token.</param>
+        /// <param name="declaration">Resolved declaration on success; null sentinel on false.</param>
+        /// <returns>True if the name identifies an admitted enum constructor.</returns>
+        /// <exception cref="TriadException">An explicitly required import or export is missing.</exception>
         private bool TryEnumFromRaw(Token name, out EnumDefinition declaration)
         {
             declaration = null!;
@@ -47,6 +58,7 @@ public static partial class TriadCompiler
         /// literals. Check representability and register members in the typed-constant
         /// pipeline.
         /// </summary>
+        /// <param name="exported">Whether the declared enum and member constants are exported.</param>
         private void ParseEnum(bool exported)
         {
             var name = Name();
