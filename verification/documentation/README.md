@@ -335,3 +335,15 @@ loads, child-edge transfers, transactional sparse allocation, snapshot
 detachment, scalar and pair geometry, UTF-9T and string arrays, and separate
 host counter domains. Original and packed allocator internals and legacy
 machine monitor code remain for DOC6C2C.
+
+### DOC6C2C: original and packed allocator and legacy machine
+
+The `../documentation-contracts/doc6c2c.txt` manifest completes 183
+explicit declarations in seven remaining VM core files, closing 168
+structural gaps. The legacy and expanded VM cores, M1 and VM compiler
+backend now have no structural gaps in the retrospective inventory.
+See the [structural contract audit](../documentation-contracts/README.md)
+for scope, caveats and reproduction. The next scopes cover the
+target-specific TIR backends and other production libraries, then
+remaining tests and verification tooling. No executable behavior,
+existing comments or frozen measurement source is revised.

@@ -286,3 +286,50 @@ python3 -B verification/m2a/check_guest.py
 python3 -B verification/m2b1/check_guest.py
 python3 -B verification/m2b2/check_guest.py
 ```
+
+## DOC6C2C: legacy machine and original/packed allocator contracts
+
+The final VM core portion completes the seven-file `doc6c2c.txt` scope:
+the fixed-RAM machine and its monitor dispatch, original first-fit
+allocator, packed descriptor codec and allocator, and the three packed
+metadata profile records. These files contain 183 explicit declarations,
+of which 168 had structural gaps. This closes the remaining inventory
+gaps in the legacy/expanded VM core, building on the M1 and VM compiler
+backend scopes. The complete original inventory (473 files, 5,849
+declarations) now has 3,500 remaining structural gaps outside these
+completed scopes.
+
+The XML contracts distinguish numeric address queries from live handle
+validation, pinned storage from counted owners, allocation metadata from
+guest payload, centered unsigned limbs from signed intermediates, and
+actual profiled logical transfers from subset counters and host-only
+inspection. They describe monitor register inputs and outputs, stop
+reasons versus traps, UTF-9T geometry versus payload validity, borrowed
+string-buffer reads, staged child ownership and typed-entry allocation
+limits. They do not assert physical atomicity, physical performance, or
+that every service failure restores every guest register. Source behavior,
+earlier comments and the measured baselines remain unchanged.
+
+This is structural completion within the explicit declaration inventory,
+not a claim that every field, enum member, accessor, implicit member or
+semantic detail has been audited. The native target backends, remaining
+support libraries, tests and verification scripts are subsequent scopes.
+
+Starting from a clean committed DOC6C2B snapshot:
+
+```sh
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify-complete /path/to/clean/doc6c2b-baseline "$PWD" \
+  verification/documentation-contracts/doc6c2c.txt /tmp/doc6c2c-reference.json
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify /path/to/clean/doc6c2b-baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6c2c-all.json
+dotnet test TRIAD.slnx -c Release
+python3 -B verification/m1j-c1/check_guest.py
+python3 -B verification/m1j-c2/check_guest.py
+python3 -B verification/m1j-c3/check_guest.py
+python3 -B verification/m1j-f/check_guest.py
+python3 -B verification/m2a/check_guest.py
+python3 -B verification/m2b1/check_guest.py
+python3 -B verification/m2b2/check_guest.py
+```

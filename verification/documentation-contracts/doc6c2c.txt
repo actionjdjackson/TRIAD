@@ -1,0 +1,7 @@
+tools/TernaryVm.Core/PackedHeapAlgorithmProfile.cs
+tools/TernaryVm.Core/PackedHeapAluProfile.cs
+tools/TernaryVm.Core/PackedHeapDescriptorCodec.cs
+tools/TernaryVm.Core/PackedHeapMemoryProfile.cs
+tools/TernaryVm.Core/PackedTernaryHeapAllocator.cs
+tools/TernaryVm.Core/TernaryHeapAllocator.cs
+tools/TernaryVm.Core/TernaryVmMachine.cs
