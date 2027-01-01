@@ -16,6 +16,10 @@ public static partial class Rebel6Float27
         private const int B=387420489, H=193710244, L=64570082, Min=-9841, Special=9841;
         // X32/33 and X34/35 hold the input pairs. X36/37 is the result.
         // During normalization X36 + X38/B is the unsigned significand.
+        /// <summary>
+        /// Emit multiplication by three using an addition scratch register.
+        /// </summary>
+        /// <param name="r">Register updated in place; x57 is reserved as scratch.</param>
         private void Triple(int r)
         {
             Op($"add.t x57, x{r}, x{r}");
@@ -38,6 +42,7 @@ public static partial class Rebel6Float27
         /// Convert a negative register value to its magnitude and flip the accumulated result
         /// sign.
         /// </summary>
+        /// <param name="r">Signed register value converted to its absolute magnitude.</param>
         private void Magnitude(int r)
         {
             string end=Label();
@@ -47,6 +52,10 @@ public static partial class Rebel6Float27
 
         // Product from 18 ordinary radix-three digits. Each step is
         // (hi,lo) <- 3*(hi,lo) + digit*right with base B, then carry.
+        /// <summary>
+        /// Emit exact 18-digit radix-three multiplication into the high and low coefficient
+        /// limbs, with the combined exponent.
+        /// </summary>
         private void Product()
         {
             if(optimize) { ProductCombined(); return; }
@@ -67,6 +76,10 @@ public static partial class Rebel6Float27
         // 3*lo + digit*right < 4B since right <= H = (B-1)/2.
         // Reduce the carry once with a two-B subtraction and a one-B
         // subtraction; the exact coefficient and its sign are unchanged.
+        /// <summary>
+        /// Emit the optimized exact product using zero/unit fast paths and bounded carry
+        /// reduction.
+        /// </summary>
         private void ProductCombined()
         {
             Add(37,33,35); Inc(37,1);
@@ -104,6 +117,9 @@ public static partial class Rebel6Float27
         /// Emit exact aligned addition or subtraction of finite magnitudes, with optional
         /// safe fast paths for large exponent gaps and exact sums.
         /// </summary>
+        /// <param name="zero">Label for an exactly zero result.</param>
+        /// <param name="done">Label for an already completed result.</param>
+        /// <param name="normalize">Optional shared normalization label.</param>
         private void Sum(string zero,string done,string? normalize=null)
         {
             // Order by absolute value. A gap of 18 makes even H less
@@ -154,6 +170,11 @@ public static partial class Rebel6Float27
         // For a product below Emin, shift right one trit per iteration.
         // The odd denominator precludes a half tie. The discarded digit
         // decides rounding unless it is 1, which retains the prior decision.
+        /// <summary>
+        /// Emit gradual underflow by shifting the coefficient right until its exponent reaches
+        /// the minimum, retaining rounding information.
+        /// </summary>
+        /// <param name="zero">Label used if the result becomes zero.</param>
         private void Underflow(string zero)
         {
             string loop=Label(), end=Label(), low=Label(), next=Label();
@@ -173,6 +194,8 @@ public static partial class Rebel6Float27
         /// Shift a nonzero magnitude toward the normalized range, stopping at the minimum
         /// exponent, then branch to rounding.
         /// </summary>
+        /// <param name="zero">Label for a zero result.</param>
+        /// <param name="round">Label at which rounding proceeds after normalization.</param>
         private void Normalize(string zero, string round)
         {
             string start=Label(), loop=Label(), end=Label(), shiftLabel=Label();
@@ -185,6 +208,11 @@ public static partial class Rebel6Float27
 
         // Generate quotient trits by long division. At exit X38/X40
         // is the exact remainder fraction, including at gradual underflow.
+        /// <summary>
+        /// Emit the finite quotient using radix-three long division and retained remainder
+        /// information.
+        /// </summary>
+        /// <param name="zero">Label for a zero result.</param>
         private void Quotient(string zero)
         {
             Sub(37,33,35); Inc(37,17);
@@ -206,6 +234,10 @@ public static partial class Rebel6Float27
         /// Round the unsigned magnitude with the selected tie rule, handle carry across
         /// exponent boundaries, restore the sign and branch for zero or infinity.
         /// </summary>
+        /// <param name="mode">Tie-breaking mode for rounding the retained coefficient.</param>
+        /// <param name="zero">Zero-result label.</param>
+        /// <param name="inf">Infinity-result label.</param>
+        /// <param name="done">Completed-result label.</param>
         private void Round(TieMode mode,string zero,string inf,string done)
         {
             // At H the next representable value is 3L = H+2.
@@ -236,6 +268,7 @@ public static partial class Rebel6Float27
         /// Emit the selected float arithmetic operation, resolving special values, finite
         /// calculation, normalization and final rounding.
         /// </summary>
+        /// <param name="op">Float binary operation selecting the arithmetic and special-value paths.</param>
         private void Binary(FloatBinaryOp op)
         {
             string zero=Label(), inf=Label(), nan=Label(), done=Label(), round=Label();

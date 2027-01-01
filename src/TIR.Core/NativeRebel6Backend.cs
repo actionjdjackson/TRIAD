@@ -9,16 +9,25 @@ public static partial class NativeRebel6Backend
     /// <summary>
     /// Validate a TIR program before direct REBEL-6 assembly emission.
     /// </summary>
+    /// <param name="program">TIR module to validate and lower.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions, from 1 through 1000000.</param>
+    /// <returns>Direct REBEL-6 assembly for the supported parameterless subset.</returns>
     public static string Emit(TirProgram program, int maxInstructions = 100_000) =>
         Emit(TirValidator.Validate(program), maxInstructions);
 
     /// <summary>
     /// Emit the default parameterless direct REBEL-6 subset from validated TIR.
     /// </summary>
+    /// <param name="validated">Validated TIR module with parameterless entry.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions, from 1 through 1000000.</param>
+    /// <returns>Direct REBEL-6 assembly.</returns>
     public static string Emit(ValidatedProgram validated, int maxInstructions = 100_000)
         => EmitCore(validated, maxInstructions, false);
 
     /// <summary>Experimental register entry. Requires a loader that initializes a0..a3 and a4 (count) at main.</summary>
+    /// <param name="validated">Validated module with supported typed entry parameters.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions, from 1 through 1000000.</param>
+    /// <returns>Assembly using the experimental register-entry convention.</returns>
     public static string EmitRegisterEntry(ValidatedProgram validated, int maxInstructions = 100_000) =>
         EmitCore(validated, maxInstructions, true);
 
@@ -26,6 +35,10 @@ public static partial class NativeRebel6Backend
     /// Reject unsupported operations and enforce the bounded direct-assembly entry and
     /// instruction-budget constraints.
     /// </summary>
+    /// <param name="validated">Validated TIR module.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="registerEntry">True to select the experimental register-entry convention.</param>
+    /// <returns>Generated assembly for the selected mode.</returns>
     private static string EmitCore(ValidatedProgram validated, int maxInstructions, bool registerEntry)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -47,6 +60,10 @@ public static partial class NativeRebel6Backend
     /// Tracks native assembly output, virtual homes, spill slots, scratch registers, branch
     /// labels and runtime conventions.
     /// </summary>
+    /// <param name="program">TIR module to lower.</param>
+    /// <param name="budget">Maximum executed TIR instructions.</param>
+    /// <param name="registerEntry">Whether experimental register entry is enabled.</param>
+    /// <param name="heap">Whether the moving dynamic heap is enabled.</param>
     private sealed partial class Emitter(TirProgram program, int budget, bool registerEntry, bool heap = false)
     {
         // t0 holds the TIR budget, a2 holds status, a1 holds the result.
@@ -60,6 +77,7 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Allocate a distinct internal assembly label.
         /// </summary>
+        /// <returns>Unique assembly label within this emission.</returns>
         private string Fresh() => $"L{serial++}";
         // X53/X54 belong to TernaryScalarLowering. Four input temporaries
         // cover select3, with a separate destination even for destructive lowerings.
@@ -68,11 +86,16 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Resolve a value to its prepared scratch register or assigned register/home.
         /// </summary>
+        /// <param name="value">SSA operand name.</param>
+        /// <returns>Prepared scratch register or assigned storage home.</returns>
         private string R(string value) => inputs.TryGetValue(value, out var temp) ? temp : registers[value];
         /// <summary>
         /// Load a spilled home into the designated temporary register or reuse a register
         /// home.
         /// </summary>
+        /// <param name="home">Register or spill home.</param>
+        /// <param name="temp">Scratch register for a spill reload.</param>
+        /// <returns>Register containing the value after any necessary reload.</returns>
         private string Read(string home, string temp)
         {
             if (!slots.TryGetValue(home, out int offset)) return home;
@@ -83,6 +106,8 @@ public static partial class NativeRebel6Backend
         /// Copy between register and stack homes using the reserved scratch register when
         /// needed.
         /// </summary>
+        /// <param name="to">Destination register or spill home.</param>
+        /// <param name="from">Source register or spill home.</param>
         private void Copy(string to, string from)
         {
             if (to == from) return;
@@ -94,6 +119,7 @@ public static partial class NativeRebel6Backend
         /// Materialize spilled instruction operands into scratch registers before lowering
         /// the instruction.
         /// </summary>
+        /// <param name="op">Instruction whose operands must be available in registers; reload spilled operands into distinct scratch registers.</param>
         private void Prepare(TirInstruction op)
         {
             inputs.Clear();
@@ -109,6 +135,8 @@ public static partial class NativeRebel6Backend
         /// Select the assigned destination register or the temporary result register used
         /// before a spill store.
         /// </summary>
+        /// <param name="op">Instruction defining a result.</param>
+        /// <returns>Assigned result register or temporary destination for a spilled result.</returns>
         private string Destination(TirInstruction op)
         {
             var dest = registers[op.Dest!];
@@ -117,18 +145,24 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Append an assembly line to the output.
         /// </summary>
+        /// <param name="line">Assembly line to append.</param>
         private void Line(string line) => text.AppendLine(line);
         /// <summary>
         /// Emit a ternary register copy using addition of zero.
         /// </summary>
+        /// <param name="to">Destination register.</param>
+        /// <param name="from">Source register.</param>
         private void Move(string to, string from) => Line($"addi.t {to}, {from}, 0");
         /// <summary>
         /// Emit a ternary immediate load using invariant integer formatting.
         /// </summary>
+        /// <param name="to">Destination register.</param>
+        /// <param name="value">Exact integer immediate.</param>
         private void Li(string to, BigInteger value) => Line($"li.t {to}, {value.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         /// <summary>
         /// Emit an unconditional jump without retaining a return address.
         /// </summary>
+        /// <param name="label">Destination assembly label.</param>
         private void Jump(string label) => Line($"jal.t zero, {label}");
         /// <summary>
         /// Emit a TIR instruction-budget test and decrement in the reserved budget register.
@@ -141,6 +175,7 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Enforce the direct native scalar width and type subset.
         /// </summary>
+        /// <param name="type">TIR type to check for target compatibility.</param>
         private static void Type(TirType type)
         {
             if (!type.IsScalar || type.Width > 12)
@@ -149,6 +184,8 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Obtain the result type of a supported native TIR operation for home allocation.
         /// </summary>
+        /// <param name="op">Instruction defining an SSA value.</param>
+        /// <returns>Declared result type.</returns>
         private static TirType ResultType(TirInstruction op) => op switch
         {
             BufferCopyOp copy => copy.ResultType,
@@ -163,6 +200,8 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Validate the scalar or buffer element representation and record its SSA type.
         /// </summary>
+        /// <param name="name">SSA name to register.</param>
+        /// <param name="type">TIR type of that value.</param>
         private void Define(string name, TirType type)
         {
             if (type.Kind == "buf") Type(type.ElementType!);
@@ -176,6 +215,11 @@ public static partial class NativeRebel6Backend
         // ti<12>, including lengths (<= 6384). Each TIR step can add at most
         // one to the largest magnitude. With a million-step ceiling, even
         // cyclic block arguments stay within 1,265,720, well inside ti<24>.
+        /// <summary>
+        /// Validate restricted wide index values and range-loop uses before emitting the direct
+        /// scalar subset.
+        /// </summary>
+        /// <param name="memory">Whether buffer memory operations are present.</param>
         private void ValidateIndices(bool memory)
         {
             if (!types.ContainsValue(IndexType)) return;
@@ -205,6 +249,8 @@ public static partial class NativeRebel6Backend
         /// Emit exact result-width checks, excluding index values already bounded by
         /// validation.
         /// </summary>
+        /// <param name="register">Register containing a candidate result.</param>
+        /// <param name="type">TIR type defining checked bounds, except verified wide indices.</param>
         private void Check(string register, TirType type)
         {
             if (type == IndexType) return; // Proven by ValidateIndices.
@@ -215,6 +261,13 @@ public static partial class NativeRebel6Backend
         }
         // Each allocation has a one-word length header followed by zeroed words.
         // Snapshot count before writing d since the allocator may reuse its register.
+        /// <summary>
+        /// Reserve bump-allocated storage for a length-prefixed buffer, check cell and
+        /// allocation budgets, and initialize its payload unless a copy will supply it.
+        /// </summary>
+        /// <param name="d">Register receiving the buffer address.</param>
+        /// <param name="count">Register containing the element count.</param>
+        /// <param name="copy">True to omit initial zero writes for a subsequent copy.</param>
         private void Allocate(string d, string count, bool copy = false)
         {
             string loop = Fresh(), done = Fresh();
@@ -244,6 +297,8 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Emit an array bounds check using the descriptor's logical length.
         /// </summary>
+        /// <param name="buffer">Register containing the buffer base.</param>
+        /// <param name="index">Register containing the index checked against the live length.</param>
         private void Index(string buffer, string index)
         {
             string valid = Fresh();
@@ -260,6 +315,7 @@ public static partial class NativeRebel6Backend
         /// Resolve parallel block-parameter assignments with cycle handling before jumping to
         /// the target label.
         /// </summary>
+        /// <param name="target">Target block and outgoing arguments, transferred with parallel-copy semantics.</param>
         private void Edge(BranchTarget target)
         {
             ParallelCopies.Emit(program.Blocks[target.Block].Parameters.Select((p,i)=>(registers[p.Name],registers[target.Arguments[i]])),"t5",Copy);
@@ -269,6 +325,7 @@ public static partial class NativeRebel6Backend
         /// Assign homes and emit the program's setup, instruction and CFG lowering, memory
         /// routines as required, and result/trap exits.
         /// </summary>
+        /// <returns>Complete direct REBEL-6 assembly including the selected entry and trap paths.</returns>
         public string Emit()
         {
             var scalar = new TernaryScalarLowering(true,Line,Fresh,R,name=>types[name]);

@@ -14,6 +14,10 @@ public static class RegisterEntryAbi
     /// Check the bounded scalar register-entry ABI, rejecting complex programs and more than
     /// four or unsupported typed entry parameters.
     /// </summary>
+    /// <param name="program">Validated program with scalar entry parameters.</param>
+    /// <param name="target">Name of target for capability diagnostics.</param>
+    /// <exception cref="ArgumentNullException">Program is null.</exception>
+    /// <exception cref="NotSupportedException">Complex values or entry parameter count/types exceed this experimental ABI.</exception>
     internal static void Validate(ValidatedProgram program, string target)
     {
         ArgumentNullException.ThrowIfNull(program);

@@ -11,11 +11,21 @@ public static class MacOSArm64Backend
     /// Validate an unverified TIR program before generating portable C11 for the macOS
     /// target.
     /// </summary>
+    /// <param name="program">Unvalidated TIR module to validate and lower.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <returns>Standalone C source for the supported target subset.</returns>
     public static string EmitC(TirProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>EmitC(TirValidator.Validate(program),maxInstructions,maxCells,maxAllocations);
     /// <summary>
     /// Check the C11 backend's supported operation and type subset and generate a bounded
     /// execution program.
     /// </summary>
+    /// <param name="validated">Validated TIR module; entry must be parameterless.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <returns>Standalone C source with checked operations and runtime limits.</returns>
     public static string EmitC(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -33,15 +43,28 @@ public static class MacOSArm64Backend
     /// <summary>
     /// Generate C11 and invoke Apple Clang to produce LLVM IR for the selected macOS target.
     /// </summary>
+    /// <param name="program">Validated C-backend-compatible TIR module.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <returns>Clang-generated LLVM IR for arm64 macOS.</returns>
     public static string EmitLlvm(ValidatedProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>CompileText(EmitC(program,maxInstructions,maxCells,maxAllocations),true);
     /// <summary>
     /// Generate C11 and invoke Apple Clang to produce ARM64 assembly.
     /// </summary>
+    /// <param name="program">Validated C-backend-compatible TIR module.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <returns>Clang-generated ARM64 assembly for macOS.</returns>
     public static string EmitAssembly(ValidatedProgram program,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000)=>CompileText(EmitC(program,maxInstructions,maxCells,maxAllocations),false);
     /// <summary>
     /// Compile generated C source in an isolated temporary directory and return the selected
     /// textual output.
     /// </summary>
+    /// <param name="source">Generated C translation unit.</param>
+    /// <param name="llvm">True to emit LLVM IR rather than assembly.</param>
+    /// <returns>Text produced by Clang from the temporary C file.</returns>
     private static string CompileText(string source,bool llvm)
     {
         using var files=new TemporaryFiles();
@@ -56,6 +79,12 @@ public static class MacOSArm64Backend
     /// Build a macOS ARM64 executable, selecting NativeAOT for typed entry or features not
     /// covered by the C11 route.
     /// </summary>
+    /// <param name="program">Validated TIR module to build.</param>
+    /// <param name="output">Destination executable path; its parent must exist.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="withEntry">True to use the typed entry protocol through NativeAOT.</param>
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
@@ -78,6 +107,8 @@ public static class MacOSArm64Backend
     /// <summary>
     /// Run xcrun clang on macOS and surface compiler diagnostics and failures to the caller.
     /// </summary>
+    /// <param name="arguments">Ordered argument tokens passed to xcrun clang without shell interpretation.</param>
+    /// <exception cref="IOException">Clang fails or does not complete within its timeout.</exception>
     private static void Clang(IEnumerable<string> arguments)
     {
         if(!OperatingSystem.IsMacOS())throw new NotSupportedException("MacOS_ARM64 native compilation requires macOS with Xcode or Command Line Tools (xcrun clang).");
@@ -94,11 +125,15 @@ public static class MacOSArm64Backend
     /// </summary>
     private sealed class TemporaryFiles : IDisposable
     {
+        /// <summary>
+        /// Absolute path to the owned temporary directory.
+        /// </summary>
         public string Directory { get; }
         /// <summary>
         /// Create an isolated build directory under the requested parent or the system
         /// temporary directory.
         /// </summary>
+        /// <param name="parent">Optional directory under which temporary files are created.</param>
         public TemporaryFiles(string? parent=null)
         {
             Directory=Path.Combine(parent??Path.GetTempPath(),"triad-arm64-"+Guid.NewGuid().ToString("N"));
@@ -113,6 +148,10 @@ public static class MacOSArm64Backend
     /// Maintains emitted C source, SSA-to-local names, block labels and guest execution
     /// limits during C11 lowering.
     /// </summary>
+    /// <param name="program">TIR module whose blocks are emitted as C.</param>
+    /// <param name="budget">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
     private sealed class Emitter(TirProgram program,int budget,long maxCells,long maxAllocations)
     {
         private readonly Dictionary<string,string> values=new(StringComparer.Ordinal);
@@ -123,18 +162,24 @@ public static class MacOSArm64Backend
         /// <summary>
         /// Append one source line to the generated C translation unit.
         /// </summary>
+        /// <param name="s">C source line to append.</param>
         private void Line(string s)=>text.AppendLine(s);
         /// <summary>
         /// Format a bounded integer literal in invariant culture with the C long-long suffix.
         /// </summary>
+        /// <param name="n">Integer to express as a signed C long long literal.</param>
+        /// <returns>Culture-independent decimal C literal.</returns>
         private static string N(System.Numerics.BigInteger n)=>n.ToString(CultureInfo.InvariantCulture)+"LL";
         /// <summary>
         /// Look up the C local corresponding to an SSA value.
         /// </summary>
+        /// <param name="name">SSA value name.</param>
+        /// <returns>Generated C local identifier.</returns>
         private string V(string name)=>values[name];
         /// <summary>
         /// Reject unsupported scalar types and recursively validate buffer element types.
         /// </summary>
+        /// <param name="t">TIR type to check against the supported C subset.</param>
         private static void Type(TirType t)
         {
             if(t.Kind=="buf" && t.ElementType is not null){Type(t.ElementType);return;}
@@ -144,6 +189,8 @@ public static class MacOSArm64Backend
         /// Determine the result type of a supported instruction so its C local can be
         /// declared.
         /// </summary>
+        /// <param name="op">Instruction defining an SSA result.</param>
+        /// <returns>Declared TIR result type.</returns>
         private static TirType Result(TirInstruction op)=>op switch
         {
             AllocOp a=>a.ResultType,LengthOp a=>a.ResultType,LoadOp a=>a.ResultType,
@@ -159,6 +206,8 @@ public static class MacOSArm64Backend
         /// <summary>
         /// Validate a TIR type and assign a unique C local to its SSA name.
         /// </summary>
+        /// <param name="name">SSA name to register.</param>
+        /// <param name="t">Validated C-compatible TIR type.</param>
         private void Define(string name,TirType t){Type(t);values.Add(name,"v"+values.Count);types.Add(name,t);}
         /// <summary>
         /// Emit one instruction-budget check and decrement for a TIR execution step.
@@ -168,19 +217,26 @@ public static class MacOSArm64Backend
         /// Emit a scalar result bounds check; buffer references are not scalar arithmetic
         /// values.
         /// </summary>
+        /// <param name="value">C expression containing the computed value.</param>
+        /// <param name="type">TIR type defining the checked inclusive range; buffers are excluded.</param>
         private void Check(string value,TirType type){if(type.Kind=="buf")return;Line($"if ({value} < {N(type.MinValue)} || {value} > {N(type.MaxValue)}) return 1;");}
         /// <summary>
         /// Select the C representation of a scalar or buffer reference.
         /// </summary>
+        /// <param name="type">Supported TIR type.</param>
+        /// <returns>C pointer type for buffers or int64_t for scalars.</returns>
         private static string CType(TirType type)=>type.Kind=="buf"?"Buffer *":"int64_t";
         /// <summary>
         /// Emit a signed array-index check against the referenced buffer's logical length.
         /// </summary>
+        /// <param name="buffer">SSA buffer name.</param>
+        /// <param name="index">SSA index name; generated code checks the live length.</param>
         private void Index(string buffer,string index)=>Line($"if ({V(index)} < 0 || {V(index)} >= {V(buffer)}->length) return 10;");
         /// <summary>
         /// Capture the parallel branch arguments before assigning destination block locals
         /// and jumping.
         /// </summary>
+        /// <param name="edge">Target block and its outgoing SSA arguments, copied in parallel.</param>
         private void Edge(BranchTarget edge)
         {
             // Locals represent SSA definitions across dynamic block visits. Capture
@@ -195,6 +251,7 @@ public static class MacOSArm64Backend
         /// Declare locals and buffer support, lower the validated CFG and emit return and
         /// trap handling as C11.
         /// </summary>
+        /// <returns>Complete standalone C translation unit.</returns>
         public string Emit()
         {
             if(program.ReturnType!=TirType.Void)Type(program.ReturnType);

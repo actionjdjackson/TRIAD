@@ -11,6 +11,8 @@ public static class FloatDisplay
     /// decimal ties-to-even, choosing fixed or scientific notation. Nonfinite values have
     /// explicit spellings.
     /// </summary>
+    /// <param name="value">Floating-point value to format.</param>
+    /// <returns>Invariant decimal representation or the special-value spelling.</returns>
     public static string Decimal(TernaryFloat value)
     {
         ArgumentNullException.ThrowIfNull(value);

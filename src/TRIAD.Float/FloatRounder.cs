@@ -15,6 +15,10 @@ public static class FloatRounder
     /// Computes the exact rational value represented by
     /// a significand and exponent.
     /// </summary>
+    /// <param name="f">Format defining the significand width.</param>
+    /// <param name="e">Exponent in the ternary encoding.</param>
+    /// <param name="m">Signed integer significand.</param>
+    /// <returns>Exact rational equal to m times three raised to e minus (P minus one).</returns>
     private static Rational Value(
         FloatFormat f,
         int e,
@@ -34,6 +38,11 @@ public static class FloatRounder
     /// representable magnitude using the proposed
     /// TRIAD v0.4.1 overflow threshold.
     /// </summary>
+    /// <param name="magnitude">Positive exact magnitude exceeding the largest finite value.</param>
+    /// <param name="f">Destination format.</param>
+    /// <param name="sign">Sign of the original input (minus one or plus one).</param>
+    /// <param name="mode">Midpoint tie policy.</param>
+    /// <returns>Signed maximum finite value or signed infinity, selected at the overflow threshold.</returns>
     private static TernaryFloat RoundOverflow(
         Rational magnitude,
         FloatFormat f,
@@ -118,6 +127,10 @@ public static class FloatRounder
     /// All numerical comparisons use exact
     /// arbitrary-precision rational arithmetic.
     /// </summary>
+    /// <param name="input">Exact rational input, normalized before conversion.</param>
+    /// <param name="f">Destination significand/exponent format.</param>
+    /// <param name="mode">Nearest-rounding midpoint tie policy.</param>
+    /// <returns>Canonical nearest representable value, including gradual underflow and overflow.</returns>
     public static TernaryFloat Round(
         Rational input,
         FloatFormat f,

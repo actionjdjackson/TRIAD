@@ -21,6 +21,9 @@ public static partial class Rebel6Float27
         /// Emit a jump to a shared helper using a private continuation identifier and record
         /// the return label.
         /// </summary>
+        /// <param name="entry">Shared helper's entry label.</param>
+        /// <param name="link">Register holding the private one-based continuation ID.</param>
+        /// <param name="sites">List of caller return labels, extended by this emission.</param>
         private void Call(string entry,int link,List<string> sites)
         {
             string back=Label();
@@ -30,6 +33,8 @@ public static partial class Rebel6Float27
         /// Dispatch a helper's stored continuation identifier to the corresponding assembly
         /// return label.
         /// </summary>
+        /// <param name="link">Register containing the caller's continuation ID.</param>
+        /// <param name="sites">Return labels in the same order as Call registered them.</param>
         private void Resume(int link,List<string> sites)
         {
             for(int i=0;i<sites.Count-1;i++){Set(58,i+1); Eq(link,58,sites[i]);}
@@ -38,6 +43,14 @@ public static partial class Rebel6Float27
 
         // Four exact products at X70,73,76,79. Each is (lo + B*hi)*3^e.
         // Two signed numerator terms, then two nonnegative denominator terms.
+        /// <summary>
+        /// Emit an exact signed product as two radix-3^18 limbs and an exponent, without
+        /// rounding its component.
+        /// </summary>
+        /// <param name="dest">First register of the three-word product representation.</param>
+        /// <param name="a">Left component's base register, with exponent in the next register.</param>
+        /// <param name="b">Right component's base register, with exponent in the next register.</param>
+        /// <param name="minus">Whether to reverse the product sign for subtraction.</param>
         private void Term(int dest,int a,int b,bool minus=false)
         {
             Move(32,a); Move(34,b); Set(39,1); Magnitude(32); Magnitude(34);
@@ -52,6 +65,11 @@ public static partial class Rebel6Float27
 
         // Normalize the lower signed limbs without ever narrowing a product.
         // Only the top limb can reach B. Its sign dominates both lower limbs.
+        /// <summary>
+        /// Emit carry/borrow adjustment from a signed lower limb into the next limb until its
+        /// magnitude is below the radix.
+        /// </summary>
+        /// <param name="r">Register number for the lower limb, adjacent to the higher limb.</param>
         private void Carry(int r)
         {
             string negative=Label(), next=Label(), done=Label();
@@ -63,6 +81,10 @@ public static partial class Rebel6Float27
 
         // Multiply the two exact denominator terms by q in [0,B+1].
         // At each step a lower limb before reduction has magnitude < 5B.
+        /// <summary>
+        /// Emit exact multiplication of both denominator terms by the trial coefficient, using
+        /// bounded signed limbs in x98 through x105.
+        /// </summary>
         private void ScaleDenominator()
         {
             Move(124,113);
@@ -95,6 +117,8 @@ public static partial class Rebel6Float27
         /// Emit a conditional exchange of two four-word terms so the larger exponent comes
         /// first.
         /// </summary>
+        /// <param name="a">First term's base register (three coefficient limbs plus exponent).</param>
+        /// <param name="b">Second term's base register, exchanged with the first if its exponent is greater.</param>
         private void Order(int a,int b)
         {
             string ok=Label();
@@ -107,6 +131,11 @@ public static partial class Rebel6Float27
         // coefficients by exponent and evaluate from high to low. Once
         // |prefix| >= 2*B^3 - B^2, all remaining terms together are too
         // small to change its sign. Skip large gaps after cancellation.
+        /// <summary>
+        /// Emit a sign comparison of the exact numerator against the trial scaled denominator
+        /// by ordered exponent alignment, bounded prefix tests and carry propagation. Returns
+        /// the sign in x116 through a private continuation.
+        /// </summary>
         private void CompareExact()
         {
             Set(40,B); Set(119,-B);

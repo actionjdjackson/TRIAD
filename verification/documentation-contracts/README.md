@@ -333,3 +333,40 @@ python3 -B verification/m2a/check_guest.py
 python3 -B verification/m2b1/check_guest.py
 python3 -B verification/m2b2/check_guest.py
 ```
+
+## DOC6D/E: target emitters, arithmetic and text contracts
+
+The combined DOC6DE scope (`doc6de.txt`) covers 36 C# files: 15 TIR
+target/backend files and 21 arithmetic, UTF-9T, representation and
+ALU research/runner files. Its 584 explicit declarations included 468
+remaining structural gaps. Completing these contracts leaves 3,032
+gaps in the original 473-file, 5,849-declaration inventory; the
+remaining entries belong to tests and verification tooling. DOC6F is
+deliberately deferred.
+
+The target contracts describe supported entry modes, register and
+stack homes, parallel copies, guest budget checks, moving payloads
+behind stable descriptors and target-specific lowering. Float and
+complex contracts distinguish exact coefficient arithmetic from
+rounding and special values; text contracts distinguish Unicode
+scalars from encoded units and packed words. ALU descriptions identify
+logical algorithm counters rather than asserting physical timing.
+No executable logic, ABI, numerical policy, test or verification
+program has been altered.
+
+The scope audit requires a summary and complete parameter/return tags
+for applicable explicit declarations and preserves significant tokens
+and existing comments. It does not prove all comments semantically
+correct or cover every field, enum member, implicit member or accessor.
+
+Starting from a clean committed DOC6C2C snapshot:
+
+```sh
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify-complete /path/to/clean/doc6c2c-baseline "$PWD" \
+  verification/documentation-contracts/doc6de.txt /tmp/doc6de-reference.json
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify /path/to/clean/doc6c2c-baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6de-all.json
+dotnet test TRIAD.slnx -c Release
+```

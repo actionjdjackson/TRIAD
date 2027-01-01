@@ -14,11 +14,15 @@ public static class NativeAotBackend
     /// Determine whether the program uses features routed to NativeAOT rather than the
     /// bounded C11 emitter.
     /// </summary>
+    /// <param name="validated">Validated TIR module to inspect.</param>
+    /// <returns>True if the module requires features implemented only by the NativeAOT route.</returns>
     public static bool RequiresNativeAot(ValidatedProgram validated)=>UsesFloats(validated)||validated.UsesComplex||UsesText(validated)||validated.Program.Blocks.Values.Any(b=>b.Instructions.Any(i=>i is BufferCopyOp or BufferSnapshotOp or BufferDeepCopyOp or BufferConcatOp or BufferSliceOp or PrintOp));
     /// <summary>
     /// Inspect result, parameter and instruction types and text operations for text-dependent
     /// code.
     /// </summary>
+    /// <param name="validated">Validated TIR module to inspect for text types or operations.</param>
+    /// <returns>True if text support is required.</returns>
     private static bool UsesText(ValidatedProgram validated)
     {
         // Recognize a text scalar or a buffer with a text element type.
@@ -31,6 +35,8 @@ public static class NativeAotBackend
     /// Determine whether program operands, results or operations require floating-point
     /// runtime support.
     /// </summary>
+    /// <param name="validated">Validated TIR module to inspect for floating-point types or instructions.</param>
+    /// <returns>True if floating-point support is required.</returns>
     public static bool UsesFloats(ValidatedProgram validated)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -47,6 +53,12 @@ public static class NativeAotBackend
     /// Generate a standalone C# program using the validated TIR runtime semantics and
     /// optional typed entry.
     /// </summary>
+    /// <param name="validated">Validated TIR module to lower.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="withEntry">True to generate typed input handling.</param>
+    /// <returns>Complete C# source for the native executable.</returns>
     public static string EmitCSharp(ValidatedProgram validated,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -58,6 +70,16 @@ public static class NativeAotBackend
     }
     // Export everything needed to compile independently of the repository. Runtime
     // sources are embedded at build time, so installed CLI binaries also work.
+    /// <summary>
+    /// Write an isolated NativeAOT project with generated entry code and embedded runtime
+    /// sources.
+    /// </summary>
+    /// <param name="program">Validated TIR module.</param>
+    /// <param name="directory">Directory for the generated source and project files.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="withEntry">True to generate typed input handling.</param>
     public static void WriteProject(ValidatedProgram program,string directory,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         string source=EmitCSharp(program,maxInstructions,maxCells,maxAllocations,withEntry);
@@ -89,6 +111,12 @@ public static class NativeAotBackend
     /// <summary>
     /// Publish generated C# as a native ARM64 executable on a supported Apple Silicon host.
     /// </summary>
+    /// <param name="program">Validated TIR module to build.</param>
+    /// <param name="output">Destination executable path.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="withEntry">True to generate typed input handling.</param>
     public static void Build(ValidatedProgram program,string output,int maxInstructions=100_000,long maxCells=1_000_000,long maxAllocations=10_000,bool withEntry=false)
     {
         ArgumentNullException.ThrowIfNull(program);
@@ -119,6 +147,11 @@ public static class NativeAotBackend
     /// Lowers validated TIR into C# with per-value representations, block labels and explicit
     /// runtime budget checks.
     /// </summary>
+    /// <param name="program">TIR module to emit.</param>
+    /// <param name="budget">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="withEntry">Whether typed entry handling is enabled.</param>
     private sealed class Emitter(TirProgram program,int budget,long maxCells,long maxAllocations,bool withEntry)
     {
         private readonly Dictionary<string,string> values=new(StringComparer.Ordinal);
@@ -128,25 +161,36 @@ public static class NativeAotBackend
         /// <summary>
         /// Append one line to the generated C# source.
         /// </summary>
+        /// <param name="s">C# source line to append.</param>
         private void Line(string s)=>text.AppendLine(s);
         /// <summary>
         /// Resolve an SSA name to its generated local.
         /// </summary>
+        /// <param name="name">SSA value name.</param>
+        /// <returns>Generated C# local identifier.</returns>
         private string V(string name)=>values[name];
         /// <summary>
         /// Generate an expression for a scalar's numerical value, widening a specialized
         /// native local as needed.
         /// </summary>
+        /// <param name="name">SSA scalar name.</param>
+        /// <returns>C# expression yielding the numeric value as a BigInteger.</returns>
         private string N(string name)=>Native(name) ? $"((BigInteger){V(name)})" : V(name)+".Number";
         private readonly HashSet<string> inlineValues = new(StringComparer.Ordinal);
         /// <summary>
         /// Generate an expression yielding the TIR scalar object from a native, inline or
         /// boxed representation.
         /// </summary>
+        /// <param name="name">SSA scalar name.</param>
+        /// <returns>C# expression yielding its typed scalar value, boxing a specialized native local if necessary.</returns>
         private string S(string name)=>Native(name) ? Create(nativeTypes[name],V(name)) : inlineValues.Contains(name) ? V(name) : V(name)+".Scalar";
 
         // Keep buffers as handles. A large method uses the original representation
         // to avoid unbounded growth in stack space for value-type locals.
+        /// <summary>
+        /// Select bounded eligible SSA scalar locals for inline representation and native
+        /// integer specialization while retaining buffer handles.
+        /// </summary>
         private void SelectValueLocals()
         {
             if (values.Count > 256) return;
@@ -169,11 +213,15 @@ public static class NativeAotBackend
         /// <summary>
         /// Test whether the named value is assigned a specialized native integer local.
         /// </summary>
+        /// <param name="name">SSA value name.</param>
+        /// <returns>True if the name has a specialized native integer representation.</returns>
         private bool Native(string name)=>nativeTypes.ContainsKey(name);
         /// <summary>
         /// Identify scalar types whose full semantic range fits the native-local
         /// specialization.
         /// </summary>
+        /// <param name="t">TIR scalar type.</param>
+        /// <returns>True for bool, trit or a signed integer of at most 27 trits.</returns>
         private static bool Eligible(TirType t)=>t.Kind is "bool" or "trit" || (t.Kind=="ti" && t.Width<=27);
         /// <summary>
         /// Select compatible native scalar locals without changing the representation
@@ -212,17 +260,25 @@ public static class NativeAotBackend
         /// <summary>
         /// Format an invariant culture C# long literal.
         /// </summary>
+        /// <param name="n">Integer representable as a signed long.</param>
+        /// <returns>Invariant decimal C# long literal.</returns>
         private static string LongLiteral(BigInteger n)=>n.ToString(CultureInfo.InvariantCulture)+"L";
         /// <summary>
         /// Generate a native checked-result helper call with the exact TIR type bounds and
         /// diagnostic type name.
         /// </summary>
+        /// <param name="t">TIR type defining checked bounds.</param>
+        /// <param name="expression">C# expression to range-check.</param>
+        /// <param name="wide">True for the wider intermediate helper.</param>
+        /// <returns>C# expression invoking the selected checked helper.</returns>
         private string Bound(TirType t,string expression,bool wide=false)=>
             $"{(wide?"NativeWide":"NativeChecked")}({expression}, {LongLiteral(t.MinValue)}, {LongLiteral(t.MaxValue)}, \"{t}\")";
         /// <summary>
         /// Produce a specialized integer expression for an eligible operation, including
         /// checked bounds where required.
         /// </summary>
+        /// <param name="op">Instruction selected for native integer specialization.</param>
+        /// <returns>C# expression implementing its checked result.</returns>
         private string NativeInstruction(TirInstruction op)=>op switch
         {
             ConstOp a=>LongLiteral(a.Value.Number),
@@ -245,16 +301,22 @@ public static class NativeAotBackend
         /// Generate an expression extracting a floating-point value from its TIR scalar
         /// representation.
         /// </summary>
+        /// <param name="name">SSA floating-point value name.</param>
+        /// <returns>C# expression accessing its floating value.</returns>
         private string F(string name)=>S(name)+".Float!";
         /// <summary>
         /// Generate a BigInteger parsing expression for an arbitrary-width constant without
         /// culture-dependent formatting.
         /// </summary>
+        /// <param name="n">Arbitrary-precision integer.</param>
+        /// <returns>C# expression parsing its invariant decimal representation.</returns>
         private static string B(BigInteger n)=>$"BigInteger.Parse(\"{n.ToString(CultureInfo.InvariantCulture)}\", CultureInfo.InvariantCulture)";
         /// <summary>
         /// Generate a compact BigInteger literal when possible, preserving the full value for
         /// wide constants and the minimum host integer.
         /// </summary>
+        /// <param name="n">Arbitrary-precision integer.</param>
+        /// <returns>C# expression representing the integer without precision loss.</returns>
         private static string IntegerLiteral(BigInteger n)
         {
             if (n < long.MinValue || n > long.MaxValue) return B(n);
@@ -265,11 +327,16 @@ public static class NativeAotBackend
         /// Translate a TIR scalar type into a C# expression constructing its runtime type
         /// descriptor.
         /// </summary>
+        /// <param name="t">TIR type to encode.</param>
+        /// <returns>C# expression constructing or selecting that type.</returns>
         private static string T(TirType t)=>t.Kind switch {"complex"=>"TirType.Complex","complexp"=>"TirType.ComplexP","tf"=>$"TirType.Tf({t.Width},{t.ExponentWidth})","ti"=>$"TirType.Ti({t.Width})","char"=>"TirType.Char","string"=>"TirType.String","bool"=>"TirType.Bool","trit"=>"TirType.Trit","buf"=>$"TirType.Buffer({T(t.ElementType!)})",_=>throw new NotSupportedException(t.ToString())};
         /// <summary>
         /// Generate a TIR value constructor expression around the given typed scalar
         /// expression.
         /// </summary>
+        /// <param name="t">TIR result type.</param>
+        /// <param name="expression">C# expression providing the value.</param>
+        /// <returns>C# expression constructing the typed TIR value.</returns>
         private static string Create(TirType t,string expression)=>$"TirValue.Create({T(t)}, {expression})";
         /// <summary>
         /// Emit the per-instruction execution-budget guard.
@@ -279,6 +346,7 @@ public static class NativeAotBackend
         /// Capture all edge operands before assigning block parameters and transferring
         /// control.
         /// </summary>
+        /// <param name="target">Target block and outgoing SSA arguments; capture them before assigning block locals.</param>
         private void Edge(BranchTarget target)
         {
             Line("{");var captures=new List<string>();
@@ -291,6 +359,8 @@ public static class NativeAotBackend
         /// Translate an instruction to its C# runtime expression, preserving checked
         /// arithmetic, text, buffer and ownership semantics.
         /// </summary>
+        /// <param name="op">TIR instruction to lower.</param>
+        /// <returns>Generated C# expression implementing it through the selected runtime helpers.</returns>
         private string Instruction(TirInstruction op)=>op switch
         {
             BufferCopyOp a=>$"memory.Copy({V(a.Buffer)})",
@@ -347,6 +417,7 @@ public static class NativeAotBackend
         /// Generate the C# entry flow, local declarations, block execution and result/trap
         /// reporting.
         /// </summary>
+        /// <returns>Complete generated C# entry program.</returns>
         public string Emit()
         {
             foreach(var (name,b) in program.Blocks)

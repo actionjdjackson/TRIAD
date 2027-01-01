@@ -8,6 +8,14 @@ public static partial class NativeRebel6Backend
 {
     // Reuse the R6C3 collector and mutators with R6D stack homes. Each
     // input gets four scratch registers, disjoint from both runtimes.
+    /// <summary>
+    /// Construct a native heap-instruction emission adapter for the multiword stack-home
+    /// runtime.
+    /// </summary>
+    /// <param name="program">Validated program body whose liveness and buffer operations will be analyzed.</param>
+    /// <param name="types">Mapping of SSA definitions to exact TIR types.</param>
+    /// <param name="homes">Mapping of SSA definitions to stack address offsets in four-tryte word increments.</param>
+    /// <returns>Delegate emitting one array instruction with the multiword scratch/result convention.</returns>
     internal static Func<TirInstruction,string> ArrayEmitter(TirProgram program,
         Dictionary<string,TirType> types,Dictionary<string,int> homes)
         =>new Emitter(program,1,false,true).BindArrays(types,homes);
@@ -23,11 +31,17 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Compute the number of target words stored per scalar, Float27 or complex element.
         /// </summary>
+        /// <param name="t">Element type; native scalar cells occupy one word, float pairs two and complex pairs four.</param>
+        /// <returns>Number of target words occupied by one element.</returns>
         private static int Words(TirType t)=>t.IsComplex?4:t.IsFloat?2:1;
         /// <summary>
         /// Bind typed SSA values and stack homes to the dynamic array emitter and return its
         /// instruction-emission adapter.
         /// </summary>
+        /// <param name="values">All SSA types; integer index values use the existing bounded index analysis.</param>
+        /// <param name="homes">Assigned stack-home offsets of the values.</param>
+        /// <returns>Delegate that reloads operands and emits an array instruction into a fresh text fragment.</returns>
+        /// <exception cref="NotSupportedException">No arrays are present or a requested instruction is not supported by the heap runtime.</exception>
         internal Func<TirInstruction,string> BindArrays(Dictionary<string,TirType> values,Dictionary<string,int> homes)
         {
             multiword=true;
@@ -72,6 +86,7 @@ public static partial class NativeRebel6Backend
         /// Emit repeated doubling to scale an element offset by the current power-of-two word
         /// stride.
         /// </summary>
+        /// <param name="r">Register name containing an element count or offset, changed in place to a word count.</param>
         private void Scale(string r)
         {
             for(int k=1;k<width;k*=2) Line($"add.t {r}, {r}, {r}");
@@ -92,6 +107,8 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Emit stores for every consecutive word of the current element representation.
         /// </summary>
+        /// <param name="address">Register holding the target address in native trytes.</param>
+        /// <param name="value">Register name for the first component of the element; following registers hold remaining words.</param>
         private void StoreElement(string address,string value)
         {
             if(width==1) Line($"sw.t {address}, {value}, 0");
@@ -101,6 +118,7 @@ public static partial class NativeRebel6Backend
         /// Emit loads for the scalar or multiword element into the destination component
         /// registers.
         /// </summary>
+        /// <param name="d">Register name for the first result word; source address is x72 and additional result words use x37 onward.</param>
         private void LoadElement(string d)
         {
             Line($"lw.t {d}, x72, 0");

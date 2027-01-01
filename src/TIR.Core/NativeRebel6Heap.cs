@@ -8,6 +8,9 @@ public static partial class NativeRebel6Backend
     /// <summary>
     /// Emit the bounded parameterless dynamic-memory variant of the direct native backend.
     /// </summary>
+    /// <param name="validated">Validated module with parameterless entry.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions, from 1 through 1000000.</param>
+    /// <returns>Direct REBEL-6 assembly with guest-managed dynamic storage.</returns>
     public static string EmitDynamic(ValidatedProgram validated, int maxInstructions = 100_000)
     {
         ArgumentNullException.ThrowIfNull(validated);
@@ -29,12 +32,16 @@ public static partial class NativeRebel6Backend
         /// <summary>
         /// Record the live buffer roots at an instruction for use by the emitted collector.
         /// </summary>
+        /// <param name="op">Allocation or growth instruction identifying the collection site.</param>
+        /// <param name="live">SSA names live at that site, filtered to buffers.</param>
         private void RecordRoots(TirInstruction op, IEnumerable<string> live) =>
             roots[op] = live.Where(n => types[n].Kind == "buf").Order(StringComparer.Ordinal).ToArray();
 
         /// <summary>
         /// Determine the result type of a dynamic heap instruction.
         /// </summary>
+        /// <param name="op">Dynamic heap instruction defining a result.</param>
+        /// <returns>Declared result type, including capacity and buffer operations.</returns>
         private static TirType HeapType(TirInstruction op) => op switch
         {
             CapacityAllocOp a => a.ResultType, CapacityOp a => a.ResultType,
@@ -56,6 +63,10 @@ public static partial class NativeRebel6Backend
         /// Emit word-offset address computation using the target's four-address stride,
         /// scaling by the element width when appropriate.
         /// </summary>
+        /// <param name="dest">Destination address register.</param>
+        /// <param name="pointer">Register containing the payload base.</param>
+        /// <param name="index">Register containing the index or word offset.</param>
+        /// <param name="words">True if the offset is already measured in words rather than elements.</param>
         private void Address(string dest, string pointer, string index, bool words=false)
         {
             Line($"add.t {dest}, {index}, {index}");
@@ -65,6 +76,14 @@ public static partial class NativeRebel6Backend
         }
 
         // x76..79 are private to this loop. Source and target may be adjacent.
+        /// <summary>
+        /// Emit forward payload copying or initialization of default elements using the current
+        /// element width.
+        /// </summary>
+        /// <param name="target">Destination address register.</param>
+        /// <param name="source">Source address register, or null to write default values.</param>
+        /// <param name="count">Register containing the element or word count.</param>
+        /// <param name="words">True for a word-count copy rather than element-count copy.</param>
         private void Transfer(string target, string? source, string count, bool words=false)
         {
             string loop=Fresh(), done=Fresh();
@@ -92,6 +111,11 @@ public static partial class NativeRebel6Backend
         // At an allocation or growth site, mark each live SSA buffer home,
         // including spilled inputs and outgoing block arguments. Multiple aliases
         // set one mark. Scan only descriptors initialized on this execution path.
+        /// <summary>
+        /// Emit a collection that marks live descriptors, copies retained payloads to the
+        /// alternate bank, and records available descriptor and payload space.
+        /// </summary>
+        /// <param name="op">Allocation or growth instruction identifying its live roots.</param>
         private void Collect(TirInstruction op)
         {
             Li("x70",1);
@@ -135,6 +159,11 @@ public static partial class NativeRebel6Backend
 
         // x80 length, x81 capacity, x82 policy (0 growing, 1 capped, 2 fixed).
         // x69 and x68 identify the new descriptor and payload until publication.
+        /// <summary>
+        /// Check requested length, capacity and allocation budget, collect, then allocate and
+        /// initialize the stable descriptor from x80 through x82.
+        /// </summary>
+        /// <param name="op">Instruction identifying the new allocation and its collection roots.</param>
         private void NewBuffer(TirInstruction op)
         {
             Line("blt.t x80, zero, invalid_allocation_size");
@@ -158,6 +187,12 @@ public static partial class NativeRebel6Backend
         }
 
         // x83 receiver, x84 required length or exact reserve minimum.
+        /// <summary>
+        /// Ensure the receiver in x83 has capacity for the request in x84, preserving its
+        /// descriptor and enforcing fixed/capped policy.
+        /// </summary>
+        /// <param name="op">Growth or reserve instruction used to identify roots and exact reserve behavior.</param>
+        /// <param name="policy">Growth strategy; minus one selects adaptive fallback, zero forbids growth, positive values select a factor or the half-growth case.</param>
         private void Ensure(TirInstruction op, int policy)
         {
             string done=Fresh(), fit=Fresh();
@@ -220,6 +255,8 @@ public static partial class NativeRebel6Backend
         /// Emit an index range check against a dynamic descriptor's length, branching to the
         /// shared bounds trap.
         /// </summary>
+        /// <param name="buffer">Register containing the buffer descriptor address.</param>
+        /// <param name="index">Register containing the index checked against the descriptor's length; x72 receives the payload address.</param>
         private void Range(string buffer, string index)
         {
             string ok=Fresh();
@@ -236,6 +273,8 @@ public static partial class NativeRebel6Backend
         /// Lower a supported dynamic buffer instruction into guest allocation, copying,
         /// resizing or element access code, reporting whether it was handled.
         /// </summary>
+        /// <param name="op">Candidate TIR instruction.</param>
+        /// <returns>True if the dynamic heap lowering emitted the instruction; otherwise false.</returns>
         private bool HeapInstruction(TirInstruction op)
         {
             string d=op.Dest == null ? "" : multiword ? "x36" : Destination(op);

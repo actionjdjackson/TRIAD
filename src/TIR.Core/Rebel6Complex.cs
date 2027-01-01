@@ -15,6 +15,14 @@ public static partial class Rebel6Float27
     private sealed partial class Code
     {
         // Inputs a+bi and c+di occupy X60..67, real component first.
+        /// <summary>
+        /// Emit the signed special-product marker used before exact finite multiplication;
+        /// infinity times zero branches to NaN.
+        /// </summary>
+        /// <param name="r">Register for marker zero (finite pair) or signed one (infinite product).</param>
+        /// <param name="a">First operand's significand register; exponent follows it.</param>
+        /// <param name="b">Second operand's significand register; exponent follows it.</param>
+        /// <param name="nan">Label for an invalid special product.</param>
         private void SpecialTerm(int r,int a,int b,string nan)
         {
             string check=Label(), normal=Label(), done=Label();
@@ -28,6 +36,12 @@ public static partial class Rebel6Float27
         /// Emit two signed products combined into a scalar component, handling NaN and
         /// infinity before calling the exact finite helper.
         /// </summary>
+        /// <param name="a">First product's left component-pair base register.</param>
+        /// <param name="b">First product's right component-pair base register.</param>
+        /// <param name="c">Second product's left component-pair base register.</param>
+        /// <param name="d">Second product's right component-pair base register.</param>
+        /// <param name="subtract">True to subtract the second product.</param>
+        /// <param name="op">Complex instruction determining rounding and whether to divide by the precomputed norm.</param>
         private void Combined(int a,int b,int c,int d,bool subtract,ComplexOp op)
         {
             string nan=Label(), done=Label(), finite=Label(), infinity=Label();
@@ -50,6 +64,8 @@ public static partial class Rebel6Float27
         /// Load component pairs from their homes and lower complex construction, projections,
         /// comparison and arithmetic into native instructions.
         /// </summary>
+        /// <param name="op">Complex instruction including operation, operand homes, result type and rounding rule.</param>
+        /// <exception cref="NotSupportedException">Operation is outside the emitter's complex subset.</exception>
         private void ComplexInstruction(ComplexOp op)
         {
             Read(60,op.Left);

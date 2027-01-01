@@ -20,6 +20,13 @@ internal static class Rv32Emitter
     /// Validate target capabilities and entry convention, allocate scalar and paired homes,
     /// and emit the budgeted RV32I program and runtime support.
     /// </summary>
+    /// <param name="validated">Validated TIR admitted by the RV32I capability check.</param>
+    /// <param name="maxInstructions">Positive guest instruction/terminator limit.</param>
+    /// <param name="oracle">Optional compatibility oracle artifact; ordinary emission does not execute it.</param>
+    /// <param name="maxCells">Cumulative guest cell limit bounded by runtime storage.</param>
+    /// <param name="maxAllocations">Cumulative allocation count limit.</param>
+    /// <param name="registerEntry">True to use the experimental scalar TABI entry convention instead of parameterless wrapper.</param>
+    /// <returns>Complete RV32I assembly with guest checks and runtime support.</returns>
     internal static string Emit(ValidatedProgram validated,int maxInstructions,Rebel6CompatArtifact? oracle=null,
         long maxCells=6_384,long maxAllocations=10_000,bool registerEntry=false)
     {

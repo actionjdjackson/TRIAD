@@ -347,3 +347,13 @@ for scope, caveats and reproduction. The next scopes cover the
 target-specific TIR backends and other production libraries, then
 remaining tests and verification tooling. No executable behavior,
 existing comments or frozen measurement source is revised.
+
+### DOC6D/E: remaining target backends and support libraries
+
+[DOC6DE](../documentation-contracts/README.md#doc6de-target-emitters-arithmetic-and-text-contracts)
+completes the combined 36-file target emitter, floating-point, complex,
+UTF-9T, integer ALU and packed representation scope (584 explicit
+declarations; 468 resolved structural gaps). Within the existing audited
+inventory, the 3,032 remaining structural gaps are in tests and
+verification tooling, deferred to DOC6F. The documentation-only
+scope preserves significant code tokens and existing comments.

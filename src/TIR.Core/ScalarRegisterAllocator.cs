@@ -7,6 +7,9 @@ internal static class ScalarRegisterAllocator
         /// Enumerate the SSA operands read by a supported instruction for liveness and reload
         /// planning.
         /// </summary>
+        /// <param name="instruction">Instruction to inspect for its operand names.</param>
+        /// <returns>SSA names of all operand reads, including effect-only operations; unsupported instructions throw.</returns>
+        /// <exception cref="NotSupportedException">Instruction has no supported operand-list rule.</exception>
         internal static IEnumerable<string> Uses(TirInstruction instruction)=>instruction switch
         {
             FloatConstOp or FloatSpecialOp=>[], FloatBinaryOp a=>[a.Left,a.Right],
@@ -34,6 +37,14 @@ internal static class ScalarRegisterAllocator
     /// Compute CFG liveness and interference, color register homes and optionally assign
     /// spills, reporting live sets at instructions for runtime root planning.
     /// </summary>
+    /// <param name="program">Validated program body with its control-flow graph.</param>
+    /// <param name="definitions">SSA names in stable definition order.</param>
+    /// <param name="available">Available physical register numbers in allocation order.</param>
+    /// <param name="spill">Permit spill homes when all physical colors interfere.</param>
+    /// <param name="stackOnly">Optional subset requiring stack-only wide homes.</param>
+    /// <param name="before">Optional callback receiving each instruction and its live-before set during interference construction.</param>
+    /// <returns>Mapping to register names xN, spill identities spillN or stack-only identities wideN.</returns>
+    /// <exception cref="NotSupportedException">Interfering values exceed available registers when spills are disabled, or an operand enumeration is unsupported.</exception>
     internal static Dictionary<string,string> Allocate(TirProgram program,List<string> definitions,int[] available,
         bool spill=false,IReadOnlySet<string>? stackOnly=null, Action<TirInstruction,IEnumerable<string>>? before=null)
     {

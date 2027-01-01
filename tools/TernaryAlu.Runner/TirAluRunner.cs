@@ -9,15 +9,31 @@ namespace Triad.TernaryAlu.Runner;
 /// Aggregates integer and float ALU calls, trit conversions at the interpreter boundary and
 /// logical algorithm steps for one hybrid execution.
 /// </summary>
+/// <param name="AluOperations">Number of integer ALU operations executed.</param>
+/// <param name="InputTritConversions">Number of integer operand conversions to trit representation.</param>
+/// <param name="OutputTritConversions">Number of integer result conversions from trit representation.</param>
+/// <param name="AlgorithmSteps">Aggregate integer algorithm-step counts.</param>
 public sealed record TirAluMetrics(
     long AluOperations,
     long InputTritConversions,
     long OutputTritConversions,
     AluMetrics AlgorithmSteps)
 {
+    /// <summary>
+    /// Number of floating-point ALU operations executed.
+    /// </summary>
     public long FloatAluOperations { get; init; }
+    /// <summary>
+    /// Number of conversions of floating operands to the ALU representation.
+    /// </summary>
     public long FloatInputTritConversions { get; init; }
+    /// <summary>
+    /// Number of conversions of floating results from the ALU representation.
+    /// </summary>
     public long FloatOutputTritConversions { get; init; }
+    /// <summary>
+    /// Aggregate floating-point algorithm-step counts.
+    /// </summary>
     public TernaryFloatAluMetrics FloatAlgorithmSteps { get; init; }
 }
 
@@ -29,12 +45,22 @@ public sealed class TirAluRunner
 {
     private static readonly TirAluMetrics EmptyMetrics = new(0, 0, 0, new(0, 0, 0, 0, 0, 0));
 
+    /// <summary>
+    /// Metrics from the most recent execution attempt.
+    /// </summary>
     public TirAluMetrics Metrics { get; private set; } = EmptyMetrics;
 
     /// <summary>
     /// Create fresh adapters, execute with the requested interpreter budgets, and snapshot
     /// both metrics even when execution traps.
     /// </summary>
+    /// <param name="program">Validated TIR module with parameterless entry.</param>
+    /// <param name="maxInstructions">Maximum executed TIR instructions.</param>
+    /// <param name="maxCells">Maximum allocated buffer cells.</param>
+    /// <param name="maxAllocations">Maximum buffer allocations.</param>
+    /// <param name="output">Optional destination for guest textual output.</param>
+    /// <returns>Typed TIR result of the execution.</returns>
+    /// <exception cref="NotSupportedException">Runtime entry arguments are not supported.</exception>
     public TirValue Run(
         ValidatedProgram program,
         long maxInstructions = 100_000,
@@ -72,6 +98,9 @@ public sealed class TirAluRunner
     /// Convert a host integer to the requested balanced width by centered radix-three
     /// division; reject any leftover quotient.
     /// </summary>
+    /// <param name="value">Signed integer to convert.</param>
+    /// <param name="width">Required balanced trit width.</param>
+    /// <returns>Fixed-width balanced ternary value.</returns>
     private static TritNumber FromBigInteger(BigInteger value, int width)
     {
         var digits = new char[width];
@@ -107,6 +136,8 @@ public sealed class TirAluRunner
     /// Evaluate a balanced digit vector as an exact host integer using high-to-low
     /// radix-three accumulation.
     /// </summary>
+    /// <param name="value">Fixed-width balanced ternary number.</param>
+    /// <returns>Exact signed integer encoded by its digits.</returns>
     private static BigInteger ToBigInteger(TritNumber value)
     {
         BigInteger result = BigInteger.Zero;
@@ -126,15 +157,32 @@ public sealed class TirAluRunner
         private long outputTritConversions;
         private AluMetrics algorithmSteps;
 
+        /// <summary>
+        /// Number of integer arithmetic operations sent to the ALU.
+        /// </summary>
         public long AluOperations => aluOperations;
+        /// <summary>
+        /// Integer operand conversions performed.
+        /// </summary>
         public long InputTritConversions => inputTritConversions;
+        /// <summary>
+        /// Integer result conversions performed.
+        /// </summary>
         public long OutputTritConversions => outputTritConversions;
+        /// <summary>
+        /// Aggregate integer algorithm-work counters.
+        /// </summary>
         public AluMetrics AlgorithmSteps => algorithmSteps;
 
         /// <summary>
         /// Validate operand and result types, convert operands, execute and count digit work,
         /// then convert the typed result or map ALU failures to interpreter exceptions.
         /// </summary>
+        /// <param name="operation">TIR arithmetic operation to execute.</param>
+        /// <param name="resultType">Declared result type.</param>
+        /// <param name="left">Left typed operand.</param>
+        /// <param name="right">Optional right typed operand.</param>
+        /// <returns>Typed result, or a TIR trap if the ALU reports failure.</returns>
         public TirValue Execute(
             TirArithmeticOperation operation,
             TirType resultType,
@@ -191,6 +239,8 @@ public sealed class TirAluRunner
         /// Translate the interpreter arithmetic selector to the standalone integer ALU
         /// selector.
         /// </summary>
+        /// <param name="operation">TIR arithmetic operation.</param>
+        /// <returns>Corresponding integer ALU operation.</returns>
         private static AluOperation ToAluOperation(TirArithmeticOperation operation) => operation switch
         {
             TirArithmeticOperation.Add => AluOperation.Add,
@@ -206,6 +256,9 @@ public sealed class TirAluRunner
         /// <summary>
         /// Checked component-wise accumulation of integer algorithm work across calls.
         /// </summary>
+        /// <param name="left">First set of integer work counters.</param>
+        /// <param name="right">Second set of integer work counters.</param>
+        /// <returns>Componentwise checked sum of the counters.</returns>
         private static AluMetrics Add(AluMetrics left, AluMetrics right) => new(
             checked(left.FullAdderSteps + right.FullAdderSteps),
             checked(left.SingleTritProducts + right.SingleTritProducts),
@@ -226,15 +279,31 @@ public sealed class TirAluRunner
         private long outputTritConversions;
         private TernaryFloatAluMetrics algorithmSteps;
 
+        /// <summary>
+        /// Number of floating ALU operations executed.
+        /// </summary>
         public long AluOperations => aluOperations;
+        /// <summary>
+        /// Conversions of floating operands to the digit representation.
+        /// </summary>
         public long InputTritConversions => inputTritConversions;
+        /// <summary>
+        /// Conversions of floating results back to TIR.
+        /// </summary>
         public long OutputTritConversions => outputTritConversions;
+        /// <summary>
+        /// Aggregate floating-point ALU work counters.
+        /// </summary>
         public TernaryFloatAluMetrics AlgorithmSteps => algorithmSteps;
 
         /// <summary>
         /// Check typed operands, map canonical float encodings and rounding policy, execute
         /// and convert the result back. Conversion volume counts finite significand trits.
         /// </summary>
+        /// <param name="instruction">Floating binary instruction including the rounding mode.</param>
+        /// <param name="left">Left typed float operand.</param>
+        /// <param name="right">Right typed float operand.</param>
+        /// <returns>Typed TIR float result.</returns>
         public TirValue Execute(FloatBinaryOp instruction, TirValue left, TirValue right)
         {
             ArgumentNullException.ThrowIfNull(instruction);
@@ -272,6 +341,9 @@ public sealed class TirAluRunner
         /// Translate a reference scalar encoding into the digit ALU representation,
         /// preserving exponent and classification without rerounding.
         /// </summary>
+        /// <param name="value">Reference floating-point operand.</param>
+        /// <param name="format">Matching ALU format.</param>
+        /// <returns>Digit-oriented representation preserving finite or special classification.</returns>
         private static TernaryFloatValue FromTernaryFloat(TernaryFloat value, TernaryFloatFormat format) =>
             value.Kind switch
             {
@@ -289,6 +361,9 @@ public sealed class TirAluRunner
         /// Translate a canonical digit ALU encoding back into the corresponding reference
         /// scalar without rerounding.
         /// </summary>
+        /// <param name="value">Digit-oriented ALU result.</param>
+        /// <param name="format">Matching reference floating-point format.</param>
+        /// <returns>Reference floating value preserving finite or special classification.</returns>
         private static TernaryFloat ToTernaryFloat(TernaryFloatValue value, FloatFormat format) =>
             value.Kind switch
             {
@@ -306,6 +381,8 @@ public sealed class TirAluRunner
         /// Map the four supported TIR scalar float arithmetic kinds to the ALU operation
         /// enum.
         /// </summary>
+        /// <param name="operation">TIR floating binary operation kind.</param>
+        /// <returns>Corresponding floating ALU operation.</returns>
         private static TernaryFloatAluOperation ToAluOperation(FloatBinaryKind operation) => operation switch
         {
             FloatBinaryKind.Add => TernaryFloatAluOperation.Add,
@@ -318,6 +395,8 @@ public sealed class TirAluRunner
         /// <summary>
         /// Map the reference tie policy to its matching digit ALU policy.
         /// </summary>
+        /// <param name="rounding">Reference midpoint tie policy.</param>
+        /// <returns>Matching ALU rounding policy.</returns>
         private static TernaryFloatTieMode ToAluRounding(TieMode rounding) => rounding switch
         {
             TieMode.EvenRank => TernaryFloatTieMode.EvenRank,
@@ -328,6 +407,9 @@ public sealed class TirAluRunner
         /// <summary>
         /// Checked component-wise accumulation of scalar float algorithm work across calls.
         /// </summary>
+        /// <param name="left">First set of floating work counters.</param>
+        /// <param name="right">Second set of floating work counters.</param>
+        /// <returns>Componentwise checked sum of counters.</returns>
         private static TernaryFloatAluMetrics Add(
             TernaryFloatAluMetrics left,
             TernaryFloatAluMetrics right) => new(
