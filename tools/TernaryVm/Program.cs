@@ -18,6 +18,8 @@ public static class TernaryVmCli
     /// Route command-line arguments to the requested VM tool operation and return its process
     /// exit code.
     /// </summary>
+    /// <param name="arguments">Command name followed by operation-specific file paths and flags; no executable name.</param>
+    /// <returns>Zero success, one guest failure or limit, two command or input error.</returns>
     public static int MainEntry(string[] arguments)
     {
         if (arguments.Length == 0 || arguments[0] is "--help" or "-h")
@@ -49,6 +51,8 @@ public static class TernaryVmCli
     /// <summary>
     /// Parse an assembly source file and write the encoded VM image.
     /// </summary>
+    /// <param name="arguments">Assemble command, source path, -o destination and optional --image-version from one through six.</param>
+    /// <returns>Zero after writing image, two for invalid command syntax.</returns>
     static int Assemble(string[] arguments)
     {
         if (arguments.Length is not (4 or 6) || arguments[2] != "-o")
@@ -71,6 +75,8 @@ public static class TernaryVmCli
     /// <summary>
     /// Compile the supplied program through the selected VM backend and write the result.
     /// </summary>
+    /// <param name="arguments">Compile command, input and -o destination, optional TIR budget and compatible VM profile/optimization flags listed by PrintUsage. M1 accepts only the TIR budget and last-use reclamation options.</param>
+    /// <returns>Zero after writing image, two on invalid syntax; compilation errors propagate to MainEntry.</returns>
     static int Compile(string[] arguments)
     {
         if (arguments.Length < 4 || arguments[2] != "-o")
@@ -144,6 +150,8 @@ public static class TernaryVmCli
     /// Parse execution options, load an image, run its machine and report the result or
     /// architectural trap.
     /// </summary>
+    /// <param name="arguments">Run command and image path, optional positive machine step limit, legacy profiling/packed allocator, expanded identity flag or legacy entry tokens after --.</param>
+    /// <returns>Zero on HALT or zero exit; one on trap, limit or nonzero guest exit; two for invalid syntax.</returns>
     static int Run(string[] arguments)
     {
         if (arguments.Length < 2)
@@ -237,6 +245,8 @@ public static class TernaryVmCli
     /// <summary>
     /// Print modeled packed-metadata ALU work with the supplied output prefix.
     /// </summary>
+    /// <param name="prefix">Diagnostic line prefix identifying total or operation-specific metadata work.</param>
+    /// <param name="work">Modeled packed allocator ALU work counters to emit to stderr.</param>
     static void PrintMetadataAlu(string prefix, PackedHeapAluWork work) =>
         Console.Error.WriteLine(FormattableString.Invariant($"{prefix} descriptorEncodes={work.DescriptorEncodes} descriptorDecodes={work.DescriptorDecodes} descriptorValidations={work.DescriptorValidations} wordValidations={work.WordValidations} fieldExtractions={work.FieldExtractions} extractedTrits={work.ExtractedTrits} fieldInsertions={work.FieldInsertions} insertedTrits={work.InsertedTrits} limbEncodes={work.LimbEncodes} encodedTrits={work.EncodedTrits} limbDecodes={work.LimbDecodes} decodedTrits={work.DecodedTrits} referenceArithmetic={work.ReferenceArithmetic} generationArithmetic={work.GenerationArithmetic} counterArithmetic={work.CounterArithmetic}"));
 
@@ -244,6 +254,8 @@ public static class TernaryVmCli
     /// Run repeatable host VM timing trials under the requested configuration and report
     /// their statistics.
     /// </summary>
+    /// <param name="arguments">Benchmark command and image path, warmup/trial counts, step limit, optional input file, allocator and profiling mode.</param>
+    /// <returns>Zero after successful equivalent trials and diagnostic output, two on invalid syntax.</returns>
     static int Benchmark(string[] arguments)
     {
         if (arguments.Length < 2) return InvalidCommand();
@@ -308,6 +320,7 @@ public static class TernaryVmCli
     /// <summary>
     /// Print the VM's accumulated instruction and memory profiling counters.
     /// </summary>
+    /// <param name="profile">Detached legacy VM profile with occurrence, transfer, routing and allocator counters; emits invariant diagnostic lines to stderr.</param>
     static void PrintProfile(TernaryVmProfile profile)
     {
         Console.Error.WriteLine(FormattableString.Invariant($"PROFILE steps={profile.MachineSteps} fetchFaults={profile.FetchFaults} decodeFaults={profile.DecodeFaults} taken={profile.BranchTaken} notTaken={profile.BranchNotTaken} packs={profile.HandlePacks} unpacks={profile.HandleUnpacks}"));
@@ -333,6 +346,11 @@ public static class TernaryVmCli
     /// Format the returned word or complex register pair according to the image's result
     /// metadata.
     /// </summary>
+    /// <param name="image">Image supplying declared result format metadata.</param>
+    /// <param name="word">Raw result or real component word.</param>
+    /// <param name="imaginary">Optional imaginary component word required by complex result metadata.</param>
+    /// <returns>Invariant integer, Float27 decimal or complex display string.</returns>
+    /// <exception cref="FormatException">Floating result is not canonical or the required imaginary word is missing.</exception>
     static string FormatResult(TernaryVmImage image, TritNumber word, TritNumber? imaginary = null)
     {
         if (image.ResultFormat == TernaryVmResultFormat.Raw)
@@ -354,6 +372,9 @@ public static class TernaryVmCli
     /// <summary>
     /// Convert a balanced-ternary result word to a signed host integer.
     /// </summary>
+    /// <param name="number">Balanced-ternary word whose signed value fits Int64.</param>
+    /// <returns>Signed host integer reconstructed from digits.</returns>
+    /// <exception cref="OverflowException">Value exceeds host range.</exception>
     static long TernaryVmIntegerValue(TritNumber number)
     {
         long result = 0;
@@ -365,6 +386,7 @@ public static class TernaryVmCli
     /// <summary>
     /// Report an unsupported command or invalid options and return a failure exit code.
     /// </summary>
+    /// <returns>Process exit code two after writing usage to stderr.</returns>
     static int InvalidCommand()
     {
         PrintUsage();

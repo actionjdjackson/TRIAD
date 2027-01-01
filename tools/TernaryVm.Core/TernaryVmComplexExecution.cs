@@ -7,6 +7,10 @@ internal static class TernaryVmComplexExecution
     /// Decode complex operands, dispatch the selected complex ALU operation, write results
     /// and accumulate work or return a trap.
     /// </summary>
+    /// <param name="instruction">Validated v6 complex FLOAT instruction, including operand pair bases and mode.</param>
+    /// <param name="registers">Mutable GPR file; both result words are prepared before publication, or a single scalar for comparison/absolute square.</param>
+    /// <param name="metrics">Cumulative complex ALU metrics, updated after successful computation.</param>
+    /// <returns>Null on success; a decode trap if either operand has an invalid encoding.</returns>
     internal static TernaryVmTrap? Execute(TernaryVmInstruction instruction,
         TritNumber[] registers, ref TernaryComplexAluMetrics metrics)
     {
@@ -64,6 +68,10 @@ internal static class TernaryVmComplexExecution
     /// <summary>
     /// Decode adjacent registers into one complex value in the requested Float27 format.
     /// </summary>
+    /// <param name="registers">Architectural register file.</param>
+    /// <param name="pair">Index of real register, followed by imaginary register.</param>
+    /// <param name="formatId">Registered scalar Float27 format ID.</param>
+    /// <returns>Decoded typed pair in real/imaginary order.</returns>
     private static TernaryComplexValue DecodePair(TritNumber[] registers, int pair, int formatId) =>
         new(TernaryVmFloatCodec.Decode(registers[pair], formatId),
             TernaryVmFloatCodec.Decode(registers[pair + 1], formatId));
@@ -71,6 +79,10 @@ internal static class TernaryVmComplexExecution
     /// <summary>
     /// Combine two complex ALU measurements into cumulative execution metrics.
     /// </summary>
+    /// <param name="a">Previously accumulated complex ALU metrics.</param>
+    /// <param name="b">Newly measured complex ALU metrics.</param>
+    /// <returns>Checked sum of digit-work counters with maximum observed coefficient/vector widths.</returns>
+    /// <exception cref="OverflowException">A cumulative counter overflows.</exception>
     private static TernaryComplexAluMetrics Accumulate(TernaryComplexAluMetrics a, TernaryComplexAluMetrics b)
     {
         var x = a.DigitWork;

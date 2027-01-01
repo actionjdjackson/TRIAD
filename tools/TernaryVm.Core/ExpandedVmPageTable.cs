@@ -8,6 +8,8 @@ public enum ExpandedVmPageState { Unmapped, Nonresident, Resident }
 /// <summary>
 /// Page translation result with physical word address only when resident.
 /// </summary>
+/// <param name="State">Mapping state for the requested logical word.</param>
+/// <param name="PhysicalAddress">Physical word address within the resident frame, or null if unmapped or demand-zero.</param>
 public readonly record struct ExpandedVmPageLookup(ExpandedVmPageState State, int? PhysicalAddress);
 
 /// <summary>Host-managed experimental two-level mapping model. Does not own frames.</summary>
@@ -17,15 +19,30 @@ public sealed class ExpandedVmPageTable
     // Null leaf: absent directory. Null entry: unmapped. -1: mapped, nonresident.
     private readonly int?[]?[] _root = new int?[Width][];
     private readonly int[] _counts = new int[Width];
+    /// <summary>
+    /// Number of allocated second-level tables containing at least one mapped page.
+    /// </summary>
     public int AllocatedLeafTables { get; private set; }
+    /// <summary>
+    /// Number of mapped logical pages regardless of residency.
+    /// </summary>
     public int MappedPages { get; private set; }
+    /// <summary>
+    /// Number of mapped pages assigned physical frames.
+    /// </summary>
     public int ResidentPages { get; private set; }
+    /// <summary>
+    /// Total entry slots reserved in the root and allocated leaf tables.
+    /// </summary>
     public int ReservedTableEntries => Width * (1 + AllocatedLeafTables);
 
     /// <summary>
     /// Install a new aligned page entry, allocating its leaf table if needed and accounting
     /// for optional residency.
     /// </summary>
+    /// <param name="pageAddress">Aligned logical page base in words.</param>
+    /// <param name="frame">Optional physical frame index; null creates a demand-zero mapping.</param>
+    /// <exception cref="InvalidOperationException">Page already has a mapping.</exception>
     public void Map(long pageAddress, int? frame = null)
     {
         var (d, p) = PageFields(pageAddress);
@@ -46,6 +63,9 @@ public sealed class ExpandedVmPageTable
     /// <summary>
     /// Change a mapped page's physical frame assignment while maintaining resident count.
     /// </summary>
+    /// <param name="pageAddress">Aligned base of an existing logical mapping.</param>
+    /// <param name="frame">Replacement physical frame index, or null to mark nonresident; frame ownership remains the caller's responsibility.</param>
+    /// <exception cref="InvalidOperationException">Page is unmapped.</exception>
     public void SetFrame(long pageAddress, int? frame)
     {
         var (d, p) = PageFields(pageAddress);
@@ -61,6 +81,8 @@ public sealed class ExpandedVmPageTable
     /// <summary>
     /// Remove an aligned mapping and discard its leaf table when the final page is removed.
     /// </summary>
+    /// <param name="pageAddress">Aligned logical page base to remove; frame reclamation is external to this table.</param>
+    /// <exception cref="InvalidOperationException">Page is unmapped.</exception>
     public void Unmap(long pageAddress)
     {
         var (d, p) = PageFields(pageAddress);
@@ -81,6 +103,8 @@ public sealed class ExpandedVmPageTable
     /// Translate a checked logical address or return unmapped/nonresident status without
     /// allocating storage.
     /// </summary>
+    /// <param name="address">Logical word address.</param>
+    /// <returns>Translation with mapping state and optional physical word address.</returns>
     public ExpandedVmPageLookup Lookup(long address)
     {
         var (d, p, offset) = ExpandedVmMemoryProfile.Decode(address);
@@ -94,6 +118,9 @@ public sealed class ExpandedVmPageTable
     /// <summary>
     /// Decode the directory/page indices of an aligned logical page base.
     /// </summary>
+    /// <param name="address">Logical address which must be page-aligned.</param>
+    /// <returns>Directory and leaf page indices.</returns>
+    /// <exception cref="ArgumentException">Address is not page-aligned.</exception>
     private static (int, int) PageFields(long address)
     {
         var (d, p, offset) = ExpandedVmMemoryProfile.Decode(address);
@@ -104,6 +131,8 @@ public sealed class ExpandedVmPageTable
     /// <summary>
     /// Validate the optional physical frame index before changing the table.
     /// </summary>
+    /// <param name="frame">Optional frame index; null is valid for nonresident pages.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Present frame index lies outside the geometry.</exception>
     private static void ValidateFrame(int? frame)
     {
         if (frame.HasValue) ExpandedVmMemoryProfile.PhysicalAddress(frame.Value, 0);

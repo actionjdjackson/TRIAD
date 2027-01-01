@@ -312,3 +312,14 @@ quotas, shared mappings and local-buffer lowering. The remaining
 legacy/expanded VM runtime and native targets are separate documentation
 scopes. Continue to preserve source semantics, existing comments and frozen
 measurement artifacts under AGENTS.md.
+
+### DOC6C2A: execution and representation contracts
+
+The [structural contract audit](../documentation-contracts/README.md)
+completes the expanded VM machine, underlying page/frame/logical/handle
+layers, legacy RAM, encoding and assembly boundaries, protected element
+codecs, typed entry and UTF-9T traversal, profiling and CLI contracts.
+The 23-file manifest `../documentation-contracts/doc6c2a.txt` covers
+358 explicit declarations and removes 319 structural gaps.
+The legacy machine's monitor implementation, specialized expanded heap,
+and original/packed allocator contracts remain separate review scopes.

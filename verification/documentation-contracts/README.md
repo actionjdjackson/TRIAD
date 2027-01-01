@@ -182,3 +182,57 @@ python3 -B verification/m2a/check_guest.py
 python3 -B verification/m2b1/check_guest.py
 python3 -B verification/m2b2/check_guest.py
 ```
+
+## DOC6C2A: legacy/expanded VM execution and representation boundaries
+
+The first portion of the legacy/expanded runtime review completes
+`doc6c2a.txt`: 23 files containing 358 audited explicit declarations,
+resolving 319 preexisting structural gaps. The complete 473-file inventory
+still contains 5,849 declarations, with 3,949 remaining gaps after this
+portion (4,268 minus 319).
+
+This scope documents the expanded machine and frame/page/extent/handle
+layers, legacy unified payload RAM, protected ownership-word planning,
+compact references, image and instruction encodings, assembly, scalar and
+complex value codecs/execution, protected element encoding, typed monitor
+entry, UTF-9T traversal, host profiling/benchmarking, and the legacy/expanded
+CLI. It distinguishes committed logical extents from resident physical
+payload, numeric handle encoding from allocation identity, strict scalar
+Float27 encodings from demand-zero storage sentinels, and logical transfer
+subsets from measured host time. Version 5 decoding uses v4 encodings;
+version 6 complex operations require the existing version/feature gates.
+There is no change to their admission, instruction or service bindings,
+memory accounting, ABI, trap behavior, or runtime.
+
+Older summaries are retained to meet the comment-preservation audit.
+Added remarks clarify that DecodeR has two register fields (destination
+and source), DecodeCheckWidth extracts the width rather than checking its
+semantic domain, and ExpandedVmMachine.ExecuteScalar only dispatches its
+integer arithmetic/compare subset. The wider machine dispatch is in Step.
+
+The expanded heap implementation (including string and array identities,
+bulk operations and growth instrumentation), the legacy machine's
+monitor-service implementation and the packed/original heap allocators
+remain deferred to later DOC6C2 portions. Structural audit coverage is
+only for the explicit declarations in the manifest; fields, enum members,
+synthesized members, individual accessors, and semantics not inferable
+from structural tags still require separate review.
+
+From a clean DOC6C1 source snapshot:
+
+```sh
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify-complete /path/to/clean/doc6c1-baseline "$PWD" \
+  verification/documentation-contracts/doc6c2a.txt /tmp/doc6c2a-reference.json
+dotnet run --project verification/documentation-contracts -c Release -- \
+  verify /path/to/clean/doc6c1-baseline "$PWD" \
+  verification/documentation-contracts/doc6-existing.txt /tmp/doc6c2a-all.json
+dotnet test TRIAD.slnx -c Release
+python3 -B verification/m1j-c1/check_guest.py
+python3 -B verification/m1j-c2/check_guest.py
+python3 -B verification/m1j-c3/check_guest.py
+python3 -B verification/m1j-f/check_guest.py
+python3 -B verification/m2a/check_guest.py
+python3 -B verification/m2b1/check_guest.py
+python3 -B verification/m2b2/check_guest.py
+```

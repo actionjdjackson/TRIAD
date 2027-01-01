@@ -9,16 +9,35 @@ public sealed record ExpandedVmLayout
     private const int End = ExpandedVmMemoryProfile.LogicalWords;
     public const int DefaultStackLimit = End - Page * Page;
 
+    /// <summary>
+    /// Exclusive end of the installed image in logical words.
+    /// </summary>
     public int ImageEnd { get; }
+    /// <summary>
+    /// Page-aligned heap base immediately after the image and its padding.
+    /// </summary>
     public int HeapStart { get; }
+    /// <summary>
+    /// Inclusive base of the guard page separating the heap and stack.
+    /// </summary>
     public int GuardStart => StackLimit - Page;
+    /// <summary>
+    /// Inclusive lowest permitted active stack address.
+    /// </summary>
     public int StackLimit { get; }
+    /// <summary>
+    /// Exclusive high boundary of the reserved stack.
+    /// </summary>
     public int StackBase { get; }
 
     /// <summary>
     /// Validate image, stack reservation and heap boundaries for the expanded address-space
     /// layout.
     /// </summary>
+    /// <param name="imageWords">Number of contiguous installed image words.</param>
+    /// <param name="stackLimit">Page-aligned low stack limit, with room for the guard page.</param>
+    /// <param name="stackBase">Page-aligned exclusive high stack boundary.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Stack boundaries violate geometry or heap separation.</exception>
     internal ExpandedVmLayout(int imageWords, int stackLimit, int stackBase)
     {
         ImageEnd = imageWords;
@@ -46,6 +65,9 @@ public enum ExpandedVmAccessFailure
 /// Diagnostic recording the memory opcode, attempted address and access-specific failure
 /// reason.
 /// </summary>
+/// <param name="Opcode">Opcode attempting the memory transfer or stack adjustment.</param>
+/// <param name="Address">Attempted logical word address, possibly outside the space.</param>
+/// <param name="Reason">Specific layout, mapping or backing failure.</param>
 public readonly record struct ExpandedVmAccessFault(
     TernaryVmOpcode Opcode, long Address, ExpandedVmAccessFailure Reason);
 
@@ -53,14 +75,39 @@ public readonly record struct ExpandedVmAccessFault(
 /// Detached expanded-machine execution snapshot including CPU state, protected-memory layout
 /// and mapping/resource counts.
 /// </summary>
+/// <param name="State">Current ready, running, halted or trapped state.</param>
+/// <param name="ProgramCounter">Current logical instruction address.</param>
+/// <param name="StackPointer">Current logical stack pointer.</param>
+/// <param name="MachineSteps">Cumulative attempted instruction steps.</param>
+/// <param name="Trap">Terminal trap, or null.</param>
+/// <param name="UnsupportedOpcode">Unsupported decoded opcode if execution rejected one.</param>
+/// <param name="Registers">Detached view of the nine GPR words.</param>
+/// <param name="Layout">Immutable logical address-space layout.</param>
+/// <param name="ImageFrames">Resident image frames, including padding within final page.</param>
+/// <param name="StackFrames">Resident active stack frames.</param>
+/// <param name="HeapFrames">Resident protected heap frames.</param>
+/// <param name="FreeFrames">Unallocated physical frames in the shared pool.</param>
+/// <param name="ReservedTableEntries">Root plus leaf entry slots reserved in page tables.</param>
 public sealed record ExpandedVmSnapshot(TernaryVmState State, int ProgramCounter, int StackPointer,
     long MachineSteps, TernaryVmTrap? Trap, TernaryVmOpcode? UnsupportedOpcode,
     IReadOnlyList<TritNumber> Registers, ExpandedVmLayout Layout, int ImageFrames,
     int StackFrames, int HeapFrames, int FreeFrames, int ReservedTableEntries)
 {
+    /// <summary>
+    /// Executable image version, five or six.
+    /// </summary>
     public int ImageVersion { get; init; } = 5;
+    /// <summary>
+    /// Detailed memory access fault when a transfer or stack adjustment was denied.
+    /// </summary>
     public ExpandedVmAccessFault? AccessFault { get; init; }
+    /// <summary>
+    /// Mapped stack pages, including nonresident pages.
+    /// </summary>
     public int StackPages { get; init; }
+    /// <summary>
+    /// Mapped protected heap pages, including nonresident pages.
+    /// </summary>
     public int HeapPages { get; init; }
 }
 
@@ -76,28 +123,80 @@ public sealed class ExpandedVmMachine
     private readonly bool enableStringArrayBulkMutation;
     private readonly bool enableStringArrayIdentities;
     private readonly bool enableComplexArrayIdentities;
+    /// <summary>
+    /// Protected heap service instance sharing the machine's frame pool.
+    /// </summary>
     internal ExpandedVmHeap Heap { get; }
     private readonly TritNumber[] registers = new TritNumber[TernaryVmMachine.RegisterCount];
+    /// <summary>
+    /// Optional live growth instrumentation for this machine's heap; null if disabled.
+    /// </summary>
     public ExpandedVmGrowthMetrics? GrowthMetrics => Heap.GrowthMetrics;
     private TernaryFloatAluMetrics floatMetrics;
+    /// <summary>
+    /// Cumulative scalar floating-point ALU work metrics.
+    /// </summary>
     public TernaryFloatAluMetrics FloatMetrics => floatMetrics;
     private TernaryComplexAluMetrics complexMetrics;
+    /// <summary>
+    /// Cumulative complex ALU work metrics.
+    /// </summary>
     public TernaryComplexAluMetrics ComplexMetrics => complexMetrics;
+    /// <summary>
+    /// Loaded expanded image version; complex opcodes require version six.
+    /// </summary>
     public int ImageVersion { get; }
+    /// <summary>
+    /// Immutable image, heap, guard and stack bounds in logical words.
+    /// </summary>
     public ExpandedVmLayout Layout { get; }
+    /// <summary>
+    /// Logical address of the current instruction; halt or trap retains its address.
+    /// </summary>
     public int ProgramCounter { get; private set; }
+    /// <summary>
+    /// Logical address at the bottom of the currently active stack.
+    /// </summary>
     public int StackPointer { get; private set; }
+    /// <summary>
+    /// Cumulative attempted machine steps, including faulting fetches.
+    /// </summary>
     public long MachineSteps { get; private set; }
+    /// <summary>
+    /// Current execution state.
+    /// </summary>
     public TernaryVmState State { get; private set; } = TernaryVmState.Ready;
+    /// <summary>
+    /// Terminal trap reason, or null before a trap.
+    /// </summary>
     public TernaryVmTrap? Trap { get; private set; }
+    /// <summary>
+    /// Decoded but unsupported opcode, or null if no such fault occurred.
+    /// </summary>
     public TernaryVmOpcode? UnsupportedOpcode { get; private set; }
 
+    /// <summary>
+    /// Detailed reason and attempted address of a failed memory transfer or stack adjustment.
+    /// </summary>
     public ExpandedVmAccessFault? AccessFault { get; private set; }
 
     /// <summary>
     /// Construct the expanded-profile machine with image, stack bounds, demand-zero memory,
     /// independent heap service and optional research feature gates.
     /// </summary>
+    /// <param name="image">Version-five or version-six image to install and validate.</param>
+    /// <param name="stackLimit">Inclusive page-aligned lower stack limit.</param>
+    /// <param name="stackBase">Exclusive page-aligned upper stack boundary.</param>
+    /// <param name="profileGrowth">Enable heap growth and frame accounting instrumentation.</param>
+    /// <param name="enableAdaptivePush">Enable experimental adaptive push services.</param>
+    /// <param name="enableStringServices">Enable managed string services.</param>
+    /// <param name="enableStringOwnership">Enable string ownership, requiring string services.</param>
+    /// <param name="enableStringArrays">Enable managed string arrays, requiring ownership.</param>
+    /// <param name="enableStringArrayBulkMutation">Enable string-array bulk mutation, requiring string arrays.</param>
+    /// <param name="enableStringArrayIdentities">Enable array identity services, requiring string arrays; complex identities additionally require v6.</param>
+    /// <exception cref="ArgumentException">Image version or feature dependency is invalid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Stack bounds are invalid.</exception>
+    /// <exception cref="FormatException">Decodable branch targets lie outside the image.</exception>
     public ExpandedVmMachine(TernaryVmImage image,
         int stackLimit = ExpandedVmLayout.DefaultStackLimit,
         int stackBase = ExpandedVmMemoryProfile.LogicalWords, bool profileGrowth = false,
@@ -149,6 +248,7 @@ public sealed class ExpandedVmMachine
     /// Return the machine state and detached register view with current memory and heap
     /// statistics.
     /// </summary>
+    /// <returns>Detached snapshot with register copy, logical layout, trap, resident and mapped counts.</returns>
     public ExpandedVmSnapshot Snapshot() => new(State, ProgramCounter, StackPointer, MachineSteps,
         Trap, UnsupportedOpcode, Array.AsReadOnly((TritNumber[])registers.Clone()), Layout,
         Layout.HeapStart / Page, memory.ResidentPages - Layout.HeapStart / Page - Heap.ResidentPages,
@@ -162,6 +262,13 @@ public sealed class ExpandedVmMachine
         };
 
     // Read-only inspection of installed words, including after a terminal fault.
+    /// <summary>
+    /// Inspect installed image payload without executing an instruction, including after a
+    /// terminal fault.
+    /// </summary>
+    /// <param name="address">Word address strictly inside the installed image.</param>
+    /// <returns>Word currently installed at the requested address.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Address lies outside the installed image.</exception>
     internal TritNumber InspectImageWord(int address) =>
         address >= 0 && address < Layout.ImageEnd ? memory.Read(address)
             : throw new ArgumentOutOfRangeException(nameof(address));
@@ -169,6 +276,9 @@ public sealed class ExpandedVmMachine
     /// <summary>
     /// Run the expanded guest to terminal state or the supplied instruction-attempt budget.
     /// </summary>
+    /// <param name="maxInstructions">Positive number of additional instruction attempts allowed.</param>
+    /// <returns>Halted, Trapped or VmInstructionLimit; a budget stop leaves execution resumable.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Budget is not positive.</exception>
     public TernaryVmStopReason Run(long maxInstructions)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInstructions);
@@ -181,6 +291,9 @@ public sealed class ExpandedVmMachine
         };
     }
 
+    /// <summary>
+    /// Whether execution has halted or trapped, making subsequent steps no-ops.
+    /// </summary>
     private bool Terminal => State is TernaryVmState.Halted or TernaryVmState.Trapped;
 
     /// <summary>
@@ -315,6 +428,8 @@ public sealed class ExpandedVmMachine
     /// Dispatch scalar arithmetic, field, float, stack, memory, branch and halt operations in
     /// the expanded profile.
     /// </summary>
+    /// <param name="op">Decoded integer arithmetic or comparison instruction; other instruction families dispatch in Step.</param>
+    /// <remarks>This helper handles only the integer ALU and comparison subset. Step dispatches other opcode families separately.</remarks>
     private void ExecuteScalar(TernaryVmInstruction op)
     {
         var left = registers[op.SourceA];
@@ -358,6 +473,7 @@ public sealed class ExpandedVmMachine
     /// Dispatch supported expanded monitor calls by service and selector, checking profile
     /// and feature gates before typed heap operations.
     /// </summary>
+    /// <param name="service">Decoded SYS service number; only 13 is supported, with the selector in r5 and operands in the defined guest registers. Successful calls set r1 to zero and advance PC.</param>
     private void SystemCall(long service)
     {
         const int allocate = 5 * 729 + 1;
@@ -1005,6 +1121,12 @@ public sealed class ExpandedVmMachine
     // HSTRNEW: r0 scalar count, r2 code-unit count, r3 active
     // SP-relative packed-word start. Read-only streaming source, no guest
     // execution or stack mutation between validation and heap publication.
+    /// <summary>
+    /// Construct a protected string from packed UTF-9T words on the active guest stack;
+    /// validate full counts and span before reading or publishing.
+    /// </summary>
+    /// <param name="reference">Receives encoded string handle on success or initial zero on early rejection.</param>
+    /// <returns>Null on success, otherwise an encoding, stack bounds or heap-service trap.</returns>
     private TernaryVmTrap? CreateStackString(out TritNumber reference)
     {
         reference = TernaryVmInteger.FromInt64(0);
@@ -1031,6 +1153,7 @@ public sealed class ExpandedVmMachine
     /// Validate a stack-pointer transition against the reserved stack range and adjust mapped
     /// stack pages accordingly.
     /// </summary>
+    /// <param name="adjustment">Signed adjustment in words; negative grows the stack, positive releases pages and clears popped words in a retained resident page.</param>
     private void AdjustStack(long adjustment)
     {
         // Validate the entire signed 24-trit adjustment before touching any mapping.
@@ -1068,6 +1191,13 @@ public sealed class ExpandedVmMachine
     /// Perform a checked expanded-memory load or store using the image/stack layout and
     /// demand-zero memory, returning an access-specific fault if denied.
     /// </summary>
+    /// <param name="space">Demand-zero memory containing the installed image and active stack.</param>
+    /// <param name="layout">Checked image, heap, guard and stack layout.</param>
+    /// <param name="sp">Current stack pointer in logical words.</param>
+    /// <param name="registers">Mutable GPR array used for address bases and load/store data.</param>
+    /// <param name="op">Decoded LD, ST, LDSP or STSP operation.</param>
+    /// <returns>Null on completed transfer; otherwise an access-specific fault without the denied transfer.</returns>
+    /// <exception cref="ArgumentException">Opcode is not a supported word transfer.</exception>
     internal static ExpandedVmAccessFault? Transfer(ExpandedVmMemory space, ExpandedVmLayout layout,
         int sp, TritNumber[] registers, TernaryVmInstruction op)
     {
@@ -1105,6 +1235,7 @@ public sealed class ExpandedVmMachine
     /// <summary>
     /// Trap the expanded machine at the current instruction without advancing PC.
     /// </summary>
+    /// <param name="trap">Terminal VM trap reason to record at the current PC.</param>
     private void Fail(TernaryVmTrap trap)
     {
         Trap = trap;

@@ -25,6 +25,8 @@ public static class TernaryVmTypedEntry
     /// <summary>
     /// Recognize type tags supported by the typed-input monitor service.
     /// </summary>
+    /// <param name="tag">Candidate scalar or text request tag.</param>
+    /// <returns>True for the registered bool, trit, char, string, float and integer tags.</returns>
     internal static bool IsSupportedTag(long tag) => tag is 1 or 2 or CharTag or StringTag or FloatTag or RangeTag or >= 101 and <= 127;
 
     // Array request tags are separate from the stored element tags. Existing
@@ -34,11 +36,19 @@ public static class TernaryVmTypedEntry
     /// <summary>
     /// Identify tags representing supported input arrays.
     /// </summary>
+    /// <param name="tag">Candidate typed monitor array request tag including the array tag base.</param>
+    /// <returns>True for a supported array request, not a stored descriptor tag.</returns>
     internal static bool IsArrayTag(long tag) => tag - ArrayTagBase is 1 or 2 or CharTag or StringTag or FloatTag or RangeTag or >= 101 and <= 127;
 
     // JsonDocument parses UTF-8 internally; reject malformed raw UTF-16 before
     // it can be replaced during transcoding. Escaped surrogates are checked
     // separately by ParseText using the original JSON literal spelling.
+    /// <summary>
+    /// Check raw UTF-16 for valid Unicode scalar sequences before JSON parsing can substitute
+    /// malformed characters.
+    /// </summary>
+    /// <param name="value">Host token text.</param>
+    /// <returns>True when every UTF-16 sequence decodes to a scalar.</returns>
     private static bool ValidRawUnicode(string value)
     {
         for (int i = 0; i < value.Length;)
@@ -54,6 +64,9 @@ public static class TernaryVmTypedEntry
     /// Parse a string-array input token into individually encoded UTF-9T values or return a
     /// status.
     /// </summary>
+    /// <param name="token">JSON array token containing string literals, subject to wire length and RAM limits.</param>
+    /// <param name="strings">Receives all UTF-9T encoded strings on success, null otherwise.</param>
+    /// <returns>Status zero on success, one malformed token or three capacity/size limit.</returns>
     internal static int ParseStringArray(string? token, out PackedTernaryText[]? strings)
     {
         strings = null;
@@ -90,6 +103,10 @@ public static class TernaryVmTypedEntry
     /// <summary>
     /// Parse a typed array token and validate each element before exposing encoded words.
     /// </summary>
+    /// <param name="elementTag">Requested scalar element tag without array request base; strings use ParseStringArray.</param>
+    /// <param name="token">JSON array token for the requested type.</param>
+    /// <param name="words">Receives canonical words on success; null on failure.</param>
+    /// <returns>Status zero success, one invalid token/type, two range, three size limit.</returns>
     internal static int ParseArray(long elementTag, string? token, out TritNumber[]? words)
     {
         words = null;
@@ -143,6 +160,10 @@ public static class TernaryVmTypedEntry
     /// Parse a scalar input token according to its type tag, returning the service's status
     /// code.
     /// </summary>
+    /// <param name="tag">Scalar type request tag: bool, trit, integer width or registered float.</param>
+    /// <param name="token">Complete numeric or Boolean token, or null on missing input.</param>
+    /// <param name="word">Receives canonical VM word on success; callers must ignore it on failure.</param>
+    /// <returns>Zero success, one invalid token/type, two range overflow or three wire length limit.</returns>
     internal static int Parse(long tag, string? token, out TritNumber? word)
     {
         word = null;
@@ -189,6 +210,15 @@ public static class TernaryVmTypedEntry
     // Strict single JSON string token, without normalization or replacement
     // of malformed surrogate pairs. Decoding by UTF-16 code unit here lets
     // the existing UTF-9T codec validate the complete scalar sequence.
+    /// <summary>
+    /// Parse a single strict JSON string, preserving Unicode scalar validity and enforcing char
+    /// cardinality for char requests.
+    /// </summary>
+    /// <param name="tag">Char or string request tag.</param>
+    /// <param name="token">Complete quoted JSON token including escape sequences.</param>
+    /// <param name="encoded">Receives UTF-9T text for successful string input.</param>
+    /// <param name="scalar">Receives canonical integer Unicode scalar for successful char input.</param>
+    /// <returns>Zero success, one malformed token/type, two wrong char cardinality or three wire length limit.</returns>
     internal static int ParseText(long tag, string? token, out PackedTernaryText? encoded, out TritNumber? scalar)
     {
         encoded = null;
@@ -250,6 +280,9 @@ public static class TernaryVmTypedEntry
     /// <summary>
     /// Check the strict numeric token syntax, permitting a decimal point only when requested.
     /// </summary>
+    /// <param name="raw">Nonempty token, optionally beginning with plus or minus.</param>
+    /// <param name="allowPoint">Whether a single decimal point is permitted.</param>
+    /// <returns>True only for allowed characters with at least one digit; exponent syntax is not accepted.</returns>
     private static bool IsNumber(string raw, bool allowPoint)
     {
         int start = raw[0] is '+' or '-' ? 1 : 0;
