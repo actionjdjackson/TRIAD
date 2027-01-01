@@ -1,3 +1,6 @@
+// Export reference TIR workload examples for interpreter and backend demonstrations.
+// Optional argument: output directory (defaults to examples). Writes partition, quicksort and tree-insert TIR files.
+// The fixed inputs make the generated examples deterministic; existing files of those names are replaced.
 using System.Numerics;
 using Triad.Tir.Text;
 

@@ -22,6 +22,10 @@ internal static class FloatAdaptivePressure
 
     // Exact ternary fractions exercise a genuinely floating-point payload.
     // Check every element after all growth, including untouched-zero semantics.
+    /// <summary>Generates a float array growth and payload-validation guest program.</summary>
+    /// <param name="format">TRIAD float or floatp type spelling.</param>
+    /// <param name="workload">Dense, mixed, zero or sparse density pattern.</param>
+    /// <returns>Complete TRIAD source with its expected-value checks.</returns>
     internal static string Source(string format, string workload)
     {
         string a = workload switch { "dense" or "mixed" => "positive", "sparse" => "av", _ => "zero" };
@@ -63,6 +67,14 @@ internal static class FloatAdaptivePressure
             """;
     }
 
+    /// <summary>
+    /// Determines whether a generated float array element should be nonzero.
+    /// </summary>
+    /// <param name="workload">Density pattern: dense, mixed, zero or sparse.</param>
+    /// <param name="slot">Array index, zero for A and one for B.</param>
+    /// <param name="i">Zero-based append round.</param>
+    /// <returns>True when the selected cell contains a nonzero fraction.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Unknown workload.</exception>
     private static bool Nonzero(string workload, int slot, int i) => workload switch
     {
         "dense" => true,
@@ -72,11 +84,27 @@ internal static class FloatAdaptivePressure
         _ => throw new ArgumentOutOfRangeException(nameof(workload))
     };
 
+    /// <summary>
+    /// Computes the independent integer checksum of the expected nonzero positions in both arrays.
+    /// </summary>
+    /// <param name="workload">Density pattern used by the generated guest.</param>
+    /// <returns>Signed weighted sum of the positions.</returns>
     private static long Checksum(string workload) => Enumerable.Range(0, Rounds)
         .Sum(i => (Nonzero(workload, 0, i) ? i + 1L : 0) - (Nonzero(workload, 1, i) ? 2L * (i + 1) : 0));
 
+    /// <summary>
+    /// Identifies a legacy fixed-growth compiler policy by its name.
+    /// </summary>
+    /// <param name="policy">Experiment policy label.</param>
+    /// <returns>True for labels with the legacy- prefix.</returns>
     private static bool IsLegacy(string policy) => policy.StartsWith("legacy-", StringComparison.Ordinal);
 
+    /// <summary>
+    /// Maps a legacy policy label to its compiler growth factor.
+    /// </summary>
+    /// <param name="policy">Legacy policy name.</param>
+    /// <returns>Corresponding fixed growth policy.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Unknown legacy policy.</exception>
     private static ArrayGrowthPolicy Factor(string policy) => policy switch
     {
         "legacy-triple" => ArrayGrowthPolicy.Triple,
@@ -85,6 +113,14 @@ internal static class FloatAdaptivePressure
         _ => throw new ArgumentOutOfRangeException(nameof(policy))
     };
 
+    /// <summary>
+    /// Enumerates the candidate capacities permitted by a fixed or direct fused policy, clamping
+    /// and deduplicating them.
+    /// </summary>
+    /// <param name="policy">Fused policy name.</param>
+    /// <param name="capacity">Current capacity in elements.</param>
+    /// <returns>Ordered pairs of proposed capacity and twice the growth factor (zero for the initial allocation).</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Unknown policy for a nonempty array.</exception>
     private static IEnumerable<(int Capacity, int Factor)> Candidates(string policy, int capacity)
     {
         if (capacity == 0) { yield return (1, 0); yield break; }
@@ -104,6 +140,15 @@ internal static class FloatAdaptivePressure
         }
     }
 
+    /// <summary>
+    /// Compares float and floatp adaptive and legacy configurations against exact reference values,
+    /// logging pressure outcomes and optionally timing.
+    /// </summary>
+    /// <param name="output">Existing experiment output directory.</param>
+    /// <param name="revision">Revision label for the manifest.</param>
+    /// <param name="tirBudget">Instruction limit for TIR compilation and reference evaluation.</param>
+    /// <param name="vmBudget">Guest instruction limit per run.</param>
+    /// <param name="timing">Whether to collect separate unprofiled timing samples.</param>
     public static void Run(string output, string revision, long tirBudget, long vmBudget, bool timing)
     {
         const int page = ExpandedVmMemoryProfile.PageWords;
@@ -163,6 +208,9 @@ internal static class FloatAdaptivePressure
                         Require(padding >= 0, "image exceeds controlled budget");
                         var padded = new TernaryVmImage(image.Words.Concat(Enumerable.Repeat(halt, padding)), image.EntryPoint, 5, image.ResultFormat);
                         int imagePages = frames - budget;
+                        // Create a fresh machine for this policy and the padded image; profile
+                        // selects growth instrumentation. Return the initialized VM with the
+                        // prescribed budget.
                         ExpandedVmMachine Create(bool profile)
                         {
                             var vm = new ExpandedVmMachine(padded, stackLimit: (imagePages + pages + 1) * page,
@@ -249,6 +297,16 @@ internal static class FloatAdaptivePressure
         Console.WriteLine($"Float adaptive experiment completed: {runs} profiles, {halts} halts, {timingSamples} recorded samples.");
     }
 
+    /// <summary>
+    /// Checks retained heap headers, element encodings and reclamation state after the guest
+    /// finishes.
+    /// </summary>
+    /// <param name="vm">Completed expanded VM.</param>
+    /// <param name="reclaim">Whether static reclamation was enabled.</param>
+    /// <param name="tag">Expected protected float element type tag.</param>
+    /// <param name="workload">Expected density pattern.</param>
+    /// <param name="positive">Encoded positive fraction word.</param>
+    /// <param name="negative">Encoded negative fraction word.</param>
     private static void VerifyRetained(ExpandedVmMachine vm, bool reclaim, int tag, string workload, long positive, long negative)
     {
         // Reclamation may reuse/release handles; the source checks every typed load regardless.
@@ -258,6 +316,8 @@ internal static class FloatAdaptivePressure
         for (int id = 0; id < 4; id++)
         {
             var handle = new ExpandedVmHandle(id, 1);
+            // Read and decode the signed integer representation of the word at offset within the
+            // current retained handle.
             long Read(int offset) => ToInt64(vm.Heap.Read(handle, offset));
             bool literal = id % 2 == 0;
             long capacity = Read(1);
@@ -273,6 +333,12 @@ internal static class FloatAdaptivePressure
         Require(vm.Heap.LiveWords == total, "retained logical words");
     }
 
+    /// <summary>
+    /// Rejects an experiment whose checked invariant is false.
+    /// </summary>
+    /// <param name="ok">Condition that must hold.</param>
+    /// <param name="detail">Failure diagnostic.</param>
+    /// <exception cref="InvalidOperationException">The condition is false.</exception>
     private static void Require(bool ok, string detail)
     {
         if (!ok) throw new InvalidOperationException(detail);

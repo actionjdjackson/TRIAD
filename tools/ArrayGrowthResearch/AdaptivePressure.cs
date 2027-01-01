@@ -3,8 +3,23 @@ using Triad.Language;
 using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
+/// <summary>
+/// Compares adaptive and fixed growth candidate policies under matched logical page and physical
+/// frame limits.
+/// </summary>
 internal static class AdaptivePressure
 {
+    /// <summary>
+    /// Runs the selected workload matrix, validates outcomes and records attempts plus optional
+    /// unprofiled timing samples.
+    /// </summary>
+    /// <param name="output">Existing directory for fresh experiment artifacts.</param>
+    /// <param name="revision">Source revision recorded in the manifest.</param>
+    /// <param name="tirBudget">Maximum TIR instructions supplied to compilation.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
+    /// <param name="expanded">Include the larger matrix of lengths and workloads.</param>
+    /// <param name="legacyComparison">Include original unfused fixed-growth compiler paths.</param>
+    /// <param name="timing">Collect separate fresh-machine timing samples on successful cases.</param>
     public static void Run(string output, string revision, long tirBudget, long vmBudget, bool expanded = false, bool legacyComparison = false, bool timing = false)
     {
         const int page = ExpandedVmMemoryProfile.PageWords;

@@ -1,0 +1,11 @@
+benchmarks/languages/triad/lexer/Program.cs
+benchmarks/track-b/TB4/csharp-lexer/Program.cs
+tools/ArrayGrowthResearch/AdaptivePressure.cs
+tools/ArrayGrowthResearch/FloatAdaptivePressure.cs
+tools/ArrayGrowthResearch/InterleavedPressure.cs
+tools/ArrayGrowthResearch/LogicalPressure.cs
+tools/ArrayGrowthResearch/Program.cs
+tools/ArrayGrowthResearch/ReclamationPressure.cs
+tools/ArrayGrowthResearch/StringBulkPressure.cs
+tools/ArrayGrowthResearch/StringBulkResearch.cs
+tools/ExportExamples/Program.cs

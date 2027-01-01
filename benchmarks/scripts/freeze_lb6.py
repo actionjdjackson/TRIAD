@@ -14,12 +14,16 @@ from compare import summarize
 FOLDER = ROOT/'results/lb6-final'
 LOCK = ROOT/'specifications/lb6.json'
 
+# Decode the UTF-8 JSON file at p and return its contents.
 def load(p):
     return json.loads(p.read_text(encoding='utf8'))
 
+# Require the CSV at path to match rows after string conversion; reject drift.
 def csv_equal(path, rows):
     require(read_csv(path)==[{k:str(v) for k,v in r.items()} for r in rows], f'CSV drift: {path}')
 
+# Verify LB-6 wrapper-removal evidence against the locked LB-4 inputs and return integrity
+# payload, ordered source data and ordered metrics.
 def inspect():
     old_runs, old_rows = lb4.verify()
     require((len(old_runs),len(old_rows))==(282,564),'LB-4 coverage mismatch')
@@ -60,14 +64,20 @@ def inspect():
     csv_equal(FOLDER/'entry-point-savings.csv',pairs)
     files={str(p.relative_to(FOLDER)):digest(p) for p in sorted(FOLDER.rglob('*')) if p.is_file()}
     payload=dict(study='LB-6',revision=env['revision'],baseline_lock=env['baseline_lock'],runner=env['runner'],files=files)
+    # Convert mapping d of lesson/preset indices to ordered lists, requiring contiguous zero-
+    # based indices.
     def ordered(d):
         require(all(set(v)==set(range(len(v))) for v in d.values()),'Noncontiguous preset index')
         return {k:[v[i] for i in range(len(v))] for k,v in d.items()}
     return payload,ordered(sources),ordered(metrics)
 
+# Prepare scoped website changes from web, sources and metrics; write only when apply is
+# requested.
 def website(web,sources,metrics,apply):
     public=web.resolve()/'public'; html=public/'language.html'; js=public/'language.js'
     changes={}
+    # Read path and replace each anchor pair exactly once, staging the resulting text in the
+    # change mapping.
     def edit(path,pairs):
         s=path.read_text(encoding='utf8')
         for a,b in pairs:
@@ -98,6 +108,8 @@ def website(web,sources,metrics,apply):
                 else: p.write_bytes(b)
             raise
 
+# Parse freeze and website options, create or verify the integrity lock and optionally
+# stage/apply website updates.
 def main():
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--freeze',action='store_true'); p.add_argument('--website',type=Path); p.add_argument('--apply',action='store_true'); a=p.parse_args()
     payload,sources,metrics=inspect()

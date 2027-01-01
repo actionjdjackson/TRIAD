@@ -1,3 +1,6 @@
+// Extract Roslyn lexer tokens for C# source-size comparisons.
+// Input: JSON array of source strings on standard input. Output: JSON array of token-text arrays.
+// Exclude EOF tokens; report invalid tokens or input failures to stderr with exit status 2.
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;

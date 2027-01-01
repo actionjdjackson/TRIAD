@@ -30,40 +30,50 @@ ALGORITHM_KEYS = 'firstFitIterations handleLookupIterations liveWordIterations l
 ALU_KEYS = 'descriptorEncodes descriptorDecodes descriptorValidations wordValidations fieldExtractions extractedTrits fieldInsertions insertedTrits limbEncodes encodedTrits limbDecodes decodedTrits referenceArithmetic generationArithmetic counterArithmetic'.split()
 
 
+# Raise ValueError with message when condition is false; otherwise return normally.
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
 
+# Parse key=value fields from a report line and return their string-valued mapping.
 def fields(line):
     return dict(re.findall(r'(\w+)=([^\s]*)', line))
 
 
+# Return the sole line starting with prefix; reject missing or duplicate records.
 def single(lines, prefix):
     matches = [line for line in lines if line.startswith(prefix)]
     require(len(matches) == 1, f'Expected one {prefix!r} line, got {len(matches)}')
     return matches[0]
 
 
+# Convert the key=value fields of line to an integer dictionary.
 def ints(line):
     return {k: int(v) for k, v in fields(line).items()}
 
 
+# Return the uppercase SHA-256 hex digest of byte data.
 def digest(data):
     return hashlib.sha256(data).hexdigest().upper()
 
 
+# Check that lines identify the selected allocator and no unexpected allocator marker appears.
 def allocator_marker(lines, allocator):
     markers = [line for line in lines if line.startswith('ALLOCATOR ')]
     require(markers == (['ALLOCATOR kind=packed'] if allocator == 'packed' else []), 'Allocator selection mismatch')
 
 
+# Parse and validate the packed allocator's memory, algorithm and ALU records from lines. Return
+# the grouped counters or None for the original allocator.
 def metadata_report(lines, allocator):
     allocator_marker(lines, allocator)
     metadata = [line for line in lines if line.startswith('METADATA ')]
     if allocator == 'original':
         require(not metadata, 'Unexpected packed metadata report')
         return None
+    # Extract one metadata record by prefix, optionally strip a different prefix, require
+    # exactly keys and nonnegative integers, and return its counter dictionary.
     def record(prefix, keys, strip=None):
         line = single(metadata, prefix)
         tokens = line[len(prefix if strip is None else strip):].split()
@@ -83,12 +93,15 @@ def metadata_report(lines, allocator):
     return dict(memory=memory, algorithm=algorithm, operations=operations, alu=alu, aluOperations=alu_operations)
 
 
+# Reconcile profile metadata by category, operation, occupancy and algorithm; return 'passed' or
+# 'unmeasured' for the original allocator.
 def verify_metadata(profile):
     """Validate the current dense-table allocator model, not physical timing."""
     m = profile['metadata']
     if m is None:
         return 'unmeasured'
     mem, alg, ops, alu, work = (m[k] for k in ('memory','algorithm','operations','alu','aluOperations'))
+    # Fail with a metadata-qualified label when condition is false.
     def check(condition, label):
         require(condition, 'Metadata reconciliation: ' + label)
     for direction in ('Reads','Writes'):
@@ -124,12 +137,16 @@ def verify_metadata(profile):
     return 'passed'
 
 
+# Require left and right to agree on every guest report field except allocator metadata; no
+# return value.
 def verify_pair(left, right):
     """Same image, same guest report; metadata and host timings intentionally excluded."""
     for key in sorted((set(left)|set(right))-{'metadata'}):
         require(key in left and key in right and left[key] == right[key], 'Cross-allocator mismatch: '+key)
 
 
+# Parse a VM profile log and guest output bytes, validate expected halt value, counters and
+# allocator kind, and return the verified profile with output digest.
 def profile_report(log, output, expected, allocator_kind='original'):
     lines = log.splitlines()
     counters = ints(single(lines, 'PROFILE steps='))
@@ -163,6 +180,8 @@ def profile_report(log, output, expected, allocator_kind='original'):
                 outputSha256=digest(output), steps=steps, metadata=metadata_report(lines, allocator_kind))
 
 
+# Parse host trial log against profile, allocator and requested warmup/trials. compare selects
+# both profiling modes; return raw samples, recomputed summaries and environment.
 def host_report(log, profile, warmup, trials, compare, allocator_kind='original'):
     lines = log.splitlines()
     allocator_marker(lines, allocator_kind)
@@ -203,6 +222,8 @@ def host_report(log, profile, warmup, trials, compare, allocator_kind='original'
     return dict(environment=environment, samples=samples, summaries=summaries)
 
 
+# Run args in root with optional env, save stdout, stderr and command at logbase, reject a
+# nonzero exit, and return stdout bytes plus decoded stderr.
 def command(args, root, logbase, env=None):
     print(' +', ' '.join(map(str, args)), flush=True)
     proc = subprocess.run(list(map(str,args)), cwd=root, env=env, stdin=subprocess.DEVNULL,
@@ -214,10 +235,12 @@ def command(args, root, logbase, env=None):
     return proc.stdout, proc.stderr.decode('utf-8')
 
 
+# Write obj to path as formatted JSON, rejecting non-finite floating values.
 def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2, allow_nan=False)+'\n', encoding='utf-8')
 
 
+# Write rows to path with explicit keys or the union of encountered columns.
 def write_csv(path, rows, keys=None):
     if keys is None:
         keys = list(dict.fromkeys(k for row in rows for k in row))
@@ -227,6 +250,8 @@ def write_csv(path, rows, keys=None):
         writer.writerows(rows)
 
 
+# Flatten verified results into one row per timing mode, keeping unmeasured metadata fields null
+# rather than zero.
 def summary_rows(results):
     rows = []
     for r in results:
@@ -250,6 +275,8 @@ def summary_rows(results):
     return rows
 
 
+# Write JSON, summary/trial/operation CSVs and Markdown comparisons into out; retain drift
+# warnings.
 def reports(out, results):
     rows = summary_rows(results)
     write_json(out/'results.json', results)
@@ -282,6 +309,8 @@ def reports(out, results):
     (out/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
 
 
+# Parse optional argv, create fresh output, execute the requested workload/mode/allocator
+# matrix, and return process status after writing verification and failure evidence.
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--warmup', type=int, default=15)
@@ -306,8 +335,11 @@ def main(argv=None):
     results = []
     verification = dict(schemaVersion=1, complete=False, metadata=[], pairs=[])
     try:
+        # Execute cmd in the repository with optional env, logging under name in the current
+        # output directory; return stdout and stderr.
         def run(cmd, name, env=None):
             return command(cmd, root, out/'logs'/name, env)
+        # Run Git with cmd arguments in the repository and return decoded stdout for provenance.
         def git(*cmd):
             return subprocess.check_output(['git',*cmd], cwd=root).decode('utf-8')
         status = git('status','--porcelain','--untracked-files=all')

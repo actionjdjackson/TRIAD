@@ -12,10 +12,13 @@ from suite import CLI, ROOT, SPEC, MANIFEST, cases, digest, inventory, matches, 
 FLAGS = {'cpp':['-std=c++20','-O0'], 'rust':['--edition=2021','-C','overflow-checks=yes','-C','opt-level=0']}
 
 
+# Run cmd in folder with timeout and captured UTF-8 streams; return CompletedProcess.
 def execute(cmd, folder, timeout=60):
     return subprocess.run(cmd, cwd=folder, capture_output=True, text=True, encoding='utf8', timeout=timeout)
 
 
+# Compile or execute source item for case in a temporary directory; return pass/fail/blocked row
+# with diagnostics and output.
 def validate(item, case):
     row = dict(item, status='blocked', build_status=None)
     lang = item['language']
@@ -44,6 +47,8 @@ def validate(item, case):
     return row
 
 
+# Parse fresh output path and worker count, validate all source identities, capture toolchain
+# provenance and run evidence, and return nonzero if a case fails or is blocked.
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out',type=Path,required=True)

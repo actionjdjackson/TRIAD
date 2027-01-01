@@ -3,18 +3,44 @@ using Triad.Language;
 using Triad.TernaryVm;
 using static Triad.TernaryVm.TernaryVmInteger;
 
+/// <summary>
+/// Measures paired expanded-VM images with and without static reclamation under physical and
+/// contiguous logical constraints.
+/// </summary>
 internal static class ReclamationPressure
 {
     private const int Page = ExpandedVmMemoryProfile.PageWords;
     private const int Frames = ExpandedVmMemoryProfile.FrameCount;
+    /// <summary>
+    /// Captures the successful run's working-frame peak, heap word peak, remaining handles and
+    /// words, resident heap frames, steps and relocation traffic.
+    /// </summary>
+    /// <param name="WorkingFrames">Peak stack-plus-heap frames excluding the image.</param>
+    /// <param name="PeakWords">Peak logical heap words.</param>
+    /// <param name="Handles">Live handles at halt.</param>
+    /// <param name="Words">Live logical heap words at halt.</param>
+    /// <param name="ResidentPages">Resident heap frames at halt.</param>
+    /// <param name="Steps">Guest execution steps.</param>
+    /// <param name="Relocations">Successful growth relocations.</param>
+    /// <param name="Copied">Live elements relocated.</param>
+    /// <param name="Written">Nonzero payload words written during relocation.</param>
     private sealed record Result(int WorkingFrames, int PeakWords, int Handles, int Words,
         int ResidentPages, long Steps, long Relocations, long Copied, long Written);
 
+    /// <summary>
+    /// Runs paired lifetime workloads and checks boundary probes against each unconstrained
+    /// control.
+    /// </summary>
+    /// <param name="output">Existing experiment directory.</param>
+    /// <param name="revision">Revision label for the manifest.</param>
+    /// <param name="tirBudget">Maximum TIR instructions supplied to compilation.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
     public static void Run(string output, string revision, long tirBudget, long vmBudget)
     {
         int[] targets = [726, 729, 730, 2187, 2188, 10000];
         string[] workloads = ["equal", "asymmetric", "three", "mixed", "phased"];
         var policies = Enum.GetValues<ArrayGrowthPolicy>();
+        // Serialize data to a named indented JSON file inside the experiment directory.
         void Save(string file, object data) =>
             File.WriteAllText(Path.Combine(output, file), JsonSerializer.Serialize(data,
                 new JsonSerializerOptions { WriteIndented = true }));
@@ -48,6 +74,8 @@ internal static class ReclamationPressure
         }
         Save("complete.json", new { pairs, runs });
 
+        // Compile source for each fixed policy and reclamation setting, validate expected checksum,
+        // and record the physical and logical thresholds for workload and target.
         void Measure(string workload, int target, string source, long expected)
         {
             File.WriteAllText(Path.Combine(output, $"{workload}-{target}.triad"), source);
@@ -61,11 +89,16 @@ internal static class ReclamationPressure
                         expandedV5: true, expandedStaticReclamation: reclaim).Image;
                     int imageFrames = (image.Words.Count + Page - 1) / Page;
                     string label = $"{workload}/{target}/{policy}/reclaim={reclaim}";
+                    // Reject a failed condition ok with diagnostic detail qualified by the current
+                    // paired configuration.
                     void Require(bool ok, string detail)
                     {
                         if (!ok) throw new InvalidOperationException($"{label}: {detail}");
                     }
 
+                    // Run a control, physical-frame or logical-page probe as selected by kind and
+                    // budget; return the successful measurements or null for an expected memory
+                    // trap.
                     Result? Probe(string kind, int budget)
                     {
                         var program = image;
@@ -124,6 +157,8 @@ internal static class ReclamationPressure
                     Require(Probe("physical", frames) == control && Probe("physical", frames - 1) == null,
                         "physical boundary");
 
+                    // Probe a logical limit of pages and return whether it succeeds, requiring any
+                    // successful result to match the control.
                     bool Fits(int pages)
                     {
                         var result = Probe("logical", pages);

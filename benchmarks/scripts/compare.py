@@ -8,6 +8,8 @@ from measure import verify_values
 from suite import verified, read_csv, LANG, VIEWS, FIELDS
 
 
+# Yield paired TRIAD/comparator totals and lesson-balanced geometric mean ratios with leave-one-
+# lesson-out bounds for verified rows and languages.
 def summarize(rows, languages=LANG):
     for view in VIEWS:
         values = {(r['language'],r['case_id']):r for r in rows if r['view']==view}
@@ -31,6 +33,8 @@ def summarize(rows, languages=LANG):
                            leave_one_out_min=min(sensitivity),leave_one_out_max=max(sensitivity))
 
 
+# Validate the source metrics in folder, write a new summary CSV, and print full-source non-
+# whitespace ratios.
 def compare(folder):
     rows = read_csv(folder/'source-metrics.csv')
     verify_values(verified(folder),rows)

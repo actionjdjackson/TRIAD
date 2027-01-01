@@ -17,6 +17,8 @@ from suite import ROOT, REPO, CLI, FIELDS, VIEWS, cases, digest, matches, requir
 HEADER = re.compile(r'^func main\(\) -> ([^\n{}]+) \{[ \t]*$', re.M)
 
 
+# Remove the canonical main wrapper from text, dedent its body and return source with other
+# declarations preserved.
 def transform(text):
     """Remove only the canonical main wrapper, preserving all other declarations."""
     heads = list(HEADER.finditer(text))
@@ -32,6 +34,8 @@ def transform(text):
     return text[:h.start()] + textwrap.dedent(body) + tail[end.end():]
 
 
+# Remove the corresponding main wrapper from tokens, matching balanced braces; return the
+# remaining token sequence.
 def without_wrapper(tokens):
     starts = [i for i in range(len(tokens)-4)
               if tokens[i:i+5] == ['func','main','(',')','->']]
@@ -48,12 +52,16 @@ def without_wrapper(tokens):
     raise ValueError('Unbalanced main body')
 
 
+# Invoke the TRIAD CLI verb on path and return exit code, stdout and stderr without interpreting
+# success.
 def run(path, verb='run'):
     p = subprocess.run(['dotnet', str(CLI), verb, str(path)], cwd=ROOT,
                        capture_output=True, text=True, encoding='utf8', timeout=60)
     return dict(exit=p.returncode, stdout=p.stdout, stderr=p.stderr)
 
 
+# Require token coverage of text and return nonempty-line, character, non-whitespace and token
+# counts.
 def counts(text, tokens):
     require(''.join(''.join(tokens).split())==''.join(text.split()), 'Lexer coverage mismatch')
     return dict(lines=sum(bool(l.strip()) for l in text.splitlines()),
@@ -61,6 +69,8 @@ def counts(text, tokens):
                 non_whitespace_characters=len(''.join(text.split())), tokens=len(tokens))
 
 
+# Verify the prior snapshot, test source wrapper removal and compare outcomes/tokens, writing
+# new study evidence to out and returning exit status.
 def study(out):
     old_runs, old_rows = lb4.verify()
     require(CLI.is_file(), 'Build TRIAD.Cli in Release first')

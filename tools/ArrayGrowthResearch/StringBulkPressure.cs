@@ -5,19 +5,57 @@ using Triad.TernaryVm;
 using Triad.Tir;
 using static Triad.TernaryVm.TernaryVmInteger;
 
+/// <summary>
+/// Implements the constrained-memory companion to the matched string-array bulk mutation
+/// experiments.
+/// </summary>
 internal static partial class StringBulkResearch
 {
     private const int PressurePage = ExpandedVmMemoryProfile.PageWords;
     private const int PressureFrames = ExpandedVmMemoryProfile.FrameCount;
     private const int RoomyPages = 128;
 
+    /// <summary>
+    /// Records a terminal guest snapshot for profile/plain comparison, including stop state,
+    /// result, registers, frame/page counts and live heap accounting.
+    /// </summary>
+    /// <param name="Stop">Terminal guest stop reason.</param>
+    /// <param name="Trap">Guest trap name when present.</param>
+    /// <param name="AccessFault">Access fault classification when present.</param>
+    /// <param name="Actual">Successful returned count or null on a trap.</param>
+    /// <param name="ProgramCounter">Terminal guest program counter.</param>
+    /// <param name="StackPointer">Terminal guest stack pointer.</param>
+    /// <param name="Steps">Guest steps at stop.</param>
+    /// <param name="RegisterWords">Comma-separated decimal encodings of the guest registers.</param>
+    /// <param name="ImageFrames">Physical frames occupied by the image.</param>
+    /// <param name="StackFrames">Resident stack frames.</param>
+    /// <param name="HeapFrames">Resident heap frames.</param>
+    /// <param name="FreeFrames">Available physical frames at stop.</param>
+    /// <param name="StackPages">Mapped stack pages.</param>
+    /// <param name="HeapPages">Mapped heap pages.</param>
+    /// <param name="LiveCount">Live heap handle count.</param>
+    /// <param name="LiveWords">Live logical heap words.</param>
+    /// <param name="ReservedTableEntries">Reserved page-table entry count.</param>
     private sealed record PressureOutcome(string Stop, string? Trap, string? AccessFault,
         long? Actual, int ProgramCounter, int StackPointer, long Steps, string RegisterWords,
         int ImageFrames, int StackFrames, int HeapFrames, int FreeFrames,
         int StackPages, int HeapPages, int LiveCount, int LiveWords, int ReservedTableEntries);
 
+    /// <summary>
+    /// Rounds a nonnegative word count up to the number of pressure pages required.
+    /// </summary>
+    /// <param name="words">Number of guest words.</param>
+    /// <returns>Number of pages covering the word count.</returns>
     private static int RoundPages(int words) => (words + PressurePage - 1) / PressurePage;
 
+    /// <summary>
+    /// Validates a halted or memory-trapped run and captures its observable terminal state without
+    /// assuming trap cleanup.
+    /// </summary>
+    /// <param name="vm">Executed expanded machine.</param>
+    /// <param name="stop">Observed stop reason.</param>
+    /// <param name="expected">Expected result for successful execution.</param>
+    /// <returns>Comparable terminal snapshot containing result or trap details and memory accounting.</returns>
     private static PressureOutcome CaptureOutcome(ExpandedVmMachine vm, TernaryVmStopReason stop, long expected)
     {
         if (stop == TernaryVmStopReason.Halted) Verify(vm, stop, expected);
@@ -40,6 +78,18 @@ internal static partial class StringBulkResearch
             s.HeapPages, vm.Heap.LiveCount, vm.Heap.LiveWords, s.ReservedTableEntries);
     }
 
+    /// <summary>
+    /// Executes paired profiled and unprofiled pressure probes, reconciles counters and logs
+    /// outcomes.
+    /// </summary>
+    /// <param name="c">Prepared matched-source case and unconstrained control.</param>
+    /// <param name="axis">Pressure axis label, including the roomy control.</param>
+    /// <param name="pages">Logical heap pages allowed.</param>
+    /// <param name="workingBudget">Optional physical working frame limit.</param>
+    /// <param name="image">Guest image, possibly padded for the frame limit.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
+    /// <param name="log">Destination for JSON Lines records.</param>
+    /// <param name="exact">Enable the experimental H1 exact first-growth configuration.</param>
     private static void PressureProbe(Prepared c, string axis, int pages, int? workingBudget,
         TernaryVmImage image, long vmBudget, StreamWriter log, bool exact = false)
     {
@@ -51,6 +101,8 @@ internal static partial class StringBulkResearch
         Require(imagePages + pages + 1 < ExpandedVmMemoryProfile.LogicalPages,
             "pressure arena exceeds logical geometry");
         int stackLimit = (imagePages + pages + 1) * PressurePage;
+        // Create a fresh constrained VM with profile selecting instrumentation, apply the optional
+        // H1 setup and verify initial frame/page geometry; return the machine.
         ExpandedVmMachine Create(bool profile)
         {
             var vm = new ExpandedVmMachine(image, stackLimit: stackLimit, profileGrowth: profile,
@@ -146,6 +198,14 @@ internal static partial class StringBulkResearch
         }));
     }
 
+    /// <summary>
+    /// Pads an image with unreachable HALT words to leave a specified number of free physical
+    /// frames.
+    /// </summary>
+    /// <param name="image">Original executable image.</param>
+    /// <param name="workingBudget">Desired stack-plus-heap frame supply.</param>
+    /// <param name="halt">Encoded HALT word for padding.</param>
+    /// <returns>New image retaining entry point and result format.</returns>
     private static TernaryVmImage PadForBudget(TernaryVmImage image, int workingBudget, Triad.TernaryAlu.TritNumber halt)
     {
         int padding = (PressureFrames - workingBudget) * PressurePage - image.Words.Count;
@@ -154,6 +214,15 @@ internal static partial class StringBulkResearch
             image.EntryPoint, 5, image.ResultFormat);
     }
 
+    /// <summary>
+    /// Runs the selected string-array pressure matrix, including the optional exact first-growth
+    /// study.
+    /// </summary>
+    /// <param name="output">Existing experiment directory.</param>
+    /// <param name="revision">Revision label in the manifest.</param>
+    /// <param name="mode">Pressure pilot, standard or H1 mode name.</param>
+    /// <param name="tirBudget">Maximum TIR instruction budget.</param>
+    /// <param name="vmBudget">Maximum guest steps per run.</param>
     public static void RunPressure(string output, string revision, string mode, long tirBudget, long vmBudget)
     {
         bool pilot = mode == "string-bulk-pressure-pilot";
@@ -223,6 +292,8 @@ internal static partial class StringBulkResearch
                 }));
                 foreach (var c in cases)
                 {
+                    // Probe the selected axis with pages of logical space, optional workingBudget
+                    // frames and the supplied image, recording an attempt for the current case.
                     void Probe(string axis, int pages, int? workingBudget, TernaryVmImage image)
                     {
                         try

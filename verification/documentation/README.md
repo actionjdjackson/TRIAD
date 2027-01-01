@@ -191,3 +191,91 @@ dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
   verification/documentation/doc4.txt /path/to/doc4-report.json
 dotnet test TRIAD.slnx -c Release
 ```
+
+## DOC5: research tools and benchmark orchestration
+
+DOC5 covers the 11 C# files listed in `doc5.txt` (15 explicit types and
+59 routines), plus 14 Python scripts and 102 explicit Python declarations
+listed in `doc5-python.txt`. It introduces the stronger documentation
+maintenance requirements in AGENTS.md and CONTRIBUTING.md. The C# member
+comments include structured XML parameter and return descriptions, including
+record parameters; local functions and top-level flows use ordinary comments.
+The Python scripts retain their existing docstrings and use ordinary comments,
+so that runtime docstrings, including CLI help, remain unchanged.
+
+| Tool | Purpose, inputs, outputs |
+| --- | --- |
+| `tools/ArrayGrowthResearch` | Select a research mode, new output directory and revision; generate reference traces and matched guest programs; compare capacities, content, steps, growth/ownership counters and logical/physical pressure; write manifests, raw attempts and summaries. Optional modes collect separate host samples. Start with Program.cs and the tool's README; the partial StringBulkResearch class shares helpers between controls and pressure probes. |
+| `tools/ExportExamples` | Take an optional output directory and write deterministic partition, quicksort and tree-insert reference TIR examples. |
+| TRIAD and C# lexer helpers | Read source via the compiler assembly path and filenames (TRIAD) or stdin JSON (C#); supply token text without EOF tokens for source accounting. They are measurement harnesses, not benchmark task bodies. |
+| `scripts/benchmark-triad.py` | Select configuration and destination from CLI arguments, compile/run the VM, reconcile profile/allocator counters and record guest and host measurements. |
+| String bulk Python runner and replay/headroom scripts | Run and audit matched string-array experiments with fresh destinations, or consume specified research archives for offline analytical replay and failure attribution. Offline models are not physical measurements. |
+| `tools/backend/run_experiment.py` | Build a pinned R2R checkout and backend experiment, compare scalar result/status for both simulator targets to the TIR reference, and write provenance and counters. Static spill counts are not dynamic memory traffic. |
+| `benchmarks/scripts` (listed) | Verify source identity and output contracts, run comparator suites, measure lexer/character counts, aggregate lesson-balanced ratios, validate archived evidence and prepare website assets. |
+
+### Frozen benchmark sources
+
+Do not edit measured language samples/templates or historical benchmark
+artifacts just to add comments. This would change file hashes and may change
+source-size counts or invalidate line-range accounting. In particular,
+`benchmarks/track-b/TB3A/triad-host/RuntimeBoundary.cs` and `Program.cs`
+participate in the Track B accounting manifests. For those two sources:
+
+- `RejectedInputException`: wraps a checked construction overflow and
+  preserves its diagnostic and original cause.
+- `RuntimeBoundary.Describe(contract, mode)`: returns the fixed template
+  name and input/result TIR types for the selected contract and mode; rejects
+  unknown combinations.
+- `RuntimeBoundary.Bind(template, firstType, secondType, first, second)`:
+  validates the expected constant-slot shape, constructs both checked typed
+  values from the supplied integers, replaces the two entry constants in a
+  copied graph and returns a revalidated TIR program. Input overflow is
+  distinguished from execution overflow.
+- Track B host entry point: consumes template directory, contract, mode and
+  two integer arguments; compiles the fixed template, binds input slots and
+  interprets it. Emits normalized JSON for success, rejected input or
+  execution overflow; unexpected harness errors go to stderr with exit 2.
+- `Lines(writer)`: returns the collected trace as complete lines, rejecting
+  an incomplete terminal line. `Reply(status, stage, value, trace, diagnostic)`:
+  emits the normalized result record to stdout.
+
+See `benchmarks/track-b/TB3A/runtime-protocol.md` and the accounting manifests
+for the authoritative measurement boundary. Original source bytes, raw results,
+and published source revisions remain unchanged.
+
+### Verification and follow-up
+
+Use a clean archive of the commit immediately preceding DOC5 (normally the
+DOC4 commit). From the patched repository root:
+
+```sh
+dotnet run --project verification/documentation/DocAudit.csproj -c Release -- \
+  verify /path/to/extracted/baseline "$PWD" \
+  verification/documentation/doc5.txt /path/to/doc5-csharp.json
+python3 -B verification/documentation/verify_python.py \
+  /path/to/extracted/baseline "$PWD" \
+  verification/documentation/doc5-python.txt /path/to/doc5-python.json
+python3 -B -m unittest discover -s scripts -p 'test_*.py' -v
+python3 -B -m unittest discover -s tools/backend -p 'test_*.py' -v
+python3 -B -m unittest discover -s benchmarks/scripts -p 'test_*.py' -v
+dotnet build tools/ArrayGrowthResearch -c Release
+dotnet test TRIAD.slnx -c Release
+```
+
+The Python audit checks equality of ASTs (excluding source locations),
+non-comment executable token streams, preservation of original comments,
+coverage and compilation of the parsed source. It does not check the accuracy
+of comments or guarantee byte-identical debug/provenance data. The C# audit
+counts directly attached documentation, not complete XML tag coverage or
+semantic accuracy. New/updated source should follow the stronger AGENTS.md
+standard; DOC6 will include remaining tests and verification/support scripts
+and a retrospective audit of older summary-only comments, properties and
+parameter/return descriptions. Non-C# source outside the listed scopes remains
+to be reviewed. In particular, archived measured code and generated artifacts
+are excluded from inline edits for research integrity.
+
+The benchmark archive checks compare exact decimal strings from historical
+geometric-mean calculations. Different Python/libm platforms can disagree in
+the last digit even when input counts match. Report such differences against
+the unchanged baseline; do not relax the archive checks or modify published
+data as part of DOC5.

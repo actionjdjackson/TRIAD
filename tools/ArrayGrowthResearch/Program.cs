@@ -1,3 +1,7 @@
+// Array growth research entry point: compare policies, memory pressure and reclamation against reference traces.
+// Arguments select the experiment mode, a new output directory and the source revision label.
+// Writes manifests, raw observations and summaries; rejects an existing directory to protect evidence.
+// Guest step budgets and invariant culture are fixed here; each selected runner owns its measurement protocol.
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -75,6 +79,9 @@ foreach (string workload in workloads)
         RunCase(n, workload, policies[(group + j) % policies.Length], warmupOnly: false);
     group++;
 }
+// Generate and run one workload of n elements under policy; compare the guest checksum, heap and
+// counters with an independent list model. warmupOnly runs untimed checks instead of collecting a
+// row.
 void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
 {
     string value = workload switch { "zero" => "0", "sparse" => "(i % 729 == 0) ? 1 : 0", _ => "i + 1" };
@@ -83,6 +90,8 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
     var reference = new List<long>();
     int capacity = 0, growth = 0;
     long moved = 0, written = 0, popped = 0;
+    // Append v to the reference list, modeling growth capacity, relocation counts and nonzero
+    // copied words before the append.
     void Push(long v)
     {
         if (reference.Count == capacity)
@@ -97,6 +106,8 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
         }
         reference.Add(v);
     }
+    // Remove the last modeled element and add its value to the accumulated pop checksum without
+    // shrinking capacity.
     void Pop() { popped += reference[^1]; reference.RemoveAt(reference.Count - 1); }
     for (int i = 0; i < n; i++) Push(workload switch { "zero" => 0, "sparse" => i % 729 == 0 ? 1 : 0, _ => i + 1 });
     string extra = "";
@@ -122,6 +133,8 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
         return;
     }
     var vm = new ExpandedVmMachine(image, profileGrowth: true);
+    // Run the supplied fresh machine within the step budget and reject an unexpected stop or
+    // checksum.
     void Check(ExpandedVmMachine machine)
     {
         var stop = machine.Run(VmInstructionBudget);
@@ -129,10 +142,13 @@ void RunCase(int n, string workload, ArrayGrowthPolicy policy, bool warmupOnly)
             throw new InvalidOperationException($"Guest mismatch: {workload}/{n}/{policy}: stop={stop}, trap={machine.Trap}, steps={machine.MachineSteps}");
     }
     Check(vm);
+    // Inspect both live handles and all retained elements in machine, rejecting any discrepancy
+    // from the reference; return the observed capacity.
     long VerifyHeap(ExpandedVmMachine machine)
     {
         var literal = new ExpandedVmHandle(0, 1);
         var array = new ExpandedVmHandle(1, 1);
+        // Read and decode word offset from handle h in the machine under inspection.
         long Read(ExpandedVmHandle h, int offset) => DecodeWord(machine.Heap.Read(h, offset));
         long actualCapacity = Read(array, 1);
         if (machine.Heap.LiveCount != 2 || machine.Heap.LiveWords != capacity + 6 ||
@@ -192,12 +208,16 @@ static void RunPressure(string output, string revision)
     foreach (string workload in distributions)
     foreach (var policy in Enum.GetValues<ArrayGrowthPolicy>())
     {
+        // Return the deterministic workload value for zero-based index i (zero, sparse stride hit
+        // or increasing dense value).
         long Value(int i) => workload == "zero" ? 0 : workload == "sparse" ? (i % 729 == 0 ? 1 : 0) : i + 1;
         string push = workload == "sparse" ? "if (i % 729 == 0) { a.push(1); } else { a.push(0); }" : workload == "zero" ? "a.push(0);" : "a.push(i + 1);";
         string source = $"func main() -> ti<27> {{ var a: [ti<27>] = []; var i: ti<27> = 0; var sum: ti<27> = 0; while (i < {n}) {{ {push} i = i + 1; }} i = 0; while (i < {n}) {{ sum = sum + (i + 1) * a[i]; i = i + 1; }} return sum; }}";
         var image = TernaryVmBackend.Compile(TriadCompiler.CompileWithGrowingPush(source, policy).Validated,
             maxInstructions: tirBudget, expandedV5: true, expandedStaticReclamation: false).Image;
         long expected = Enumerable.Range(0, n).Sum(i => (i + 1L) * Value(i));
+        // Return the next capacity from c using the selected policy, starting at one for an empty
+        // array.
         int Next(int c) => c == 0 ? 1 : policy switch
         {
             ArrayGrowthPolicy.ThreeHalves => (3 * c + 1) / 2,
@@ -267,6 +287,44 @@ static long DecodeWord(TritNumber word)
     return result;
 }
 
+/// <summary>
+/// Stores a verified workload result, modeled and measured capacity, checksum, growth counters,
+/// heap frames and the raw and summarized host timing samples.
+/// </summary>
+/// <param name="Workload">Workload pattern label.</param>
+/// <param name="Target">Initial append count.</param>
+/// <param name="Policy">Selected fixed growth policy.</param>
+/// <param name="FinalLength">Expected final count from the list model.</param>
+/// <param name="ModelCapacity">Expected capacity in elements.</param>
+/// <param name="MeasuredCapacity">Observed guest capacity in elements.</param>
+/// <param name="Checksum">Verified weighted guest checksum.</param>
+/// <param name="Steps">Guest execution step count.</param>
+/// <param name="Metrics">Profiled growth counters.</param>
+/// <param name="FinalHeapFrames">Resident heap frames at halt.</param>
+/// <param name="TrialsMs">Raw unprofiled run durations in milliseconds.</param>
+/// <param name="MedianMs">Median trial duration in milliseconds.</param>
+/// <param name="MinMs">Minimum trial duration in milliseconds.</param>
+/// <param name="MaxMs">Maximum trial duration in milliseconds.</param>
+/// <param name="MedianAbsoluteDeviationMs">Median absolute deviation from the timing median, in milliseconds.</param>
 record Result(string Workload, int Target, string Policy, int FinalLength, int ModelCapacity, long MeasuredCapacity, long Checksum, long Steps, ExpandedVmGrowthMetrics Metrics, int FinalHeapFrames, double[] TrialsMs, double MedianMs, double MinMs, double MaxMs, double MedianAbsoluteDeviationMs);
 
+/// <summary>
+/// Stores one constrained-frame attempt including stop/fault details, heap observations,
+/// verification and growth counters.
+/// </summary>
+/// <param name="Workload">Payload distribution label.</param>
+/// <param name="Target">Append count.</param>
+/// <param name="Policy">Fixed growth policy name.</param>
+/// <param name="AvailableFrames">Physical frame budget available after image placement.</param>
+/// <param name="Success">Whether the guest halted successfully.</param>
+/// <param name="Trap">Guest trap name when trapped.</param>
+/// <param name="Selector">System call selector read at the terminal state.</param>
+/// <param name="AccessFault">Access failure classification if present.</param>
+/// <param name="Steps">Guest steps at stop.</param>
+/// <param name="FreeFrames">Unallocated physical frames at stop.</param>
+/// <param name="HeapFrames">Resident heap frames at stop.</param>
+/// <param name="Length">Observed array length if readable.</param>
+/// <param name="Capacity">Observed capacity in elements if readable.</param>
+/// <param name="Verification">Classification of the verification performed.</param>
+/// <param name="Metrics">Profiled growth counters.</param>
 record PressureResult(string Workload, int Target, string Policy, int AvailableFrames, bool Success, string? Trap, long Selector, string? AccessFault, long Steps, int FreeFrames, int HeapFrames, long? Length, long? Capacity, string Verification, ExpandedVmGrowthMetrics Metrics);
